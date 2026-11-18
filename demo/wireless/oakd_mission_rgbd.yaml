@@ -1,0 +1,36 @@
+/oakd:
+  ros__parameters:
+    camera:
+      i_pipeline_type: RGBD
+      i_enable_imu: false
+      i_enable_ir: false
+      i_nn_type: none
+      i_usb_speed: SUPER_PLUS
+    pipeline_gen:
+      i_enable_sync: true
+      i_enable_imu: false
+    rgb:
+      i_board_socket_id: 0
+      i_resolution: "1080P"
+      i_fps: 6.0
+      i_publish_topic: true
+      i_enable_preview: false
+      i_output_isp: true
+      i_set_isp_scale: true
+      i_isp_num: 1
+      i_isp_den: 3
+      i_low_bandwidth: false
+      i_synced: true
+    left:
+      i_fps: 6.0
+    right:
+      i_fps: 6.0
+    stereo:
+      i_align_depth: true
+      i_board_socket_id: 0
+      i_output_disparity: false
+      i_publish_topic: true
+      i_width: 640
+      i_height: 360
+      i_synced: true
+    use_sim_time: false

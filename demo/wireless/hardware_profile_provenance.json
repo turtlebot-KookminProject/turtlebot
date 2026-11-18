@@ -1,0 +1,6 @@
+{
+  "source": "Existing robot operating profile at /home/ubuntu/tb4_demo_wireless/oakd_mission_rgbd.yaml",
+  "copied_for": "Missing profile referenced by robot_camera.py in source bundle",
+  "sha256": "67f8198cd704e09641bf35c980d327ce2f22ca3bdb717c9a884c7a211b132a9f",
+  "original_source_bundle_member": false
+}
