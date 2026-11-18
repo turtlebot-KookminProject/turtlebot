@@ -1,0 +1,19 @@
+# Local editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*~
+*.swp
+
+# Local credentials and Python artifacts
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+
+# ROS generated workspace files
+build/
+install/
+log/
