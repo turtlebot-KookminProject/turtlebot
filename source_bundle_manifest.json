@@ -1,0 +1,778 @@
+{
+  "source_bundle": "tb4_demo_bundle_20261118_1538.tar.gz",
+  "source_sha256": "8c14dbc7d1882c74e7b103453ca6ab72104b8fde33577c798ea9fa352516765f",
+  "files": [
+    {
+      "path": "install_laptop.sh",
+      "sha256": "2be23d5df0ec1d8176de5ce8c4b67de4b7411a0eb4c0bffc02583707bedc21e1"
+    },
+    {
+      "path": "ws_src/osp_tb4/package.xml",
+      "sha256": "6041eabc598c37fe768f97d235c656cd85d0aabce527b276bbf31ba3f63d1ee9"
+    },
+    {
+      "path": "ws_src/osp_tb4/setup.py",
+      "sha256": "465844e265544dee1f190db7edd8fbcb67170031d8efdc0def1c39931b62104a"
+    },
+    {
+      "path": "ws_src/osp_tb4/setup.cfg",
+      "sha256": "4ca0f0f4d51eef30e0331c3c4427ff344e057e5fbaf1a217cc5b587a4c4decde"
+    },
+    {
+      "path": "ws_src/osp_tb4/resource/osp_tb4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ws_src/osp_tb4/osp_tb4/sync.py",
+      "sha256": "b292115a669e0edaf651e30cb46daf01c33f0df4a869dd3f4d04f6b06fa034ec"
+    },
+    {
+      "path": "ws_src/osp_tb4/osp_tb4/aruco_depth.py",
+      "sha256": "f48a161cbce74e095b70f25b3bdb26b22544a318264db5b5889dc548fe7964fb"
+    },
+    {
+      "path": "ws_src/osp_tb4/osp_tb4/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ws_src/osp_tb4/osp_tb4/core.py",
+      "sha256": "f45c7beacc2ae0dcb04c4e2d3e0981e2dd0bde7494d30c710de9618fc1dc82ed"
+    },
+    {
+      "path": "ws_src/osp_tb4/osp_tb4/readiness.py",
+      "sha256": "b83fd82d921ab2e567392a6ec16799b8cc752f5393b2c036bdb4c6626bb2651a"
+    },
+    {
+      "path": "ws_src/osp_tb4/launch/mission.launch.py",
+      "sha256": "e2319f3a662fb044005470967f827bd397c265cdf32a6c231a1eaf1629692526"
+    },
+    {
+      "path": "ws_src/autopilot_package/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "ws_src/autopilot_package/package.xml",
+      "sha256": "a663581c232456aaa82b0fa60b325bd907588bc720a1a360c7f4d4a101ec18f2"
+    },
+    {
+      "path": "ws_src/autopilot_package/setup.py",
+      "sha256": "6dbc1b2b023a3b7a8644534891d16a72dbe36cc9a598477885f4349ca5e875f2"
+    },
+    {
+      "path": "ws_src/autopilot_package/setup.cfg",
+      "sha256": "f6a8a343184b9bba495b2b589937bc33ec4e66602cb5a21e3e320211fc7c2e86"
+    },
+    {
+      "path": "ws_src/autopilot_package/resource/autopilot_package",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ws_src/autopilot_package/autopilot_package/autopilot.py",
+      "sha256": "89ab6b0dea78f95b24cd96720a67ebfb71a6bbb8fa3730d0946f9918bde725ef"
+    },
+    {
+      "path": "ws_src/autopilot_package/autopilot_package/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "demo/test_blocked_zones.py",
+      "sha256": "f475a95b7cd5bb4af9cbe390cd28761eaef0a9827e39d260d4f4307b063efe36"
+    },
+    {
+      "path": "demo/demo_autopilot.py",
+      "sha256": "28c2771ef0062254d4345eda4be2fcf5073c2d22681d35d580b35b15bfc609d5"
+    },
+    {
+      "path": "demo/test_prior_room.py",
+      "sha256": "9c23b2da53c267a95943f6951ac55e4064ff2a2454c4e05ef6e23e984e655a9d"
+    },
+    {
+      "path": "demo/prior_room_node.py",
+      "sha256": "61a875820a702285b728574dc2ba90fc016ea2580b1e0bf5abf48a0c1ad00f19"
+    },
+    {
+      "path": "demo/test_camera_framing.py",
+      "sha256": "26a95e6a541ebdc3d4af7f67a108a6cc8a7dd4f404a46cee55559eeb04b9f65f"
+    },
+    {
+      "path": "demo/blocked_zones.py",
+      "sha256": "23028717c21c82726d19b1ee89ea9c8c2b5756943cf6a02e3320925d920a1de6"
+    },
+    {
+      "path": "demo/demo_console.py",
+      "sha256": "e5d313cac7f7c6145eb1a35e367dcc6647775dbe4a2f57f91b06d92b66e66563"
+    },
+    {
+      "path": "demo/demo.sh",
+      "sha256": "58478fcc93eddd8dcd0dae8c1992cdff8d1d63f871eb82470ecf66d730ea43ba"
+    },
+    {
+      "path": "demo/bag_qos.yaml",
+      "sha256": "624999554dc1f8cfb512b6d9f804bb506ef6ba08814984118fddf011685b8887"
+    },
+    {
+      "path": "demo/make_params.py",
+      "sha256": "fbe102cf7e950be8bf180f1828af4b70fbcec91f4570f2ecf9b1c865bbd88991"
+    },
+    {
+      "path": "demo/test_glass_scan_wall_node.py",
+      "sha256": "69c2e81ddb0f479ffcd36af9a6dfe626d0a7617235ecfb8120ae20f36589fd36"
+    },
+    {
+      "path": "demo/raised_surfaces.py",
+      "sha256": "e987179b4f2e0a871c581d6076cb8f7246a55242e0f3da7c0666d763ab8faf6c"
+    },
+    {
+      "path": "demo/smoke_blocked_autopilot.py",
+      "sha256": "6ce1070a1aba5bb891f7c75542ad33df927dfe0d76340ddcfd8f8e89ecb5a2a7"
+    },
+    {
+      "path": "demo/test_glass_scan_wall.py",
+      "sha256": "f9e656a71d4422dba52e1cbd7287d4ad3c973b7939cac45814bc1cb2145b7ccb"
+    },
+    {
+      "path": "demo/test_demo_guard.py",
+      "sha256": "b3111432db2b118555692d1fe87f68ca93c19d0fdf1af4d65d53f90aa38c2942"
+    },
+    {
+      "path": "demo/reset_origin.py",
+      "sha256": "140409e38ec688e91ca5281decdc06e6a0ba61d04a97b0d1384186728c72245c"
+    },
+    {
+      "path": "demo/bump_walls.py",
+      "sha256": "4ac263fdd2787450f47c43272c01b18150f0601b2207274057a1365f010973ad"
+    },
+    {
+      "path": "demo/view_incidence.py",
+      "sha256": "306f4f4a3b2d185ae0d07babe429c062c0cf8c5f647fa71921cabaafefc0caeb"
+    },
+    {
+      "path": "demo/wait_ready.py",
+      "sha256": "cc49ca4030082d510803c8df8ea625964b899f2cbf6c45bccb0a36d05352388a"
+    },
+    {
+      "path": "demo/demo.rviz",
+      "sha256": "ef1e79e5167e1cc2adf8bb23a4d19722c28d81b0f6bddf3d39e3effc0b9ca7f7"
+    },
+    {
+      "path": "demo/README_ko.md",
+      "sha256": "3c2a59ff18d0232e7dd95f40970f5f911e639720e7adc119f0bcc3cda6155987"
+    },
+    {
+      "path": "demo/demo_env.bash",
+      "sha256": "4a480936adff1d318a7b4b7a27ad0a8539b8f7bed1d9971108cf6ae14e283851"
+    },
+    {
+      "path": "demo/test_prior_room_node.py",
+      "sha256": "cc567aa107d3e9f2158d863c7b792064d1f7b6c853f1938ba6446db2df14b04a"
+    },
+    {
+      "path": "demo/demo_dashboard.py",
+      "sha256": "6f3e95473ef3fffc1a3ea402b021db21ec5f9c254f10b56fe5ade2c427829537"
+    },
+    {
+      "path": "demo/local_views.py",
+      "sha256": "0e804a1f00a75729caac34665b4d9482f3b5dcb30566d2d3db3352399869eeb1"
+    },
+    {
+      "path": "demo/test_view_incidence.py",
+      "sha256": "15f763762cde5147495cfee6b649208e2a4f436c23bca452351bf09ee025044b"
+    },
+    {
+      "path": "demo/test_bump_walls.py",
+      "sha256": "556404313626063bcb19ffe358ea37719b846d72f13156cedb86f8a472f345ac"
+    },
+    {
+      "path": "demo/demo_guard.py",
+      "sha256": "1fce07ee31d9dc4be648abcd328ee32279b1ed554d1c012c7ad3cf8f66ee7d7f"
+    },
+    {
+      "path": "demo/glass_scan_wall.py",
+      "sha256": "07bcdf7aba24b0fd0b29884006b6c69a2adc6101e9d45392d9511adde7fe166e"
+    },
+    {
+      "path": "demo/prior_room.py",
+      "sha256": "a2ed8120304f4c76a2fdab8856ec48d35f7c592315fabec79acff2a69542979e"
+    },
+    {
+      "path": "demo/navigate_no_backup.xml",
+      "sha256": "2cc6f5ebbf119397148fa6100acf659d0ecd718c225c29116882de2a42d7a569"
+    },
+    {
+      "path": "demo/make_bundle.sh",
+      "sha256": "6b6956347f6df5d16748228c4ca98fcfbb28b77355a2634bc2c85b68e90bbd62"
+    },
+    {
+      "path": "demo/install_laptop.sh",
+      "sha256": "2be23d5df0ec1d8176de5ce8c4b67de4b7411a0eb4c0bffc02583707bedc21e1"
+    },
+    {
+      "path": "demo/test_retrace.py",
+      "sha256": "d9587975057f330713ae6732853dd68dda3c05975f1d3d5ae290d0fe52e27d6c"
+    },
+    {
+      "path": "demo/demo.launch.py",
+      "sha256": "f2d552423143142e3bdff87251736750cc37b78fa29677eba28359e2a0c822ef"
+    },
+    {
+      "path": "demo/test_local_views.py",
+      "sha256": "b09315b149cb0d23a2be86a469130d3e9ad292fa49a23edc87fcea3d56a4a933"
+    },
+    {
+      "path": "demo/camera_framing.py",
+      "sha256": "15533f17f7d702e1dad69d9ea2c08f4176ae02b290aa1283b0a6d9557886e6c6"
+    },
+    {
+      "path": "demo/preflight.py",
+      "sha256": "ccb781fc0d968aab3c084c70d45a7363d1a9b470b2b62aecb1073cefd03b7fc5"
+    },
+    {
+      "path": "demo/retrace.py",
+      "sha256": "e0b8995de9514691373f8407f5b932266eda9d85afe812ea6df18055ce9ce900"
+    },
+    {
+      "path": "demo/test_raised_surfaces.py",
+      "sha256": "a6fa993803881bcf9bed133fdd7918b1d6b467a5368fc3a117390f868750ebae"
+    },
+    {
+      "path": "demo/base/slam_real.yaml",
+      "sha256": "ffd5993e1f0732593c382bd3c45b650b50f9a011394a3af1ea76ce6723c6e267"
+    },
+    {
+      "path": "demo/base/nav2_isaac.yaml",
+      "sha256": "29be741dae6fed10fc5e2d2801a2cc6a7223cd5aacb2a8d228fe41abcba51003"
+    },
+    {
+      "path": "demo/sil/sil_evaluate.py",
+      "sha256": "a8b749369c9db7d0ab8c33a8ce86f6489d694884bb614b07da8521d6f12aadc0"
+    },
+    {
+      "path": "demo/sil/plot_trials.py",
+      "sha256": "e5633db587f4cd529d36a774438dcdb3a938d14ee2628db3e069b7a372538fe7"
+    },
+    {
+      "path": "demo/sil/world_desk_top79_demo.json",
+      "sha256": "7d29e019e4dfb35636162552aafd97276b7de1accce55edb6792c5112bc44fe9"
+    },
+    {
+      "path": "demo/sil/world_desk_top_demo.json",
+      "sha256": "74a49db6cefe7390c5e5a764f12f0237d4f2ef84ccbc88f68cfe369bb3be3c6b"
+    },
+    {
+      "path": "demo/sil/world_north_none.json",
+      "sha256": "bdaf207522cddbd50b25fb6609493e94848d34fb31b8885f2dd8dabcf9c3e57a"
+    },
+    {
+      "path": "demo/sil/zones_near_marker.py",
+      "sha256": "75830f093b407b66b905c4e2fc78f139fabf60a6f840d8634e6fcf0f7398af5c"
+    },
+    {
+      "path": "demo/sil/world_place_p6_field.json",
+      "sha256": "27322bc2090af2e6853a38d865e82f57697d04af048b15f0bb7b88d88cb9c435"
+    },
+    {
+      "path": "demo/sil/dev_batch.py",
+      "sha256": "b3ea125e73d7967c5b471e4e16a7fb0c351d9c7510b14956dc00beb502f23448"
+    },
+    {
+      "path": "demo/sil/fake_tb4.py",
+      "sha256": "0be17c24601ba80108a830ecd66c859eeac32bf02f581be3475a67f4bc016a4d"
+    },
+    {
+      "path": "demo/sil/world_place_p3_field.json",
+      "sha256": "8863c7e086120a54cec78d2d8986660c5ab7e4458496af736d073ffaa2897e17"
+    },
+    {
+      "path": "demo/sil/world_desk_edge_demo.json",
+      "sha256": "9e1a74e9110760f90d493ad3bd9ef19ea42e72dd66f5d2c7322bfb3cf4200c27"
+    },
+    {
+      "path": "demo/sil/world_place_p6_demo.json",
+      "sha256": "afd78abd42b455df9c907ec1748073c508364a63db9aa6a4a834928592a40c06"
+    },
+    {
+      "path": "demo/sil/render.py",
+      "sha256": "6b5dbfdbaf103f082ff629d27e77dcf979e6c940de552a2cb0d945c5b2e75fdc"
+    },
+    {
+      "path": "demo/sil/robot.urdf",
+      "sha256": "4f58918f604a9145f7e498e868127ad6d9e22b635fda7a5fa32f7fba249e374b"
+    },
+    {
+      "path": "demo/sil/replay_bump_walls.py",
+      "sha256": "13748e584e5604f24c60f9c4e3e8a8746ccfed01b1e08b942c4e244a7c401f99"
+    },
+    {
+      "path": "demo/sil/make_field_world.py",
+      "sha256": "89cd738148c5aa075b339df652515a6c7188b29beef0635b2c700f7768468a01"
+    },
+    {
+      "path": "demo/sil/analyze_batch.py",
+      "sha256": "1337b4f5c9d3a1869a7f54899338ddc528aaa4d4f845539a9377d35a1459be81"
+    },
+    {
+      "path": "demo/sil/check_desk_markers.py",
+      "sha256": "418de46ff35a0e138aea860c05b9b4512eaa49f8a9b3999e99fd4367b81aee2b"
+    },
+    {
+      "path": "demo/sil/launch_node.py",
+      "sha256": "ca17b8a31dc789694c2c3339f886524f6e10220e3af12fe782cd45d2106b2a0f"
+    },
+    {
+      "path": "demo/sil/check_wall_face.py",
+      "sha256": "c7b9f5a36cd71563b38b07241cc0af621bbaf320be4be4505c33595c683c5baf"
+    },
+    {
+      "path": "demo/sil/world_place_p4_field.json",
+      "sha256": "1dbdc27efa502c74bb9a296bb3e4aabc690b17578146f436ae6ea508e7fa1ce0"
+    },
+    {
+      "path": "demo/sil/world_place_p1_demo.json",
+      "sha256": "0d8e196090be91b8ad403eaf83205cefa6fede72c37708e6fbfab002aba5c0a7"
+    },
+    {
+      "path": "demo/sil/acceptance.py",
+      "sha256": "ee8ab93a9d5fa0fbbe50b6ca094c04f93a07d2b454e0e13a294b09d7136cb9cb"
+    },
+    {
+      "path": "demo/sil/marker_height_limit.py",
+      "sha256": "4ce2fc1529f5af550fbf19d695f87abc3e74190bdbfc8128f05c8a002f295ce5"
+    },
+    {
+      "path": "demo/sil/world_north_n11.json",
+      "sha256": "2c9044cbc6096507128d807b07522f054a9f663d735d804123ade75a3bf2902f"
+    },
+    {
+      "path": "demo/sil/world_desk_top_field.json",
+      "sha256": "b01a8739ca16160c4a7dd4d347077413bcf395e52033d9a5db0de20d311fe0e7"
+    },
+    {
+      "path": "demo/sil/test_field_world.py",
+      "sha256": "255ebcb5037bf212f0f5563b3734832bb646ddda1bcee4c1ef2f6d7a11acc09e"
+    },
+    {
+      "path": "demo/sil/world_place_p1_field.json",
+      "sha256": "ad4aef89bfebd9b8759a3da5bc6927365964a6dbf2a168d302ee20a118475056"
+    },
+    {
+      "path": "demo/sil/world_north_n135.json",
+      "sha256": "43b540b77a891a2ccdd7797559dcb4c32193d2007b23f7d09aca052fa667e2f4"
+    },
+    {
+      "path": "demo/sil/summarize.py",
+      "sha256": "79322219241a8d83d01a675bfe7e1bc4f922c431813269774d47826a84f1f5a7"
+    },
+    {
+      "path": "demo/sil/random_scenarios.py",
+      "sha256": "7bbb358b219e174568133843601e09b9a49f0133e738cb5ccfabfb552a63c329"
+    },
+    {
+      "path": "demo/sil/world_place_p7_demo.json",
+      "sha256": "7e3f09c309a38efbbb0cc343a6af3e58b45acd2d3310bea00c7a886a50bb51fa"
+    },
+    {
+      "path": "demo/sil/sil.launch.py",
+      "sha256": "246b42be20602a865973198bed482b8a2f1ad41fc902bc2261aec6e30443d710"
+    },
+    {
+      "path": "demo/sil/README.md",
+      "sha256": "3e8f4dd52d3baca66fc979f1448696e3428378bfa0acf82970cae83e345978da"
+    },
+    {
+      "path": "demo/sil/world_place_p2_field.json",
+      "sha256": "d35112b448e59a85eea0b16ffb95b186087797185ced83233ff151bce64607e4"
+    },
+    {
+      "path": "demo/sil/capture.py",
+      "sha256": "007a343061936a1654fce02e36d3a0bb2a8a49f6055dcefbb9a3c0d76a6eafc1"
+    },
+    {
+      "path": "demo/sil/world_place_p2_demo.json",
+      "sha256": "a8802052c393c4d86c47130554cfb99a98d2c3d291c799912c3ba7ecf42fbad2"
+    },
+    {
+      "path": "demo/sil/run_verification.sh",
+      "sha256": "d7c2140e26d55254c31a399c3d6d3be4bc2d4dbcf11ae6ab8e3a7baf78b12841"
+    },
+    {
+      "path": "demo/sil/slam_drift.py",
+      "sha256": "c749df2a2acba042bc4602d9bb97e575192c83731be4158c7bcab7f085bf19d5"
+    },
+    {
+      "path": "demo/sil/make_world.py",
+      "sha256": "7cd3e468595e0ff9269cf4b570ea58da3fea1532ed36e1eaa5c8fc8f2dcc8704"
+    },
+    {
+      "path": "demo/sil/world_place_p4_demo.json",
+      "sha256": "4327718fd19bc7522b76af079d58f7efc22d65b6bec9306a40fbc1b129be465b"
+    },
+    {
+      "path": "demo/sil/world_north_n65.json",
+      "sha256": "09e2db551bd70555ede8613f8ab3a767fca87027566b519fee2caacd60f5fecc"
+    },
+    {
+      "path": "demo/sil/make_desk_world.py",
+      "sha256": "7730ca2346817398ae097528bf5b7929c6733b6761aedf7200b7d62f7be68540"
+    },
+    {
+      "path": "demo/sil/world_place_p7_field.json",
+      "sha256": "34ba9fb1167967173c235874039646afc91876a630a80153dbbbc2be5445a3a0"
+    },
+    {
+      "path": "demo/sil/test_collision.py",
+      "sha256": "7373d496d074a994867c98433704baeaf0dbec58cebca097492de8f85648fad9"
+    },
+    {
+      "path": "demo/sil/world.json",
+      "sha256": "9487e9ea8654edbf4f9595435e88d8571405e89a28381cb9195f2d10bfe60f1e"
+    },
+    {
+      "path": "demo/sil/map_coverage_by_region.py",
+      "sha256": "beaab2f6d6f440bb7fbdfbb506b0b27e6d84f36bfa0f5537e4d1e5fd615474b2"
+    },
+    {
+      "path": "demo/sil/world_demo.json",
+      "sha256": "2d4501db9a139f25eae7847f99dd493b74553b5fac264905362ad0aa110d2e7d"
+    },
+    {
+      "path": "demo/sil/world_place_p3_demo.json",
+      "sha256": "9eb77e9a85ec53845213649b1978ed82c86014199aa571ca3ed6694060ebdbc2"
+    },
+    {
+      "path": "demo/sil/make_prior_sil.py",
+      "sha256": "b5fcf7cfc9f39c50d284f0e9adb81a80c285dbce142061ce76bc550adf971c92"
+    },
+    {
+      "path": "demo/sil/world_place_p8_field.json",
+      "sha256": "6575f0f815f458ac1539ac566388a79e8870d1897dfb830e2f9576c63d45677d"
+    },
+    {
+      "path": "demo/sil/world_place_p8_demo.json",
+      "sha256": "79ad0c08c337905bd4f1b69317a7c0e819c9aa585f4ccffd7ca92caf32001241"
+    },
+    {
+      "path": "demo/sil/world_field.json",
+      "sha256": "5dd8779f2acb6bedf2e631c731d65959f157f22feb4cac21b495e79e4b92d045"
+    },
+    {
+      "path": "demo/sil/world_place_p5_demo.json",
+      "sha256": "a31bed41265049516e36c36c2d8a279c46f4c63da6c7dc9c9b347a9cfef36fb7"
+    },
+    {
+      "path": "demo/sil/world_place_p5_field.json",
+      "sha256": "8467adc7c12c25bc48bad4e25043b5f5c08ced9ef09aba3b6b62bbe58a68c69e"
+    },
+    {
+      "path": "demo/sil/make_placement_worlds.py",
+      "sha256": "62bd86b7ebe9325fac0ea7e5dd0f6a6b985f2be12d94af2001a46c59baf113cb"
+    },
+    {
+      "path": "demo/sil/sil_trial.sh",
+      "sha256": "c1887d6bca5f9701d306dd130338bd7d087fa2a5267963074cca8704c51eaddf"
+    },
+    {
+      "path": "demo/sil/world_desk_edge_field.json",
+      "sha256": "28e397291ce85a718470325408d3e59bf23d5ca4cf6a193c64b9779c4b3de677"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_final.pgm",
+      "sha256": "66d1ded17014409cab43590275f63a4bc56bbcc834d3b3620d43020a46bbae87"
+    },
+    {
+      "path": "demo/sil/prior_sil/zone_check.png",
+      "sha256": "192e3d0fa272e8200ea0cb1d8464dfe0003c49942f3b51226f39f57a7593ea98"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_room_allowed.yaml",
+      "sha256": "abf2319a015a3dbc7e788ed158ca5f9c164f2aabe5aa15d36bffe8a0aa271666"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_glass_walls.pgm",
+      "sha256": "7b97c49308405ce2b5b221f6ac1ffa9f2c63bd35dfbd056d6fc1b69f44c110c5"
+    },
+    {
+      "path": "demo/sil/prior_sil/prior_meta.json",
+      "sha256": "4149868336c95e2588f9b3195eb00d9bd94ed27d7833fd65fcfe75b71894afad"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_zone.pgm",
+      "sha256": "d0f7bf3bb9b0e1f36fde47d04b4caad4c01044b86294ee4a039bdc2d8db5cc74"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_glass_walls.yaml",
+      "sha256": "f3d5fcca718b118028489865ee7efc49aebe846954125f36a7174b4bd52c2707"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_final.yaml",
+      "sha256": "b252205d131b21ae35759cf2022d6d4def4760a88c9c48bc701718e038ec2afd"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_room_allowed.pgm",
+      "sha256": "484835773cc5ead5072124637201807890a5b33f0dbc64371f0f5fbc55d715e2"
+    },
+    {
+      "path": "demo/sil/prior_sil/glass_walls_check.png",
+      "sha256": "2c70c54c1fd4fea2d47820523aea6c0c6b2b3b3dab91573809ade0c0b7d492c6"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_zone.yaml",
+      "sha256": "955b55acfee535ebc1b0f10930c7959ebacc6b0481bcd08db3773309a29efe68"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_locker_walls.yaml",
+      "sha256": "5bcbb67c97693bc407aed86094d4ecc575db5ec0f745173952575b0bcaeee308"
+    },
+    {
+      "path": "demo/sil/prior_sil/studio_locker_walls.pgm",
+      "sha256": "7b8bfdd6afe674636f5d077598f5f48a0e037bc876574b56d6b039a26baf0415"
+    },
+    {
+      "path": "demo/sil/prior_sil/zone_meta.json",
+      "sha256": "634f107b528ff0bfde7c03c40b263ece9344dba749dff91a4abaa3c0849547ac"
+    },
+    {
+      "path": "demo/wireless/robot_cmd_filter.py",
+      "sha256": "8dcdad409d4c39eaa5759ad86dd54259b0d4ed67f2655239c4b17f565d49a045"
+    },
+    {
+      "path": "demo/wireless/robot_rgbd_bridge_demo.json",
+      "sha256": "38f043e99bfe368708e16218cfa03f85d2ba07c30f50e625f51082bdbf1430cb"
+    },
+    {
+      "path": "demo/wireless/vm_bridge_demo.json",
+      "sha256": "344915a18bbbac38b526b7e7b114d2a7f50674b026ad50692472684514aadf44"
+    },
+    {
+      "path": "demo/wireless/wireless_check.py",
+      "sha256": "d900519dabd12cf4deeb3e9cfce008738f5921c8e291780665b215ab639929ba"
+    },
+    {
+      "path": "demo/wireless/robot_demo.bash",
+      "sha256": "4a0ece01b2161cbb368cf99d289d536b22f4045c32487297b3ce949be93afcda"
+    },
+    {
+      "path": "demo/wireless/robot_bridge_demo.json",
+      "sha256": "0f34939c63ab0389fd940c60287ff119452d0a4425f4bf9bada88316d5f2a520"
+    },
+    {
+      "path": "demo/wireless/vm_rgbd_bridge_demo.json",
+      "sha256": "1281a15b4f31488e302ccd6c20e5804e2dcf8222291c1791d7828bb12e61d770"
+    },
+    {
+      "path": "demo/wireless/session.bash",
+      "sha256": "0430b47effaece129235b061254219995b05f1a3a923589b7cf7a28346583275"
+    },
+    {
+      "path": "demo/wireless/robot_camera.py",
+      "sha256": "961219785c748f83242a0009b0adbb13c8674a5b4280e6f0923fd4aaf1aa314f"
+    },
+    {
+      "path": "demo/wireless/vm_cyclone.xml",
+      "sha256": "55054198b5aeaff2909fd5c23e2f5eb77b3ff3590e95d2df8ea51b6275db7a0e"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run4/map.yaml",
+      "sha256": "ca3677f539b5e782f430fb4b514f380d6d59841dbecbd27f86f80d588b52490d"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run4/map.pgm",
+      "sha256": "d5ea9d93c32cc4948ce40cf1bd3980976c8349d70be29d570134044d29c24bc2"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run3/events.jsonl",
+      "sha256": "ad2f939d64804cc6e8e8ca80273ae04af71995562d10f76d38ddb8c9af1836db"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run3/map.yaml",
+      "sha256": "d4b3a8fb45fe8b0a99b826aaafc20db37756b8b1b96d484aefb228052d2b8d44"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run3/map.pgm",
+      "sha256": "43571cf647a9775c534fc9bdcbd176d61ec4dc70398a61946ee8bac13d73c0dc"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run2/map.yaml",
+      "sha256": "421721179347ba840cfff048a8c1e9e986844155749e8fec45d7bacd6af9f462"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run2/map.pgm",
+      "sha256": "ce59e26bc28810043de98ff7873c84ac661db9e95c928b524f6b1b22abc91b91"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run1/events.jsonl",
+      "sha256": "ee9d5f48c3557f95884e8b03cace7ad7751ff40f40a877d307d2db7ed879bbf5"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run1/map.yaml",
+      "sha256": "9132db267eb31000d756fe09d8f7106754daef67b8313f791e352cb8804261eb"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run1/map.pgm",
+      "sha256": "068e5359524aff810ff44e188c5f85c4e56d5223ee1c361327956d4b10bb76e3"
+    },
+    {
+      "path": "demo/wireless/evidence_20261116_run1/mirror_constraint/run1_to_studio.json",
+      "sha256": "dcb39ce3e5c85a8b4b9b0de475123ee42a4f5b5b157cee6f34ab7a8172c616b5"
+    },
+    {
+      "path": "demo/prior/studio_final.pgm",
+      "sha256": "26754fa53b3691d45dc77a9d0dfbe364a6c15a32da4814051bbe6642c1ace8b2"
+    },
+    {
+      "path": "demo/prior/zone_check.png",
+      "sha256": "8e4a6a554aa43df85fff3e314454bf2f52d9eed76f17ec182c75e8f676a128ad"
+    },
+    {
+      "path": "demo/prior/studio_room_allowed.yaml",
+      "sha256": "3a70d1cab73020e074d119cfc13a728d2a8cbe1fe10170e6aecd5310c98f08b9"
+    },
+    {
+      "path": "demo/prior/studio_glass_walls.pgm",
+      "sha256": "0232b3edb3c0c25bdeaa75406c9c6cc82fb2490cfbdeb93c7f4fa67b9a6c7b4f"
+    },
+    {
+      "path": "demo/prior/prior_meta.json",
+      "sha256": "c4a71b32c5c633cadca1af2d04a884958293775ac72a11d3ff7571f5ad4a3b48"
+    },
+    {
+      "path": "demo/prior/studio_zone.pgm",
+      "sha256": "2b50de1e4838cf09d97aa935dbc26a992a1b37a0993007f7f33031c2cfa485e8"
+    },
+    {
+      "path": "demo/prior/studio_glass_walls.yaml",
+      "sha256": "e4bc38113e15c69cb881d02c10674d8d326b3d7ab387b3750384e662f6f9346b"
+    },
+    {
+      "path": "demo/prior/studio_final.yaml",
+      "sha256": "8431b0af8252ab7b35392eb0dbd0b64b735e157f60a9629cd80c349dcca8a670"
+    },
+    {
+      "path": "demo/prior/make_prior_room.py",
+      "sha256": "b2ebd6900f055ab8b00425bcb5c08b45b64896c8dd0f7eadd8c54a1ca2bbb425"
+    },
+    {
+      "path": "demo/prior/studio_room_allowed.pgm",
+      "sha256": "10cb8cc625caf62f421c728da702d62fc1c2726dc129dd6bcf771cb831d6429f"
+    },
+    {
+      "path": "demo/prior/glass_walls_check.png",
+      "sha256": "5fd4122a8d2c3d430bac7dfba0fb69929bc3c04c754e162c38391dec95b9aced"
+    },
+    {
+      "path": "demo/prior/studio_zone.yaml",
+      "sha256": "ddd981376c304d897240a22a2d74743bfc29c10944a62d6cd0ad1d9a3e2fd55c"
+    },
+    {
+      "path": "demo/prior/studio_locker_walls.yaml",
+      "sha256": "01dbca97e203b99686cd1dd3c0cb7eafef85936fca960175be4635f123ba72aa"
+    },
+    {
+      "path": "demo/prior/studio_locker_walls.pgm",
+      "sha256": "1aa8cfd2a3bd517ac3eae8ca6b2f03d7ff1f0f22a6526efc989a26d3932c74ec"
+    },
+    {
+      "path": "demo/prior/make_glass_walls.py",
+      "sha256": "12d2566775c19779c2ccf4b838df8accbff9aeb5e8b46ea4c63e7ed3c224d895"
+    },
+    {
+      "path": "demo/prior/make_zone.py",
+      "sha256": "cc4ffb410325bdd7d2e647d972b61b71475c45876cd22cbb09f9f23efa573657"
+    },
+    {
+      "path": "demo/prior/zone_meta.json",
+      "sha256": "b9d949c678ba3101bf31d80246879d8ed53104ed3b9cd623f2815b64434e39bc"
+    },
+    {
+      "path": "demo/prior/test_maps/sil/map.yaml",
+      "sha256": "bdfc606bc95d8a5dca5741fbea6253299eb30168f0beb26a5198d1f67cfe6142"
+    },
+    {
+      "path": "demo/prior/test_maps/sil/map.pgm",
+      "sha256": "cac14bab86be5ad37d316950df02559a6eb836ae31164290db2d6471f687ad07"
+    },
+    {
+      "path": "demo/isaac/isaac_create3_shim.py",
+      "sha256": "88fb89fab700c0f78632db9b66290828d4ba59fdd2f87d2e05ccdc97d8c8267c"
+    },
+    {
+      "path": "demo/isaac/isaac_demo.launch.py",
+      "sha256": "268af5115eb925b5d58751fc0ed716ab88efe2c0ac6fd1ca396e3d32ad26fcf7"
+    },
+    {
+      "path": "demo/isaac/run_isaac_demo.py",
+      "sha256": "431ed5c023176637dd502d579f8b6bcbcb5daa313a8e6a0927df4439c520b293"
+    },
+    {
+      "path": "demo/analysis/replay_seen_rule.py",
+      "sha256": "275ee3c5047f3960b261cae01cbc0abe24fc14b6bed67d30af1e979a9ad5766c"
+    },
+    {
+      "path": "demo/analysis/scan_aborts.py",
+      "sha256": "01cc90c376b1827519de1f875a3c23c839cc6ace7aca7894903760e995d7760b"
+    },
+    {
+      "path": "demo/analysis/wall_view_profile.py",
+      "sha256": "bdbf1b25470bb3801b74f00f95388aa960be5cfe93a8aecc1c8de51056a67569"
+    },
+    {
+      "path": "demo/analysis/field_runs_summary.json",
+      "sha256": "8a5e223fdc09d01689c61f6c5187ebabbfc5af122ef19899482c93f8f0ae413b"
+    },
+    {
+      "path": "demo/analysis/live_raised_check.py",
+      "sha256": "ac225f0f0fcacfab7648c3c806402f53eab8d78d4155b5f7703c425ab9a34ad6"
+    },
+    {
+      "path": "demo/analysis/field_runs_summary.py",
+      "sha256": "886e1c7ff15e61541cb8d8bffab2d213b9ba81aa78527943929becddb7ca6c4d"
+    },
+    {
+      "path": "demo/analysis/time_limits.py",
+      "sha256": "213ed2169c5b79676c172a2abac88165682262115283f94073421c5282eabe63"
+    },
+    {
+      "path": "demo/analysis/zone_run_world.py",
+      "sha256": "9a4f783d1c3ea086758fa06124d73898d382f1c6f357f524daea139fa54b214d"
+    },
+    {
+      "path": "demo/analysis/field_points_to_world.py",
+      "sha256": "18ae1552c3e1fed778d989460617bee62720427201a91e176da3b8447c5ff7a1"
+    },
+    {
+      "path": "demo/analysis/real_frame_aruco_sweep.py",
+      "sha256": "9ffdabbe816526bf812bd2b554bb42c90abc82db2435cb81d48d48520e88efe0"
+    },
+    {
+      "path": "demo/analysis/leak_cells_world.npy",
+      "sha256": "e9fdea34587f4e212fa72f1838e10e7dc16ff17714706e4c4bd3ec9bc953e316"
+    },
+    {
+      "path": "demo/analysis/field_points_world.json",
+      "sha256": "24022fed86a6a6e7487240509c7777e639389f6415b1142d0a780095737640e0"
+    },
+    {
+      "path": "demo/analysis/test_live_raised_decode.py",
+      "sha256": "b7d84277425bbe16ccc0429bc93abff44919ae4d6fa54fc72d4df8dd79e78df2"
+    },
+    {
+      "path": "demo/analysis/plot_zone_run.py",
+      "sha256": "2b9b785115f142a7db251fc8495849c5424505f2459540e2e079ab665709f8a7"
+    },
+    {
+      "path": "demo/analysis/real_frame_aruco_sweep.json",
+      "sha256": "436058c7967012250ade7ab4f11926eb9e894720286a8c0bb7ed4cebd7424c51"
+    },
+    {
+      "path": "demo/analysis/leaks_to_sil_world.py",
+      "sha256": "1becc9341562d685b73efc3954986c9d1987750152cfa03261a201d51245f6b9"
+    },
+    {
+      "path": "demo/analysis/REPORT_sim_findings_20261116.md",
+      "sha256": "954b5051f2117f6469a00e275ecabde4506162e4849d98f4ccc694820c437eec"
+    },
+    {
+      "path": "demo/analysis/leaks_in_sil_world.png",
+      "sha256": "4324dbf588e8398f36d3ffb1b97aacdf00dbad6f6a521c4c325e48983c1a48e5"
+    }
+  ]
+}

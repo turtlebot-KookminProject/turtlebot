@@ -1,0 +1,394 @@
+[
+ {
+  "run": "run1",
+  "reason": "timeout",
+  "elapsed_s": 600.2,
+  "nav": {
+   "explore/abort": [
+    5,
+    29.0
+   ],
+   "explore/cancel": [
+    6,
+    295.0
+   ],
+   "explore/ok": [
+    8,
+    164.0
+   ]
+  },
+  "nav_time_s": 488.0,
+  "scan_time_s": 101.0,
+  "scans": 12,
+  "full_scans": 6,
+  "first_failure_s": 83.4,
+  "trail_m": null,
+  "events": {},
+  "log": {
+   "rpp_collision_ahead": 77,
+   "controller_patience": 11,
+   "failed_progress": 1,
+   "planner_failed": 0,
+   "tf_too_old": 107,
+   "loop_missed": 0,
+   "goal_failed": 5,
+   "collision_monitor_stop": 43
+  },
+  "perception": {
+   "rgb_received": 3898,
+   "paired": 3883,
+   "candidates": 177,
+   "observations": 0,
+   "provisional": 0,
+   "unmatched_dropped": 54
+  },
+  "rejected": [
+   {
+    "id": 0,
+    "edge_px": 8.9,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1023,
+    "edge_px": 7.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 341,
+    "edge_px": 11.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   }
+  ],
+  "observations": []
+ },
+ {
+  "run": "run2",
+  "reason": "timeout",
+  "elapsed_s": 600.2,
+  "nav": {
+   "coverage/abort": [
+    1,
+    2.0
+   ],
+   "explore/abort": [
+    5,
+    121.0
+   ],
+   "explore/cancel": [
+    3,
+    141.0
+   ],
+   "explore/ok": [
+    8,
+    178.0
+   ]
+  },
+  "nav_time_s": 443.0,
+  "scan_time_s": 85.0,
+  "scans": 11,
+  "full_scans": 5,
+  "first_failure_s": 59.0,
+  "trail_m": null,
+  "events": {
+   "blocked_zone": 9
+  },
+  "log": {
+   "rpp_collision_ahead": 67,
+   "controller_patience": 8,
+   "failed_progress": 0,
+   "planner_failed": 3,
+   "tf_too_old": 118,
+   "loop_missed": 0,
+   "goal_failed": 6,
+   "collision_monitor_stop": 5
+  },
+  "perception": {
+   "rgb_received": 6627,
+   "paired": 3452,
+   "candidates": 162,
+   "observations": 0,
+   "provisional": 0,
+   "unmatched_dropped": 148
+  },
+  "rejected": [
+   {
+    "id": 0,
+    "edge_px": 5.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1023,
+    "edge_px": 2.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 255,
+    "edge_px": 2.2,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 341,
+    "edge_px": 7.3,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 682,
+    "edge_px": 8.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   }
+  ],
+  "observations": []
+ },
+ {
+  "run": "run3",
+  "reason": "aborted",
+  "elapsed_s": 453.2,
+  "nav": {
+   "coverage/abort": [
+    2,
+    27.0
+   ],
+   "coverage/ok": [
+    6,
+    109.0
+   ],
+   "explore/abort": [
+    4,
+    90.0
+   ],
+   "explore/cancel": [
+    1,
+    62.0
+   ],
+   "explore/ok": [
+    3,
+    48.0
+   ]
+  },
+  "nav_time_s": 337.0,
+  "scan_time_s": 104.0,
+  "scans": 8,
+  "full_scans": 5,
+  "first_failure_s": 132.9,
+  "trail_m": null,
+  "events": {
+   "local_view": 8,
+   "blocked_zone": 7
+  },
+  "log": {
+   "rpp_collision_ahead": 120,
+   "controller_patience": 10,
+   "failed_progress": 5,
+   "planner_failed": 0,
+   "tf_too_old": 23,
+   "loop_missed": 2,
+   "goal_failed": 6,
+   "collision_monitor_stop": 12
+  },
+  "perception": {
+   "rgb_received": 2935,
+   "paired": 2932,
+   "candidates": 146,
+   "observations": 2,
+   "provisional": 2,
+   "unmatched_dropped": 16
+  },
+  "rejected": [
+   {
+    "id": 0,
+    "edge_px": 2.2,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1023,
+    "edge_px": 3.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 341,
+    "edge_px": 11.4,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 42,
+    "edge_px": 13.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 981,
+    "edge_px": 7.8,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   }
+  ],
+  "observations": [
+   {
+    "id": 42,
+    "edge_px": 14.0,
+    "range_m": 6.62
+   },
+   {
+    "id": 42,
+    "edge_px": 14.0,
+    "range_m": 6.53
+   }
+  ]
+ },
+ {
+  "run": "run4",
+  "reason": "aborted",
+  "elapsed_s": 158.2,
+  "nav": {
+   "coverage/abort": [
+    3,
+    25.0
+   ],
+   "coverage/ok": [
+    2,
+    30.0
+   ],
+   "explore/cancel": [
+    1,
+    40.0
+   ],
+   "explore/ok": [
+    1,
+    11.0
+   ],
+   "recovery/abort": [
+    2,
+    5.0
+   ]
+  },
+  "nav_time_s": 112.0,
+  "scan_time_s": 30.0,
+  "scans": 5,
+  "full_scans": 2,
+  "first_failure_s": 68.5,
+  "trail_m": 5.7,
+  "events": {
+   "local_view": 5,
+   "blocked_zone": 3,
+   "recovery_start": 2
+  },
+  "log": {
+   "rpp_collision_ahead": 45,
+   "controller_patience": 5,
+   "failed_progress": 1,
+   "planner_failed": 10,
+   "tf_too_old": 18,
+   "loop_missed": 2,
+   "goal_failed": 5,
+   "collision_monitor_stop": 0
+  },
+  "perception": {
+   "rgb_received": 1109,
+   "paired": 1109,
+   "candidates": 37,
+   "observations": 0,
+   "provisional": 0,
+   "unmatched_dropped": 22
+  },
+  "rejected": [
+   {
+    "id": 0,
+    "edge_px": 5.1,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1023,
+    "edge_px": 9.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 341,
+    "edge_px": 12.1,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 85,
+    "edge_px": 4.5,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   }
+  ],
+  "observations": []
+ },
+ {
+  "run": "run5",
+  "reason": "aborted",
+  "elapsed_s": 271.5,
+  "nav": {
+   "coverage/abort": [
+    3,
+    14.0
+   ],
+   "coverage/ok": [
+    4,
+    78.0
+   ],
+   "explore/cancel": [
+    1,
+    45.0
+   ],
+   "explore/ok": [
+    2,
+    27.0
+   ],
+   "recovery/abort": [
+    1,
+    7.0
+   ],
+   "recovery/cancel": [
+    1,
+    1.0
+   ]
+  },
+  "nav_time_s": 172.0,
+  "scan_time_s": 80.0,
+  "scans": 6,
+  "full_scans": 3,
+  "first_failure_s": 136.6,
+  "trail_m": 17.8,
+  "events": {
+   "local_view": 7,
+   "blocked_zone": 3,
+   "recovery_start": 2,
+   "prior_room_locked": 1
+  },
+  "log": {
+   "rpp_collision_ahead": 65,
+   "controller_patience": 4,
+   "failed_progress": 1,
+   "planner_failed": 0,
+   "tf_too_old": 13,
+   "loop_missed": 0,
+   "goal_failed": 4,
+   "collision_monitor_stop": 1
+  },
+  "perception": {
+   "rgb_received": 1377,
+   "paired": 1377,
+   "candidates": 42,
+   "observations": 0,
+   "provisional": 0,
+   "unmatched_dropped": 24
+  },
+  "rejected": [
+   {
+    "id": 0,
+    "edge_px": 11.4,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1008,
+    "edge_px": 1.0,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   },
+   {
+    "id": 1023,
+    "edge_px": 2.8,
+    "reason": "RGB-D shape / vertical surface / white quiet-zone gate"
+   }
+  ],
+  "observations": []
+ }
+]

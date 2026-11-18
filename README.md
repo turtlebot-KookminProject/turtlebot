@@ -20,7 +20,7 @@
 | [실행 안내 원문](README_ko.md) | 운영 VM 점검을 포함한 팀원 원본 문서 |
 | [시뮬레이터 분석 보고서](REPORT_sim_findings_20261116.md) | 1–16절: 배치 8종 비교, 책상 끝 원인, Nav2 리셋 대응 |
 | [실측 SLAM 지도 ZIP](turtlebot4_studio_slam_20261106.zip) | 2026-11-06 지도·pose graph·지도 정합/비교 결과 |
-| 다른 노트북 설치 묶음 | `tb4_demo_bundle_20261118_1538.tar.gz` · 코드 `28c2771e` · 약 2.6 MB · **현재 저장소에 파일 없음, 별도 전달 필요** |
+| 다른 노트북 설치 묶음 | `tb4_demo_bundle_20261118_1538.tar.gz` · 코드 `28c2771e` · 약 2.6 MB · 실행 소스는 아래 `demo/`, `ws_src/`에 압축 해제해 포함. 원본 tar.gz는 별도 다운로드 파일 |
 
 설치 묶음의 전달받은 SHA-256:
 
@@ -28,7 +28,16 @@
 8c14dbc7d1882c74e7b103453ca6ab72104b8fde33577c798ea9fa352516765f
 ```
 
-**이 저장소는 문서와 지도 자료를 보관한다.** 아래 명령에 나오는 `demo.sh`, `demo_autopilot.py`, `wireless/`, `sil/` 등의 실행 소스는 현재 포함되어 있지 않다. 실행 명령은 팀원의 설치 묶음을 설치한 환경 기준이며, 이 저장소를 clone하는 것만으로 실행할 수 없다. 지도 ZIP은 실행 코드 설치 묶음과 다른 파일이다. ZIP 내부의 `README_ko.md` 역시 지도 설명으로, 저장소의 같은 이름 문서와 별개다.
+**실제 실행 소스가 포함돼 있다.** `demo/`는 실행·guard·무선·SIL 코드, `ws_src/`는 ROS 패키지 `osp_tb4`와 `autopilot_package`, `install_laptop.sh`는 노트북 설치 스크립트다. [원본 묶음 해시·파일별 SHA-256](source_bundle_manifest.json)을 보존한다. 지도 ZIP은 실행 코드와 별도 자료이며 내부 README는 지도 설명이다.
+
+```bash
+git clone https://github.com/turtlebot-KookminProject/turtlebot.git
+cd turtlebot
+bash install_laptop.sh
+# ROS 의존성이 이미 있으면: bash install_laptop.sh --no-apt
+```
+
+설치 후 실행 위치는 `~/tb4_demo/demo`이며 아래 8절을 따른다. 설치는 기존 `~/tb4_demo/demo`와 해당 팀원 패키지 소스를 교체하므로 기존 설치가 있다면 먼저 보존한다. 원본 tar.gz는 중복 업로드하지 않고 압축 해제한 코드를 버전 관리한다.
 
 ## 1. 전체 구조
 
@@ -278,7 +287,7 @@ TB4_PRIOR_DIR=$HOME/tb4_demo/demo/sil/prior_sil bash sil_trial.sh trial02 world_
 
 ### I. 다른 노트북에 설치
 
-Ubuntu 24.04 + ROS 2 Jazzy 환경에서 **별도 전달받은 설치 묶음**을 사용한다. 운영 VM에는 다시 설치하지 않는다. 설치는 `~/tb4_demo/demo`를 교체한다.
+Ubuntu 24.04 + ROS 2 Jazzy 환경에서 저장소 루트의 `bash install_laptop.sh`로 설치할 수 있다. 아래는 원본 설치 묶음을 사용할 경우의 절차다. 운영 VM에는 다시 설치하지 않는다. 설치는 `~/tb4_demo/demo`를 교체한다.
 
 ```bash
 sha256sum tb4_demo_bundle_20261118_1538.tar.gz
@@ -346,4 +355,4 @@ VM이 약 6초 멈춰 Nav2가 리셋된 사례에서 탐색기가 응답 없는 
 
 ## 출처와 자료 범위
 
-팀원이 제공한 문서·실측 지도 및 실행 요약을 바탕으로 작성했다. 원본 문서·ZIP은 보존한다. 원본에 명시되지 않은 작성자 이름·배포 라이선스는 임의로 지정하지 않는다. 설치 묶음·실행 코드·원시 SIL 로그는 현재 이 저장소에 포함되지 않는다.
+팀원이 제공한 문서·실측 지도 및 실행 요약을 바탕으로 작성했다. 원본 문서·ZIP은 보존한다. 원본에 명시되지 않은 작성자 이름·배포 라이선스는 임의로 지정하지 않는다. 실행 코드는 설치 묶음에서 가져와 포함했다. 원본 설치 tar.gz와 별도의 원시 SIL 실행 로그는 포함하지 않는다. 기존 문서에 기재된 검증 결과는 팀원 보고이며 이 저장소에서 새로 재검증했다는 뜻은 아니다.

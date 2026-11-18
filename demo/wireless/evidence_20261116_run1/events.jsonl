@@ -1,0 +1,72 @@
+{"time": 1794815342.0238132, "event": "origin_check", "ok": true, "map_to_odom": [0.0, 0.0, -1.6221626246321598e-05], "start_pose_in_map": [0.0, 0.0, 4.692022407206373e-13]}
+{"time": 1794815342.0374355, "event": "started"}
+{"time": 1794815342.0377877, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815351.5400913, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815351.632503, "event": "navigate", "kind": "explore", "x": 0.21655925894761818, "y": 1.1612645954781706, "path_distance_m": 1.274264087699943, "action_timeout_sec": 45.0}
+{"time": 1794815360.1345544, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815360.2243268, "event": "scan", "angle_rad": 0.9080707551162323, "novel_rays": 1}
+{"time": 1794815361.7260888, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815361.8368337, "event": "navigate", "kind": "explore", "x": 0.5212292475593259, "y": 2.451884704984974, "path_distance_m": 1.494974769107443, "action_timeout_sec": 45.0}
+{"time": 1794815372.5404115, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815372.6246588, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815373.643884, "event": "navigate", "kind": "explore", "x": 1.6212292639506032, "y": 5.051884743727993, "path_distance_m": 3.2642136110136675, "action_timeout_sec": 45.0}
+{"time": 1794815387.345414, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815387.4243174, "event": "scan", "angle_rad": -1.5110407921510074, "novel_rays": 5}
+{"time": 1794815390.525811, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815390.6510637, "event": "navigate", "kind": "explore", "x": -1.928770788948519, "y": 8.710420116908626, "path_distance_m": 5.463351446648213, "action_timeout_sec": 45.0}
+{"time": 1794815418.2530377, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815418.424235, "event": "scan", "angle_rad": -4.342615559358427, "novel_rays": 8}
+{"time": 1794815425.2255924, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815425.4775918, "event": "navigate", "kind": "explore", "x": -1.8308668276533613, "y": 11.810420163102226, "path_distance_m": 3.3778175096386045, "action_timeout_sec": 45.0}
+{"time": 1794815470.6509597, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1794815470.8245792, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815489.3263962, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815489.4882617, "event": "navigate", "kind": "explore", "x": -4.090095678866671, "y": 11.010420151181297, "path_distance_m": 3.84705633217332, "action_timeout_sec": 45.0}
+{"time": 1794815501.9601896, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1794815502.0243657, "event": "scan", "angle_rad": 1.506681802108723, "novel_rays": 1}
+{"time": 1794815502.5260293, "event": "action_result", "kind": "scan", "status": 6}
+{"time": 1794815502.6880152, "event": "navigate", "kind": "explore", "x": -3.6885367997481975, "y": 10.560420144475774, "path_distance_m": 2.2192388486117474, "action_timeout_sec": 45.0}
+{"time": 1794815505.7595, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1794815505.824828, "event": "scan", "angle_rad": 1.4360886522807084, "novel_rays": 1}
+{"time": 1794815506.8263361, "event": "action_result", "kind": "scan", "status": 6}
+{"time": 1794815507.0921795, "event": "navigate", "kind": "explore", "x": -3.4885367967679652, "y": 9.960420135535077, "path_distance_m": 1.5949747705975592, "action_timeout_sec": 45.0}
+{"time": 1794815512.413896, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1794815512.4241107, "event": "scan_skipped", "novel_rays": 1}
+{"time": 1794815513.2932673, "event": "navigate", "kind": "explore", "x": -7.288536853392378, "y": 7.81042010349758, "path_distance_m": 5.288477709889479, "action_timeout_sec": 45.0}
+{"time": 1794815545.7457614, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815545.8243198, "event": "scan", "angle_rad": -3.947917441313975, "novel_rays": 13}
+{"time": 1794815556.925814, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815557.1070945, "event": "navigate", "kind": "explore", "x": -8.086765813686796, "y": 5.960420075930432, "path_distance_m": 2.3020815623208186, "action_timeout_sec": 45.0}
+{"time": 1794815602.2391765, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1794815602.4240613, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815612.7266612, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815612.9146068, "event": "navigate", "kind": "explore", "x": -9.475738977295617, "y": 4.71042005730398, "path_distance_m": 2.2899495277840733, "action_timeout_sec": 45.0}
+{"time": 1794815627.2660298, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815627.4244366, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815628.3201084, "event": "navigate", "kind": "explore", "x": -14.425739051056365, "y": 1.6104200111103806, "path_distance_m": 6.852691295571162, "action_timeout_sec": 48.26345647785581}
+{"time": 1794815663.973483, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815664.0242229, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815664.906725, "event": "navigate", "kind": "explore", "x": -15.875739072663048, "y": 3.760420043147877, "path_distance_m": 2.7420310625377438, "action_timeout_sec": 45.0}
+{"time": 1794815685.9092548, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1794815686.0250225, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815687.113959, "event": "navigate", "kind": "explore", "x": 2.124261195557853, "y": 10.960420150436239, "path_distance_m": 22.876703071365274, "action_timeout_sec": 100.0}
+{"time": 1794815689.2858226, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1794815689.4248552, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815690.3236272, "event": "navigate", "kind": "explore", "x": 2.5742612022633757, "y": 10.560420144475774, "path_distance_m": 24.604520556416958, "action_timeout_sec": 100.0}
+{"time": 1794815696.6464467, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1794815696.8243756, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815714.9270508, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815715.105924, "event": "navigate", "kind": "explore", "x": -4.22573889906452, "y": 13.410420186944084, "path_distance_m": 21.053910838067775, "action_timeout_sec": 100.0}
+{"time": 1794815815.2284915, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1794815815.4246495, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815825.6259658, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815825.8984861, "event": "navigate", "kind": "explore", "x": -4.343768104087189, "y": 11.766571975162442, "path_distance_m": 3.4106602226026186, "action_timeout_sec": 45.0}
+{"time": 1794815871.0521963, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1794815871.224533, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1794815872.104662, "event": "navigate", "kind": "explore", "x": -4.493768106322364, "y": 13.916572007199939, "path_distance_m": 5.800609751876797, "action_timeout_sec": 45.0}
+{"time": 1794815917.2266862, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1794815917.4239156, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1794815927.6261077, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1794815927.9032948, "event": "navigate", "kind": "explore", "x": 2.706232000965997, "y": 11.166571966221746, "path_distance_m": 6.462741796099305, "action_timeout_sec": 46.31370898049652}
+{"time": 1794815942.2246568, "event": "finished", "reason": "timeout"}
+{"time": 1794815942.2551408, "event": "action_result", "kind": "explore", "status": 5}

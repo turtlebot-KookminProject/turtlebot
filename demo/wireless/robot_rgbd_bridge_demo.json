@@ -1,0 +1,37 @@
+{
+ "mode": "router",
+ "scouting": {
+  "multicast": {
+   "enabled": false
+  },
+  "gossip": {
+   "enabled": false
+  }
+ },
+ "plugins": {
+  "ros2dds": {
+   "domain": 0,
+   "nodename": "tb4_demo_robot_rgbd_bridge",
+   "allow": {
+    "publishers": [
+     "^/oakd/rgb/image_raw/compressed$",
+     "^/oakd/stereo/image_raw/compressedDepth$",
+     "^/oakd/rgb/camera_info$"
+    ],
+    "subscribers": [],
+    "service_servers": [],
+    "service_clients": [],
+    "action_servers": [],
+    "action_clients": []
+   }
+  }
+ },
+ "listen": {
+  "endpoints": [
+   "tcp/127.0.0.1:7448"
+  ]
+ },
+ "connect": {
+  "endpoints": []
+ }
+}
