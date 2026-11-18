@@ -1,0 +1,13 @@
+{
+  "live_fixture": {
+    "connection": "대시보드 연결됨",
+    "markers": "71.00, 1.00확정5",
+    "camera": 320
+  },
+  "record_button": "기록 중 · 1 샘플",
+  "stop_and_download": {
+    "status": "기록 안 함",
+    "downloads": 2
+  },
+  "scope": "Firefox headless, isolated synthetic ROS Domain96"
+}

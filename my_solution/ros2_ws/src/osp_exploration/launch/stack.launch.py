@@ -31,11 +31,13 @@ def setup(context):
         Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='explorer',parameters=[common,{'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
+    if value('dashboard').lower()=='true':
+        actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic'),'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
     if rviz:actions.append(Node(package='rviz2',executable='rviz2',arguments=['-d',os.path.join(share,'rviz','mission.rviz')],parameters=[common],output='screen'))
     return actions
 
 
 def generate_launch_description():
-    defaults={'base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
+    defaults={'dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
               'stamped_output':'true','rgb_topic':'','depth_topic':'','camera_info_topic':''}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])

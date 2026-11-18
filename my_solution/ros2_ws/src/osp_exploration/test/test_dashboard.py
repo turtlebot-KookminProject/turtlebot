@@ -1,0 +1,70 @@
+"""Recording exports and HTTP routes must preserve data without controlling motion."""
+import io,json,threading,urllib.request,urllib.error,zipfile
+from http.server import ThreadingHTTPServer
+from types import SimpleNamespace
+from unittest.mock import Mock
+import numpy as np
+import pytest
+from osp_exploration.dashboard_store import RecordingStore
+from osp_exploration.dashboard import handler
+
+
+def test_recording_preserves_rotated_origin_camera_and_metadata(tmp_path):
+    s=RecordingStore(tmp_path);m=s.start(['/map']);key=m['id']
+    grid=np.array([[0,100],[-1,0]],np.int16)
+    s.sample({'camera_stamp':{'sec':123},'markers':[{'id':7,'x':1.,'y':2.}]},(grid,.05,(-2.,3.,.4)),b'jpeg-test')
+    with pytest.raises(ValueError):s.export(key)
+    s.stop();p=s.export(key)
+    with zipfile.ZipFile(p) as z:
+        assert z.read(key+'/camera/000000.jpg')==b'jpeg-test'
+        state=json.loads(z.read(key+'/latest_state.json'));assert state['camera_stamp']['sec']==123
+        import yaml
+        assert yaml.safe_load(z.read(key+'/map.yaml'))['origin']==[-2.,3.,.4]
+        assert z.read(key+'/map.pgm').split(b'\n',3)[3]==bytes([205,254,254,0])
+    assert RecordingStore(tmp_path).sessions()[0]['samples']==1
+
+
+def test_directory_traversal_and_symlink_exports_are_rejected(tmp_path):
+    s=RecordingStore(tmp_path)
+    for key in ['../../etc','/etc','web_../abc']:
+        with pytest.raises(ValueError):s.export(key)
+    m=s.start([]);s.stop();outside=tmp_path.parent/'outside-dashboard-test';outside.write_text('private');(tmp_path/m['id']/'outside').symlink_to(outside)
+    with zipfile.ZipFile(s.export(m['id'])) as z:assert not any(x.endswith('/outside') for x in z.namelist())
+
+
+def test_failed_bag_process_is_reported_without_losing_telemetry(tmp_path):
+    s=RecordingStore(tmp_path);s.start([]);s.bag=Mock();s.bag.poll.return_value=2
+    s.sample({'received':True});assert 'rosbag exited' in s.error
+    s.stop();assert s.sessions()[0]['bag_error']
+
+
+@pytest.fixture
+def web(tmp_path):
+    node=SimpleNamespace(lock=threading.RLock(),store=RecordingStore(tmp_path),token='test-token',page=b'<html>test</html>',map_png=None,camera=None,snapshot=lambda:{'mission':{}},rgb_topic='/rgb',get_parameter=lambda k:SimpleNamespace(value='/'+k))
+    server=ThreadingHTTPServer(('127.0.0.1',0),handler(node));server.daemon_threads=True
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:yield node,f'http://127.0.0.1:{server.server_port}'
+    finally:server.shutdown();server.server_close()
+
+
+def post(base,path,token='test-token',origin=None):
+    headers={'Content-Type':'application/json','X-Session-Token':token}
+    if origin:headers['Origin']=origin
+    return urllib.request.urlopen(urllib.request.Request(base+path,data=b'{}',headers=headers),timeout=5)
+
+
+def test_http_controls_only_recording_and_export(web):
+    n,base=web
+    state=json.load(urllib.request.urlopen(base+'/api/state'));assert state['token']=='test-token'
+    m=json.load(post(base,'/api/record/start'));n.store.sample({'markers':[]});post(base,'/api/record/stop').close()
+    data=urllib.request.urlopen(base+'/api/download?id='+m['id']).read();assert zipfile.is_zipfile(io.BytesIO(data))
+    for path in ['/api/mission/start','/action/go','/cmd_vel']:
+        with pytest.raises(urllib.error.HTTPError) as e:post(base,path)
+        assert e.value.code==404
+
+
+def test_post_requires_token_and_same_origin(web):
+    _,base=web
+    for token,origin in [('wrong',None),('test-token','http://evil.example')]:
+        with pytest.raises(urllib.error.HTTPError) as e:post(base,'/api/record/start',token,origin)
+        assert e.value.code==403

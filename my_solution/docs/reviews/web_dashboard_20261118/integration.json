@@ -1,0 +1,81 @@
+{
+  "scope": "Synthetic ROS fixtures in Domain96; no robot commands or actual drive",
+  "session": {
+    "id": "web_20261118T173845_ac3d6774",
+    "started_utc": "2026-11-18T08:38:45Z",
+    "state": "stopped",
+    "raw_bag": true,
+    "topics": [
+      "/map",
+      "/tf",
+      "/tf_static",
+      "/scan",
+      "/odom",
+      "/test/rgb",
+      "/oakd/stereo/image_raw",
+      "/oakd/rgb/camera_info",
+      "/detected_markers",
+      "/marker_captures",
+      "/mission/status",
+      "/plan"
+    ],
+    "samples": 18,
+    "stopped_utc": "2026-11-18T08:39:03Z"
+  },
+  "zip_bytes": 670314,
+  "archive_files": [
+    "web_20261118T173845_ac3d6774/bag/bag_0.mcap",
+    "web_20261118T173845_ac3d6774/bag/metadata.yaml",
+    "web_20261118T173845_ac3d6774/camera/000000.jpg",
+    "web_20261118T173845_ac3d6774/camera/000001.jpg",
+    "web_20261118T173845_ac3d6774/camera/000002.jpg",
+    "web_20261118T173845_ac3d6774/camera/000003.jpg",
+    "web_20261118T173845_ac3d6774/camera/000004.jpg",
+    "web_20261118T173845_ac3d6774/camera/000005.jpg",
+    "web_20261118T173845_ac3d6774/camera/000006.jpg",
+    "web_20261118T173845_ac3d6774/camera/000007.jpg",
+    "web_20261118T173845_ac3d6774/camera/000008.jpg",
+    "web_20261118T173845_ac3d6774/camera/000009.jpg",
+    "web_20261118T173845_ac3d6774/camera/000010.jpg",
+    "web_20261118T173845_ac3d6774/camera/000011.jpg",
+    "web_20261118T173845_ac3d6774/camera/000012.jpg",
+    "web_20261118T173845_ac3d6774/camera/000013.jpg",
+    "web_20261118T173845_ac3d6774/camera/000014.jpg",
+    "web_20261118T173845_ac3d6774/camera/000015.jpg",
+    "web_20261118T173845_ac3d6774/camera/000016.jpg",
+    "web_20261118T173845_ac3d6774/camera/000017.jpg",
+    "web_20261118T173845_ac3d6774/latest_state.json",
+    "web_20261118T173845_ac3d6774/map.pgm",
+    "web_20261118T173845_ac3d6774/map.yaml",
+    "web_20261118T173845_ac3d6774/rosbag.log",
+    "web_20261118T173845_ac3d6774/session.json",
+    "web_20261118T173845_ac3d6774/telemetry.jsonl"
+  ],
+  "map_origin": [
+    -3.0,
+    -2.0,
+    0.3
+  ],
+  "robot_pose": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "received_sensors": {
+    "scan": {
+      "fresh": true,
+      "hz": 9.283974345623461,
+      "age_ms": 7.005929946899414
+    },
+    "odom": {
+      "fresh": true,
+      "hz": 9.284109244186643,
+      "age_ms": 7.352590560913086
+    },
+    "camera": {
+      "fresh": true,
+      "hz": 9.28452616906676,
+      "age_ms": 5.17725944519043
+    }
+  }
+}
