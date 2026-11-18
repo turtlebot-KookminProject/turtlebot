@@ -1,0 +1,11 @@
+{
+  "position": {
+    "x": 8.003671656993115,
+    "y": 0.5219975693792815,
+    "z": -0.004449643186020843
+  },
+  "roll_deg": -4.815264258723143e-07,
+  "pitch_deg": -0.2519991040350423,
+  "static_settling_passed": true,
+  "note": "Stationary settling only; not a full payload driving/tipping test."
+}

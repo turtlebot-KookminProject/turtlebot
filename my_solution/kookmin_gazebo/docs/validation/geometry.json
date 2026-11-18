@@ -1,0 +1,13 @@
+{
+  "xml": "PASS",
+  "external_resource_uris": 0,
+  "floor_top_z": 0,
+  "matching_collision_visual_boxes": 376,
+  "swept_disk_radius_m": 0.28,
+  "minimum_centerline_obstacle_distance_m": 0.46183908045977007,
+  "limiting_obstacle": "room_shell",
+  "max_sampling_step_m": 0.06710984977567178,
+  "conservative_continuous_clearance_after_radius_m": 0.11472923068409824,
+  "spawn_obstacle_distance_m": 0.472,
+  "note": "Conservative static geometry test, not an actual TurtleBot4/Nav2 driving test."
+}

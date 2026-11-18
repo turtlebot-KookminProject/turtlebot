@@ -1,0 +1,16 @@
+{
+  "obstacle_count": 12,
+  "obstacle_size_xy_m": [0.75, 1.8],
+  "obstacle_height_m": [0.85, 1.4],
+  "obstacle_gap_m": 1.0,
+  "wall_corridor_m": 1.2,
+  "spawn_clearance_m": 1.2,
+  "robot_radius_m": 0.25,
+  "navigation_margin_m": 0.10,
+  "robot_height_m": 0.56,
+  "validation_resolution_m": 0.05,
+  "marker_size_bands_m": [[0.18, 0.22], [0.24, 0.28], [0.31, 0.37]],
+  "marker_center_height_m": [0.34, 0.42],
+  "marker_separation_m": 3.0,
+  "marker_spawn_distance_m": 1.5
+}

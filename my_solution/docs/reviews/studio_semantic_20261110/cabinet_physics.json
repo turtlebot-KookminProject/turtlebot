@@ -1,0 +1,13 @@
+{
+  "under_probe_center_xy_m": [
+    19.354654849682102,
+    6.42860862814954
+  ],
+  "robot_envelope_radius_m": 0.25,
+  "robot_envelope_height_m": 0.56,
+  "cabinet_bottom_m": 0.7,
+  "cabinet_top_m": 2.0999999999999996,
+  "settled_under_probe_z_m": 0.27939638174943143,
+  "settled_top_sphere_z_m": 2.1799886838471294,
+  "passed": true
+}

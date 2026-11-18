@@ -1,0 +1,186 @@
+[
+  {
+    "repository": "LuigiVan01/Exploration_TargetLocalisation",
+    "commit": "86d5d42051d4d1c86957790b7f304ff1cf351b0f",
+    "default_branch": "main",
+    "github_detected_license": null,
+    "reviewed_files": [
+      {
+        "path": "README.md",
+        "sha256": "3c0a1471ca388a601394527323b6dc6dff8ec4379d694dee91bfc5084346f5f3"
+      },
+      {
+        "path": "aruco_package/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "aruco_package/aruco_package/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "aruco_package/aruco_package/aruco_node.py",
+        "sha256": "acc4683ac1b50700af2aa2db10c05f0c53373f57c57a5f32f5a9c03d33c3856a"
+      },
+      {
+        "path": "aruco_package/setup.py",
+        "sha256": "bc92eaba27e126b51aa26391313d136115ed12255b031ccde45b15b84b7ec894"
+      },
+      {
+        "path": "autopilot_package/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "autopilot_package/autopilot_package/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "autopilot_package/autopilot_package/autopilot.py",
+        "sha256": "36eb1ff78f1ce437c48876f9e070bf5483ad0822d5c509c5e07756a2b933e600"
+      },
+      {
+        "path": "autopilot_package/setup.py",
+        "sha256": "b09a7239302f26670185ac513abce18023b1d4d4f65f5ba664cb5c02a5b4077b"
+      },
+      {
+        "path": "autopilot_physical_package/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "autopilot_physical_package/autopilot_physical_package/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "autopilot_physical_package/autopilot_physical_package/aruco_node_robot.py",
+        "sha256": "df18872f24176aa5187c4a16757651f94fdbe1c1560758268dd70ac04c1938b5"
+      },
+      {
+        "path": "autopilot_physical_package/setup.py",
+        "sha256": "cc127f2f59bd28d85aa888a57a388bf1586bfb5f0c7e57b837535344e3f2d034"
+      }
+    ]
+  },
+  {
+    "repository": "simon-gardier/pizza-delivery-robot",
+    "commit": "2a07832c16db9a414a762b3ff3c940c2511f1fe5",
+    "default_branch": "main",
+    "github_detected_license": null,
+    "reviewed_files": [
+      {
+        "path": "README.md",
+        "sha256": "077046ecd56b7ddcad9ea7d8faebbede01b19548e73beb850777b4d0dc7d0a76"
+      },
+      {
+        "path": "code/src/robonardo/robonardo/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "code/src/robonardo/robonardo/aruco.py",
+        "sha256": "7cf8b7dcfa2438ae9a99c4fe0882b53064b535f6b2020eb6d0aac64b3a80035d"
+      },
+      {
+        "path": "code/src/robonardo/robonardo/robonardo.py",
+        "sha256": "3fd48fc632b61a30bfb36eba750d603bad4618f670ff95409d878a29d84d6396"
+      },
+      {
+        "path": "code/src/robonardo/setup.py",
+        "sha256": "7ce27d8cf4e1b68286070db2da2ac8d11cfd8e001b8d655c6e6e463edb506fea"
+      }
+    ]
+  },
+  {
+    "repository": "mohamedeyaad/ros2-plansys2-aruco-explorer",
+    "commit": "547f30e853dc80e4806179d60b7bfc563413fdec",
+    "default_branch": "main",
+    "github_detected_license": {
+      "key": "apache-2.0",
+      "name": "Apache License 2.0",
+      "spdx_id": "Apache-2.0",
+      "url": "https://api.github.com/licenses/apache-2.0",
+      "node_id": "MDc6TGljZW5zZTI="
+    },
+    "reviewed_files": [
+      {
+        "path": "LICENSE",
+        "sha256": "2cfae47afa8dbbf0253f5d3374b78253f72f92ad59acc7863def06bd736751bf"
+      },
+      {
+        "path": "README.md",
+        "sha256": "2bf527f4a587d8c99e9e197242216c6b2b6a5cacad163e5885f0071f1c0c18ab"
+      },
+      {
+        "path": "arucobot_perception/arucobot_perception/__init__.py",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "arucobot_perception/arucobot_perception/aruco_detector_node.py",
+        "sha256": "0807d241c9a17e0a3a21a280a65e12864d18d4b8308f74327a77c88e561b78c0"
+      },
+      {
+        "path": "arucobot_perception/setup.py",
+        "sha256": "1a8baa861e5b0e0357403fa1952744ad20b2d96410126e04154e7d460839f077"
+      },
+      {
+        "path": "arucobot_planning/pddl/domain.pddl",
+        "sha256": "2616f6dc4c51c140a29c819a2362b2334e9836b8a75c74da0e89b7c0acbf784b"
+      },
+      {
+        "path": "arucobot_planning/pddl/problem.pddl",
+        "sha256": "98b541d5d29a14e111fc9d814aa45adba0b1f4de9ea99a9b7cc405e27a618223"
+      },
+      {
+        "path": "arucobot_planning/scripts/mission_controller.py",
+        "sha256": "37208e7fd7be35c4237c01f56e5fe6292ad6b4dfca74698e09b2fa9bcaf45afc"
+      },
+      {
+        "path": "arucobot_planning/src/move_action_node.cpp",
+        "sha256": "dbce689baa21879ba97caa5eca97e7351843ab36faf5c61a40310e55f099da52"
+      },
+      {
+        "path": "arucobot_planning/src/survey_action_node.cpp",
+        "sha256": "cf41df4e892c050f0af4cac5be446ff1987014bb7c2127e3206fdb01067d9298"
+      },
+      {
+        "path": "arucobot_planning/src/take_picture_action_node.cpp",
+        "sha256": "cc57f4fedc57b5202b58eb2ad7bed996badb86a70ed16e906624ba94d77f0db9"
+      }
+    ]
+  },
+  {
+    "repository": "syed-waleed-ahmed/tiago-autonomous-pick-and-place",
+    "commit": "e8f26557b43c8db2f635b3a67c3386f9cfde1057",
+    "default_branch": "main",
+    "github_detected_license": {
+      "key": "apache-2.0",
+      "name": "Apache License 2.0",
+      "spdx_id": "Apache-2.0",
+      "url": "https://api.github.com/licenses/apache-2.0",
+      "node_id": "MDc6TGljZW5zZTI="
+    },
+    "reviewed_files": [
+      {
+        "path": "LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "README.md",
+        "sha256": "7337ebe887e8d104961c44c4891d3b5a8d5888fc82f9124a415242dd787151cc"
+      },
+      {
+        "path": "tiago_exam/launch/task1_mapping.launch.py",
+        "sha256": "c9c43987a380f64584a248054b6714f6c55f82b0ddc602c3cfada1da0b97d765"
+      },
+      {
+        "path": "tiago_exam/scripts/task2_navigator.py",
+        "sha256": "494d4a200b6f40f3eba1b975210ea93d9c682a7ace436300090d25e81fe01171"
+      },
+      {
+        "path": "tiago_exam/scripts/task3_pick_place.py",
+        "sha256": "a5612cee7f2dece81fa80165a8a70b511aca4c91ba0e062fc10c6aa39e1d410d"
+      },
+      {
+        "path": "tiago_exam/scripts/tuck_arm.py",
+        "sha256": "3beffc94a88f6cecf8dbcff5cadfd1a9ab0a36681867afb836ea81fe201b50e9"
+      }
+    ]
+  }
+]

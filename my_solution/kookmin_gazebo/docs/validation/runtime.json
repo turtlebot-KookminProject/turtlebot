@@ -1,0 +1,7 @@
+{
+  "lidar_samples": 360,
+  "finite_hits": 360,
+  "nearest_hit_m": 0.4894143044948578,
+  "settled_ball_center_z_m": 0.0991145494736021,
+  "passed": true
+}

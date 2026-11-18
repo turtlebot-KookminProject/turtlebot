@@ -1,0 +1,1148 @@
+{
+  "58b4cc17a74e": {
+    "run": "58b4cc17a74e",
+    "mapping_completed_s": 159.87692523002625,
+    "captures": [
+      {
+        "id": 621,
+        "elapsed_s": 173.41716170310974
+      },
+      {
+        "id": 848,
+        "elapsed_s": 341.6803262233734
+      }
+    ],
+    "goals": [
+      {
+        "elapsed_s": 0.6236748695373535,
+        "x": -0.02,
+        "y": 0.64,
+        "planned_distance_m": 0.65,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 14.999738693237305,
+        "duration_s": 14.376063823699951
+      },
+      {
+        "elapsed_s": 15.534666299819946,
+        "x": -2.24,
+        "y": 0.91,
+        "planned_distance_m": 2.55,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 31.60389995574951,
+        "duration_s": 16.069233655929565
+      },
+      {
+        "elapsed_s": 31.92807698249817,
+        "x": -4.24,
+        "y": 0.94,
+        "planned_distance_m": 2.15,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 45.3271963596344,
+        "duration_s": 13.39911937713623
+      },
+      {
+        "elapsed_s": 45.969826459884644,
+        "x": 0.08,
+        "y": 8.88,
+        "planned_distance_m": 12.35,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 91.49077153205872,
+        "duration_s": 45.52094507217407
+      },
+      {
+        "elapsed_s": 92.12363767623901,
+        "x": 9.48,
+        "y": 9.31,
+        "planned_distance_m": 10.1,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 133.9282283782959,
+        "duration_s": 41.804590702056885
+      },
+      {
+        "elapsed_s": 159.99936532974243,
+        "x": 10.43,
+        "y": 8.65,
+        "planned_distance_m": 1.6,
+        "phase": "SEARCHING",
+        "status": 5,
+        "error": 0,
+        "result_elapsed_s": 160.24395203590393,
+        "duration_s": 0.24458670616149902
+      },
+      {
+        "elapsed_s": 160.7617211341858,
+        "x": 10.73,
+        "y": 8.1,
+        "planned_distance_m": 1.74,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 171.52542877197266,
+        "duration_s": 10.763707637786865
+      },
+      {
+        "elapsed_s": 173.96588897705078,
+        "x": 10.58,
+        "y": 8.3,
+        "planned_distance_m": 0.3,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 186.4259955883026,
+        "duration_s": 12.460106611251831
+      },
+      {
+        "elapsed_s": 188.50486874580383,
+        "x": 10.58,
+        "y": 9.25,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 196.15790128707886,
+        "duration_s": 7.653032541275024
+      },
+      {
+        "elapsed_s": 198.07523918151855,
+        "x": 10.58,
+        "y": 8.3,
+        "planned_distance_m": 0.85,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 211.3427028656006,
+        "duration_s": 13.267463684082031
+      },
+      {
+        "elapsed_s": 213.6155834197998,
+        "x": 9.63,
+        "y": 9.25,
+        "planned_distance_m": 1.85,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 226.77000164985657,
+        "duration_s": 13.154418230056763
+      },
+      {
+        "elapsed_s": 228.6160807609558,
+        "x": 7.73,
+        "y": 9.25,
+        "planned_distance_m": 2.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 242.48456931114197,
+        "duration_s": 13.868488550186157
+      },
+      {
+        "elapsed_s": 244.76647233963013,
+        "x": 7.73,
+        "y": 8.3,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 256.92577958106995,
+        "duration_s": 12.15930724143982
+      },
+      {
+        "elapsed_s": 258.611629486084,
+        "x": 7.73,
+        "y": 7.35,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 267.7615234851837,
+        "duration_s": 9.149893999099731
+      },
+      {
+        "elapsed_s": 269.8899955749512,
+        "x": 7.73,
+        "y": 6.4,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 282.0391845703125,
+        "duration_s": 12.149188995361328
+      },
+      {
+        "elapsed_s": 284.24854826927185,
+        "x": 4.88,
+        "y": 6.4,
+        "planned_distance_m": 3.35,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 302.58982038497925,
+        "duration_s": 18.341272115707397
+      },
+      {
+        "elapsed_s": 304.5972549915314,
+        "x": 4.88,
+        "y": 5.45,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 5,
+        "error": 0,
+        "result_elapsed_s": 313.766077041626,
+        "duration_s": 9.168822050094604
+      },
+      {
+        "elapsed_s": 314.28592896461487,
+        "x": 5.08,
+        "y": 0.46,
+        "planned_distance_m": 5.04,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 340.04742550849915,
+        "duration_s": 25.761496543884277
+      },
+      {
+        "elapsed_s": 342.10313844680786,
+        "x": 4.88,
+        "y": 0.63,
+        "planned_distance_m": 0.3,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 357.1636052131653,
+        "duration_s": 15.060466766357422
+      },
+      {
+        "elapsed_s": 359.6517000198364,
+        "x": 3.93,
+        "y": 0.63,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 372.92757868766785,
+        "duration_s": 13.275878667831421
+      },
+      {
+        "elapsed_s": 375.0642943382263,
+        "x": 4.88,
+        "y": 0.63,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 389.3148019313812,
+        "duration_s": 14.250507593154907
+      },
+      {
+        "elapsed_s": 391.57988357543945,
+        "x": 4.88,
+        "y": 0.63,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 396.1429982185364,
+        "duration_s": 4.563114643096924
+      },
+      {
+        "elapsed_s": 398.08194375038147,
+        "x": 4.88,
+        "y": 0.63,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 403.76053953170776,
+        "duration_s": 5.678595781326294
+      },
+      {
+        "elapsed_s": 405.6310656070709,
+        "x": 6.78,
+        "y": 0.63,
+        "planned_distance_m": 2.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 420.91635942459106,
+        "duration_s": 15.285293817520142
+      },
+      {
+        "elapsed_s": 423.05929493904114,
+        "x": 6.78,
+        "y": 0.63,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 429.12820053100586,
+        "duration_s": 6.068905591964722
+      },
+      {
+        "elapsed_s": 431.10175585746765,
+        "x": 9.63,
+        "y": 0.63,
+        "planned_distance_m": 3.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 448.09472393989563,
+        "duration_s": 16.99296808242798
+      },
+      {
+        "elapsed_s": 450.03403425216675,
+        "x": 8.68,
+        "y": 0.63,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 466.40752363204956,
+        "duration_s": 16.373489379882812
+      },
+      {
+        "elapsed_s": 468.6038317680359,
+        "x": 10.58,
+        "y": 1.58,
+        "planned_distance_m": 2.9,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 482.214102268219,
+        "duration_s": 13.610270500183105
+      },
+      {
+        "elapsed_s": 484.062374830246,
+        "x": 10.58,
+        "y": 3.48,
+        "planned_distance_m": 2.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 495.36313128471375,
+        "duration_s": 11.300756454467773
+      },
+      {
+        "elapsed_s": 497.7156882286072,
+        "x": 10.58,
+        "y": 4.43,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 503.0550158023834,
+        "duration_s": 5.339327573776245
+      },
+      {
+        "elapsed_s": 503.7648904323578,
+        "x": 7.73,
+        "y": 4.43,
+        "planned_distance_m": 3.2,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 504.51042103767395,
+        "duration_s": 0.7455306053161621
+      },
+      {
+        "elapsed_s": 505.3351480960846,
+        "x": 10.58,
+        "y": 5.38,
+        "planned_distance_m": 1.1,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 506.08245491981506,
+        "duration_s": 0.7473068237304688
+      },
+      {
+        "elapsed_s": 506.8623070716858,
+        "x": 10.58,
+        "y": 9.18,
+        "planned_distance_m": 4.9,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 513.2818791866302,
+        "duration_s": 6.419572114944458
+      },
+      {
+        "elapsed_s": 514.0538709163666,
+        "x": 10.58,
+        "y": 6.33,
+        "planned_distance_m": 0.55,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 514.0987439155579,
+        "duration_s": 0.04487299919128418
+      },
+      {
+        "elapsed_s": 514.7140038013458,
+        "x": 10.58,
+        "y": 6.33,
+        "planned_distance_m": 0.55,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 514.7683939933777,
+        "duration_s": 0.05439019203186035
+      },
+      {
+        "elapsed_s": 515.7277219295502,
+        "x": 10.58,
+        "y": 7.28,
+        "planned_distance_m": 1.4,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 515.7752451896667,
+        "duration_s": 0.04752326011657715
+      },
+      {
+        "elapsed_s": 516.7491014003754,
+        "x": 10.58,
+        "y": 5.38,
+        "planned_distance_m": 0.5,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 529.4192910194397,
+        "duration_s": 12.670189619064331
+      },
+      {
+        "elapsed_s": 531.8394811153412,
+        "x": 7.73,
+        "y": 5.44,
+        "planned_distance_m": 2.8,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 551.9090573787689,
+        "duration_s": 20.069576263427734
+      },
+      {
+        "elapsed_s": 554.3090550899506,
+        "x": 7.73,
+        "y": 6.39,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 567.8691976070404,
+        "duration_s": 13.560142517089844
+      },
+      {
+        "elapsed_s": 570.2275879383087,
+        "x": 4.88,
+        "y": 6.39,
+        "planned_distance_m": 3.15,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 580.4738223552704,
+        "duration_s": 10.24623441696167
+      },
+      {
+        "elapsed_s": 581.0058274269104,
+        "x": 4.88,
+        "y": 6.39,
+        "planned_distance_m": 0.7,
+        "phase": "SEARCHING",
+        "status": 6,
+        "error": 102,
+        "result_elapsed_s": 581.0648205280304,
+        "duration_s": 0.05899310111999512
+      },
+      {
+        "elapsed_s": 581.543820142746,
+        "x": 4.88,
+        "y": 6.39,
+        "planned_distance_m": 0.25,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 585.1588749885559,
+        "duration_s": 3.6150548458099365
+      },
+      {
+        "elapsed_s": 587.1002388000488,
+        "x": 4.88,
+        "y": 7.33,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 600.049967288971,
+        "duration_s": 12.94972848892212
+      }
+    ],
+    "navigation_successes": 32,
+    "tf_action_failures": 9,
+    "missing_id": 748,
+    "missing_map_xy_estimate_analysis_only": [
+      -5.991564056041115,
+      10.421423992225089
+    ],
+    "nearest_selected_goal": {
+      "elapsed_s": 45.969826459884644,
+      "x": 0.08,
+      "y": 8.88,
+      "planned_distance_m": 12.35,
+      "phase": "MAPPING",
+      "status": 4,
+      "error": 0,
+      "result_elapsed_s": 91.49077153205872,
+      "duration_s": 45.52094507217407
+    },
+    "nearest_selected_goal_distance_m": 6.264174168269714,
+    "short_search_goals_count": 6,
+    "short_search_goals_duration_sum_s": 47.44624423980713,
+    "repeated_search_goal_positions": [
+      {
+        "x": 4.88,
+        "y": 0.63,
+        "count": 4,
+        "duration_sum_s": 39.55268478393555
+      },
+      {
+        "x": 4.88,
+        "y": 6.39,
+        "count": 3,
+        "duration_sum_s": 13.920282363891602
+      },
+      {
+        "x": 10.58,
+        "y": 8.3,
+        "count": 2,
+        "duration_sum_s": 25.727570295333862
+      },
+      {
+        "x": 6.78,
+        "y": 0.63,
+        "count": 2,
+        "duration_sum_s": 21.354199409484863
+      },
+      {
+        "x": 10.58,
+        "y": 5.38,
+        "count": 2,
+        "duration_sum_s": 13.4174964427948
+      },
+      {
+        "x": 10.58,
+        "y": 6.33,
+        "count": 2,
+        "duration_sum_s": 0.09926319122314453
+      }
+    ]
+  },
+  "bde4661eb9f5": {
+    "run": "bde4661eb9f5",
+    "mapping_completed_s": 110.93254208564758,
+    "captures": [
+      {
+        "id": 621,
+        "elapsed_s": 132.3284273147583
+      },
+      {
+        "id": 848,
+        "elapsed_s": 310.8418884277344
+      }
+    ],
+    "goals": [
+      {
+        "elapsed_s": 0.5365855693817139,
+        "x": -0.02,
+        "y": 0.64,
+        "planned_distance_m": 0.65,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 10.114197015762329,
+        "duration_s": 9.577611446380615
+      },
+      {
+        "elapsed_s": 10.472968816757202,
+        "x": -0.08,
+        "y": 2.95,
+        "planned_distance_m": 2.65,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 21.138532638549805,
+        "duration_s": 10.665563821792603
+      },
+      {
+        "elapsed_s": 21.569470643997192,
+        "x": 0.02,
+        "y": 9.14,
+        "planned_distance_m": 6.45,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 47.38467192649841,
+        "duration_s": 25.81520128250122
+      },
+      {
+        "elapsed_s": 47.980916261672974,
+        "x": 8.75,
+        "y": 9.19,
+        "planned_distance_m": 9.85,
+        "phase": "MAPPING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 85.66487884521484,
+        "duration_s": 37.68396258354187
+      },
+      {
+        "elapsed_s": 111.05647444725037,
+        "x": 8.75,
+        "y": 9.26,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 111.92846584320068,
+        "duration_s": 0.8719913959503174
+      },
+      {
+        "elapsed_s": 114.236647605896,
+        "x": 9.7,
+        "y": 9.26,
+        "planned_distance_m": 1.1,
+        "phase": "SEARCHING",
+        "status": 5,
+        "error": 0,
+        "result_elapsed_s": 118.84051942825317,
+        "duration_s": 4.603871822357178
+      },
+      {
+        "elapsed_s": 119.37206244468689,
+        "x": 10.75,
+        "y": 7.96,
+        "planned_distance_m": 2.17,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 130.85935521125793,
+        "duration_s": 11.487292766571045
+      },
+      {
+        "elapsed_s": 133.0705442428589,
+        "x": 10.65,
+        "y": 8.31,
+        "planned_distance_m": 0.35,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 144.83823108673096,
+        "duration_s": 11.76768684387207
+      },
+      {
+        "elapsed_s": 146.65385007858276,
+        "x": 10.65,
+        "y": 7.36,
+        "planned_distance_m": 0.85,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 158.84485626220703,
+        "duration_s": 12.191006183624268
+      },
+      {
+        "elapsed_s": 161.14801859855652,
+        "x": 10.65,
+        "y": 8.31,
+        "planned_distance_m": 0.9,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 170.83680391311646,
+        "duration_s": 9.688785314559937
+      },
+      {
+        "elapsed_s": 172.76023960113525,
+        "x": 10.65,
+        "y": 9.26,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 182.73465037345886,
+        "duration_s": 9.974410772323608
+      },
+      {
+        "elapsed_s": 184.68135499954224,
+        "x": 10.65,
+        "y": 9.26,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 191.89063715934753,
+        "duration_s": 7.209282159805298
+      },
+      {
+        "elapsed_s": 194.19359421730042,
+        "x": 7.8,
+        "y": 9.26,
+        "planned_distance_m": 2.9,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 210.9590244293213,
+        "duration_s": 16.765430212020874
+      },
+      {
+        "elapsed_s": 212.65519499778748,
+        "x": 7.8,
+        "y": 8.31,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 225.13672471046448,
+        "duration_s": 12.481529712677002
+      },
+      {
+        "elapsed_s": 227.2024462223053,
+        "x": 7.8,
+        "y": 7.36,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 237.07120561599731,
+        "duration_s": 9.868759393692017
+      },
+      {
+        "elapsed_s": 239.40057015419006,
+        "x": 7.8,
+        "y": 4.51,
+        "planned_distance_m": 2.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 257.76540756225586,
+        "duration_s": 18.364837408065796
+      },
+      {
+        "elapsed_s": 259.68548941612244,
+        "x": 7.8,
+        "y": 3.54,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 274.7472641468048,
+        "duration_s": 15.061774730682373
+      },
+      {
+        "elapsed_s": 276.6522331237793,
+        "x": 7.8,
+        "y": 1.62,
+        "planned_distance_m": 2.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 287.7502439022064,
+        "duration_s": 11.098010778427124
+      },
+      {
+        "elapsed_s": 289.6376428604126,
+        "x": 7.8,
+        "y": 2.54,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 5,
+        "error": 0,
+        "result_elapsed_s": 292.3370134830475,
+        "duration_s": 2.6993706226348877
+      },
+      {
+        "elapsed_s": 292.86640191078186,
+        "x": 5.1,
+        "y": 0.34,
+        "planned_distance_m": 2.96,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 309.4840033054352,
+        "duration_s": 16.61760139465332
+      },
+      {
+        "elapsed_s": 311.61583852767944,
+        "x": 4.95,
+        "y": 0.61,
+        "planned_distance_m": 0.45,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 325.4706144332886,
+        "duration_s": 13.85477590560913
+      },
+      {
+        "elapsed_s": 327.5946931838989,
+        "x": 4.0,
+        "y": 0.61,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 337.8702971935272,
+        "duration_s": 10.275604009628296
+      },
+      {
+        "elapsed_s": 339.7371428012848,
+        "x": 4.95,
+        "y": 1.49,
+        "planned_distance_m": 1.85,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 354.39093255996704,
+        "duration_s": 14.653789758682251
+      },
+      {
+        "elapsed_s": 356.17553973197937,
+        "x": 4.95,
+        "y": 1.49,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 362.1539816856384,
+        "duration_s": 5.978441953659058
+      },
+      {
+        "elapsed_s": 364.1240246295929,
+        "x": 4.95,
+        "y": 1.49,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 369.6879868507385,
+        "duration_s": 5.56396222114563
+      },
+      {
+        "elapsed_s": 371.6794021129608,
+        "x": 4.95,
+        "y": 1.49,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 374.7580029964447,
+        "duration_s": 3.0786008834838867
+      },
+      {
+        "elapsed_s": 376.7135648727417,
+        "x": 4.95,
+        "y": 1.49,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 382.6675398349762,
+        "duration_s": 5.953974962234497
+      },
+      {
+        "elapsed_s": 384.8085193634033,
+        "x": 4.0,
+        "y": 0.54,
+        "planned_distance_m": 1.75,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 397.36048102378845,
+        "duration_s": 12.551961660385132
+      },
+      {
+        "elapsed_s": 399.195924282074,
+        "x": 2.1,
+        "y": 0.54,
+        "planned_distance_m": 1.9,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 410.6740930080414,
+        "duration_s": 11.478168725967407
+      },
+      {
+        "elapsed_s": 412.6739704608917,
+        "x": 1.15,
+        "y": 0.51,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 422.65111112594604,
+        "duration_s": 9.977140665054321
+      },
+      {
+        "elapsed_s": 424.6171350479126,
+        "x": -0.75,
+        "y": 0.52,
+        "planned_distance_m": 2.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 435.3659029006958,
+        "duration_s": 10.748767852783203
+      },
+      {
+        "elapsed_s": 437.0818808078766,
+        "x": -0.79,
+        "y": 0.7,
+        "planned_distance_m": 0.25,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 446.5711452960968,
+        "duration_s": 9.489264488220215
+      },
+      {
+        "elapsed_s": 448.64334654808044,
+        "x": -1.74,
+        "y": 0.7,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 463.03680205345154,
+        "duration_s": 14.393455505371094
+      },
+      {
+        "elapsed_s": 465.13473677635193,
+        "x": -2.69,
+        "y": 0.7,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 475.2958092689514,
+        "duration_s": 10.161072492599487
+      },
+      {
+        "elapsed_s": 477.1733181476593,
+        "x": -3.64,
+        "y": 0.7,
+        "planned_distance_m": 1.05,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 487.0439438819885,
+        "duration_s": 9.870625734329224
+      },
+      {
+        "elapsed_s": 489.1788172721863,
+        "x": -5.54,
+        "y": 0.7,
+        "planned_distance_m": 2.0,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 500.3804454803467,
+        "duration_s": 11.2016282081604
+      },
+      {
+        "elapsed_s": 502.109885931015,
+        "x": -5.57,
+        "y": 0.7,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 507.1784873008728,
+        "duration_s": 5.068601369857788
+      },
+      {
+        "elapsed_s": 509.0997414588928,
+        "x": -4.62,
+        "y": 0.7,
+        "planned_distance_m": 0.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 522.1659352779388,
+        "duration_s": 13.06619381904602
+      },
+      {
+        "elapsed_s": 524.107063293457,
+        "x": -4.62,
+        "y": 0.7,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 530.292158126831,
+        "duration_s": 6.185094833374023
+      },
+      {
+        "elapsed_s": 532.2707993984222,
+        "x": -4.62,
+        "y": 0.7,
+        "planned_distance_m": 0.15,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 536.7566583156586,
+        "duration_s": 4.485858917236328
+      },
+      {
+        "elapsed_s": 539.3246386051178,
+        "x": -5.57,
+        "y": 3.55,
+        "planned_distance_m": 3.75,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 563.5591316223145,
+        "duration_s": 24.234493017196655
+      },
+      {
+        "elapsed_s": 565.6960825920105,
+        "x": -5.56,
+        "y": 2.6,
+        "planned_distance_m": 0.85,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 579.2657904624939,
+        "duration_s": 13.569707870483398
+      },
+      {
+        "elapsed_s": 581.168475151062,
+        "x": -5.56,
+        "y": 4.5,
+        "planned_distance_m": 1.95,
+        "phase": "SEARCHING",
+        "status": 4,
+        "error": 0,
+        "result_elapsed_s": 593.5672330856323,
+        "duration_s": 12.398757934570312
+      },
+      {
+        "elapsed_s": 595.7086782455444,
+        "x": -6.51,
+        "y": 4.5,
+        "planned_distance_m": 1.0,
+        "phase": "SEARCHING",
+        "status": 5,
+        "error": 0,
+        "result_elapsed_s": 600.0873098373413,
+        "duration_s": 4.378631591796875
+      }
+    ],
+    "navigation_successes": 41,
+    "tf_action_failures": 0,
+    "missing_id": 748,
+    "missing_map_xy_estimate_analysis_only": [
+      -5.94111639142595,
+      10.339480224204895
+    ],
+    "nearest_selected_goal": {
+      "elapsed_s": 581.168475151062,
+      "x": -5.56,
+      "y": 4.5,
+      "planned_distance_m": 1.95,
+      "phase": "SEARCHING",
+      "status": 4,
+      "error": 0,
+      "result_elapsed_s": 593.5672330856323,
+      "duration_s": 12.398757934570312
+    },
+    "nearest_selected_goal_distance_m": 5.851903877602022,
+    "short_search_goals_count": 11,
+    "short_search_goals_duration_sum_s": 65.65276002883911,
+    "repeated_search_goal_positions": [
+      {
+        "x": 4.95,
+        "y": 1.49,
+        "count": 5,
+        "duration_sum_s": 35.22876977920532
+      },
+      {
+        "x": -4.62,
+        "y": 0.7,
+        "count": 3,
+        "duration_sum_s": 23.737147569656372
+      },
+      {
+        "x": 10.65,
+        "y": 8.31,
+        "count": 2,
+        "duration_sum_s": 21.456472158432007
+      },
+      {
+        "x": 10.65,
+        "y": 9.26,
+        "count": 2,
+        "duration_sum_s": 17.183692932128906
+      }
+    ],
+    "offline_feasibility": {
+      "start_selected_goal_xy": [
+        -5.56,
+        4.5
+      ],
+      "reference_front_point_xy": [
+        -5.94111639142595,
+        9.439480224204894
+      ],
+      "front_cell_value": 0,
+      "front_point_safe": true,
+      "free_path_distance_m": 5.350000079721212,
+      "reachable_inspection_candidates_within_2_5m": 5,
+      "sample_nearby_candidates": [
+        {
+          "x": -5.5631516790267606,
+          "y": 8.296461074317687,
+          "yaw": -0.16514867741462683,
+          "distance": 3.8000000566244125,
+          "score": 0.20833333087567657,
+          "gain": 0
+        },
+        {
+          "x": -6.513151693182864,
+          "y": 8.296461074317687,
+          "yaw": 3.141592653589793,
+          "distance": 4.750000070780516,
+          "score": 0.17391304133745134,
+          "gain": 0
+        },
+        {
+          "x": -5.5631516790267606,
+          "y": 9.24646108847379,
+          "yaw": -1.0516502125483738,
+          "distance": 4.750000070780516,
+          "score": 0.17391304133745134,
+          "gain": 0
+        },
+        {
+          "x": -6.513151693182864,
+          "y": 9.24646108847379,
+          "yaw": 2.1962813670341257,
+          "distance": 5.700000084936619,
+          "score": 0.14925372945117804,
+          "gain": 0
+        }
+      ],
+      "source_marker_png_decoded_ids": [
+        748
+      ]
+    }
+  }
+}

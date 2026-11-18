@@ -1,0 +1,15 @@
+{
+  "run_id": "adb456061b5f",
+  "state": "FINISHED",
+  "reason": "shutdown",
+  "elapsed_seconds": 99.04972022699997,
+  "start_pose_map": {
+    "x": 5.731865316938544e-12,
+    "y": -9.987052780269605e-26,
+    "yaw": 3.2406809154393966e-13
+  },
+  "found": 0,
+  "target_count": 3,
+  "time_basis": "steady_wall_clock",
+  "map_available": true
+}

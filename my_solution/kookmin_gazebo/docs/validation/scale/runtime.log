@@ -1,0 +1,341 @@
+실행할 환경: 자율주행스튜디오 맵 + 연습용 마커 3개
+[INFO] [launch]: All log files can be found below /home/asm/.ros/log/2026-11-04-12-48-50-859524-asm-ThinkPad-X1-Carbon-Gen-8-95636
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [gz-1]: process started with pid [95671]
+[INFO] [robot_state_publisher-2]: process started with pid [95672]
+[INFO] [create-3]: process started with pid [95673]
+[INFO] [parameter_bridge-4]: process started with pid [95674]
+[INFO] [image_bridge-5]: process started with pid [95675]
+[INFO] [async_slam_toolbox_node-6]: process started with pid [95676]
+[INFO] [controller_server-7]: process started with pid [95677]
+[INFO] [planner_server-8]: process started with pid [95678]
+[INFO] [smoother_server-9]: process started with pid [95679]
+[INFO] [behavior_server-10]: process started with pid [95680]
+[INFO] [bt_navigator-11]: process started with pid [95681]
+[INFO] [velocity_smoother-12]: process started with pid [95682]
+[INFO] [collision_monitor-13]: process started with pid [95683]
+[INFO] [lifecycle_manager-14]: process started with pid [95684]
+[INFO] [marker_detector-15]: process started with pid [95685]
+[INFO] [mission-16]: process started with pid [95686]
+[INFO] [explorer-17]: process started with pid [95687]
+[INFO] [velocity_gate-18]: process started with pid [95688]
+[velocity_smoother-12] [INFO] [1793764132.641707890] [velocity_smoother]: 
+[velocity_smoother-12] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-12] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-11] [INFO] [1793764132.669990242] [bt_navigator]: 
+[bt_navigator-11] 	bt_navigator lifecycle node launched. 
+[bt_navigator-11] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-11] [INFO] [1793764132.686164739] [bt_navigator]: Creating
+[behavior_server-10] [INFO] [1793764132.705149779] [behavior_server]: 
+[behavior_server-10] 	behavior_server lifecycle node launched. 
+[behavior_server-10] 	Waiting on external lifecycle transitions to activate
+[behavior_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[robot_state_publisher-2] [WARN] [1793764132.714894374] [kdl_parser]: The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[robot_state_publisher-2] [INFO] [1793764132.715334068] [robot_state_publisher]: Robot initialized
+[create-3] [INFO] [1793764132.726019202] [ros_gz_sim]: Requesting list of world names.
+[async_slam_toolbox_node-6] [INFO] [1793764132.800907412] [slam_toolbox]: Node using stack size 40000000
+[planner_server-8] [INFO] [1793764132.863001451] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793764132.866022833] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1793764132.876149837] [planner_server]: Creating
+[collision_monitor-13] [INFO] [1793764132.881303706] [collision_monitor]: 
+[collision_monitor-13] 	collision_monitor lifecycle node launched. 
+[collision_monitor-13] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793764132.882711393] [controller_server]: Creating controller server
+[controller_server-7] [INFO] [1793764133.004962628] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793764133.012692048] [local_costmap.local_costmap]: Creating Costmap
+[planner_server-8] [INFO] [1793764133.047781993] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1793764133.048810989] [global_costmap.global_costmap]: Creating Costmap
+[lifecycle_manager-14] [INFO] [1793764133.105755605] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-14] [INFO] [1793764133.157138518] [lifecycle_manager_navigation]: Creating and initializing lifecycle service clients
+[smoother_server-9] [INFO] [1793764133.160185772] [smoother_server]: 
+[smoother_server-9] 	smoother_server lifecycle node launched. 
+[smoother_server-9] 	Waiting on external lifecycle transitions to activate
+[smoother_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[smoother_server-9] [INFO] [1793764133.163259285] [smoother_server]: Creating smoother server
+[lifecycle_manager-14] [INFO] [1793764133.771542662] [lifecycle_manager_navigation]: Starting managed nodes bringup...
+[lifecycle_manager-14] [INFO] [1793764133.771631476] [lifecycle_manager_navigation]: Configuring controller_server
+[controller_server-7] [INFO] [1793764133.772398762] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1793764133.772462316] [controller_server]: getting progress checker plugins..
+[controller_server-7] [INFO] [1793764133.772827368] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1793764133.772967404] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1793764133.773038295] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1793764133.801087558] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[controller_server-7] [INFO] [1793764133.812428784] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1793764133.849202318] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[controller_server-7] [INFO] [1793764133.849270028] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1793764133.850900991] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-7] [INFO] [1793764133.961709422] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1793764133.962192212] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-7] [INFO] [1793764133.966816757] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1793764133.968271818] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1793764133.972995899] [controller_server]: Created controller : FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-7] [INFO] [1793764133.975006740] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-7] [INFO] [1793764133.984389569] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-7] [INFO] [1793764133.984473393] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-7] [INFO] [1793764133.990320576] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on circular cost.
+[controller_server-7] [INFO] [1793764133.990388956] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-7] [INFO] [1793764133.991088095] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-7] [INFO] [1793764133.991134933] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-7] [INFO] [1793764133.991773247] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-7] [INFO] [1793764133.991822275] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-7] [INFO] [1793764133.997120026] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[controller_server-7] [INFO] [1793764133.997189467] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-7] [INFO] [1793764133.997766157] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-7] [INFO] [1793764134.005323494] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[controller_server-7] [INFO] [1793764134.005393640] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-7] [INFO] [1793764134.007060103] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-7] [INFO] [1793764134.007125728] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[controller_server-7] [INFO] [1793764134.010235513] [controller_server]: Optimizer reset
+[controller_server-7] [INFO] [1793764134.038897323] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-7] [INFO] [1793764134.038998841] [controller_server]: Controller Server has FollowPath  controllers available.
+[parameter_bridge-4] [INFO] [1793764134.075577001] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[lifecycle_manager-14] [INFO] [1793764134.083678298] [lifecycle_manager_navigation]: Configuring planner_server
+[planner_server-8] [INFO] [1793764134.084285021] [planner_server]: Configuring
+[planner_server-8] [INFO] [1793764134.084347258] [global_costmap.global_costmap]: Configuring
+[parameter_bridge-4] [INFO] [1793764134.099771161] [ros_gz_bridge]: Creating GZ->ROS Bridge: [joint_states (gz.msgs.Model) -> joint_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[planner_server-8] [INFO] [1793764134.133453488] [global_costmap.global_costmap]: Using plugin "static_layer"
+[parameter_bridge-4] [INFO] [1793764134.139844661] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/odom (gz.msgs.Odometry) -> odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[planner_server-8] [INFO] [1793764134.146861999] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-8] [INFO] [1793764134.156386258] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-8] [INFO] [1793764134.156471866] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-8] [INFO] [1793764134.160027644] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[parameter_bridge-4] [INFO] [1793764134.175650160] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/tf (gz.msgs.Pose_V) -> tf (tf2_msgs/msg/TFMessage)] (Lazy 0)
+[planner_server-8] [INFO] [1793764134.175724169] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-8] [INFO] [1793764134.175767053] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[planner_server-8] [INFO] [1793764134.176707410] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[parameter_bridge-4] [INFO] [1793764134.196185596] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/imu (gz.msgs.IMU) -> imu (sensor_msgs/msg/Imu)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793764134.203904103] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/scan (gz.msgs.LaserScan) -> scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793764134.242603021] [ros_gz_bridge]: Creating ROS->GZ Bridge: [cmd_vel (geometry_msgs/msg/Twist) -> /cmd_vel (gz.msgs.Twist)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793764134.263207919] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd_camera/camera_info (gz.msgs.CameraInfo) -> /rgbd_camera/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)
+[planner_server-8] [INFO] [1793764134.290235224] [planner_server]: Created global planner plugin GridBased of type nav2_navfn_planner::NavfnPlanner
+[planner_server-8] [INFO] [1793764134.290319172] [planner_server]: Configuring plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1793764134.295039556] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-14] [INFO] [1793764134.339515077] [lifecycle_manager_navigation]: Configuring smoother_server
+[smoother_server-9] [INFO] [1793764134.340681868] [smoother_server]: Configuring smoother server
+[smoother_server-9] [INFO] [1793764134.393533504] [smoother_server]: Created smoother : simple_smoother of type nav2_smoother::SimpleSmoother
+[smoother_server-9] [INFO] [1793764134.395707294] [smoother_server]: Smoother Server has simple_smoother  smoothers available.
+[lifecycle_manager-14] [INFO] [1793764134.420363740] [lifecycle_manager_navigation]: Configuring behavior_server
+[behavior_server-10] [INFO] [1793764134.421284234] [behavior_server]: Configuring
+[behavior_server-10] [INFO] [1793764134.438994663] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-10] [INFO] [1793764134.442812641] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-10] [INFO] [1793764134.447570892] [behavior_server]: Creating behavior plugin drive_on_heading of type nav2_behaviors::DriveOnHeading
+[behavior_server-10] [INFO] [1793764134.451591551] [behavior_server]: Creating behavior plugin assisted_teleop of type nav2_behaviors::AssistedTeleop
+[behavior_server-10] [INFO] [1793764134.460186977] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-10] [INFO] [1793764134.489175436] [behavior_server]: Configuring spin
+[parameter_bridge-4] [INFO] [1793764134.500150579] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[behavior_server-10] [INFO] [1793764134.521441079] [behavior_server]: Configuring backup
+[behavior_server-10] [INFO] [1793764134.540140570] [behavior_server]: Configuring drive_on_heading
+[behavior_server-10] [INFO] [1793764134.556815555] [behavior_server]: Configuring assisted_teleop
+[behavior_server-10] [INFO] [1793764134.579074091] [behavior_server]: Configuring wait
+[lifecycle_manager-14] [INFO] [1793764134.593608287] [lifecycle_manager_navigation]: Configuring bt_navigator
+[bt_navigator-11] [INFO] [1793764134.594645874] [bt_navigator]: Configuring
+[bt_navigator-11] [INFO] [1793764134.616858608] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[bt_navigator-11] [INFO] [1793764134.900810632] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-14] [INFO] [1793764135.010738475] [lifecycle_manager_navigation]: Configuring velocity_smoother
+[velocity_smoother-12] [INFO] [1793764135.011292024] [velocity_smoother]: Configuring velocity smoother
+[lifecycle_manager-14] [INFO] [1793764135.034626029] [lifecycle_manager_navigation]: Configuring collision_monitor
+[collision_monitor-13] [INFO] [1793764135.036119967] [collision_monitor]: Configuring
+[collision_monitor-13] [INFO] [1793764135.071809084] [collision_monitor]: [scan]: Creating Scan
+[collision_monitor-13] [INFO] [1793764135.080298282] [collision_monitor]: [FootprintApproach]: Creating Polygon
+[collision_monitor-13] [INFO] [1793764135.082869560] [collision_monitor]: [FootprintApproach]: Polygon points are not defined. Using dynamic subscription instead.
+[collision_monitor-13] [INFO] [1793764135.089460511] [collision_monitor]: [FootprintApproach]: Making footprint subscriber on /local_costmap/published_footprint topic
+[mission-16] [INFO] [1793764135.117889393] [mission]: Ready for /mission/start (no automatic movement).
+[lifecycle_manager-14] [INFO] [1793764135.166943964] [lifecycle_manager_navigation]: Activating controller_server
+[controller_server-7] [INFO] [1793764135.171152799] [controller_server]: Activating
+[controller_server-7] [INFO] [1793764135.171228240] [local_costmap.local_costmap]: Activating
+[controller_server-7] [INFO] [1793764135.171245977] [local_costmap.local_costmap]: Checking transform
+[controller_server-7] [INFO] [1793764135.171312626] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764135.671427557] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[async_slam_toolbox_node-6] [INFO] [1793764135.757606523] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-6] [INFO] [1793764135.795797358] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-6] [INFO] [1793764135.798275058] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-6] [INFO] [1793764135.877798021] [slam_toolbox]: Activating
+[controller_server-7] [INFO] [1793764136.171361365] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764136.671423145] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764137.171413593] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764137.671456342] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[create-3] [INFO] [1793764137.732408870] [ros_gz_sim]: Requesting list of world names.
+[controller_server-7] [INFO] [1793764138.171362416] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gz-1] [Msg] Gazebo Sim Server v8.15.0
+[gz-1] [Msg] Loading SDF world file[/home/asm/바탕화면/운체실/turtlebot_project/kookmin_gazebo/worlds/kookmin_mission.sdf].
+[gz-1] [Msg] Serving entity system service on [/entity/system/add]
+[gz-1] [Msg] Create service on [/world/kookmin_track/create_multiple] (async)
+[gz-1] [Msg] Create service on [/world/kookmin_track/create_multiple/blocking] (blocking)
+[gz-1] [Msg] Remove service on [/world/kookmin_track/remove] (async)
+[gz-1] [Msg] Remove service on [/world/kookmin_track/remove/blocking] (blocking)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose] (async)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose/blocking] (blocking)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose_vector] (async)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose_vector/blocking] (blocking)
+[gz-1] [Msg] Light configuration service on [/world/kookmin_track/light_config] (async)
+[gz-1] [Msg] Light configuration service on [/world/kookmin_track/light_config/blocking] (blocking)
+[gz-1] [Msg] Physics service on [/world/kookmin_track/set_physics] (async)
+[gz-1] [Msg] Physics service on [/world/kookmin_track/set_physics/blocking] (blocking)
+[gz-1] [Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates] (async)
+[gz-1] [Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates/blocking] (blocking)
+[gz-1] [Msg] Enable collision service on [/world/kookmin_track/enable_collision] (async)
+[gz-1] [Msg] Enable collision service on [/world/kookmin_track/enable_collision/blocking] (blocking)
+[gz-1] [Msg] Disable collision service on [/world/kookmin_track/disable_collision] (async)
+[gz-1] [Msg] Disable collision service on [/world/kookmin_track/disable_collision/blocking] (blocking)
+[gz-1] [Msg] Material service on [/world/kookmin_track/visual_config] (async)
+[gz-1] [Msg] Material service on [/world/kookmin_track/visual_config/blocking] (blocking)
+[gz-1] [Msg] Material service on [/world/kookmin_track/wheel_slip] (async)
+[gz-1] [Msg] Material service on [/world/kookmin_track/wheel_slip/blocking] (blocking)
+[gz-1] [Msg] Loaded level [default]
+[gz-1] [Msg] Serving world controls on [/world/kookmin_track/control], [/world/kookmin_track/control/state] and [/world/kookmin_track/playback/control]
+[gz-1] [Msg] Serving GUI information on [/world/kookmin_track/gui/info]
+[create-3] [INFO] [1793764138.395319238] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[create-3] [INFO] [1793764138.411473669] [ros_gz_sim]: Entity creation successful.
+[INFO] [create-3]: process has finished cleanly [pid 95673]
+[INFO] [gz-19]: process started with pid [96079]
+[controller_server-7] [INFO] [1793764138.671402451] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764139.171377560] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[controller_server-7] [INFO] [1793764139.671368067] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gz-1] [Msg] World [kookmin_track] initialized with [1ms] physics profile.
+[gz-1] [Msg] Serving world SDF generation service on [/world/kookmin_track/generate_world_sdf]
+[gz-1] [Msg] Serving world names on [/gazebo/worlds]
+[gz-1] [Msg] Resource path add service on [/gazebo/resource_paths/add].
+[gz-1] [Msg] Resource path get service on [/gazebo/resource_paths/get].
+[gz-1] [Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[gz-1] [Msg] Resource paths published on [/gazebo/resource_paths].
+[gz-1] [Msg] Server control service on [/server_control].
+[gz-1] [Msg] Found no publishers on /stats, adding root stats topic
+[gz-1] [Msg] Found no publishers on /clock, adding root clock topic
+[gz-1] [Msg] Serving scene information on [/world/kookmin_track/scene/info]
+[gz-1] [Msg] Serving graph information on [/world/kookmin_track/scene/graph]
+[gz-1] [Msg] Serving full state on [/world/kookmin_track/state]
+[gz-1] [Msg] Serving full state (async) on [/world/kookmin_track/state_async]
+[gz-1] [Msg] Publishing scene information on [/world/kookmin_track/scene/info]
+[gz-1] [Msg] Publishing entity deletions on [/world/kookmin_track/scene/deletion]
+[gz-1] [Msg] Publishing state changes on [/world/kookmin_track/state]
+[gz-1] [Msg] Publishing pose messages on [/world/kookmin_track/pose/info]
+[gz-1] [Msg] Publishing dynamic pose messages on [/world/kookmin_track/dynamic_pose/info]
+[gz-1] Warning [Utils.cc:132] [/sdf/model[@name="turtlebot4"]/link[@name="rplidar_link"]/sensor[@name="rplidar"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[controller_server-7] [INFO] [1793764140.171370972] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[controller_server-7] [INFO] [1793764140.671363011] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764141.171372897] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764141.671376264] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764142.171377541] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764142.671375059] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764143.171404520] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764143.671409768] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764144.171432212] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764144.671458183] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764145.171342833] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764145.671441359] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[gz-19] [Msg] Gazebo Sim GUI    v8.15.0
+[gz-19] [Msg] Detected Wayland. Setting Qt to use the xcb plugin: 'QT_QPA_PLATFORM=xcb'.
+[gz-19] [GUI] [Msg] Loading config [/tmp/osp_gui_8t0gh5e6.config]
+[gz-19] [GUI] [Msg] Added plugin [3D View] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [MinimalScene] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libMinimalScene.so]
+[gz-19] [GUI] [Msg] Added plugin [Scene Manager] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [GzSceneManager] from path [/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins/gui/libGzSceneManager.so]
+[gz-19] [GUI] [Msg] Camera view controller topic advertised on [/gui/camera/view_control]
+[gz-19] [GUI] [Msg] Camera reference visual topic advertised on [/gui/camera/view_control/reference_visual]
+[gz-19] [GUI] [Msg] Camera view control sensitivity advertised on [/gui/camera/view_control/sensitivity]
+[gz-19] [GUI] [Msg] Added plugin [Interactive view control] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [InteractiveViewControl] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libInteractiveViewControl.so]
+[gz-19] [GUI] [Msg] Added plugin [Camera tracking] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [CameraTracking] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libCameraTracking.so]
+[gz-19] [GUI] [Msg] Currently tracking topic on [/gui/currently_tracked]
+[gz-19] [GUI] [Msg] Added plugin [Models] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [EntityTree] from path [/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins/gui/libEntityTree.so]
+[gz-19] [GUI] [Msg] Using world control service [/world/kookmin_track/control]
+[gz-19] [GUI] [Msg] Listening to stats on [/world/kookmin_track/stats]
+[gz-19] [GUI] [Msg] Added plugin [World control] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [WorldControl] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libWorldControl.so]
+[gz-19] [GUI] [Msg] Using server control service [/server_control]
+[gz-19] Warning [Utils.cc:132] [/sdf/model[@name="turtlebot4"]/link[@name="rplidar_link"]/sensor[@name="rplidar"]/gz_frame_id:<data-string>:L1399]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[controller_server-7] [INFO] [1793764146.171399290] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764146.671427792] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764147.171408117] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764147.671407312] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764148.171414229] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764148.671397208] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764149.171396390] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764149.671370681] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764150.171379179] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764150.671377477] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764151.171369433] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764151.671395471] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764152.171463180] [local_costmap.local_costmap]: Timed out waiting for transform from base_link to odom to become available, tf error: Invalid frame ID "odom" passed to canTransform argument target_frame - frame does not exist
+[controller_server-7] [INFO] [1793764152.672296344] [local_costmap.local_costmap]: start
+[controller_server-7] [WARN] [1793764152.905319366] [controller_server]: Parameter controller_server.verbose not found
+[controller_server-7] [INFO] [1793764152.908562695] [controller_server]: Optimizer reset
+[controller_server-7] [INFO] [1793764152.913477495] [MPPIController]: Activated MPPI Controller: FollowPath
+[controller_server-7] [INFO] [1793764152.913567400] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764153.062957885] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-14] [INFO] [1793764153.063727812] [lifecycle_manager_navigation]: Activating planner_server
+[planner_server-8] [INFO] [1793764153.068007054] [planner_server]: Activating
+[planner_server-8] [INFO] [1793764153.072985907] [global_costmap.global_costmap]: Activating
+[planner_server-8] [INFO] [1793764153.073503131] [global_costmap.global_costmap]: Checking transform
+[planner_server-8] [INFO] [1793764153.073648896] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[async_slam_toolbox_node-6] Registering sensor: [Custom Described Lidar]
+[planner_server-8] [INFO] [1793764153.576039493] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation at time 0.204000, but only time 0.300000 is in the buffer, when looking up transform from frame [base_link] to frame [map]
+[planner_server-8] [INFO] [1793764153.915341955] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 344 X 227 at 0.050000 m/pix
+[planner_server-8] [INFO] [1793764154.073740764] [global_costmap.global_costmap]: Timed out waiting for transform from base_link to map to become available, tf error: Lookup would require extrapolation at time 0.272000, but only time 0.300000 is in the buffer, when looking up transform from frame [base_link] to frame [map]
+[planner_server-8] [INFO] [1793764154.574075077] [global_costmap.global_costmap]: start
+[planner_server-8] [INFO] [1793764155.606105425] [planner_server]: Activating plugin GridBased of type NavfnPlanner
+[planner_server-8] [INFO] [1793764155.620679595] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764155.740465042] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-14] [INFO] [1793764155.740578625] [lifecycle_manager_navigation]: Activating smoother_server
+[smoother_server-9] [INFO] [1793764155.742462265] [smoother_server]: Activating
+[smoother_server-9] [INFO] [1793764155.744382828] [smoother_server]: Creating bond (smoother_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764155.881647660] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-14] [INFO] [1793764155.881758008] [lifecycle_manager_navigation]: Activating behavior_server
+[behavior_server-10] [INFO] [1793764155.887143979] [behavior_server]: Activating
+[behavior_server-10] [INFO] [1793764155.888193896] [behavior_server]: Activating spin
+[behavior_server-10] [INFO] [1793764155.888265350] [behavior_server]: Activating backup
+[behavior_server-10] [INFO] [1793764155.888293761] [behavior_server]: Activating drive_on_heading
+[behavior_server-10] [INFO] [1793764155.888335698] [behavior_server]: Activating assisted_teleop
+[behavior_server-10] [INFO] [1793764155.888368159] [behavior_server]: Activating wait
+[behavior_server-10] [INFO] [1793764155.888556794] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764156.069478533] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-14] [INFO] [1793764156.069599239] [lifecycle_manager_navigation]: Activating bt_navigator
+[bt_navigator-11] [INFO] [1793764156.074394306] [bt_navigator]: Activating
+[bt_navigator-11] [INFO] [1793764156.586385711] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764156.705471050] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-14] [INFO] [1793764156.705580406] [lifecycle_manager_navigation]: Activating velocity_smoother
+[velocity_smoother-12] [INFO] [1793764156.708381675] [velocity_smoother]: Activating
+[velocity_smoother-12] [INFO] [1793764156.710742060] [velocity_smoother]: Creating bond (velocity_smoother) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764156.862528806] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-14] [INFO] [1793764156.862638351] [lifecycle_manager_navigation]: Activating collision_monitor
+[collision_monitor-13] [INFO] [1793764156.867118089] [collision_monitor]: Activating
+[collision_monitor-13] [INFO] [1793764156.869055588] [collision_monitor]: Creating bond (collision_monitor) to lifecycle manager.
+[lifecycle_manager-14] [INFO] [1793764157.057184810] [lifecycle_manager_navigation]: Server collision_monitor connected with bond.
+[lifecycle_manager-14] [INFO] [1793764157.057318650] [lifecycle_manager_navigation]: Managed nodes are active
+[lifecycle_manager-14] [INFO] [1793764157.057355946] [lifecycle_manager_navigation]: Creating bond timer...

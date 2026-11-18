@@ -1,0 +1,141 @@
+[Msg] Gazebo Sim Server v8.15.0
+[Msg] Loading SDF world file[/tmp/kookmin_runtime_3_n6wg0_/probe.sdf].
+[Msg] Serving entity system service on [/entity/system/add]
+[Dbg] [Physics.cc:1004] Loaded [gz::physics::dartsim::Plugin] from library [/opt/ros/jazzy/opt/gz_physics_vendor/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so]
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Physics] for entity [1]
+[Msg] Create service on [/world/kookmin_track/create_multiple] (async)
+[Msg] Create service on [/world/kookmin_track/create_multiple/blocking] (blocking)
+[Msg] Remove service on [/world/kookmin_track/remove] (async)
+[Msg] Remove service on [/world/kookmin_track/remove/blocking] (blocking)
+[Msg] Pose service on [/world/kookmin_track/set_pose] (async)
+[Msg] Pose service on [/world/kookmin_track/set_pose/blocking] (blocking)
+[Msg] Pose service on [/world/kookmin_track/set_pose_vector] (async)
+[Msg] Pose service on [/world/kookmin_track/set_pose_vector/blocking] (blocking)
+[Msg] Light configuration service on [/world/kookmin_track/light_config] (async)
+[Msg] Light configuration service on [/world/kookmin_track/light_config/blocking] (blocking)
+[Msg] Physics service on [/world/kookmin_track/set_physics] (async)
+[Msg] Physics service on [/world/kookmin_track/set_physics/blocking] (blocking)
+[Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates] (async)
+[Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates/blocking] (blocking)
+[Msg] Enable collision service on [/world/kookmin_track/enable_collision] (async)
+[Msg] Enable collision service on [/world/kookmin_track/enable_collision/blocking] (blocking)
+[Msg] Disable collision service on [/world/kookmin_track/disable_collision] (async)
+[Msg] Disable collision service on [/world/kookmin_track/disable_collision/blocking] (blocking)
+[Msg] Material service on [/world/kookmin_track/visual_config] (async)
+[Msg] Material service on [/world/kookmin_track/visual_config/blocking] (blocking)
+[Msg] Material service on [/world/kookmin_track/wheel_slip] (async)
+[Msg] Material service on [/world/kookmin_track/wheel_slip/blocking] (blocking)
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::UserCommands] for entity [1]
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::SceneBroadcaster] for entity [1]
+[Dbg] [Sensors.cc:697] Configuring Sensors system
+[Dbg] [Sensors.cc:557] SensorsPrivate::Run
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Sensors] for entity [1]
+[Dbg] [Sensors.cc:532] SensorsPrivate::RenderThread started
+[Dbg] [Sensors.cc:337] Waiting for init
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Imu] for entity [1]
+[Dbg] [Magnetometer.cc:261] Magnetometer: using param [use_units_gauss: 1].
+[Dbg] [Magnetometer.cc:269] Magnetometer: using param [use_earth_frame_ned: 1].
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Magnetometer] for entity [1]
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/kookmin_track/control], [/world/kookmin_track/control/state] and [/world/kookmin_track/playback/control]
+[Msg] Serving GUI information on [/world/kookmin_track/gui/info]
+[Msg] World [kookmin_track] initialized with [1ms] physics profile.
+[Msg] Serving world SDF generation service on [/world/kookmin_track/generate_world_sdf]
+[Msg] Serving world names on [/gazebo/worlds]
+[Msg] Resource path add service on [/gazebo/resource_paths/add].
+[Msg] Resource path get service on [/gazebo/resource_paths/get].
+[Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[Msg] Resource paths published on [/gazebo/resource_paths].
+[Msg] Server control service on [/server_control].
+[Msg] Found no publishers on /stats, adding root stats topic
+[Msg] Found no publishers on /clock, adding root clock topic
+[Dbg] [SimulationRunner.cc:627] Creating PostUpdate worker threads: 5
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (0)
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (1)
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (2)
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (3)
+[Dbg] [Sensors.cc:953] Initialization needed
+[Dbg] [Sensors.cc:349] Initializing render context
+[Msg] Loading plugin [gz-rendering-ogre2]
+[Dbg] [RenderUtil.cc:2646] Create scene [scene]
+[Dbg] [Sensors.cc:391] Rendering Thread initialized
+[Msg] Serving scene information on [/world/kookmin_track/scene/info]
+[Msg] Serving graph information on [/world/kookmin_track/scene/graph]
+[Msg] Serving full state on [/world/kookmin_track/state]
+[Msg] Serving full state (async) on [/world/kookmin_track/state_async]
+[Msg] Publishing scene information on [/world/kookmin_track/scene/info]
+[Msg] Publishing entity deletions on [/world/kookmin_track/scene/deletion]
+[Msg] Publishing state changes on [/world/kookmin_track/state]
+[Msg] Publishing pose messages on [/world/kookmin_track/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/kookmin_track/dynamic_pose/info]
+[Dbg] [Lidar.cc:139] Laser scans for [validation_lidar::sensor::scan] advertised on [/validation/scan]
+[Dbg] [GpuLidarSensor.cc:164] Lidar points for [validation_lidar::sensor::scan] advertised on [/validation/scan/points]
+[Dbg] [SignalHandler.cc:142] Received signal[2].
+[Dbg] [ServerPrivate.cc:122] Server received signal[2]
+[Dbg] [Sensors.cc:565] SensorsPrivate::Stop
+[Dbg] [Sensors.cc:551] SensorsPrivate::RenderThread stopped
+[Dbg] [gz.cc:434] Shutting down gz-sim-server
+[Dbg] [SimulationRunner.cc:654] [Dbg] [SimulationRunner.cc:654] Exiting postupdate worker thread (2)
+[Dbg] [SimulationRunner.cc:654] Exiting postupdate worker thread (3)
+[Dbg] [SimulationRunner.cc:654] Exiting postupdate worker thread (1)
+Exiting postupdate worker thread (0)
+[Dbg] [Sensors.cc:565] SensorsPrivate::Stop
+[Msg] Gazebo Sim Server v8.15.0
+[Msg] Loading SDF world file[/tmp/kookmin_runtime_3_n6wg0_/probe.sdf].
+[Msg] Serving entity system service on [/entity/system/add]
+[Dbg] [Physics.cc:1004] Loaded [gz::physics::dartsim::Plugin] from library [/opt/ros/jazzy/opt/gz_physics_vendor/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so]
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Physics] for entity [1]
+[Msg] Create service on [/world/kookmin_track/create_multiple] (async)
+[Msg] Create service on [/world/kookmin_track/create_multiple/blocking] (blocking)
+[Msg] Remove service on [/world/kookmin_track/remove] (async)
+[Msg] Remove service on [/world/kookmin_track/remove/blocking] (blocking)
+[Msg] Pose service on [/world/kookmin_track/set_pose] (async)
+[Msg] Pose service on [/world/kookmin_track/set_pose/blocking] (blocking)
+[Msg] Pose service on [/world/kookmin_track/set_pose_vector] (async)
+[Msg] Pose service on [/world/kookmin_track/set_pose_vector/blocking] (blocking)
+[Msg] Light configuration service on [/world/kookmin_track/light_config] (async)
+[Msg] Light configuration service on [/world/kookmin_track/light_config/blocking] (blocking)
+[Msg] Physics service on [/world/kookmin_track/set_physics] (async)
+[Msg] Physics service on [/world/kookmin_track/set_physics/blocking] (blocking)
+[Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates] (async)
+[Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates/blocking] (blocking)
+[Msg] Enable collision service on [/world/kookmin_track/enable_collision] (async)
+[Msg] Enable collision service on [/world/kookmin_track/enable_collision/blocking] (blocking)
+[Msg] Disable collision service on [/world/kookmin_track/disable_collision] (async)
+[Msg] Disable collision service on [/world/kookmin_track/disable_collision/blocking] (blocking)
+[Msg] Material service on [/world/kookmin_track/visual_config] (async)
+[Msg] Material service on [/world/kookmin_track/visual_config/blocking] (blocking)
+[Msg] Material service on [/world/kookmin_track/wheel_slip] (async)
+[Msg] Material service on [/world/kookmin_track/wheel_slip/blocking] (blocking)
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::UserCommands] for entity [1]
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::SceneBroadcaster] for entity [1]
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Imu] for entity [1]
+[Dbg] [Magnetometer.cc:261] Magnetometer: using param [use_units_gauss: 1].
+[Dbg] [Magnetometer.cc:269] Magnetometer: using param [use_earth_frame_ned: 1].
+[Dbg] [SystemManager.cc:80] Loaded system [gz::sim::systems::Magnetometer] for entity [1]
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/kookmin_track/control], [/world/kookmin_track/control/state] and [/world/kookmin_track/playback/control]
+[Msg] Serving GUI information on [/world/kookmin_track/gui/info]
+[Msg] World [kookmin_track] initialized with [1ms] physics profile.
+[Msg] Serving world SDF generation service on [/world/kookmin_track/generate_world_sdf]
+[Msg] Serving world names on [/gazebo/worlds]
+[Msg] Resource path add service on [/gazebo/resource_paths/add].
+[Msg] Resource path get service on [/gazebo/resource_paths/get].
+[Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[Msg] Resource paths published on [/gazebo/resource_paths].
+[Msg] Server control service on [/server_control].
+[Msg] Found no publishers on /stats, adding root stats topic
+[Msg] Found no publishers on /clock, adding root clock topic
+[Dbg] [SimulationRunner.cc:627] Creating PostUpdate worker threads: 4
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (0)
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (1)
+[Dbg] [SimulationRunner.cc:638] Creating postupdate worker thread (2)
+[Msg] Serving scene information on [/world/kookmin_track/scene/info]
+[Msg] Serving graph information on [/world/kookmin_track/scene/graph]
+[Msg] Serving full state on [/world/kookmin_track/state]
+[Msg] Serving full state (async) on [/world/kookmin_track/state_async]
+[Msg] Publishing scene information on [/world/kookmin_track/scene/info]
+[Msg] Publishing entity deletions on [/world/kookmin_track/scene/deletion]
+[Msg] Publishing state changes on [/world/kookmin_track/state]
+[Msg] Publishing pose messages on [/world/kookmin_track/pose/info]
+[Msg] Publishing dynamic pose messages on [/world

@@ -1,0 +1,60 @@
+{
+  "matched": 3,
+  "missing_ids": [],
+  "unexpected_ids": [],
+  "position_errors": [
+    {
+      "id": 621,
+      "expected_map_xy": [
+        3.8,
+        3.7560000000000002
+      ],
+      "estimated_map_xy": [
+        3.645447627471204,
+        3.90016692929642
+      ],
+      "error_m": 0.21135406160525627
+    },
+    {
+      "id": 748,
+      "expected_map_xy": [
+        -0.756,
+        2.8
+      ],
+      "estimated_map_xy": [
+        -0.8704600044781413,
+        2.702866390166928
+      ],
+      "error_m": 0.15012005457079872
+    },
+    {
+      "id": 848,
+      "expected_map_xy": [
+        1.7559999999999998,
+        0.0
+      ],
+      "estimated_map_xy": [
+        1.7573808320995896,
+        0.07107986810260909
+      ],
+      "error_m": 0.07109327919551582
+    }
+  ],
+  "rmse_m": 0.1551996826544754,
+  "mission": {
+    "run_id": "614cf8408c7c",
+    "state": "FINISHED",
+    "reason": "all_targets_found",
+    "elapsed_seconds": 317.50959152099995,
+    "start_pose_map": {
+      "x": 3.3311489415129942e-12,
+      "y": 4.935736602284378e-26,
+      "yaw": 1.5260199100753328e-13
+    },
+    "found": 3,
+    "target_count": 3,
+    "time_basis": "steady_wall_clock",
+    "map_available": true
+  },
+  "note": "Offline training score. Not the instructor's grading or ground truth for the real venue."
+}

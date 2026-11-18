@@ -1,0 +1,9 @@
+{
+  "plugin": "nav2_smac_planner::SmacPlanner2D",
+  "action_status": 4,
+  "error_code": 0,
+  "poses": 27,
+  "path_length_m": 1.3000000193715096,
+  "elapsed_seconds": 0.02288161599972227,
+  "passed": true
+}

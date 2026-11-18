@@ -1,19 +1,11 @@
-# Local editor / OS files
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-*~
-*.swp
-
-# Local credentials and Python artifacts
-.env
-.env.*
-__pycache__/
-*.py[cod]
-.venv/
-
-# ROS generated workspace files
-build/
-install/
-log/
+**/__pycache__/
+**/*.py[cod]
+**/.DS_Store
+**/.env
+**/.env.*
+**/.venv/
+my_solution/results/
+my_solution/ros2_ws/build/
+my_solution/ros2_ws/install/
+my_solution/ros2_ws/log/
+my_solution/*.tar.gz

@@ -1,0 +1,45 @@
+{
+  "topics": {
+    "map": 319,
+    "rgb": 1435,
+    "depth": 1343,
+    "scan": 1435,
+    "nonzero_cmd": 6089
+  },
+  "status": {
+    "state": "FINISHED",
+    "reason": "all_targets_found",
+    "run_id": "614cf8408c7c",
+    "elapsed": 317.50959152099995,
+    "duration": 600.0,
+    "found": 3,
+    "output_dir": "/home/asm/\ubc14\ud0d5\ud654\uba74/\uc6b4\uccb4\uc2e4/turtlebot_project/results/ex007"
+  },
+  "markers": [
+    {
+      "id": 848,
+      "x": 1.7573808320995896,
+      "y": 0.07107986810260909,
+      "z": 0.3997380027894105,
+      "observations": 7,
+      "confirmed": true
+    },
+    {
+      "id": 748,
+      "x": -0.8704600044781413,
+      "y": 2.702866390166928,
+      "z": 0.40217889398338746,
+      "observations": 21,
+      "confirmed": true
+    },
+    {
+      "id": 621,
+      "x": 3.645447627471204,
+      "y": 3.90016692929642,
+      "z": 0.4009871164487879,
+      "observations": 3,
+      "confirmed": true
+    }
+  ],
+  "runtime_seconds": 325.0184407740003
+}

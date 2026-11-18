@@ -1,0 +1,302 @@
+--- before/ros2_ws/src/osp_exploration/osp_exploration/core.py
++++ after/ros2_ws/src/osp_exploration/osp_exploration/core.py
+@@ -173,20 +173,57 @@
+ 
+ 
+ class LandmarkTrack:
+-    """Reject jumps; prefer the closest consistent views over biased distant views."""
+-    def __init__(self):self.samples=deque(maxlen=30)
++    """Robust close-view estimate with conservative uncertainty and recovery.
++
++    Repeated frames share SLAM error: covariance has a range-dependent floor
++    and is never divided by the frame count. Reinitialization requires a
++    persistent, mutually consistent set of closer observations, not one jump.
++    """
++    def __init__(self):
++        self.samples=deque(maxlen=30)
++        self.rejected=deque(maxlen=12)
++        self.generation=0
++        self.last_reset=False
+ 
+     def __len__(self):return len(self.samples)
+ 
+     @property
+     def point(self):return np.median(np.array([p for p,_ in self.samples]),axis=0)
+ 
+-    def observe(self,point,distance):
++    @property
++    def covariance(self):
++        if not self.samples:return np.eye(3)
++        points=np.array([p for p,_ in self.samples]);delta=points-self.point
++        # Robust empirical scatter + common pose/depth uncertainty floor.
++        scatter=(delta.T@delta)/max(1,len(points))
++        sigma=.05+.015*min(d for _,d in self.samples)**2
++        return scatter+np.eye(3)*sigma**2
++
++    def observe(self,point,distance,stamp=None):
++        self.last_reset=False
+         point=np.asarray(point,dtype=float)
+-        if not np.all(np.isfinite(point)) or not math.isfinite(distance) or distance<=0:return False
+-        if self.samples and np.linalg.norm(self.point-point)>.5:return False
+-        if self.samples and distance>min(d for _,d in self.samples)*1.25:return False
+-        self.samples.append((point,float(distance)))
++        if point.shape!=(3,) or not np.all(np.isfinite(point)) or not math.isfinite(distance) or distance<=0:return False
++        if self.samples:
++            best=min(d for _,d in self.samples)
++            # Never replace close measurements with a farther inconsistent view.
++            if distance>best*1.25:return False
++            delta=point-self.point
++            noise=np.eye(3)*(.05+.015*distance**2)**2
++            mahalanobis=float(delta@np.linalg.solve(self.covariance+noise,delta))
++            if np.linalg.norm(delta)>.5 or mahalanobis>11.345:
++                if stamp is None or not math.isfinite(stamp):return False
++                if self.rejected and (stamp<=self.rejected[-1][2] or
++                    stamp-self.rejected[-1][2]>1. or np.linalg.norm(point-self.rejected[-1][0])>.12):
++                    self.rejected.clear()
++                self.rejected.append((point.copy(),float(distance),float(stamp)))
++                if len(self.rejected)<5 or stamp-self.rejected[0][2]<.8:return False
++                # Several seconds at the same inconsistent location should not
++                # poison a track forever. Preserve evidence through generation.
++                self.samples=deque(((p,d) for p,d,_ in self.rejected),maxlen=30)
++                self.rejected.clear();self.generation+=1;self.last_reset=True
++                return True
++        self.rejected.clear()
++        self.samples.append((point.copy(),float(distance)))
+         best=min(d for _,d in self.samples)
+         self.samples=deque(((p,d) for p,d in self.samples if d<=best*1.25),maxlen=30)
+         return True
+--- before/ros2_ws/src/osp_exploration/osp_exploration/explorer.py
++++ after/ros2_ws/src/osp_exploration/osp_exploration/explorer.py
+@@ -1,6 +1,7 @@
+ """Frontier navigation with Nav2 collision-aware scan rotations and action cancellation."""
+ import json,math
+ from pathlib import Path
++from ament_index_python.packages import get_package_share_directory
+ import numpy as np
+ from rclpy.node import Node
+ from rclpy.action import ActionClient
+@@ -25,12 +26,15 @@
+         self.running=False;self.map=None;self.goal_handle=None;self.pending=False;self.kind=None;self.action_started=0.;self.visits=[];self.need_spin=False;self.last_spin=-math.inf;self.inspected=[];self.cues=[];self.run_id='';self.progress=None;self.cancel_requested=False;self.scan_after_goal=False;self.inspection_target=None;self.inspection_stage='';self.inspection_started=0.;self.inspection_goal=None;self.capture_retry={};self.captured=set();self.capture_enabled=True;self.capture_failed=set();self.first_pass_complete=False;self.last_robot_xy=None
+         self.coverage_sweep=None;self.active_sweep=None;self.completed_views=[];self.sector_visits={};self.output=None;self.goal_sequence=0;self.elapsed_wall=0.
+         self.map_resolution_for_completion=.05
++        self.last_camera_evidence=None;self.camera_evidence_count=0
++        self.bt_directory=Path(get_package_share_directory('osp_exploration'))/'config'
+         self.observed_surfaces=set();self.active_goal=None;self.failed_views=[];self.view_hold_until=0.
+         self.phase='MAPPING';self.mapping_started=None;self.frontiers_empty_since=None;self.mapping_known_peak=0
+         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
+         self.nav=ActionClient(self,NavigateToPose,'navigate_to_pose');self.spin=ActionClient(self,Spin,'spin')
+         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
+         self.create_subscription(OccupancyGrid,'map',self.on_map,qos)
++        self.create_subscription(String,'camera/observations',self.on_camera_observation,10)
+         self.create_subscription(String,'mission/status',self.on_state,qos)
+         self.create_subscription(String,'detected_markers',self.on_detections,qos)
+         self.create_subscription(String,'marker_captures',self.on_captures,qos)
+@@ -46,6 +50,7 @@
+         if self.running and not running and self.goal_handle:self.goal_handle.cancel_goal_async()
+         if running and not self.running:
+             self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
++            self.last_camera_evidence=None;self.camera_evidence_count=0
+             self.completed_views.clear();self.sector_visits.clear();self.observed_surfaces.clear();self.failed_views.clear()
+             self.mapping_started=self.now();self.phase='MAPPING';self.publish_phase()
+         self.running=running
+@@ -66,11 +71,38 @@
+                 now-self.mapping_started>=self.get_parameter('mapping_min_duration').value and
+                 now-self.frontiers_empty_since>=self.get_parameter('mapping_settle_duration').value)
+ 
++    def on_camera_observation(self,msg):
++        data=json.loads(msg.data)
++        if not self.running or data.get('run_id')!=self.run_id or self.map is None:return
++        age=self.now()-data['stamp']
++        if not 0.<=age<=.75:return
++        pose=data['pose'];m=self.map;o=m.info.origin
++        grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
++        self.observed_surfaces.update(visible_surfaces(grid,m.info.resolution,
++            (o.position.x,o.position.y,yaw_of(o.orientation)),pose,fov=data['fov']))
++        self.last_camera_evidence=data;self.camera_evidence_count+=1
++
++    def has_camera_arrival(self,goal):
++        data=self.last_camera_evidence
++        if not data or not 0.<=self.now()-data['stamp']<=.75:return False
++        x,y,yaw=data['pose']
++        return (math.hypot(x-goal['x'],y-goal['y'])<.4 and
++                abs(math.atan2(math.sin(yaw-goal['yaw']),math.cos(yaw-goal['yaw'])))<.2)
++
+     def on_detections(self,msg):
+         data=json.loads(msg.data)
+-        if data.get('run_id')==self.run_id:
+-            self.cues=[m for m in data['markers'] if m['observations']>=2 and (not m['confirmed'] or (self.capture_enabled and not m.get('captured',False)))
+-                       and (m['confirmed'] or self.now()-m.get('last_seen',0.)<3.)]
++        if data.get('run_id')!=self.run_id:return
++        self.cues=[]
++        for m in data['markers']:
++            if m['observations']<2 or m.get('captured',False):continue
++            age=self.now()-m.get('last_seen',0.)
++            cov=np.asarray(m.get('covariance',[]))
++            persistent=(m['observations']>=5 and cov.shape==(3,3) and
++                        np.all(np.isfinite(cov)) and 0.<=np.trace(cov)<=.09 and 0.<=age<=600.)
++            if m['confirmed'] or 0.<=age<3. or persistent:self.cues.append(m)
++        # Current observations first; persistent hints are reobserved, not
++        # promoted to confirmed or treated as fresh capture evidence.
++        self.cues.sort(key=lambda m:self.now()-m.get('last_seen',0.))
+ 
+     def on_captures(self,msg):
+         data=json.loads(msg.data)
+@@ -115,9 +147,8 @@
+         if self.kind=='navigate' and self.active_goal:
+             p=self.active_goal
+             is_view=p.get('search_view') or self.inspection_target is not None
+-            if succeeded and is_view and self.map is not None:
++            if succeeded and is_view and self.map is not None and self.has_camera_arrival(p):
+                 m=self.map;o=m.info.origin;grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
+-                self.observed_surfaces.update(visible_surfaces(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(p['x'],p['y'],p['yaw'])))
+                 self.completed_views.append((p['x'],p['y'],p['yaw']))
+                 sector=sector_key(p['x'],p['y'],self.get_parameter('search_sector_size').value)
+                 self.sector_visits[sector]=self.sector_visits.get(sector,0)+1
+@@ -133,12 +164,8 @@
+             self.planning_event('result',dict(p,succeeded=succeeded))
+         if self.kind=='sweep' and self.active_sweep is not None:
+             sweep=self.active_sweep;self.active_sweep=None
+-            if succeeded and self.map is not None:
+-                m=self.map;o=m.info.origin;grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
+-                x,y,yaw=sweep['pose']
+-                for angle in np.linspace(0,sweep['angle'],3):
+-                    self.observed_surfaces.update(visible_surfaces(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(x,y,yaw+angle)))
+-                    self.completed_views.append((x,y,float(yaw+angle)))
++            # Surface coverage is received from actual RGB-D frames during
++            # the sweep; never synthesize observations at interpolated poses.
+             self.planning_event('sweep_result',dict(sweep,succeeded=succeeded))
+         # Camera inspection needs a scan; frontier travel does not need a full
+         # revolution after every arrival, failure, or cancellation.
+@@ -264,7 +291,7 @@
+ 
+     def planning_event(self,event,p):
+         record={'event':event,'elapsed_wall':self.elapsed_wall,'phase':self.phase,
+-                'goal':p,'visited_sectors':len(self.sector_visits),'completed_views':len(self.completed_views)}
++                'goal':p,'visited_sectors':len(self.sector_visits),'completed_views':len(self.completed_views),'camera_evidence_frames':self.camera_evidence_count}
+         self.get_logger().info('Planning '+json.dumps(record))
+         if self.output is None:return
+         try:
+@@ -278,7 +305,9 @@
+         self.goal_sequence+=1;p=dict(p,goal_id=self.goal_sequence)
+         p.setdefault('reason','marker_front' if self.inspection_target is not None else 'frontier')
+         self.active_goal=dict(p);self.planning_event('selected',p)
+-        g=NavigateToPose.Goal();g.pose.header.frame_id='map';g.pose.header.stamp=self.get_clock().now().to_msg();g.pose.pose.position.x=p['x'];g.pose.pose.position.y=p['y'];g.pose.pose.orientation.z=math.sin(p['yaw']/2);g.pose.pose.orientation.w=math.cos(p['yaw']/2)
++        g=NavigateToPose.Goal()
++        g.behavior_tree=str(self.bt_directory/('navigate_inspect.xml' if self.inspection_target is not None or p.get('search_view') or self.scan_after_goal else 'navigate_transit.xml'))
++        g.pose.header.frame_id='map';g.pose.header.stamp=self.get_clock().now().to_msg();g.pose.pose.position.x=p['x'];g.pose.pose.position.y=p['y'];g.pose.pose.orientation.z=math.sin(p['yaw']/2);g.pose.pose.orientation.w=math.cos(p['yaw']/2)
+         self.get_logger().info(f'Navigation goal ({p["x"]:.2f}, {p["y"]:.2f}), distance {p["distance"]:.2f} m')
+         self.send(self.nav,g,'navigate')
+ 
+--- before/ros2_ws/src/osp_exploration/osp_exploration/marker_detector.py
++++ after/ros2_ws/src/osp_exploration/osp_exploration/marker_detector.py
+@@ -52,6 +52,8 @@
+         self.timer=self.create_timer(.5,self.publish)
+         self.warned=set()
+         self.pending_frame=None
++        self.last_camera_evidence=-float("inf")
++        self.camera_pub=self.create_publisher(String,"camera/observations",10)
+         self.frame_pipeline={'received':0,'processed':0,'tf_deferred':0,'tf_expired':0,'queue_skipped':0}
+         self.tf_retry_timer=self.create_timer(.02,self.retry_pending_frame)
+ 
+@@ -135,6 +137,34 @@
+         self.pending_frame=None;self.frame_pipeline['processed']+=1
+         self.process_images(pending['rgb'],pending['depth'],transform)
+ 
++    def camera_evidence(self,rgb,z,K,tf):
++        """Only decoded, aligned RGB-D with image-time TF provides coverage."""
++        stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
++        if stamp-self.last_camera_evidence<.25 or self.odom is None:return
++        odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
++        speed=self.odom.twist.twist
++        if abs(stamp-odom_stamp)>.3 or abs(speed.angular.z)>.35:return
++        valid=float(np.mean(np.isfinite(z)&(z>.15)&(z<self.p('max_depth'))))
++        if valid<.2:return
++        q=tf.transform.rotation;t=tf.transform.translation
++        forward=rotation((q.x,q.y,q.z,q.w))@np.array([0.,0.,1.])
++        if np.linalg.norm(forward[:2])<.5:return
++        entry={'run_id':self.run_id,'stamp':stamp,'pose':[t.x,t.y,float(np.arctan2(forward[1],forward[0]))],
++               'fov':float(2*np.arctan(rgb.width/(2*K[0,0]))),'valid_depth_fraction':valid}
++        self.last_camera_evidence=stamp
++        self.camera_pub.publish(String(data=json.dumps(entry)))
++
++    def record_observation(self,mid,point,distance,stamp,tf,accepted,history):
++        if self.output is None:return
++        t=tf.transform.translation;q=tf.transform.rotation
++        entry={'stamp':stamp,'id':mid,'camera_point':point.tolist(),'distance':distance,
++               'map_from_camera':{'translation':[t.x,t.y,t.z],'quaternion':[q.x,q.y,q.z,q.w]},
++               'accepted':accepted,'generation':history.generation,'reset':history.last_reset}
++        try:
++            self.output.mkdir(parents=True,exist_ok=True)
++            with (self.output/'landmark_observations.jsonl').open('a') as f:f.write(json.dumps(entry)+'\n')
++        except OSError as exc:self.warn_once('observation_log',str(exc))
++
+     def process_images(self,rgb,depth,tf):
+         if not self.running or self.info is None:return
+         if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
+@@ -149,12 +179,13 @@
+                 self.warn_once('encoding','Depth must be 16UC1 millimeters or 32FC1 meters.');return
+             gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
+             corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
+-            if ids is None:return
+             frame=self.info.header.frame_id
+             if not frame:return
+             K=np.array(self.info.k).reshape(3,3)
+             # Some RGB camera-info messages use P for rectified images.
+             if self.info.p[0]>0:K=np.array(self.info.p).reshape(3,4)[:,:3]
++            self.camera_evidence(rgb,z,K,tf)
++            if ids is None:return
+             for polygon,mid in zip(corners,ids.flatten()):
+                 vertices=np.asarray(polygon).reshape(4,2)
+                 if np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1))<self.p('min_marker_side_px'):continue
+@@ -163,13 +194,17 @@
+                 mid=int(mid);stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
+                 self.last_seen[mid]=stamp
+                 normal=surface_normal(z,polygon,K)
++                if stamp-self.last_stamp.get(mid,-1e10)<.15:continue
++                mapped=apply_tf(point,tf);history=self.tracks[mid]
++                distance=float(np.linalg.norm(point))
++                accepted=history.observe(mapped,distance,stamp)
++                self.record_observation(mid,point,distance,stamp,tf,accepted,history)
++                if not accepted:continue
++                if history.last_reset:
++                    self.confirmed.discard(mid);self.approached.discard(mid)
+                 if normal is not None:
+                     q=tf.transform.rotation;direction=rotation((q.x,q.y,q.z,q.w))@normal
+                     if np.linalg.norm(direction[:2])>.5:self.normals[mid]=(direction[:2]/np.linalg.norm(direction[:2])).tolist()
+-                if stamp-self.last_stamp.get(mid,-1e10)<.15:continue
+-                mapped=apply_tf(point,tf);history=self.tracks[mid]
+-                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
+-                if not history.observe(mapped,float(np.linalg.norm(point))):continue
+                 self.last_stamp[mid]=stamp
+                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
+                 self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
+@@ -186,6 +221,7 @@
+             p=history.point
+             if len(history)>=self.p('min_observations') and mid in self.approached:self.confirmed.add(mid)
+             entries.append({'id':mid,'x':float(p[0]),'y':float(p[1]),'z':float(p[2]),
++                            'covariance':history.covariance.tolist(),'generation':history.generation,
+                             'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
+                             **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
+         self.pub.publish(String(data=json.dumps({'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))
+--- before/ros2_ws/src/osp_exploration/config/nav2.yaml
++++ after/ros2_ws/src/osp_exploration/config/nav2.yaml
+@@ -31,6 +31,7 @@
+     - progress_checker
+     goal_checker_plugins:
+     - general_goal_checker
++    - transit_goal_checker
+     controller_plugins:
+     - FollowPath
+     use_realtime_priority: false
+@@ -43,6 +44,11 @@
+       plugin: nav2_controller::SimpleGoalChecker
+       xy_goal_tolerance: 0.08
+       yaw_goal_tolerance: 0.025
++    transit_goal_checker:
++      plugin: nav2_controller::SimpleGoalChecker
++      stateful: true
++      xy_goal_tolerance: 0.12
++      yaw_goal_tolerance: 0.15
+     FollowPath:
+       plugin: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
+       desired_linear_vel: 0.4

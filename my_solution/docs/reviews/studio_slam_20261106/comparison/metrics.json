@@ -1,0 +1,215 @@
+{
+  "7664d8fe76ff": {
+    "mutually_known_area_m2": 219.8875065531582,
+    "our_known_covered_fraction": 0.9837266524997204,
+    "free_iou": 0.9177067350630911,
+    "occupied_cell_f1": 0.1473484399098351,
+    "boundary_mean_m": 0.405201387106129,
+    "boundary_median_m": 0.24037232697311664,
+    "boundary_p95_m": 1.4735705212729917,
+    "occupied_tolerance": {
+      "0.05": {
+        "precision": 0.1575910566173819,
+        "recall": 0.2374175633460604,
+        "f1": 0.18943831995713195
+      },
+      "0.1": {
+        "precision": 0.2879552830869095,
+        "recall": 0.3040610898993405,
+        "f1": 0.2957891072371148
+      },
+      "0.2": {
+        "precision": 0.505409304002885,
+        "recall": 0.4422075668170774,
+        "f1": 0.4717008011401061
+      }
+    },
+    "confusion": {
+      "tp": 621,
+      "fp": 4927,
+      "fn": 2260,
+      "tn": 80147
+    },
+    "boundary_samples": [
+      2649,
+      3926
+    ],
+    "zip_reference_to_our_map_xy_yaw_rad": [
+      -6.005107133524242,
+      1.2335316511362857,
+      1.6028809299043834
+    ],
+    "physical_to_our_map_xy_yaw_rad": [
+      6.0120065864669465,
+      9.235062934431507,
+      6.69827518009855
+    ],
+    "registration_clipped_chamfer_cost_m": 0.22959977882122629,
+    "cabinet_region_excluded": {
+      "mutually_known_area_m2": 217.32500647678975,
+      "our_known_covered_fraction": 0.9835379306443401,
+      "free_iou": 0.9205760697030437,
+      "occupied_cell_f1": 0.1533901444979622,
+      "boundary_mean_m": 0.3694986673289416,
+      "boundary_median_m": 0.22203995922987219,
+      "boundary_p95_m": 1.34407000559209,
+      "occupied_tolerance": {
+        "0.05": {
+          "precision": 0.1575910566173819,
+          "recall": 0.26834052569635153,
+          "f1": 0.19856741661670507
+        },
+        "0.1": {
+          "precision": 0.2879552830869095,
+          "recall": 0.3436641820321695,
+          "f1": 0.31335296737648094
+        },
+        "0.2": {
+          "precision": 0.505409304002885,
+          "recall": 0.4998038446449588,
+          "f1": 0.5025909452134911
+        }
+      },
+      "confusion": {
+        "tp": 621,
+        "fp": 4927,
+        "fn": 1928,
+        "tn": 79454
+      },
+      "boundary_samples": [
+        2372,
+        3926
+      ]
+    },
+    "our_mission": {
+      "run_id": "7664d8fe76ff",
+      "state": "FINISHED",
+      "reason": "operator_stop",
+      "elapsed_seconds": 334.3470164959999,
+      "start_pose_map": {
+        "x": 1.065969505955269e-12,
+        "y": -1.0209930187761868e-23,
+        "yaw": -1.9102497361700443e-11
+      },
+      "found": 2,
+      "captured": 2,
+      "captures": [
+        {
+          "id": 848,
+          "image": "/home/asm/바탕화면/운체실/turtlebot_project/my_solution/results/ex018/captures/marker_848_rgb.png",
+          "metadata": "/home/asm/바탕화면/운체실/turtlebot_project/my_solution/results/ex018/captures/marker_848.json",
+          "stamp": 31.6
+        },
+        {
+          "id": 621,
+          "image": "/home/asm/바탕화면/운체실/turtlebot_project/my_solution/results/ex018/captures/marker_621_rgb.png",
+          "metadata": "/home/asm/바탕화면/운체실/turtlebot_project/my_solution/results/ex018/captures/marker_621.json",
+          "stamp": 86.1
+        }
+      ],
+      "target_count": 3,
+      "time_basis": "steady_wall_clock",
+      "map_available": true
+    }
+  },
+  "30861fe5e2cb": {
+    "mutually_known_area_m2": 218.52250651247803,
+    "our_known_covered_fraction": 0.9865798325018623,
+    "free_iou": 0.9236573610775619,
+    "occupied_cell_f1": 0.12452183089302203,
+    "boundary_mean_m": 0.41990532714479456,
+    "boundary_median_m": 0.28286275948887724,
+    "boundary_p95_m": 1.4098505776705297,
+    "occupied_tolerance": {
+      "0.05": {
+        "precision": 0.1262010347376201,
+        "recall": 0.2413162705667276,
+        "f1": 0.16573022606010193
+      },
+      "0.1": {
+        "precision": 0.22431633407243162,
+        "recall": 0.3030164533820841,
+        "f1": 0.25779371813538815
+      },
+      "0.2": {
+        "precision": 0.41019955654101997,
+        "recall": 0.47303473491773307,
+        "f1": 0.4393820311738081
+      }
+    },
+    "confusion": {
+      "tp": 472,
+      "fp": 4921,
+      "fn": 1716,
+      "tn": 80300
+    },
+    "boundary_samples": [
+      2175,
+      3865
+    ],
+    "zip_reference_to_our_map_xy_yaw_rad": [
+      -6.230789344652418,
+      1.350317469511943,
+      1.5825125516691556
+    ],
+    "physical_to_our_map_xy_yaw_rad": [
+      5.946798633257595,
+      9.105436815918807,
+      6.6779068018633225
+    ],
+    "registration_clipped_chamfer_cost_m": 0.2453044678584179,
+    "cabinet_region_excluded": {
+      "mutually_known_area_m2": 215.50500642254954,
+      "our_known_covered_fraction": 0.986394479980776,
+      "free_iou": 0.92482211594541,
+      "occupied_cell_f1": 0.12775747733116796,
+      "boundary_mean_m": 0.3906008908691529,
+      "boundary_median_m": 0.26697203579600026,
+      "boundary_p95_m": 1.3590171589316888,
+      "occupied_tolerance": {
+        "0.05": {
+          "precision": 0.1262010347376201,
+          "recall": 0.26452905811623245,
+          "f1": 0.17087929219172462
+        },
+        "0.1": {
+          "precision": 0.22431633407243162,
+          "recall": 0.33216432865731466,
+          "f1": 0.26778966280172345
+        },
+        "0.2": {
+          "precision": 0.41019955654101997,
+          "recall": 0.5185370741482966,
+          "f1": 0.45804950690453267
+        }
+      },
+      "confusion": {
+        "tp": 472,
+        "fp": 4921,
+        "fn": 1524,
+        "tn": 79285
+      },
+      "boundary_samples": [
+        1983,
+        3865
+      ]
+    },
+    "our_mission": {
+      "run_id": "30861fe5e2cb",
+      "state": "FINISHED",
+      "reason": "operator_stop",
+      "elapsed_seconds": 510.24188844000037,
+      "start_pose_map": {
+        "x": 6.676117097998097e-11,
+        "y": -8.186063529756324e-22,
+        "yaw": -6.0995652972906125e-12
+      },
+      "found": 0,
+      "captured": 0,
+      "captures": [],
+      "target_count": 3,
+      "time_basis": "steady_wall_clock",
+      "map_available": true
+    }
+  }
+}

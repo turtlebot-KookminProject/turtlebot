@@ -1,0 +1,8 @@
+{
+  "zero_velocity_samples": 5,
+  "passed": true,
+  "exported_map_shape": [
+    110,
+    128
+  ]
+}

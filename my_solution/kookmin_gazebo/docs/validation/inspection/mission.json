@@ -1,0 +1,30 @@
+{
+  "run_id": "7664d8fe76ff",
+  "state": "FINISHED",
+  "reason": "operator_stop",
+  "elapsed_seconds": 334.3470164959999,
+  "start_pose_map": {
+    "x": 1.065969505955269e-12,
+    "y": -1.0209930187761868e-23,
+    "yaw": -1.9102497361700443e-11
+  },
+  "found": 2,
+  "captured": 2,
+  "captures": [
+    {
+      "id": 848,
+      "image": "/home/asm/\ubc14\ud0d5\ud654\uba74/\uc6b4\uccb4\uc2e4/turtlebot_project/results/ex018/captures/marker_848_rgb.png",
+      "metadata": "/home/asm/\ubc14\ud0d5\ud654\uba74/\uc6b4\uccb4\uc2e4/turtlebot_project/results/ex018/captures/marker_848.json",
+      "stamp": 31.6
+    },
+    {
+      "id": 621,
+      "image": "/home/asm/\ubc14\ud0d5\ud654\uba74/\uc6b4\uccb4\uc2e4/turtlebot_project/results/ex018/captures/marker_621_rgb.png",
+      "metadata": "/home/asm/\ubc14\ud0d5\ud654\uba74/\uc6b4\uccb4\uc2e4/turtlebot_project/results/ex018/captures/marker_621.json",
+      "stamp": 86.1
+    }
+  ],
+  "target_count": 3,
+  "time_basis": "steady_wall_clock",
+  "map_available": true
+}

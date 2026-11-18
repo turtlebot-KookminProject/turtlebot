@@ -1,0 +1,36 @@
+[
+  {
+    "id": 621,
+    "quality": {
+      "distance_m": 0.9764249112350334,
+      "frontal_angle_deg": 10.721376194259001,
+      "center_fraction": [
+        0.4046875,
+        0.3458333333333333
+      ],
+      "linear_speed_mps": 0.00039724723002315936,
+      "angular_speed_radps": -1.619600992709033e-15,
+      "stationary_seconds": 0.8599999999999994
+    },
+    "strict_redecode_ids": [
+      621
+    ]
+  },
+  {
+    "id": 848,
+    "quality": {
+      "distance_m": 0.9737560996149442,
+      "frontal_angle_deg": 11.790244463148,
+      "center_fraction": [
+        0.4046875,
+        0.34479166666666666
+      ],
+      "linear_speed_mps": 0.00035349184704354776,
+      "angular_speed_radps": -8.919821050922092e-12,
+      "stationary_seconds": 0.7600000000000016
+    },
+    "strict_redecode_ids": [
+      848
+    ]
+  }
+]

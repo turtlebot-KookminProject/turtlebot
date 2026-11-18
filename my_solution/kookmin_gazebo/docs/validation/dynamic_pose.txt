@@ -1,0 +1,31 @@
+header {
+  stamp {
+    sec: 2
+    nsec: 45000000
+  }
+}
+pose {
+  name: "validation_ball"
+  id: 4008
+  position {
+    x: 8
+    y: 0.522
+    z: 0.0991145494736021
+  }
+  orientation {
+    x: 1.6212805828675303e-13
+    y: -1.5041696368840343e-31
+    z: 1.8893152282166528e-44
+    w: 1
+  }
+}
+pose {
+  name: "ball"
+  id: 4009
+  position {
+  }
+  orientation {
+    w: 1
+  }
+}
+

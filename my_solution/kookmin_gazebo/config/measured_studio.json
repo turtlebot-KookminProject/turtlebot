@@ -1,0 +1,53 @@
+{
+  "source_zip": "turtlebot4_studio_slam_20261106.zip",
+  "map_entry": "maps/studio_final.yaml",
+  "registration_entry": "registration_bottom_anchored.json",
+  "reference_entry": "comparison_inputs/simulation_map_unknown_preserved.yaml",
+  "retain_all_observed_occupancy": false,
+  "wall_height_m": 2.7,
+  "interior_obstacle_height_m": 0.65,
+  "boundary_band_m": 0.7,
+  "cabinet": {
+    "clearance_m": 0.7,
+    "depth_m": 0.55,
+    "body_height_m": 1.4,
+    "back_wall_quantile": 0.5,
+    "back_wall_gap_m": 0.1,
+    "reference_region_xyxy_m": [
+      0.85,
+      -18.5,
+      7.7,
+      -17.3
+    ],
+    "evidence": "User confirms suspended cabinet and sufficient space for the robot. 0.70m clearance, body height and depth remain adjustable estimates, not measured values."
+  },
+  "legacy_floor_paint_visual_only": true,
+  "spawn_world_xy_yaw": [
+    8.0,
+    0.65,
+    0.0
+  ],
+  "robot_radius_m": 0.25,
+  "spawn_margin_m": 0.1,
+  "camera_height_m": 15.0,
+  "furniture": {
+    "column_seeds_m": [
+      3.7,
+      6.5,
+      9,
+      11.7,
+      14.3
+    ],
+    "row_seeds_m": [
+      3.1,
+      5.8,
+      8.6
+    ],
+    "table_size_m": [
+      1.8,
+      0.85
+    ],
+    "table_height_m": 0.74,
+    "evidence": "Five leg-cluster columns and three rows inferred from occupancy; table/chair count and dimensions are adjustable estimates."
+  }
+}

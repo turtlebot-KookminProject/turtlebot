@@ -1,0 +1,216 @@
+실행할 환경: 자율주행스튜디오 맵 + 연습용 마커 3개
+[INFO] [launch]: All log files can be found below /home/asm/.ros/log/2026-11-04-12-24-15-687378-asm-ThinkPad-X1-Carbon-Gen-8-75693
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [gz-1]: process started with pid [75757]
+[INFO] [robot_state_publisher-2]: process started with pid [75758]
+[INFO] [create-3]: process started with pid [75759]
+[INFO] [parameter_bridge-4]: process started with pid [75760]
+[INFO] [image_bridge-5]: process started with pid [75761]
+[INFO] [async_slam_toolbox_node-6]: process started with pid [75762]
+[INFO] [controller_server-7]: process started with pid [75763]
+[INFO] [planner_server-8]: process started with pid [75764]
+[INFO] [smoother_server-9]: process started with pid [75765]
+[INFO] [behavior_server-10]: process started with pid [75766]
+[INFO] [bt_navigator-11]: process started with pid [75767]
+[INFO] [velocity_smoother-12]: process started with pid [75768]
+[INFO] [collision_monitor-13]: process started with pid [75769]
+[INFO] [lifecycle_manager-14]: process started with pid [75770]
+[INFO] [marker_detector-15]: process started with pid [75771]
+[INFO] [mission-16]: process started with pid [75772]
+[INFO] [explorer-17]: process started with pid [75773]
+[INFO] [velocity_gate-18]: process started with pid [75774]
+[behavior_server-10] [INFO] [1793762657.453903902] [behavior_server]: 
+[behavior_server-10] 	behavior_server lifecycle node launched. 
+[behavior_server-10] 	Waiting on external lifecycle transitions to activate
+[behavior_server-10] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[robot_state_publisher-2] [WARN] [1793762657.481292721] [kdl_parser]: The root link base_link has an inertia specified in the URDF, but KDL does not support a root link with an inertia.  As a workaround, you can add an extra dummy link to your URDF.
+[robot_state_publisher-2] [INFO] [1793762657.481765626] [robot_state_publisher]: Robot initialized
+[velocity_smoother-12] [INFO] [1793762657.531024239] [velocity_smoother]: 
+[velocity_smoother-12] 	velocity_smoother lifecycle node launched. 
+[velocity_smoother-12] 	Waiting on external lifecycle transitions to activate
+[velocity_smoother-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793762657.550155783] [controller_server]: 
+[controller_server-7] 	controller_server lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793762657.569227799] [controller_server]: Creating controller server
+[create-3] [INFO] [1793762657.599365238] [ros_gz_sim]: Requesting list of world names.
+[planner_server-8] [INFO] [1793762657.617565981] [planner_server]: 
+[planner_server-8] 	planner_server lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1793762657.623791088] [planner_server]: Creating
+[lifecycle_manager-14] [INFO] [1793762657.742877960] [lifecycle_manager_navigation]: Creating
+[planner_server-8] [INFO] [1793762657.775772198] [global_costmap.global_costmap]: 
+[planner_server-8] 	global_costmap lifecycle node launched. 
+[planner_server-8] 	Waiting on external lifecycle transitions to activate
+[planner_server-8] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-8] [INFO] [1793762657.792373743] [global_costmap.global_costmap]: Creating Costmap
+[async_slam_toolbox_node-6] [INFO] [1793762657.832613848] [slam_toolbox]: Node using stack size 40000000
+[lifecycle_manager-14] [INFO] [1793762657.875135358] [lifecycle_manager_navigation]: Creating and initializing lifecycle service clients
+[controller_server-7] [INFO] [1793762657.907273802] [local_costmap.local_costmap]: 
+[controller_server-7] 	local_costmap lifecycle node launched. 
+[controller_server-7] 	Waiting on external lifecycle transitions to activate
+[controller_server-7] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-7] [INFO] [1793762657.914900258] [local_costmap.local_costmap]: Creating Costmap
+[bt_navigator-11] [INFO] [1793762657.968245380] [bt_navigator]: 
+[bt_navigator-11] 	bt_navigator lifecycle node launched. 
+[bt_navigator-11] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-11] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[collision_monitor-13] [INFO] [1793762657.976478513] [collision_monitor]: 
+[collision_monitor-13] 	collision_monitor lifecycle node launched. 
+[collision_monitor-13] 	Waiting on external lifecycle transitions to activate
+[collision_monitor-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-11] [INFO] [1793762657.978410115] [bt_navigator]: Creating
+[smoother_server-9] [INFO] [1793762658.002963267] [smoother_server]: 
+[smoother_server-9] 	smoother_server lifecycle node launched. 
+[smoother_server-9] 	Waiting on external lifecycle transitions to activate
+[smoother_server-9] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[smoother_server-9] [INFO] [1793762658.007991018] [smoother_server]: Creating smoother server
+[lifecycle_manager-14] [INFO] [1793762658.035671225] [lifecycle_manager_navigation]: Starting managed nodes bringup...
+[lifecycle_manager-14] [INFO] [1793762658.035757927] [lifecycle_manager_navigation]: Configuring controller_server
+[controller_server-7] [INFO] [1793762658.038260342] [controller_server]: Configuring controller interface
+[controller_server-7] [INFO] [1793762658.038309171] [controller_server]: getting progress checker plugins..
+[controller_server-7] [INFO] [1793762658.042141577] [controller_server]: getting goal checker plugins..
+[controller_server-7] [INFO] [1793762658.043115757] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-7] [INFO] [1793762658.043224511] [local_costmap.local_costmap]: Configuring
+[controller_server-7] [INFO] [1793762658.100393745] [local_costmap.local_costmap]: Using plugin "voxel_layer"
+[controller_server-7] [INFO] [1793762658.121628022] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-7] [INFO] [1793762658.163637273] [local_costmap.local_costmap]: Initialized plugin "voxel_layer"
+[controller_server-7] [INFO] [1793762658.163700625] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-7] [INFO] [1793762658.165813764] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-7] [INFO] [1793762658.248489468] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::SimpleProgressChecker
+[controller_server-7] [INFO] [1793762658.252632135] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-7] [INFO] [1793762658.254821044] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-7] [INFO] [1793762658.258965668] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-7] [INFO] [1793762658.266612606] [controller_server]: Created controller : FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-7] [INFO] [1793762658.272380363] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-7] [INFO] [1793762658.278075822] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-7] [INFO] [1793762658.278148807] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-7] [INFO] [1793762658.280993254] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on circular cost.
+[controller_server-7] [INFO] [1793762658.281069220] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-7] [INFO] [1793762658.281593125] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-7] [INFO] [1793762658.281631707] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-7] [INFO] [1793762658.286185654] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-7] [INFO] [1793762658.286249474] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-7] [INFO] [1793762658.289253101] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 14.000000 weight
+[controller_server-7] [INFO] [1793762658.289321049] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-7] [INFO] [1793762658.289891993] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-7] [INFO] [1793762658.290642372] [controller_server]: PathAngleCritic instantiated with 1 power and 2.000000 weight. Mode set to: Forward Preference
+[controller_server-7] [INFO] [1793762658.290686397] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-7] [INFO] [1793762658.291100166] [controller_server]: PreferForwardCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-7] [INFO] [1793762658.291132845] [controller_server]: Critic loaded : mppi::critics::PreferForwardCritic
+[controller_server-7] [INFO] [1793762658.294136217] [controller_server]: Optimizer reset
+[controller_server-7] [INFO] [1793762658.314835349] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-7] [INFO] [1793762658.315326211] [controller_server]: Controller Server has FollowPath  controllers available.
+[controller_server-7] [WARN] [1793762658.434894008] [controller_server.rclcpp]: failed to send response to /controller_server/change_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400
+[parameter_bridge-4] [INFO] [1793762658.836305825] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.854033134] [ros_gz_bridge]: Creating GZ->ROS Bridge: [joint_states (gz.msgs.Model) -> joint_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.871396648] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/odom (gz.msgs.Odometry) -> odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.886553377] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/tf (gz.msgs.Pose_V) -> tf (tf2_msgs/msg/TFMessage)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.898046378] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/imu (gz.msgs.IMU) -> imu (sensor_msgs/msg/Imu)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.902986713] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/scan (gz.msgs.LaserScan) -> scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.908897108] [ros_gz_bridge]: Creating ROS->GZ Bridge: [cmd_vel (geometry_msgs/msg/Twist) -> /cmd_vel (gz.msgs.Twist)] (Lazy 0)
+[parameter_bridge-4] [INFO] [1793762658.918710160] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/rgbd_camera/camera_info (gz.msgs.CameraInfo) -> /rgbd_camera/camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)
+[mission-16] [INFO] [1793762659.900448715] [mission]: Ready for /mission/start (no automatic movement).
+[async_slam_toolbox_node-6] [INFO] [1793762660.486325195] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-6] [INFO] [1793762660.539480204] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-6] [INFO] [1793762660.541345491] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-6] [INFO] [1793762660.663256811] [slam_toolbox]: Activating
+[parameter_bridge-4] [INFO] [1793762661.668383237] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
+[create-3] [INFO] [1793762662.601408743] [ros_gz_sim]: Requesting list of world names.
+[gz-1] [Msg] Gazebo Sim Server v8.15.0
+[gz-1] [Msg] Loading SDF world file[/home/asm/바탕화면/운체실/turtlebot_project/kookmin_gazebo/worlds/kookmin_mission.sdf].
+[gz-1] [Msg] Serving entity system service on [/entity/system/add]
+[gz-1] [Msg] Create service on [/world/kookmin_track/create_multiple] (async)
+[gz-1] [Msg] Create service on [/world/kookmin_track/create_multiple/blocking] (blocking)
+[gz-1] [Msg] Remove service on [/world/kookmin_track/remove] (async)
+[gz-1] [Msg] Remove service on [/world/kookmin_track/remove/blocking] (blocking)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose] (async)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose/blocking] (blocking)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose_vector] (async)
+[gz-1] [Msg] Pose service on [/world/kookmin_track/set_pose_vector/blocking] (blocking)
+[gz-1] [Msg] Light configuration service on [/world/kookmin_track/light_config] (async)
+[gz-1] [Msg] Light configuration service on [/world/kookmin_track/light_config/blocking] (blocking)
+[gz-1] [Msg] Physics service on [/world/kookmin_track/set_physics] (async)
+[gz-1] [Msg] Physics service on [/world/kookmin_track/set_physics/blocking] (blocking)
+[gz-1] [Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates] (async)
+[gz-1] [Msg] SphericalCoordinates service on [/world/kookmin_track/set_spherical_coordinates/blocking] (blocking)
+[gz-1] [Msg] Enable collision service on [/world/kookmin_track/enable_collision] (async)
+[gz-1] [Msg] Enable collision service on [/world/kookmin_track/enable_collision/blocking] (blocking)
+[gz-1] [Msg] Disable collision service on [/world/kookmin_track/disable_collision] (async)
+[gz-1] [Msg] Disable collision service on [/world/kookmin_track/disable_collision/blocking] (blocking)
+[gz-1] [Msg] Material service on [/world/kookmin_track/visual_config] (async)
+[gz-1] [Msg] Material service on [/world/kookmin_track/visual_config/blocking] (blocking)
+[gz-1] [Msg] Material service on [/world/kookmin_track/wheel_slip] (async)
+[gz-1] [Msg] Material service on [/world/kookmin_track/wheel_slip/blocking] (blocking)
+[gz-1] [Msg] Loaded level [default]
+[gz-1] [Msg] Serving world controls on [/world/kookmin_track/control], [/world/kookmin_track/control/state] and [/world/kookmin_track/playback/control]
+[gz-1] [Msg] Serving GUI information on [/world/kookmin_track/gui/info]
+[create-3] [INFO] [1793762663.149721957] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[create-3] [INFO] [1793762663.161649043] [ros_gz_sim]: Entity creation successful.
+[INFO] [create-3]: process has finished cleanly [pid 75759]
+[INFO] [gz-19]: process started with pid [76153]
+[gz-1] [Msg] World [kookmin_track] initialized with [1ms] physics profile.
+[gz-1] [Msg] Serving world SDF generation service on [/world/kookmin_track/generate_world_sdf]
+[gz-1] [Msg] Serving world names on [/gazebo/worlds]
+[gz-1] [Msg] Resource path add service on [/gazebo/resource_paths/add].
+[gz-1] [Msg] Resource path get service on [/gazebo/resource_paths/get].
+[gz-1] [Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[gz-1] [Msg] Resource paths published on [/gazebo/resource_paths].
+[gz-1] [Msg] Server control service on [/server_control].
+[gz-1] [Msg] Found no publishers on /stats, adding root stats topic
+[gz-1] [Msg] Found no publishers on /clock, adding root clock topic
+[gz-1] [Msg] Serving scene information on [/world/kookmin_track/scene/info]
+[gz-1] [Msg] Serving graph information on [/world/kookmin_track/scene/graph]
+[gz-1] [Msg] Serving full state on [/world/kookmin_track/state]
+[gz-1] [Msg] Serving full state (async) on [/world/kookmin_track/state_async]
+[gz-1] [Msg] Publishing scene information on [/world/kookmin_track/scene/info]
+[gz-1] [Msg] Publishing entity deletions on [/world/kookmin_track/scene/deletion]
+[gz-1] [Msg] Publishing state changes on [/world/kookmin_track/state]
+[gz-1] [Msg] Publishing pose messages on [/world/kookmin_track/pose/info]
+[gz-1] [Msg] Publishing dynamic pose messages on [/world/kookmin_track/dynamic_pose/info]
+[gz-1] Warning [Utils.cc:132] [/sdf/model[@name="turtlebot4"]/link[@name="rplidar_link"]/sensor[@name="rplidar"]/gz_frame_id:<urdf-string>:L0]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-1] [Wrn] [SdfEntityCreator.cc:933] Gazebo does not support Ogre material scripts. See https://gazebosim.org/api/sim/8/migrationsdf.html#:~:text=Materials for details.
+[gz-1] [Wrn] [SdfEntityCreator.cc:949] Using an internal gazebo.material to parse Gazebo/DarkGrey
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:413:17: QML ToolButton: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [GUI] [Wrn] [Application.cc:908] [QT] file:///usr/lib/x86_64-linux-gnu/qt5/qml/QtQuick/Dialogs/DefaultFileDialog.qml:309:21: QML Button: Binding loop detected for property "implicitHeight"
+[gz-19] [Msg] Gazebo Sim GUI    v8.15.0
+[gz-19] [Msg] Detected Wayland. Setting Qt to use the xcb plugin: 'QT_QPA_PLATFORM=xcb'.
+[gz-19] [GUI] [Msg] Loading config [/tmp/osp_gui_zjeb1bv6.config]
+[gz-19] [GUI] [Msg] Added plugin [3D View] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [MinimalScene] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libMinimalScene.so]
+[gz-19] [GUI] [Msg] Added plugin [Scene Manager] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [GzSceneManager] from path [/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins/gui/libGzSceneManager.so]
+[gz-19] [GUI] [Msg] Camera view controller topic advertised on [/gui/camera/view_control]
+[gz-19] [GUI] [Msg] Camera reference visual topic advertised on [/gui/camera/view_control/reference_visual]
+[gz-19] [GUI] [Msg] Camera view control sensitivity advertised on [/gui/camera/view_control/sensitivity]
+[gz-19] [GUI] [Msg] Added plugin [Interactive view control] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [InteractiveViewControl] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libInteractiveViewControl.so]
+[gz-19] [GUI] [Msg] Added plugin [Camera tracking] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [CameraTracking] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libCameraTracking.so]
+[gz-19] [GUI] [Msg] Currently tracking topic on [/gui/currently_tracked]
+[gz-19] [GUI] [Msg] Added plugin [Models] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [EntityTree] from path [/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins/gui/libEntityTree.so]
+[gz-19] [GUI] [Msg] Using world control service [/world/kookmin_track/control]
+[gz-19] [GUI] [Msg] Listening to stats on [/world/kookmin_track/stats]
+[gz-19] [GUI] [Msg] Added plugin [World control] to main window
+[gz-19] [GUI] [Msg] Loaded plugin [WorldControl] from path [/opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libWorldControl.so]
+[gz-19] [GUI] [Msg] Using server control service [/server_control]
+[gz-19] Warning [Utils.cc:132] [/sdf/model[@name="turtlebot4"]/link[@name="rplidar_link"]/sensor[@name="rplidar"]/gz_frame_id:<data-string>:L1399]: XML Element[gz_frame_id], child of element[sensor], not defined in SDF. Copying[gz_frame_id] as children of [sensor].
+[async_slam_toolbox_node-6] Registering sensor: [Custom Described Lidar]

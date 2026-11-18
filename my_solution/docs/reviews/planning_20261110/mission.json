@@ -1,0 +1,19 @@
+{
+  "run_id": "ca815979fa98",
+  "state": "FINISHED",
+  "phase": "MAPPING",
+  "mapping_snapshot_saved": false,
+  "reason": "operator_stop",
+  "elapsed_seconds": 129.6051090330002,
+  "start_pose_map": {
+    "x": 1.0122498044232889e-12,
+    "y": -1.0103426281049207e-23,
+    "yaw": -1.8783641309028102e-11
+  },
+  "found": 0,
+  "captured": 0,
+  "captures": [],
+  "target_count": 3,
+  "time_basis": "steady_wall_clock",
+  "map_available": true
+}

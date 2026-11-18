@@ -1,0 +1,35 @@
+{
+  "crc_error": null,
+  "manifest_checks": {
+    "maps/studio_final.data": true,
+    "maps/studio_final.pgm": true,
+    "maps/studio_final.posegraph": true,
+    "maps/studio_final.yaml": true,
+    "registration_bottom_anchored.json": true,
+    "comparison_bottom_anchored/metrics.json": true,
+    "comparison_bottom_anchored/cabinet_excluded/metrics.json": true,
+    "comparison_bottom_anchored/exclusion.json": true,
+    "comparison_inputs/simulation_map.pgm": true,
+    "comparison_inputs/simulation_map_unknown_preserved.yaml": true,
+    "comparison_inputs/normalization.json": true,
+    "aligned_maps/studio_final_in_sim_bottom_anchor.yaml": true,
+    "offline_summary.json": true
+  },
+  "archive_files": [
+    "README_ko.md",
+    "maps/studio_final.data",
+    "maps/studio_final.pgm",
+    "maps/studio_final.posegraph",
+    "maps/studio_final.yaml",
+    "registration_bottom_anchored.json",
+    "comparison_bottom_anchored/metrics.json",
+    "comparison_bottom_anchored/cabinet_excluded/metrics.json",
+    "comparison_bottom_anchored/exclusion.json",
+    "comparison_inputs/simulation_map.pgm",
+    "comparison_inputs/simulation_map_unknown_preserved.yaml",
+    "comparison_inputs/normalization.json",
+    "aligned_maps/studio_final_in_sim_bottom_anchor.yaml",
+    "offline_summary.json",
+    "source_file_manifest.json"
+  ]
+}

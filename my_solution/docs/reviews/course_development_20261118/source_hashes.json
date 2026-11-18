@@ -1,0 +1,9 @@
+{
+  "ros2_ws/src/osp_exploration/osp_exploration/core.py": "1a6d5d72fb917af53b44778c586e63add163a306ab7f29bc215aae9dcb61a359",
+  "ros2_ws/src/osp_exploration/osp_exploration/explorer.py": "448bf3dff378521de19240a8783ec84aee123018d372c9d263e42fda9ff78d79",
+  "ros2_ws/src/osp_exploration/osp_exploration/marker_detector.py": "484c0e2e032858e5a787c6bc26f63ab33a8710cd8aa9dad40b0394122055b0e1",
+  "ros2_ws/src/osp_exploration/config/nav2.yaml": "e0f4a2021eebaf0e5343791ec6f326201a5b604dc2c0f2eeffc24990412c5364",
+  "ros2_ws/src/osp_exploration/config/navigate_transit.xml": "6e4004ab61abed60d21f7ef61867e3a78cb442dd3b1b494da48154b691616135",
+  "ros2_ws/src/osp_exploration/config/navigate_inspect.xml": "a115b8c38c20193f4457c2b0c41b2df4b3d7c58a5368f988397e12b2814f17c6",
+  "scripts/check_robot_ready.py": "6ecf0367162c584392e379f0c5b0d48aee443d775ce2dd0cc64068853045b9af"
+}

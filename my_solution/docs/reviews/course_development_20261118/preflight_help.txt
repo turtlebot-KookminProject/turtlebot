@@ -1,0 +1,12 @@
+usage: check_robot_ready.py [-h] [--seconds SECONDS] --rgb RGB --depth DEPTH
+                            --info INFO [--output OUTPUT]
+
+Read-only sensor/clock/TF readiness report. Publishes no velocity or goals.
+
+options:
+  -h, --help         show this help message and exit
+  --seconds SECONDS
+  --rgb RGB
+  --depth DEPTH
+  --info INFO
+  --output OUTPUT

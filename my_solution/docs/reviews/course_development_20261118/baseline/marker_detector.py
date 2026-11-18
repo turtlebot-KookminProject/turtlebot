@@ -1,0 +1,195 @@
+"""ArUco recognition + registered RGB-D projection; no known marker sizes or IDs."""
+import json,time
+from pathlib import Path
+from collections import defaultdict
+import cv2
+import numpy as np
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
+from rclpy.duration import Duration
+from rclpy.time import Time
+from sensor_msgs.msg import Image,CameraInfo
+from nav_msgs.msg import Odometry
+from std_msgs.msg import String
+from cv_bridge import CvBridge,CvBridgeError
+from message_filters import Subscriber,ApproximateTimeSynchronizer
+from tf2_ros import Buffer,TransformListener,TransformException
+from .core import depth_point,LandmarkTrack,rotation
+from .inspection import surface_normal,capture_quality,save_capture
+from .ros_utils import apply_tf,main_node
+
+
+class MarkerDetector(Node):
+    def __init__(self):
+        super().__init__('marker_detector')
+        cv2.setNumThreads(1)
+        defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
+                  'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
+                  'min_marker_side_px':14.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+        for k,v in defaults.items():self.declare_parameter(k,v)
+        self.p=lambda k:self.get_parameter(k).value
+        self.bridge=CvBridge();self.info=None;self.running=False;self.run_id=''
+        self.last_seen={};self.normals={};self.captures={};self.inspection={};self.request_received=0.;self.output=None;self.odom=None;self.stationary_since=None
+        self.tracks=defaultdict(LandmarkTrack);self.last_stamp={};self.approached=set();self.confirmed=set()
+        self.tf=Buffer();self.listener=TransformListener(self.tf,self)
+        self.dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
+        self.parameters=cv2.aruco.DetectorParameters_create() if hasattr(cv2.aruco,'DetectorParameters_create') else cv2.aruco.DetectorParameters()
+        self.parameters.errorCorrectionRate=0.0
+        self.detector=cv2.aruco.ArucoDetector(self.dictionary,self.parameters) if hasattr(cv2.aruco,'ArucoDetector') else None
+        self.sub_info=self.create_subscription(CameraInfo,self.p('camera_info_topic'),self.on_info,qos_profile_sensor_data)
+        qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.sub_status=self.create_subscription(String,'mission/status',self.on_status,qos)
+        self.rgb=Subscriber(self,Image,self.p('rgb_topic'),qos_profile=qos_profile_sensor_data)
+        self.depth=Subscriber(self,Image,self.p('depth_topic'),qos_profile=qos_profile_sensor_data)
+        self.sync=ApproximateTimeSynchronizer([self.rgb,self.depth],queue_size=8,slop=.025)
+        self.sync.registerCallback(self.on_images)
+        self.pub=self.create_publisher(String,'detected_markers',qos)
+        self.capture_pub=self.create_publisher(String,'marker_captures',qos)
+        self.create_subscription(String,'mission/inspection',self.on_inspection,10)
+        self.create_subscription(Odometry,'odom',self.on_odom,qos_profile_sensor_data)
+        self.debug=self.create_publisher(Image,'markers/debug_image',1)
+        self.timer=self.create_timer(.5,self.publish)
+        self.warned=set()
+        self.pending_frame=None
+        self.frame_pipeline={'received':0,'processed':0,'tf_deferred':0,'tf_expired':0,'queue_skipped':0}
+        self.tf_retry_timer=self.create_timer(.02,self.retry_pending_frame)
+
+    def warn_once(self,key,message):
+        if key not in self.warned:self.get_logger().warning(message);self.warned.add(key)
+
+    def on_info(self,msg):self.info=msg
+
+    def on_status(self,msg):
+        state=json.loads(msg.data);self.running=state['state']=='RUNNING'
+        self.output=Path(state['output_dir']) if state.get('output_dir') else None
+        if state['run_id']!=self.run_id:
+            self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.run_id=state['run_id']
+            if self.output is not None:
+                for path in (self.output/'captures').glob('marker_*.json'):
+                    try:
+                        record=json.loads(path.read_text());mid=int(record['id']);image=path.with_name(f'marker_{mid}_rgb.png')
+                        if record.get('run_id')==self.run_id and image.is_file():
+                            self.captures[mid]={'id':mid,'image':str(image),'metadata':str(path),'stamp':record['image_stamp']}
+                            self.confirmed.add(mid)
+                    except (OSError,ValueError,KeyError):continue
+
+    def on_inspection(self,msg):
+        self.inspection=json.loads(msg.data);self.request_received=time.monotonic()
+
+    def on_odom(self,msg):
+        self.odom=msg;t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
+        v=msg.twist.twist
+        if np.hypot(v.linear.x,v.linear.y)<.015 and abs(v.angular.z)<.03:
+            if self.stationary_since is None:self.stationary_since=t
+        else:self.stationary_since=None
+
+    def maybe_capture(self,mid,image,rgb,polygon,point,normal,tf):
+        request=self.inspection
+        if (self.output is None or normal is None or self.odom is None or self.stationary_since is None or mid in self.captures
+            or request.get('run_id')!=self.run_id or request.get('id')!=mid or request.get('stage')!='capture'
+            or time.monotonic()-self.request_received>1.5 or mid not in self.confirmed):return
+        stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
+        odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
+        if abs(odom_stamp-stamp)>.3 or stamp<request.get('not_before',0.):return
+        v=self.odom.twist.twist
+        okay,quality=capture_quality(polygon,rgb.width,rgb.height,point,normal,np.hypot(v.linear.x,v.linear.y),v.angular.z,stamp-self.stationary_since)
+        if not okay:return
+        try:
+            pose=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
+            metadata={'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,'camera_frame':self.info.header.frame_id,
+                      'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':np.asarray(polygon).reshape(4,2).tolist(),
+                      'robot_pose_map':{'x':pose.translation.x,'y':pose.translation.y,'q':[pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w]},
+                      'camera_K':list(self.info.k),'quality':quality,'navigation_goal':request.get('goal')}
+            self.captures[mid]=save_capture(self.output,mid,image,metadata)
+            self.get_logger().info(f'Stationary frontal RGB captured for marker {mid}: {self.captures[mid]["image"]}')
+            self.publish()
+        except (OSError,TransformException) as exc:self.get_logger().warning(f'Capture pending: {exc}')
+
+    def on_images(self,rgb,depth):
+        if not self.running or self.info is None:return
+        self.frame_pipeline['received']+=1
+        if self.pending_frame is None:
+            self.pending_frame={'rgb':rgb,'depth':depth,'received_wall':time.monotonic(),'waited':False}
+        else:self.frame_pipeline['queue_skipped']+=1
+        self.retry_pending_frame()
+
+    def retry_pending_frame(self):
+        pending=self.pending_frame
+        if pending is None:return
+        if not self.running:
+            self.pending_frame=None;return
+        if time.monotonic()-pending['received_wall']>.25:
+            self.pending_frame=None;self.frame_pipeline['tf_expired']+=1
+            self.warn_once('tf_queue','Expired an image waiting for image-time TF; retaining exact timestamps.')
+            return
+        frame=self.info.header.frame_id if self.info is not None else ''
+        if not frame:return
+        try:
+            transform=self.tf.lookup_transform(self.p('map_frame'),frame,
+                Time.from_msg(pending['rgb'].header.stamp),timeout=Duration(seconds=0.))
+        except TransformException:
+            if not pending['waited']:
+                pending['waited']=True;self.frame_pipeline['tf_deferred']+=1
+            return  # Return to the executor so its TF callbacks can run.
+        self.pending_frame=None;self.frame_pipeline['processed']+=1
+        self.process_images(pending['rgb'],pending['depth'],transform)
+
+    def process_images(self,rgb,depth,tf):
+        if not self.running or self.info is None:return
+        if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
+            self.warn_once('alignment','RGB/depth/intrinsics dimensions differ: use depth registered to RGB.');return
+        # Images must be rectified and depth registered to this RGB optical frame.
+        if any(abs(d)>1e-9 for d in self.info.d):
+            self.warn_once('rectified','Nonzero distortion: supply rectified RGB, aligned depth, and rectified CameraInfo.');return
+        try:
+            image=self.bridge.imgmsg_to_cv2(rgb,'bgr8');z=self.bridge.imgmsg_to_cv2(depth,'passthrough').astype(np.float32)
+            if depth.encoding=='16UC1':z*=.001
+            elif depth.encoding!='32FC1':
+                self.warn_once('encoding','Depth must be 16UC1 millimeters or 32FC1 meters.');return
+            gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
+            corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
+            if ids is None:return
+            frame=self.info.header.frame_id
+            if not frame:return
+            K=np.array(self.info.k).reshape(3,3)
+            # Some RGB camera-info messages use P for rectified images.
+            if self.info.p[0]>0:K=np.array(self.info.p).reshape(3,4)[:,:3]
+            for polygon,mid in zip(corners,ids.flatten()):
+                vertices=np.asarray(polygon).reshape(4,2)
+                if np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1))<self.p('min_marker_side_px'):continue
+                point=depth_point(z,polygon,K,max_depth=self.p('max_depth'))
+                if point is None:continue
+                mid=int(mid);stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
+                self.last_seen[mid]=stamp
+                normal=surface_normal(z,polygon,K)
+                if normal is not None:
+                    q=tf.transform.rotation;direction=rotation((q.x,q.y,q.z,q.w))@normal
+                    if np.linalg.norm(direction[:2])>.5:self.normals[mid]=(direction[:2]/np.linalg.norm(direction[:2])).tolist()
+                if stamp-self.last_stamp.get(mid,-1e10)<.15:continue
+                mapped=apply_tf(point,tf);history=self.tracks[mid]
+                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
+                if not history.observe(mapped,float(np.linalg.norm(point))):continue
+                self.last_stamp[mid]=stamp
+                if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
+                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
+            if self.debug.get_subscription_count():
+                cv2.aruco.drawDetectedMarkers(image,corners,ids);out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
+        except TransformException:
+            self.warn_once('tf','Waiting for image-time camera->map TF; dropping untransformable frames.')
+        except (ValueError,cv2.error,CvBridgeError) as exc:self.get_logger().warning(str(exc))
+
+    def publish(self):
+        if not self.run_id:return
+        entries=[]
+        for mid,history in self.tracks.items():
+            p=history.point
+            if len(history)>=self.p('min_observations') and mid in self.approached:self.confirmed.add(mid)
+            entries.append({'id':mid,'x':float(p[0]),'y':float(p[1]),'z':float(p[2]),
+                            'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
+                            **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
+        self.pub.publish(String(data=json.dumps({'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))
+        self.capture_pub.publish(String(data=json.dumps({'run_id':self.run_id,'captures':list(self.captures.values())})))
+
+
+def main():main_node(MarkerDetector)

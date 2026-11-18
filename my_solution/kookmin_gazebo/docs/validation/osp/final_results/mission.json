@@ -1,0 +1,15 @@
+{
+  "run_id": "614cf8408c7c",
+  "state": "FINISHED",
+  "reason": "all_targets_found",
+  "elapsed_seconds": 317.50959152099995,
+  "start_pose_map": {
+    "x": 3.3311489415129942e-12,
+    "y": 4.935736602284378e-26,
+    "yaw": 1.5260199100753328e-13
+  },
+  "found": 3,
+  "target_count": 3,
+  "time_basis": "steady_wall_clock",
+  "map_available": true
+}

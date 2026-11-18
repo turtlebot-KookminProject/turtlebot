@@ -1,0 +1,16 @@
+# Representative 14-inch laptop; estimated, user-adjustable. X forward, Y left, Z up.
+parent_link: tower_sensor_plate
+mount_offset_xyz:
+- 0.05
+- 0.0
+- 0.005
+base_depth: 0.22
+base_width: 0.32
+base_thickness: 0.018
+base_mass: 1.1
+screen_width: 0.31
+screen_height: 0.2
+screen_thickness: 0.006
+screen_mass: 0.4
+opening_angle_deg: 110.0
+nav_robot_radius: 0.25

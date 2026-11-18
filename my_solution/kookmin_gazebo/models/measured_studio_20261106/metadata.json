@@ -1,0 +1,269 @@
+{
+  "source_archive_sha256": "8d027a0146b3e8ad11b5a94c8ea7af2b095e33c98e536e06f08e7c3a8ffcf652",
+  "source_map_sha256": "26754fa53b3691d45dc77a9d0dfbe364a6c15a32da4814051bbe6642c1ace8b2",
+  "resolution_m": 0.05,
+  "original_map_origin": [
+    -21.733,
+    -14.347,
+    0
+  ],
+  "native_grid_shape": [
+    525,
+    560
+  ],
+  "native_occupied_cells": 9106,
+  "source_occupied_cells_preserved_in_reference": 9106,
+  "straight_wall_inner_bounds": [
+    0.17702663006316577,
+    19.752096362202654,
+    0.48998898179092176,
+    11.691733215174796
+  ],
+  "furniture_layout_centers": [
+    [
+      3.7595521808337984,
+      6.252242363659612,
+      9.01943186114157,
+      11.591981885236848,
+      14.172844535588807
+    ],
+    [
+      3.206463278531661,
+      5.809990919462892,
+      8.430984679977211
+    ]
+  ],
+  "native_map_to_world_origin_xy_yaw": [
+    -1.189785597638159,
+    -11.417041169672654,
+    6.666190576989063
+  ],
+  "reference_to_world_xy_yaw": [
+    1.3393421249444302,
+    2.400374829243521,
+    1.5707963267948966
+  ],
+  "reference_footprint_size_m": [
+    19.750000294297934,
+    11.85000017657876
+  ],
+  "source_map_pose_to_world_xy_yaw": [
+    13.606952947582018,
+    10.012289814387383,
+    6.666190576989063
+  ],
+  "geometry": [
+    {
+      "model": "table_0_0",
+      "center_xy": [
+        3.7595521808337984,
+        3.206463278531661
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_0_1",
+      "center_xy": [
+        6.252242363659612,
+        3.206463278531661
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_0_2",
+      "center_xy": [
+        9.01943186114157,
+        3.206463278531661
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_0_3",
+      "center_xy": [
+        11.591981885236848,
+        3.206463278531661
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_0_4",
+      "center_xy": [
+        14.172844535588807,
+        3.206463278531661
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_1_0",
+      "center_xy": [
+        3.7595521808337984,
+        5.809990919462892
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_1_1",
+      "center_xy": [
+        6.252242363659612,
+        5.809990919462892
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_1_2",
+      "center_xy": [
+        9.01943186114157,
+        5.809990919462892
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_1_3",
+      "center_xy": [
+        11.591981885236848,
+        5.809990919462892
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_1_4",
+      "center_xy": [
+        14.172844535588807,
+        5.809990919462892
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_2_0",
+      "center_xy": [
+        3.7595521808337984,
+        8.430984679977211
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_2_1",
+      "center_xy": [
+        6.252242363659612,
+        8.430984679977211
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_2_2",
+      "center_xy": [
+        9.01943186114157,
+        8.430984679977211
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_2_3",
+      "center_xy": [
+        11.591981885236848,
+        8.430984679977211
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    },
+    {
+      "model": "table_2_4",
+      "center_xy": [
+        14.172844535588807,
+        8.430984679977211
+      ],
+      "size_xy": [
+        1.8,
+        0.85
+      ]
+    }
+  ],
+  "spawn_world_xy_yaw": [
+    8.02193003073108,
+    1.10795564398195,
+    0.0
+  ],
+  "spawn_map_clearance_m": 0.3535533905932738,
+  "cabinet": {
+    "center_xy": [
+      19.377096362202654,
+      6.675374829243521
+    ],
+    "length_m": 6.85,
+    "depth_m": 0.55,
+    "bottom_m": 0.7,
+    "top_m": 2.0999999999999996,
+    "measured_clearance": false,
+    "user_confirms_robot_can_fit": true
+  },
+  "known_unknown_policy": "Source grid preserved as reference only. Studio walls straightened; interior leg clusters interpreted as tables/chairs. Outside corridor excluded. Furniture count and dimensions are semantic estimates, not a measured 3-D inventory.",
+  "height_limit": "Wall/furniture/cabinet heights are explicit adjustable assumptions. Source is a 2D LiDAR map, not a 3D scan.",
+  "training_markers": [
+    {
+      "id": 848,
+      "x": 13.0,
+      "y": 0.5739889817909218,
+      "z": 0.4,
+      "yaw": 1.5707963267948966,
+      "marker_size": 0.35
+    },
+    {
+      "id": 621,
+      "x": 19.668096362202654,
+      "y": 9.0,
+      "z": 0.4,
+      "yaw": 3.141592653589793,
+      "marker_size": 0.21
+    },
+    {
+      "id": 748,
+      "x": 2.1,
+      "y": 11.607733215174797,
+      "z": 0.4,
+      "yaw": -1.5707963267948966,
+      "marker_size": 0.28
+    }
+  ],
+  "floor_paint": "Illustrative legacy drawing visuals only; not reconstructed from measured occupancy."
+}

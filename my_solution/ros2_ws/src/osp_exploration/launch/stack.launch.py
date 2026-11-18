@@ -1,0 +1,41 @@
+"""Navigation/perception stack shared by simulator and physical TurtleBot4."""
+import os
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument,IncludeLaunchDescription,OpaqueFunction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from nav2_common.launch import RewrittenYaml
+
+
+def setup(context):
+    share=get_package_share_directory('osp_exploration')
+    value=lambda k:LaunchConfiguration(k).perform(context)
+    sim=value('use_sim_time').lower()=='true';rviz=value('rviz').lower()=='true'
+    if not all(value(k) for k in ['rgb_topic','depth_topic','camera_info_topic']):
+        raise RuntimeError('Specify rectified RGB, RGB-registered depth, and matching CameraInfo topics. See README for physical robot setup.')
+    nav=RewrittenYaml(source_file=os.path.join(share,'config','nav2.yaml'),param_rewrites={'use_sim_time':str(sim),'robot_base_frame':value('base_frame'),'base_frame_id':value('base_frame'),'robot_radius':value('robot_radius'),'inflation_radius':str(max(.35,float(value('robot_radius'))+.1))},convert_types=True)
+    actions=[IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('slam_toolbox'),'launch','online_async_launch.py')),
+              launch_arguments={'use_sim_time':str(sim),'slam_params_file':RewrittenYaml(source_file=os.path.join(share,'config','slam.yaml'),param_rewrites={'base_frame':value('base_frame')},convert_types=True)}.items())]
+    names={'controller_server':'nav2_controller','planner_server':'nav2_planner','smoother_server':'nav2_smoother',
+           'behavior_server':'nav2_behaviors','bt_navigator':'nav2_bt_navigator','velocity_smoother':'nav2_velocity_smoother','collision_monitor':'nav2_collision_monitor'}
+    for name,package in names.items():
+        remap=[('cmd_vel','cmd_vel_nav')] if name in ['controller_server','behavior_server','velocity_smoother'] else []
+        actions.append(Node(package=package,executable=name,name=name,parameters=[nav,{'use_sim_time':sim}],remappings=remap,output='screen'))
+    actions.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='lifecycle_manager_navigation',
+                        parameters=[{'use_sim_time':sim,'autostart':True,'node_names':list(names),'bond_timeout':15.0 if sim else 4.0}],output='screen'))
+    common={'use_sim_time':sim}
+    actions.extend([
+        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic')}],output='screen'),
+        Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
+        Node(package='osp_exploration',executable='explorer',parameters=[common,{'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
+        Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
+    if rviz:actions.append(Node(package='rviz2',executable='rviz2',arguments=['-d',os.path.join(share,'rviz','mission.rviz')],parameters=[common],output='screen'))
+    return actions
+
+
+def generate_launch_description():
+    defaults={'base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
+              'stamped_output':'true','rgb_topic':'','depth_topic':'','camera_info_topic':''}
+    return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])

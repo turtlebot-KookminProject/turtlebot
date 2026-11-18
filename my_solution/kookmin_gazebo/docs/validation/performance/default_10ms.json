@@ -1,0 +1,11 @@
+{
+  "wall_seconds": 20.0,
+  "clock_samples": 1766,
+  "real_time_factor": 0.8825150521767312,
+  "counts": {
+    "rgb": 177,
+    "scan": 177,
+    "odom": 441
+  },
+  "peak_odometry_mps": 0.39999999996713775
+}
