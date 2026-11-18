@@ -289,3 +289,7 @@ python3 scripts/benchmark_sim.py --warmup 10 --seconds 20 --output /tmp/sim_perf
 ## 웹 모니터와 실데이터 기록
 
 [웹 대시보드 실행·기록·다운로드 안내](docs/WEB_DASHBOARD.md). `./scripts/run_dashboard.sh` 실행 후 http://127.0.0.1:8771 에서 지도·카메라·경로·마커를 확인한다. 원본 RGB-D는 rosbag2 옵션으로 저장한다.
+
+## 외벽 정합 후 내부 탐색
+
+[외벽 재사용 policy](docs/WALL_PRIOR_POLICY.md): `wall_prior:=true`로 새 SLAM과 저장 외벽을 정합하고, Unknown 내부 탐색 뒤 마커 힌트 재관측을 수행한다. 이전 내부 장애물은 가져오지 않는다.

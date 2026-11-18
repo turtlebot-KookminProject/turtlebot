@@ -75,7 +75,7 @@ try:
                     'video/x-raw,framerate=10/1','!','videoscale','!','video/x-raw,width=720,height=640','!','videoconvert','!','video/x-raw,format=I420,colorimetry=bt709','!','queue','!',f'mix.sink_{i}']
             recorder=subprocess.Popen(pipeline,stdout=video_log,stderr=subprocess.STDOUT)
             print(json.dumps({'event':'recording_started','output':str(out),'pid':recorder.pid}),flush=True)
-            subprocess.run(['./scripts/focus_robot.sh','--top'],stdout=video_log,stderr=subprocess.STDOUT,timeout=12)
+            subprocess.run([str(Path(__file__).resolve().parent/'focus_robot.sh'),'--top'],stdout=video_log,stderr=subprocess.STDOUT,timeout=12)
             next_attempt=time.monotonic()+5
         if recorder and recorder.poll() is not None:raise RuntimeError('Video recorder exited early; see video_recorder.log')
         if recorder and not validated and now>=next_attempt:

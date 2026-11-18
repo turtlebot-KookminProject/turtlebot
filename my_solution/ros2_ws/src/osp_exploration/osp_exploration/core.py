@@ -247,3 +247,10 @@ class NavigationProgress:
 
     def stalled(self, now, timeout):
         return now-self.last_progress>timeout
+
+
+def reliable_marker_hint(marker):
+    """A repeated low-uncertainty cue is a revisit hint, never confirmation."""
+    cov=np.asarray(marker.get('covariance',[]),dtype=float)
+    return bool(marker.get('observations',0)>=3 and cov.shape==(3,3) and
+                np.all(np.isfinite(cov)) and np.all(np.linalg.eigvalsh(cov)>=0.) and np.trace(cov)<=.5)

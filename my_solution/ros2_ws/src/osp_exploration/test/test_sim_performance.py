@@ -54,3 +54,13 @@ def test_performance_profile_sets_bounded_step_and_preserves_material_faces(tmp_
         key=material_key(v);after[key]=after.get(key,0)+faces
     assert after==before
     with pytest.raises(ValueError):optimize_world(source,tmp_path,physics_step=.02)
+
+
+def test_relocated_cache_regenerates_absolute_mesh_uris(tmp_path):
+    import shutil
+    source=Path(__file__).resolve().parents[4]/'kookmin_gazebo/worlds/kookmin_mission.sdf'
+    first=optimize_world(source,tmp_path/'old');shutil.copytree(tmp_path/'old',tmp_path/'new')
+    result=optimize_world(source,tmp_path/'new')
+    assert result.parent.name!=first.parent.name
+    for uri in E.parse(result).findall('.//mesh/uri'):
+        assert Path(uri.text).exists() and (tmp_path/'new').resolve() in Path(uri.text).resolve().parents

@@ -24,11 +24,12 @@ class Dashboard(Node):
         defaults={'depth_topic':'/oakd/stereo/image_raw','camera_info_topic':'/oakd/rgb/camera_info','port':8771,'rgb_topic':'/oakd/rgb/image_raw','recording_dir':str(FilePath('results/web_recordings').resolve())}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.updated={};self.lock=threading.RLock();self.bridge=CvBridge();self.store=RecordingStore(self.get_parameter('recording_dir').value)
-        self.state={'mission':{},'markers':[],'captures':[],'plan':[],'robot':None,'map':None,'battery':None};self.map_grid=None;self.map_png=None;self.camera=None;self.camera_stamp=None
+        self.state={'prior':{},'mission':{},'markers':[],'captures':[],'plan':[],'robot':None,'map':None,'battery':None};self.map_grid=None;self.map_png=None;self.camera=None;self.camera_stamp=None
         self.samples={k:deque(maxlen=60) for k in ['scan','odom','camera']};self.last_camera=0.;self.last_map=0.;self.map_version=0
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         q=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid,'/map',self.on_map,q)
+        self.create_subscription(String,'/prior/status',lambda m:self.update('prior',json.loads(m.data)),q)
         self.create_subscription(String,'/mission/status',lambda m:self.update('mission',json.loads(m.data)),q)
         self.create_subscription(String,'/detected_markers',lambda m:self.update('markers',json.loads(m.data).get('markers',[])),q)
         self.create_subscription(String,'/marker_captures',lambda m:self.update('captures',json.loads(m.data).get('captures',[])),q)
@@ -134,7 +135,7 @@ def handler(node):
                 if self.path=='/api/record/start':
                     raw=data.get('raw',False)
                     if not isinstance(raw,bool):raise ValueError('raw must be boolean')
-                    topics=['/map','/tf','/tf_static','/scan','/odom',node.rgb_topic,node.get_parameter('depth_topic').value,node.get_parameter('camera_info_topic').value,'/detected_markers','/marker_captures','/mission/status','/plan']
+                    topics=['/map','/slam/live_map','/prior/status','/tf','/tf_static','/scan','/odom',node.rgb_topic,node.get_parameter('depth_topic').value,node.get_parameter('camera_info_topic').value,'/detected_markers','/marker_captures','/mission/status','/plan']
                     return self.reply(200,node.store.start(topics,raw))
                 if self.path=='/api/record/stop':return self.reply(200,node.store.stop())
                 return self.reply(404,{'error':'Not found'})

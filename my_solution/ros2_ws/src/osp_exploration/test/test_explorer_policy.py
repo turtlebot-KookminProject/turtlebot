@@ -175,3 +175,15 @@ def test_failed_far_capture_does_not_preempt_unvisited_regions(explorer):
     assert node.retry_is_useful({'id':248,'x':1.,'y':0.})
     node.first_pass_complete=True
     assert node.retry_is_useful({'id':248,'x':10.,'y':0.})
+
+
+def test_prior_lock_switches_to_unknown_interior_mapping(explorer):
+    import json
+    from std_msgs.msg import String
+    from rclpy.parameter import Parameter
+    node=explorer;node.set_parameters([Parameter('prior_enabled',value=True)])
+    node.run_id='r';node.running=True;node.phase='WALL_MAPPING'
+    node.on_prior(String(data=json.dumps({'run_id':'r','locked':True,'registration':{'inlier':.9},'known_interior_fraction':.4})))
+    assert node.phase=='INTERIOR_MAPPING' and node.prior_locked
+    node.on_prior(String(data=json.dumps({'run_id':'r','locked':False})))
+    assert node.phase=='MAPPING' and not node.prior_locked

@@ -68,7 +68,7 @@ def optimize_world(source,cache_root,physics_step=.01):
     """Return a cached derived SDF. Never change the original world file."""
     if not .001<=physics_step<=.01:raise ValueError('physics_step must be between 0.001 and 0.01 seconds')
     source=Path(source).resolve()
-    digest=hashlib.sha256(source.read_bytes()+Path(__file__).read_bytes()+repr(physics_step).encode()).hexdigest()[:16]
+    digest=hashlib.sha256(source.read_bytes()+Path(__file__).read_bytes()+repr(physics_step).encode()+str(Path(cache_root).resolve()).encode()).hexdigest()[:16]
     out=Path(cache_root)/digest;target=out/'world.sdf'
     if target.exists():return target
     out.mkdir(parents=True,exist_ok=True)

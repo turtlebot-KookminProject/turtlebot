@@ -70,10 +70,10 @@ def setup(context):
         Node(package='ros_gz_image',executable='image_bridge',arguments=['/rgbd_camera/image','/rgbd_camera/depth_image'],parameters=[{'use_sim_time':True}],output='screen'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(share,'launch','stack.launch.py')),
             launch_arguments={'base_frame':'base_footprint','use_sim_time':'true','rviz':value('rviz'),'auto_start':value('auto_start'),'duration':value('duration'),
-               'output_dir':value('output_dir'),'stamped_output':'false','rgb_topic':'/rgbd_camera/image',
+               'wall_prior':value('wall_prior'),'prior_yaw_hint':value('prior_yaw_hint'),'dashboard':value('dashboard'),'dashboard_port':value('dashboard_port'),'output_dir':value('output_dir'),'stamped_output':'false','rgb_topic':'/rgbd_camera/image',
                'depth_topic':'/rgbd_camera/depth_image','camera_info_topic':'/rgbd_camera/camera_info','robot_radius':str(robot_radius)}.items())]
 
 
 def generate_launch_description():
-    defaults={'camera_view':'top','physics_step':'0.01','batch_visuals':'true','laptop':'true','world':'','x':'8.0','y':'0.522','yaw':'0.0','headless':'false','rviz':'true','auto_start':'true','duration':'600.0','output_dir':os.path.abspath('results')}
+    defaults={'wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','camera_view':'top','physics_step':'0.01','batch_visuals':'true','laptop':'true','world':'','x':'8.0','y':'0.522','yaw':'0.0','headless':'false','rviz':'true','auto_start':'true','duration':'600.0','output_dir':os.path.abspath('results')}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])

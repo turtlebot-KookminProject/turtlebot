@@ -13,8 +13,9 @@ from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose,Spin
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener,TransformException
-from .core import frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell
+from .core import frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
 from .inspection import marker_view_goal
+from .wall_prior import long_wall_points
 from .search_views import search_view_goals,visible_surfaces,sector_key
 from .ros_utils import yaw_of,main_node
 
@@ -22,13 +23,14 @@ from .ros_utils import yaw_of,main_node
 class Explorer(Node):
     def __init__(self):
         super().__init__('explorer')
-        for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':3.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0}.items():self.declare_parameter(k,v)
+        for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':3.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False}.items():self.declare_parameter(k,v)
         self.running=False;self.map=None;self.goal_handle=None;self.pending=False;self.kind=None;self.action_started=0.;self.visits=[];self.need_spin=False;self.last_spin=-math.inf;self.inspected=[];self.cues=[];self.run_id='';self.progress=None;self.cancel_requested=False;self.scan_after_goal=False;self.inspection_target=None;self.inspection_stage='';self.inspection_started=0.;self.inspection_goal=None;self.capture_retry={};self.captured=set();self.capture_enabled=True;self.capture_failed=set();self.first_pass_complete=False;self.last_robot_xy=None
         self.coverage_sweep=None;self.active_sweep=None;self.completed_views=[];self.sector_visits={};self.output=None;self.goal_sequence=0;self.elapsed_wall=0.
         self.map_resolution_for_completion=.05
         self.last_camera_evidence=None;self.camera_evidence_count=0
         self.bt_directory=Path(get_package_share_directory('osp_exploration'))/'config'
         self.observed_surfaces=set();self.active_goal=None;self.failed_views=[];self.view_hold_until=0.
+        self.prior_locked=False;self.prior_status={}
         self.phase='MAPPING';self.mapping_started=None;self.frontiers_empty_since=None;self.mapping_known_peak=0
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.nav=ActionClient(self,NavigateToPose,'navigate_to_pose');self.spin=ActionClient(self,Spin,'spin')
@@ -36,6 +38,7 @@ class Explorer(Node):
         self.create_subscription(OccupancyGrid,'map',self.on_map,qos)
         self.create_subscription(String,'camera/observations',self.on_camera_observation,10)
         self.create_subscription(String,'mission/status',self.on_state,qos)
+        self.create_subscription(String,'/prior/status',self.on_prior,qos)
         self.create_subscription(String,'detected_markers',self.on_detections,qos)
         self.create_subscription(String,'marker_captures',self.on_captures,qos)
         self.phase_pub=self.create_publisher(String,'mission/exploration_phase',qos)
@@ -52,8 +55,18 @@ class Explorer(Node):
             self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.completed_views.clear();self.sector_visits.clear();self.observed_surfaces.clear();self.failed_views.clear()
-            self.mapping_started=self.now();self.phase='MAPPING';self.publish_phase()
+            self.mapping_started=self.now();self.phase='WALL_MAPPING' if self.get_parameter('prior_enabled').value else 'MAPPING';self.publish_phase()
         self.running=running
+
+    def on_prior(self,msg):
+        data=json.loads(msg.data)
+        if not self.get_parameter('prior_enabled').value or data.get('run_id')!=self.run_id:return
+        was_locked=self.prior_locked;self.prior_status=data;self.prior_locked=data['locked']
+        if self.running and self.prior_locked and self.phase in ('WALL_MAPPING','MAPPING'):
+            self.phase='INTERIOR_MAPPING';self.frontiers_empty_since=None;self.mapping_known_peak=0;self.visits=[];self.publish_phase()
+            self.planning_event('wall_prior_loaded',{'registration':data['registration'],'known_interior_fraction':data['known_interior_fraction']})
+        elif self.running and was_locked and not self.prior_locked and self.phase=='INTERIOR_MAPPING':
+            self.phase='MAPPING';self.frontiers_empty_since=None;self.publish_phase()
 
     def publish_phase(self):
         self.phase_pub.publish(String(data=json.dumps({'run_id':self.run_id,'phase':self.phase})))
@@ -96,9 +109,7 @@ class Explorer(Node):
         for m in data['markers']:
             if m['observations']<2 or m.get('captured',False):continue
             age=self.now()-m.get('last_seen',0.)
-            cov=np.asarray(m.get('covariance',[]))
-            persistent=(m['observations']>=5 and cov.shape==(3,3) and
-                        np.all(np.isfinite(cov)) and 0.<=np.trace(cov)<=.09 and 0.<=age<=600.)
+            persistent=reliable_marker_hint(m) and 0.<=age<=600.
             if m['confirmed'] or 0.<=age<3. or persistent:self.cues.append(m)
         # Current observations first; persistent hints are reobserved, not
         # promoted to confirmed or treated as fresh capture evidence.
@@ -245,13 +256,23 @@ class Explorer(Node):
         now=self.now();cooldown=self.get_parameter('retry_cooldown').value
         self.visits=[v for v in self.visits if now-v[2]<cooldown]
         raw_options=[p for p in options if p['distance']>.35]
-        if self.phase=='MAPPING':
-            if self.mapping_complete(grid,raw_options):
+        if self.phase=='WALL_MAPPING' and not self.prior_locked and self.mapping_started is not None and now-self.mapping_started>75.:
+            self.phase='MAPPING';self.publish_phase();self.planning_event('prior_unavailable_fallback',{})
+        if self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
+            if self.phase!='WALL_MAPPING' and self.mapping_complete(grid,raw_options):
                 self.phase='SEARCHING';self.inspected=[];self.visits=[];self.need_spin=False;self.publish_phase()
                 self.get_logger().info('Mapping complete: starting map-based target search.')
             elif not raw_options:
                 self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value
                 return
+        if self.phase=='WALL_MAPPING' and options:
+            from scipy.spatial import cKDTree
+            walls,_=long_wall_points(grid,m.info.resolution,origin)
+            if len(walls):
+                tree=cKDTree(walls)
+                for option in options:
+                    d=float(tree.query([option['x'],option['y']])[0]);option['score']*=1.5 if d<1.8 else 1.;option['reason']='wall_scout'
+                options.sort(key=lambda p:p['score'],reverse=True)
         options=[p for p in options if p['distance']>.35 and not any(math.hypot(p['x']-x,p['y']-y)<.7 for x,y,_ in self.visits)]
         # Use camera-estimated partial detections as cues, never scenario truth.
         views=inspection_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value) if self.cues and self.phase=='SEARCHING' else []
@@ -267,7 +288,7 @@ class Explorer(Node):
         if self.phase=='SEARCHING':options=[]
         self.scan_after_goal=bool(cue_goals)
         if cue_goals:options=sorted(cue_goals,key=lambda p:p['distance'])
-        if not options and self.phase=='MAPPING':
+        if not options and self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
             return  # Cooldown is not mapping completion; retry frontiers later.
         if not options:
             self.failed_views=[v for v in self.failed_views if now-v[3]<cooldown]

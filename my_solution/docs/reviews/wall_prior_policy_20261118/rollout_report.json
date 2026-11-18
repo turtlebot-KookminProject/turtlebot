@@ -1,0 +1,126 @@
+{
+  "summary": {
+    "status": {
+      "state": "FINISHED",
+      "phase": "SEARCHING",
+      "reason": "all_targets_captured",
+      "run_id": "a51e35457d5f",
+      "waiting_reason": "",
+      "elapsed": 297.92001312699995,
+      "duration": 600.0,
+      "seen": 3,
+      "found": 3,
+      "captured": 3,
+      "require_captures": true,
+      "output_dir": "/home/asm/바탕화면/운체실/turtlebot_project/my_solution/results/ex037_r"
+    },
+    "odometry_distance_m": 71.05795986024542,
+    "video": "full_drive.webm",
+    "recording_wall_seconds": 313.262874647,
+    "navigation_interventions": 0
+  },
+  "baseline_elapsed_s": 486.6933816799999,
+  "reduction_seconds": 188.77336855299995,
+  "reduction_percent": 38.786919168980624,
+  "baseline_distance_m": 101.92595519335939,
+  "wall_lock": {
+    "event": "wall_prior_loaded",
+    "elapsed_wall": 119.83745813400014,
+    "phase": "INTERIOR_MAPPING",
+    "goal": {
+      "registration": {
+        "ok": true,
+        "R": [
+          [
+            0.9999999183703402,
+            -0.00040405360071919805
+          ],
+          [
+            0.00040405360071919805,
+            0.9999999183703403
+          ]
+        ],
+        "t": [
+          8.17337114774565,
+          1.0991572219500494
+        ],
+        "yaw": 0.00040405361171345114,
+        "inlier": 1.0,
+        "median_m": 0.030936318048719408,
+        "ambiguity_ratio": 1.128430861983821,
+        "wall_cells": 718,
+        "axes": 2,
+        "heading_hint_used": false,
+        "ambiguity_basis": "rotation_correlation",
+        "wall_points_inside_fraction": 1.0,
+        "start_inside_room": true
+      },
+      "known_interior_fraction": 0.9300177660349854
+    },
+    "visited_sectors": 0,
+    "completed_views": 0,
+    "camera_evidence_frames": 288
+  },
+  "captures_verified": [
+    {
+      "id": 248,
+      "quality": {
+        "distance_m": 1.04837568345876,
+        "frontal_angle_deg": 6.995495149146779,
+        "center_fraction": [
+          0.5640625,
+          0.3927083333333333
+        ],
+        "linear_speed_mps": 0.0010563226659964326,
+        "angular_speed_radps": 1.9780429403980736e-10,
+        "stationary_seconds": 1.160000000000025
+      }
+    },
+    {
+      "id": 505,
+      "quality": {
+        "distance_m": 1.0474314224678254,
+        "frontal_angle_deg": 7.988132218772175,
+        "center_fraction": [
+          0.4484375,
+          0.3802083333333333
+        ],
+        "linear_speed_mps": 0.0011945784035163043,
+        "angular_speed_radps": 5.408559002580543e-15,
+        "stationary_seconds": 0.8000000000000114
+      }
+    },
+    {
+      "id": 86,
+      "quality": {
+        "distance_m": 0.9237775657776625,
+        "frontal_angle_deg": 6.889674930999195,
+        "center_fraction": [
+          0.41875,
+          0.3927083333333333
+        ],
+        "linear_speed_mps": 0.00043936999760456634,
+        "angular_speed_radps": 1.3256041995582318e-11,
+        "stationary_seconds": 0.9399999999999977
+      }
+    }
+  ],
+  "marker_xy_errors": [
+    {
+      "id": 86,
+      "error_m": 0.010883412481161557
+    },
+    {
+      "id": 248,
+      "error_m": 0.06542359008006117
+    },
+    {
+      "id": 505,
+      "error_m": 0.09904359587121582
+    }
+  ],
+  "marker_xy_rmse_m": 0.06881939815996577,
+  "scene_sha256": "69a143658e8368011f342b5d7586f11d9efda34432c2d7dbf4efa37f5f7ddd71",
+  "tests_passed": 91,
+  "limitations": "One run per variant; multiple algorithm changes and runtime conditions differ. Not physical robot validation."
+}

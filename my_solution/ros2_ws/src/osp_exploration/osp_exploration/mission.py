@@ -11,7 +11,7 @@ from nav_msgs.msg import OccupancyGrid
 from visualization_msgs.msg import Marker,MarkerArray
 from tf2_ros import Buffer,TransformListener,TransformException
 from rclpy.time import Time
-from .core import save_grid,atomic_json
+from .core import save_grid,atomic_json,reliable_marker_hint
 from .ros_utils import yaw_of,main_node
 from .target_visualization import target_annotations
 from .experiment_paths import allocate_experiment_directory
@@ -47,7 +47,7 @@ class Mission(Node):
         data=json.loads(msg.data)
         if data.get('run_id')!=self.run_id or self.state!='RUNNING':return
         phase=data.get('phase')
-        if phase not in ('MAPPING','SEARCHING'):return
+        if phase not in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING','SEARCHING'):return
         if phase=='SEARCHING' and not self.mapping_snapshot_saved:
             if self.map is None:return
             m=self.map;o=m.info.origin
@@ -64,9 +64,9 @@ class Mission(Node):
         if data.get('run_id')!=self.run_id or data.get('frame_id')!='map' or self.state!='RUNNING':return
         self.perception_pipeline=data.get('frame_pipeline',{})
         now=self.get_clock().now().nanoseconds/1e9
-        self.seen_markers={mid:m for mid,m in self.seen_markers.items() if m.get('confirmed',False) or mid in self.captures or now-m.get('last_seen',now)<=5.}
+        self.seen_markers={mid:m for mid,m in self.seen_markers.items() if m.get('confirmed',False) or mid in self.captures or now-m.get('last_seen',now)<=5. or (reliable_marker_hint(m) and now-m.get('last_seen',now)<=600.)}
         for m in data['markers']:
-            if not m.get('confirmed',False) and (m.get('observations',0)<3 or now-m.get('last_seen',now)>5.):continue
+            if not m.get('confirmed',False) and (m.get('observations',0)<3 or (now-m.get('last_seen',now)>5. and not (reliable_marker_hint(m) and now-m.get('last_seen',now)<=600.))):continue
             if all(np.isfinite(m[k]) for k in ['x','y','z']):
                 self.seen_markers[m['id']]=dict(m,last_seen=m.get('last_seen',now))
                 if m['confirmed']:self.markers[m['id']]=m
