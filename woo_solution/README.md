@@ -45,7 +45,7 @@
 ## 설치
 
 ```bash
-cd improved_solution
+cd woo_solution
 bash install_laptop.sh          # ROS 의존성이 이미 있으면 --no-apt, 유선 프로필까지 만들려면 --wired <NIC>
 cp field.sh fastdds_wired_peers.xml ~/tb4_demo/
 ```

@@ -24,7 +24,7 @@ Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM
 ## 1. 코드 반영 (Shared 네트워크일 때, Mac에서)
 
 ```bash
-cd improved_solution
+cd woo_solution
 rsync -a --exclude __pycache__ demo/ ros@10.211.55.9:tb4_demo/demo/
 scp field.sh fastdds_wired_peers.xml ros@10.211.55.9:tb4_demo/
 ```
