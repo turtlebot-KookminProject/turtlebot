@@ -401,8 +401,12 @@ class Explorer(Node):
             self.active_sweep=self.coverage_sweep;self.coverage_sweep=None
             g=Spin.Goal();g.target_yaw=self.active_sweep['angle'];g.time_allowance.sec=15
             self.planning_event('sweep',self.active_sweep);self.send(self.spin,g,'sweep');return
-        if self.need_spin and not self.drive_by_search and not available:
-            g=Spin.Goal();g.target_yaw=2*math.pi;g.time_allowance.sec=40
+        if self.need_spin and not available:
+            # 이동 중 관측 모드에서도 목표가 없으면 짧게 회전해 새 관측을 얻는다.
+            g=Spin.Goal()
+            g.target_yaw=math.pi/2 if self.drive_by_search else 2*math.pi
+            g.time_allowance.sec=15 if self.drive_by_search else 40
+            self.planning_event('idle_scan_recovery', {'angle':g.target_yaw})
             self.send(self.spin,g,'spin');self.need_spin=False;self.last_spin=self.now();return
         try:
             base_tf=self.tf.lookup_transform('map','base_link',Time()).transform;t=base_tf.translation;robot_yaw=yaw_of(base_tf.rotation)
@@ -446,6 +450,7 @@ class Explorer(Node):
                                min_cells=max(4,math.ceil(self.get_parameter('min_frontier_length').value/m.info.resolution)),
                                multipliers=multipliers)
         now=self.now();cooldown=self.get_parameter('retry_cooldown').value
+        idle_scan_interval=15. if self.drive_by_search else self.get_parameter('scan_interval').value
         self.visits=[v for v in self.visits if now-v[2]<cooldown]
         raw_options=[p for p in options if p['distance']>.35]
         if self.phase=='WALL_MAPPING' and not self.prior_locked and self.mapping_started is not None and now-self.mapping_started>75.:
@@ -456,7 +461,7 @@ class Explorer(Node):
                 self.phase='SEARCHING';self.inspected=[];self.visits=[];self.need_spin=False;self.publish_phase()
                 self.planning_event('camera_search_started',{'reason':ready or 'frontiers_exhausted','mission_elapsed_s':self.elapsed_wall,'known_interior_fraction':self.prior_status.get('known_interior_fraction'),'remaining_frontiers':len(raw_options),'slam_continues':True});self.get_logger().info('Starting camera search; live SLAM continues.')
             elif not raw_options:
-                self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value
+                self.need_spin=now-self.last_spin>=idle_scan_interval
                 return
         if self.phase=='WALL_MAPPING' and options:
             from scipy.spatial import cKDTree
@@ -482,7 +487,8 @@ class Explorer(Node):
         self.scan_after_goal=bool(cue_goals) and not self.drive_by_search
         if cue_goals:options=sorted(cue_goals,key=lambda p:p['distance'])
         if not options and self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
-            return  # 재시도 대기 중에도 지도 작성을 완료로 보지 않는다.
+            self.need_spin=now-self.last_spin>=idle_scan_interval
+            return  # 제외된 후보는 재시도 대기 시간이 지나면 다시 평가한다.
         if not options:
             self.failed_views=[v for v in self.failed_views if now-v[3]<cooldown]
             view_planning_started=time.monotonic()
@@ -564,7 +570,7 @@ class Explorer(Node):
                 self.first_pass_complete=True
                 options=frontier_fallback
             if not options:
-                self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value;return
+                self.need_spin=now-self.last_spin>=idle_scan_interval;return
             self.scan_after_goal=False  # 목표 방향에 카메라 방향이 포함돼 있으므로 별도로 한 바퀴 돌지 않는다.
         self.inspected.append((t.x,t.y))
         p=options[0]
