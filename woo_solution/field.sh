@@ -23,6 +23,8 @@ cd ~/tb4_demo/demo
 # was plugged in answer only on unicast; the VM route 192.168.186.3 via 192.168.185.3 lives in the tb4-wired profile).
 export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$HOME/tb4_demo/fastdds_wired_peers.xml}"
 source ./improved_profile.bash
+# Wired NIC: TB4_NIC, else the interface the tb4-wired profile is bound to, else the operator VM's enp0s5.
+nic() { local n="${TB4_NIC:-$(nmcli -g connection.interface-name con show tb4-wired 2>/dev/null || true)}"; echo "${n:-enp0s5}"; }
 pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, rc 4) stops the start
   [ "${TB4_NO_CLEANUP:-0}" = 1 ] && { echo "정리 생략(TB4_NO_CLEANUP=1)"; return 0; }
   [[ -z ${1:-} || $1 == --dry-run ]] || { echo "usage: field.sh clean [--dry-run]" >&2; exit 2; }
@@ -56,9 +58,10 @@ gate() {  # read-only preflight, report only: NOT READY no longer refuses the st
 }
 case "${1:-help}" in
   net)    nmcli -t -f NAME con show --active | grep -qx tb4-wired || nmcli con up tb4-wired
-          ip -br addr show enp0s5; ip -4 route show dev enp0s5 ;;
-  net-off) nmcli con up netplan-enp0s5 ;;   # back to DHCP (Parallels Shared network)
-  link)   ip -br addr show enp0s5; ip -4 route show dev enp0s5; ping -c 3 -W 1 192.168.185.3 | tail -2
+          ip -br addr show "$(nic)"; ip -4 route show dev "$(nic)" ;;
+  net-off) if nmcli -t -f NAME con show | grep -qx "netplan-$(nic)"; then nmcli con up "netplan-$(nic)"  # Parallels Shared DHCP
+           else nmcli con down tb4-wired; fi ;;
+  link)   ip -br addr show "$(nic)"; ip -4 route show dev "$(nic)"; ping -c 3 -W 1 192.168.185.3 | tail -2
           ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostName=192.168.185.3 tb4 'hostname; uptime | sed "s/.*up/up/"' ;;
   topics) source ./demo_env.bash; echo "domain=$ROS_DOMAIN_ID rmw=$RMW_IMPLEMENTATION range=$ROS_AUTOMATIC_DISCOVERY_RANGE peers=${ROS_STATIC_PEERS:-none}"
           timeout 25 ros2 topic list --no-daemon --spin-time 8 | grep -E "^/(scan|odom|cmd_vel|battery_state|dock_status|tf|oakd/rgb/image_raw/compressed|oakd/rgb/preview/image_raw|oakd/stereo/image_raw|oakd/rgb/camera_info|hazard_detection|wheel_status)$" | tr "\n" " "; echo
