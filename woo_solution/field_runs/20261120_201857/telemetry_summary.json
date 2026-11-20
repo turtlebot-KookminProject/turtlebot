@@ -1,0 +1,32 @@
+{
+  "mission_start": "2026-11-20T20:20:15.822+09:00",
+  "last_robot_telemetry": {
+    "/wheel_status": {
+      "received_at": "2026-11-20T20:26:52.296+09:00",
+      "elapsed_seconds": 396.474,
+      "battery_percent": null
+    },
+    "/odom": {
+      "received_at": "2026-11-20T20:26:52.313+09:00",
+      "elapsed_seconds": 396.491,
+      "battery_percent": null
+    },
+    "/scan": {
+      "received_at": "2026-11-20T20:26:52.190+09:00",
+      "elapsed_seconds": 396.368,
+      "battery_percent": null
+    },
+    "/dock_status": {
+      "received_at": "2026-11-20T20:26:52.142+09:00",
+      "elapsed_seconds": 396.32,
+      "battery_percent": null
+    },
+    "/battery_state": {
+      "received_at": "2026-11-20T20:26:48.972+09:00",
+      "elapsed_seconds": 393.149,
+      "battery_percent": 11.0
+    }
+  },
+  "robot_offline_elapsed_seconds": 398.993,
+  "mission_finished_elapsed_seconds": 600.215
+}

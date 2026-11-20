@@ -1,0 +1,12 @@
+{
+  "create3_full_speed": false,
+  "speed": 0.3,
+  "max_w": 0.7,
+  "scan_w": 0.7,
+  "virtual": true,
+  "robot_radius": 0.175,
+  "inflation_radius": 0.175,
+  "scan_topic": "/demo/scan_walled",
+  "nav_base": "nav2_isaac.yaml",
+  "slam_base": "slam_real.yaml"
+}
