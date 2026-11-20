@@ -1,5 +1,5 @@
 """Frontier navigation with Nav2 collision-aware scan rotations and action cancellation."""
-import json,math
+import json,math,time
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 import numpy as np
@@ -13,24 +13,28 @@ from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose,Spin
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener,TransformException
-from .core import frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
+from .core import TravelHistory,frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
 from .inspection import marker_view_goal
 from .wall_prior import long_wall_points
-from .search_views import search_view_goals,visible_surfaces,sector_key
+from .search_views import SurfaceReadability,coverage_route,transit_camera_view,visible_surfaces,sector_key
 from .ros_utils import yaw_of,main_node
 
 
 class Explorer(Node):
     def __init__(self):
         super().__init__('explorer')
-        for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':3.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False}.items():self.declare_parameter(k,v)
-        self.running=False;self.map=None;self.goal_handle=None;self.pending=False;self.kind=None;self.action_started=0.;self.visits=[];self.need_spin=False;self.last_spin=-math.inf;self.inspected=[];self.cues=[];self.run_id='';self.progress=None;self.cancel_requested=False;self.scan_after_goal=False;self.inspection_target=None;self.inspection_stage='';self.inspection_started=0.;self.inspection_goal=None;self.capture_retry={};self.captured=set();self.capture_enabled=True;self.capture_failed=set();self.first_pass_complete=False;self.last_robot_xy=None
+        for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':6.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False,'mapping_budget_seconds':150.0,'coarse_mapping_min_seconds':60.0,'coarse_mapping_known_fraction':.90,'camera_view_range':1.0,'camera_face_bins':8,'minimum_search_marker_m':0.0,'coverage_dispersion_weight':.18,'revisit_weight':0.0}.items():self.declare_parameter(k,v)
+        self.declare_parameter('drive_by_search', False)
+        self.completed_transits = []
+        self.drive_by_search = self.get_parameter('drive_by_search').value
+        self.running=False;self.map=None;self.goal_handle=None;self.pending=False;self.kind=None;self.action_started=0.;self.visits=[];self.need_spin=False;self.last_spin=-math.inf;self.inspected=[];self.cues=[];self.run_id='';self.progress=None;self.cancel_requested=False;self.marker_preempt=False;self.scan_after_goal=False;self.inspection_target=None;self.inspection_stage='';self.inspection_started=0.;self.inspection_goal=None;self.capture_retry={};self.captured=set();self.capture_enabled=True;self.capture_failed=set();self.first_pass_complete=False;self.last_robot_xy=None
         self.coverage_sweep=None;self.active_sweep=None;self.completed_views=[];self.sector_visits={};self.output=None;self.goal_sequence=0;self.elapsed_wall=0.
         self.map_resolution_for_completion=.05
         self.last_camera_evidence=None;self.camera_evidence_count=0
         self.bt_directory=Path(get_package_share_directory('osp_exploration'))/'config'
         self.observed_surfaces=set();self.active_goal=None;self.failed_views=[];self.view_hold_until=0.
         self.prior_locked=False;self.prior_status={}
+        self.travel_history=TravelHistory();self.readability_cache=None;self.surface_route=[];self.transit_observation=None;self.pending_view=None;self.pending_view_since=0.;self.capture_feedback=None;self.alignment_attempts=0;self.capture_arrived=0.
         self.phase='MAPPING';self.mapping_started=None;self.frontiers_empty_since=None;self.mapping_known_peak=0
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.nav=ActionClient(self,NavigateToPose,'navigate_to_pose');self.spin=ActionClient(self,Spin,'spin')
@@ -41,6 +45,7 @@ class Explorer(Node):
         self.create_subscription(String,'/prior/status',self.on_prior,qos)
         self.create_subscription(String,'detected_markers',self.on_detections,qos)
         self.create_subscription(String,'marker_captures',self.on_captures,qos)
+        self.create_subscription(String,'marker/capture_feedback',self.on_capture_feedback,10)
         self.phase_pub=self.create_publisher(String,'mission/exploration_phase',qos)
         self.inspection_pub=self.create_publisher(String,'mission/inspection',10)
         self.create_timer(.5,self.tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -52,8 +57,9 @@ class Explorer(Node):
         state=json.loads(msg.data);self.run_id=state['run_id'];self.elapsed_wall=state.get('elapsed',0.);self.output=Path(state['output_dir']) if state.get('output_dir') else None;running=state['state']=='RUNNING';self.capture_enabled=state.get('require_captures',True)
         if self.running and not running and self.goal_handle:self.goal_handle.cancel_goal_async()
         if running and not self.running:
-            self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
+            self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
+            self.completed_transits.clear()
             self.completed_views.clear();self.sector_visits.clear();self.observed_surfaces.clear();self.failed_views.clear()
             self.mapping_started=self.now();self.phase='WALL_MAPPING' if self.get_parameter('prior_enabled').value else 'MAPPING';self.publish_phase()
         self.running=running
@@ -84,6 +90,24 @@ class Explorer(Node):
                 now-self.mapping_started>=self.get_parameter('mapping_min_duration').value and
                 now-self.frontiers_empty_since>=self.get_parameter('mapping_settle_duration').value)
 
+    def mapping_search_transition(self):
+        # Search is interleaved with continued live SLAM, not a claim that every
+        # unknown cell has been mapped. Reserve time for camera coverage.
+        if self.elapsed_wall>=self.get_parameter('mapping_budget_seconds').value:return 'mapping_time_budget'
+        if (self.prior_locked and self.elapsed_wall>=self.get_parameter('coarse_mapping_min_seconds').value
+            and self.prior_status.get('known_interior_fraction',0.)>=self.get_parameter('coarse_mapping_known_fraction').value):return 'coarse_interior_observed'
+        return None
+
+    def surface_readability(self, grid, focal_px):
+        size = self.get_parameter('minimum_search_marker_m').value
+        if size <= 0. or not focal_px:
+            return None
+        cached = self.readability_cache
+        if cached is None or cached[0] is not self.map or cached[1] != focal_px:
+            model = SurfaceReadability(grid, self.map.info.resolution, size, focal_px)
+            cached = self.readability_cache = (self.map, focal_px, model)
+        return cached[2]
+
     def on_camera_observation(self,msg):
         data=json.loads(msg.data)
         if not self.running or data.get('run_id')!=self.run_id or self.map is None:return
@@ -91,9 +115,23 @@ class Explorer(Node):
         if not 0.<=age<=.75:return
         pose=data['pose'];m=self.map;o=m.info.origin
         grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
-        self.observed_surfaces.update(visible_surfaces(grid,m.info.resolution,
-            (o.position.x,o.position.y,yaw_of(o.orientation)),pose,fov=data['fov']))
+        hits = visible_surfaces(
+            grid, m.info.resolution, (o.position.x,o.position.y,yaw_of(o.orientation)),
+            pose, fov=data['fov'], view_range=self.get_parameter('camera_view_range').value,
+            face_bins=self.get_parameter('camera_face_bins').value,
+            readability=self.surface_readability(grid, data.get('focal_px')))
+        new_bins = len(hits - self.observed_surfaces)
+        self.observed_surfaces.update(hits)
         self.last_camera_evidence=data;self.camera_evidence_count+=1
+        if self.output is not None:
+            record = dict(data, mission_elapsed_s=self.elapsed_wall, phase=self.phase,
+                          new_surface_bins=new_bins, total_surface_bins=len(self.observed_surfaces),
+                          goal_id=(self.active_goal or {}).get('goal_id'))
+            try:
+                with (self.output/'camera_observations.jsonl').open('a') as log:
+                    log.write(json.dumps(record)+'\n')
+            except OSError as exc:
+                self.get_logger().warning(f'Camera observation log failed: {exc}', throttle_duration_sec=30.)
 
     def has_camera_arrival(self,goal):
         data=self.last_camera_evidence
@@ -115,6 +153,10 @@ class Explorer(Node):
         # promoted to confirmed or treated as fresh capture evidence.
         self.cues.sort(key=lambda m:self.now()-m.get('last_seen',0.))
 
+    def on_capture_feedback(self,msg):
+        data=json.loads(msg.data)
+        if data.get('run_id')==self.run_id:self.capture_feedback=data
+
     def on_captures(self,msg):
         data=json.loads(msg.data)
         if data.get('run_id')==self.run_id:self.captured={c['id'] for c in data.get('captures',[])}
@@ -129,13 +171,14 @@ class Explorer(Node):
         pose=getattr(msg.feedback,'current_pose',None)
         if pose is not None and pose.header.frame_id=='map':
             self.last_robot_xy=(pose.pose.position.x,pose.pose.position.y)
+            if self.running:self.travel_history.update(*self.last_robot_xy)
         if self.kind=='navigate' and self.progress is not None:
             distance=float(msg.feedback.distance_remaining)
             # Nav2 can publish a default zero before its first path is available.
             if distance>0.:self.progress.update(distance,self.now())
 
     def send(self,client,goal,kind):
-        self.pending=True;self.kind=kind;self.action_started=self.now();self.cancel_requested=False;self.progress=NavigationProgress(self.action_started)
+        self.pending=True;self.kind=kind;self.action_started=self.now();self.cancel_requested=False;self.marker_preempt=False;self.progress=NavigationProgress(self.action_started)
         future=client.send_goal_async(goal,feedback_callback=self.feedback) if kind=='navigate' else client.send_goal_async(goal)
         future.add_done_callback(self.accepted)
 
@@ -157,20 +200,26 @@ class Explorer(Node):
         except Exception as exc:self.get_logger().warning(str(exc))
         if self.kind=='navigate' and self.active_goal:
             p=self.active_goal
+            if not succeeded:self.surface_route.clear()
+            if p.get('reason')=='surface_transit' and self.transit_observation:
+                original, unseen = self.transit_observation
+                observed = len(unseen & self.observed_surfaces)
+                self.planning_event('transit_camera_result', {'goal_id':p['goal_id'],
+                    'observed_bins':observed,'remaining_bins':len(unseen)-observed})
+                if succeeded and self.drive_by_search:
+                    self.completed_transits.append((p['x'], p['y']))
+                elif succeeded and unseen-self.observed_surfaces:
+                    # Keep moving through the tour. Recheck residual coverage at dispatch.
+                    self.surface_route.append(dict(original, directed_only=True))
+                self.transit_observation=None
             is_view=p.get('search_view') or self.inspection_target is not None
             if succeeded and is_view and self.map is not None and self.has_camera_arrival(p):
                 m=self.map;o=m.info.origin;grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
-                self.completed_views.append((p['x'],p['y'],p['yaw']))
-                sector=sector_key(p['x'],p['y'],self.get_parameter('search_sector_size').value)
-                self.sector_visits[sector]=self.sector_visits.get(sector,0)+1
-                if p.get('search_view'):
-                    self.view_hold_until=self.now()+1.0
-                    if p.get('sector_visits',0)==0:
-                        size=self.get_parameter('search_sector_size').value
-                        bearing=math.atan2((sector[1]+.5)*size-p['y'],(sector[0]+.5)*size-p['x'])
-                        delta=math.atan2(math.sin(bearing-p['yaw']),math.cos(bearing-p['yaw']))
-                        self.coverage_sweep={'pose':(p['x'],p['y'],p['yaw']),'angle':math.copysign(math.pi/2,delta)}
-            elif not succeeded and p.get('search_view'):
+                self.complete_camera_view(p)
+            elif succeeded and p.get('search_view'):
+                self.pending_view=dict(p);self.pending_view_since=self.now();self.view_hold_until=self.now()+2.
+                self.planning_event('view_waiting_for_camera',p)
+            elif not succeeded and p.get('search_view') and not self.marker_preempt:
                 self.failed_views.append((p['x'],p['y'],p['yaw'],self.now()))
             self.planning_event('result',dict(p,succeeded=succeeded))
         if self.kind=='sweep' and self.active_sweep is not None:
@@ -182,7 +231,9 @@ class Explorer(Node):
         # revolution after every arrival, failure, or cancellation.
         if self.kind=='navigate' and self.inspection_target is not None:
             if succeeded:
-                self.inspection_stage='capture';self.inspection_started=self.now();self.inspection_status('capture')
+                self.inspection_stage='capture';self.inspection_started=self.now();
+                if not self.capture_arrived:self.capture_arrived=self.now()
+                self.inspection_status('capture')
                 self.get_logger().info(f'Stopped for frontal RGB capture: marker {self.inspection_target}')
             else:
                 self.capture_failed.add(self.inspection_target);self.capture_retry[self.inspection_target]=self.now()+10.;self.inspection_status('idle')
@@ -190,6 +241,30 @@ class Explorer(Node):
         elif self.kind=='navigate':
             self.need_spin=succeeded and self.scan_after_goal and self.now()-self.last_spin>=self.get_parameter('scan_interval').value
         self.goal_handle=None;self.kind=None;self.progress=None
+
+    def reachable_marker_preemption(self,cues):
+        if self.map is None:return None
+        try:t=self.tf.lookup_transform('map','base_link',Time()).transform.translation
+        except TransformException:return None
+        m=self.map;o=m.info.origin;grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
+        for cue in cues:
+            goal=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
+            if goal is not None:return {'marker_id':cue['id'],'goal':goal}
+            self.capture_retry[cue['id']]=self.now()+5.
+        return None
+
+    def complete_camera_view(self,p):
+        self.completed_views.append((p['x'],p['y'],p['yaw']))
+        sector=sector_key(p['x'],p['y'],self.get_parameter('search_sector_size').value)
+        self.sector_visits[sector]=self.sector_visits.get(sector,0)+1
+        self.pending_view=None
+        if p.get('search_view'):
+            self.view_hold_until=self.now()+(0. if p.get('reason')=='surface_coverage' else 1.)
+            if p.get('sector_visits',0)==0 and p.get('reason')!='surface_coverage':
+                size=self.get_parameter('search_sector_size').value
+                bearing=math.atan2((sector[1]+.5)*size-p['y'],(sector[0]+.5)*size-p['x'])
+                delta=math.atan2(math.sin(bearing-p['yaw']),math.cos(bearing-p['yaw']))
+                self.coverage_sweep={'pose':(p['x'],p['y'],p['yaw']),'angle':math.copysign(math.pi/2,delta)}
 
     def retry_is_useful(self,cue):
         if cue['id'] not in self.capture_failed or self.first_pass_complete:return True
@@ -199,8 +274,24 @@ class Explorer(Node):
 
     def tick(self):
         if not self.running:return
+        if self.pending_view is not None:
+            p=self.pending_view
+            if (self.has_camera_arrival(p) and self.last_camera_evidence['stamp']>=self.pending_view_since-.05):
+                self.complete_camera_view(p)
+                self.planning_event('view_observed_after_arrival',dict(p,camera_stamp=self.last_camera_evidence['stamp'],camera_pose=self.last_camera_evidence['pose']))
+            elif self.now()-self.pending_view_since<2.:return
+            else:
+                self.failed_views.append((p['x'],p['y'],p['yaw'],self.now()));self.pending_view=None
+                self.planning_event('view_observation_timeout',p)
         if self.now()<self.view_hold_until:return
         if self.inspection_stage=='capture':
+            f=self.capture_feedback
+            if (self.inspection_target not in self.captured and f and f.get('id')==self.inspection_target and 0<=self.now()-f['stamp']<.75
+                and self.alignment_attempts<2 and self.now()-self.inspection_started>.5 and self.now()-self.capture_arrived<10.
+                and abs(f['quality']['center_fraction'][0]-.5)>.06 and .025<abs(f['yaw_correction'])<.4):
+                x,y,yaw=f['robot_pose'];p={'x':x,'y':y,'yaw':yaw+f['yaw_correction'],'distance':0.,'reason':'visual_alignment'}
+                self.alignment_attempts+=1;self.inspection_stage='approach';self.inspection_goal=p;self.inspection_status('approach')
+                self.planning_event('visual_alignment',dict(p,marker_id=self.inspection_target));self.navigate(p);return
             if self.inspection_target in self.captured or self.now()-self.inspection_started>self.get_parameter('capture_timeout').value:
                 if self.inspection_target not in self.captured:
                     self.get_logger().warning(f'Frontal capture not yet valid for {self.inspection_target}; repositioning later.')
@@ -210,9 +301,12 @@ class Explorer(Node):
             else:
                 self.inspection_status('capture');return
         # A newly observed target takes priority over frontier travel.
-        available=[m for m in (self.cues if self.phase=='SEARCHING' else []) if m['id'] not in self.captured and 'normal_x' in m and self.now()>=self.capture_retry.get(m['id'],0.) and self.retry_is_useful(m)]
+        available=[m for m in self.cues if m['id'] not in self.captured and 'normal_x' in m and self.now()>=self.capture_retry.get(m['id'],0.) and self.retry_is_useful(m)]
         if self.goal_handle and self.inspection_target is None and available and not self.cancel_requested:
-            self.goal_handle.cancel_goal_async();self.cancel_requested=True
+            preemption=self.reachable_marker_preemption(available)
+            if preemption is not None:
+                self.planning_event('marker_preemption',preemption);self.marker_preempt=True
+                self.goal_handle.cancel_goal_async();self.cancel_requested=True
         if self.goal_handle or self.pending:
             if self.goal_handle and not self.cancel_requested:
                 stalled=self.kind=='navigate' and self.progress.stalled(self.now(),self.get_parameter('progress_timeout').value)
@@ -223,14 +317,15 @@ class Explorer(Node):
             return
         if self.map is None or not self.nav.server_is_ready() or not self.spin.server_is_ready():return
         if available:self.coverage_sweep=None
-        if self.coverage_sweep is not None and not available:
+        if self.coverage_sweep is not None and not self.drive_by_search and not available:
             self.active_sweep=self.coverage_sweep;self.coverage_sweep=None
             g=Spin.Goal();g.target_yaw=self.active_sweep['angle'];g.time_allowance.sec=15
             self.planning_event('sweep',self.active_sweep);self.send(self.spin,g,'sweep');return
-        if self.need_spin and not available:
+        if self.need_spin and not self.drive_by_search and not available:
             g=Spin.Goal();g.target_yaw=2*math.pi;g.time_allowance.sec=40
             self.send(self.spin,g,'spin');self.need_spin=False;self.last_spin=self.now();return
-        try:t=self.tf.lookup_transform('map','base_link',Time()).transform.translation
+        try:
+            base_tf=self.tf.lookup_transform('map','base_link',Time()).transform;t=base_tf.translation;robot_yaw=yaw_of(base_tf.rotation)
         except TransformException:return
         self.last_robot_xy=(t.x,t.y)
         m=self.map;o=m.info.origin
@@ -245,23 +340,28 @@ class Explorer(Node):
         for cue in available:
             p=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
             if p is not None:
-                self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p
+                self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p;self.alignment_attempts=0;self.capture_arrived=0.
                 self.need_spin=False;self.inspection_status('approach')
                 self.visits.append((p['x'],p['y'],self.now()));self.inspected.append((p['x'],p['y']))
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
                 self.navigate(p);return
             self.capture_retry[cue['id']]=self.now()+5.
+        self.travel_history.update(t.x,t.y)
+        multipliers=self.travel_history.multipliers(grid.shape,origin,m.info.resolution,
+                                                    self.get_parameter('revisit_weight').value)
         options=frontier_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value,
-                               min_cells=max(4,math.ceil(self.get_parameter('min_frontier_length').value/m.info.resolution)))
+                               min_cells=max(4,math.ceil(self.get_parameter('min_frontier_length').value/m.info.resolution)),
+                               multipliers=multipliers)
         now=self.now();cooldown=self.get_parameter('retry_cooldown').value
         self.visits=[v for v in self.visits if now-v[2]<cooldown]
         raw_options=[p for p in options if p['distance']>.35]
         if self.phase=='WALL_MAPPING' and not self.prior_locked and self.mapping_started is not None and now-self.mapping_started>75.:
             self.phase='MAPPING';self.publish_phase();self.planning_event('prior_unavailable_fallback',{})
         if self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
-            if self.phase!='WALL_MAPPING' and self.mapping_complete(grid,raw_options):
+            ready=self.mapping_search_transition()
+            if ready or (self.phase!='WALL_MAPPING' and self.mapping_complete(grid,raw_options)):
                 self.phase='SEARCHING';self.inspected=[];self.visits=[];self.need_spin=False;self.publish_phase()
-                self.get_logger().info('Mapping complete: starting map-based target search.')
+                self.planning_event('camera_search_started',{'reason':ready or 'frontiers_exhausted','mission_elapsed_s':self.elapsed_wall,'known_interior_fraction':self.prior_status.get('known_interior_fraction'),'remaining_frontiers':len(raw_options),'slam_continues':True});self.get_logger().info('Starting camera search; live SLAM continues.')
             elif not raw_options:
                 self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value
                 return
@@ -275,9 +375,9 @@ class Explorer(Node):
                 options.sort(key=lambda p:p['score'],reverse=True)
         options=[p for p in options if p['distance']>.35 and not any(math.hypot(p['x']-x,p['y']-y)<.7 for x,y,_ in self.visits)]
         # Use camera-estimated partial detections as cues, never scenario truth.
-        views=inspection_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value) if self.cues and self.phase=='SEARCHING' else []
+        views=inspection_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value) if self.cues else []
         cue_goals=[]
-        for cue in (self.cues if self.phase=='SEARCHING' else []):
+        for cue in self.cues:
             if not self.retry_is_useful(cue):continue
             if cue['id'] in self.captured or now<self.capture_retry.get(cue['id'],0.):continue
             for view in views:
@@ -286,17 +386,71 @@ class Explorer(Node):
                     candidate=dict(view);candidate['yaw']=math.atan2(cue['y']-view['y'],cue['x']-view['x']);cue_goals.append(candidate)
         frontier_fallback=options
         if self.phase=='SEARCHING':options=[]
-        self.scan_after_goal=bool(cue_goals)
+        self.scan_after_goal=bool(cue_goals) and not self.drive_by_search
         if cue_goals:options=sorted(cue_goals,key=lambda p:p['distance'])
         if not options and self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
             return  # Cooldown is not mapping completion; retry frontiers later.
         if not options:
             self.failed_views=[v for v in self.failed_views if now-v[3]<cooldown]
-            options=search_view_goals(grid,m.info.resolution,origin,(t.x,t.y),self.observed_surfaces,
-                                      radius=self.get_parameter('clearance_radius').value,
-                                      blocked=[v[:3] for v in self.failed_views],
-                                      completed=self.completed_views,sector_visits=self.sector_visits,
-                                      sector_size=self.get_parameter('search_sector_size').value)
+            view_planning_started=time.monotonic()
+            camera=self.last_camera_evidence or {}
+            readability=self.surface_readability(grid,camera.get('focal_px'))
+            from scipy.ndimage import label
+            reachable, _ = label(safe)
+            def usable(view):
+                r,c=world_to_cell(view['x'],view['y'],origin,m.info.resolution)
+                if self.drive_by_search and (
+                    math.hypot(view['x'] - t.x, view['y'] - t.y) < .45
+                    or any(math.hypot(view['x'] - x, view['y'] - y) < .45
+                           for x, y, _ in self.visits)
+                    or any(math.hypot(view['x'] - x, view['y'] - y) < .45
+                           for x, y in self.completed_transits)
+                ):
+                    return False
+                return (0<=r<grid.shape[0] and 0<=c<grid.shape[1]
+                        and reachable[r,c]==reachable[cell] and bool(view['surface_keys']-self.observed_surfaces))
+
+            while self.surface_route and not usable(self.surface_route[0]):
+                self.surface_route.pop(0)
+            if not self.surface_route:
+                camera=self.last_camera_evidence or {}
+                self.surface_route, metrics=coverage_route(
+                    grid,m.info.resolution,origin,(t.x,t.y),self.observed_surfaces,
+                    safe=safe,start_cell=cell,multipliers=multipliers,dispersion_weight=self.get_parameter('coverage_dispersion_weight').value,radius=self.get_parameter('clearance_radius').value,
+                    blocked=[v[:3] for v in self.failed_views],completed=self.completed_views,
+                    excluded_xy=self.completed_transits,
+                    view_range=self.get_parameter('camera_view_range').value,
+                    face_bins=self.get_parameter('camera_face_bins').value,spacing=.45,
+                    camera_offset=camera.get('camera_offset_xy',(0.,0.)),
+                    camera_yaw_offset=camera.get('camera_yaw_offset',0.),readability=readability,
+                    fov=camera.get('fov',math.radians(65)) if readability is not None else math.radians(65))
+                self.planning_event('coverage_route',dict(metrics,wall_seconds=time.monotonic()-view_planning_started))
+            options=[]
+            while self.surface_route and not usable(self.surface_route[0]):
+                self.surface_route.pop(0)
+            if self.surface_route:
+                stop=self.surface_route.pop(0)
+                options=[{key:value for key,value in stop.items() if key!='surface_keys'}]
+                camera=self.last_camera_evidence or {}
+                unseen=stop['surface_keys']-self.observed_surfaces
+                if self.drive_by_search or not stop.get('directed_only'):
+                    heading,hits,distance=transit_camera_view(
+                        grid,m.info.resolution,origin,safe,cell,stop,
+                        camera_offset=camera.get('camera_offset_xy',(0.,0.)),
+                        camera_yaw_offset=camera.get('camera_yaw_offset',0.),
+                        view_range=self.get_parameter('camera_view_range').value,
+                        face_bins=self.get_parameter('camera_face_bins').value,fov=camera.get('fov',1.1),readability=readability)
+                    if self.drive_by_search:
+                        unseen = (unseen | hits) - self.observed_surfaces
+                        if heading is None:
+                            heading = math.atan2(stop['y'] - t.y, stop['x'] - t.x)
+                            distance = stop['distance']
+                    overlap=len(unseen & hits)
+                    if heading is not None and (self.drive_by_search or overlap>=max(1,math.ceil(.5*len(unseen)))):
+                        options[0].update(yaw=heading,distance=distance,search_view=False,
+                                          reason='surface_transit',predicted_transit_bins=overlap)
+                        self.transit_observation=(stop,unseen)
+
             if options and options[0].get('reason')=='coverage_revisit' and not self.first_pass_complete:
                 self.first_pass_complete=True
                 self.planning_event('first_pass_complete',{'deferred_capture_ids':sorted(self.capture_failed)})
@@ -312,12 +466,22 @@ class Explorer(Node):
 
     def planning_event(self,event,p):
         record={'event':event,'elapsed_wall':self.elapsed_wall,'phase':self.phase,
-                'goal':p,'visited_sectors':len(self.sector_visits),'completed_views':len(self.completed_views),'camera_evidence_frames':self.camera_evidence_count}
+                'goal':p,'visited_sectors':len(self.sector_visits),'completed_views':len(self.completed_views),'camera_evidence_frames':self.camera_evidence_count,
+                'tracked_travel_m':self.travel_history.distance,
+                'tracked_revisited_m':self.travel_history.revisited_distance}
         self.get_logger().info('Planning '+json.dumps(record))
         if self.output is None:return
         try:
             self.output.mkdir(parents=True,exist_ok=True)
             with (self.output/'planning_decisions.jsonl').open('a') as f:f.write(json.dumps(record)+'\n')
+            if event == 'selected' and self.drive_by_search:
+                history = self.travel_history
+                snapshot = {'time': self.elapsed_wall, 'goal_id': p['goal_id'],
+                            'cell_m': history.spacing, 'weight': self.get_parameter('revisit_weight').value,
+                            'visits': [[x, y, min(count, 3)]
+                                       for (x, y), count in history.counts.items()]}
+                with (self.output/'travel_weights.jsonl').open('a') as f:
+                    f.write(json.dumps(snapshot, separators=(',', ':')) + '\n')
             state={'completed_views':self.completed_views,'sector_visits':[{'sector':list(k),'visits':v} for k,v in self.sector_visits.items()]}
             (self.output/'coverage_state.json').write_text(json.dumps(state,indent=2))
         except OSError as exc:self.get_logger().warning(f'Planning log could not be saved: {exc}')

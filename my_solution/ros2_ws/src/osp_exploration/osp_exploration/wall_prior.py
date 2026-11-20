@@ -46,8 +46,8 @@ class WallPrior:
         p=Path(path);m=yaml.safe_load(p.read_text());im=cv2.imread(str(p.parent/m['image']),0)
         if im is None:raise ValueError('Prior image not readable')
         self.res=float(m['resolution']);self.origin=tuple(m['origin']);self.grid=np.where(np.flipud(im)<80,100,-1).astype(np.int16)
-        self.points=thin(grid_points(self.grid,self.res,self.origin));self.tree=cKDTree(self.points)
-        self.bounds=np.asarray(m['room_bounds'],float);self.coarse=.12
+        self.wall_cells=grid_points(self.grid,self.res,self.origin);self.points=thin(self.wall_cells);self.tree=cKDTree(self.points)
+        self.polygon=np.asarray(m.get('boundary_polygon',[]),np.float32);self.bounds=np.asarray(m['room_bounds'],float);self.coarse=.12
         low=self.points.min(0)-8;high=self.points.max(0)+8;self.low=low;self.shape=tuple(np.ceil((high-low)[::-1]/self.coarse).astype(int));self.center=(low+high)/2
         self.F=np.fft.rfft2(self.raster(self.points))
 
@@ -112,13 +112,26 @@ class WallPrior:
         shape=np.ceil((high-np.array(out_origin[:2]))[::-1]/res).astype(int);out=np.full(tuple(shape),-1,np.int16)
         rr,cc=np.indices(out.shape);xy=np.c_[(cc.ravel()+.5)*res+out_origin[0],(rr.ravel()+.5)*res+out_origin[1]];ref=xy@R.T+t
         inside=(ref[:,0]>left)&(ref[:,0]<right)&(ref[:,1]>south)&(ref[:,1]<north)
+        if len(self.polygon):
+            # Vectorized ray crossing keeps the exterior beside recesses unknown.
+            inside=np.zeros(len(ref),bool);px,py=ref[:,0],ref[:,1]
+            for i in range(len(self.polygon)):
+                ax,ay=self.polygon[i-1];bx,by=self.polygon[i]
+                if ay!=by:inside^=((ay>py)!=(by>py))&(px<(bx-ax)*(py-ay)/(by-ay)+ax)
         dx=xy[:,0]-origin[0];dy=xy[:,1]-origin[1];a=origin[2];c=np.floor((np.cos(a)*dx+np.sin(a)*dy)/res).astype(int);r=np.floor((-np.sin(a)*dx+np.cos(a)*dy)/res).astype(int)
         valid=inside&(r>=0)&(r<grid.shape[0])&(c>=0)&(c<grid.shape[1]);out.ravel()[valid]=grid[r[valid],c[valid]]
         # Only historical occupied wall cells are imported. Every unseen interior
         # cell remains unknown; today's observations supply all free/interior data.
-        prior_local=(self.points-t)@R
-        for x,y in prior_local:
-            r,c=world_to_cell(x,y,out_origin,res)
-            if 0<=r<out.shape[0] and 0<=c<out.shape[1]:out[r,c]=100
+        # Inverse raster sampling preserves entire occupied cell areas. Forward
+        # splatting decimated registration points left dotted walls and gaps.
+        from scipy import ndimage
+        pc=np.floor((ref[:,0]-self.origin[0])/self.res).astype(int)
+        pr=np.floor((ref[:,1]-self.origin[1])/self.res).astype(int)
+        pv=(pr>=0)&(pr<self.grid.shape[0])&(pc>=0)&(pc<self.grid.shape[1])
+        walls=np.zeros(out.size,bool);walls[pv]=self.grid[pr[pv],pc[pv]]>=65
+        # One output cell of conservative aliasing protection at rotated or
+        # differently phased boundaries; never opens unknown/free space.
+        walls=ndimage.binary_dilation(walls.reshape(out.shape),iterations=1)
+        out[walls]=100
         known=float(np.mean(out.ravel()[inside]>=0)) if inside.any() else 0.
         return out,out_origin,known

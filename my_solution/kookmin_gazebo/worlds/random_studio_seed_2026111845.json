@@ -1,0 +1,381 @@
+{
+  "evaluation_only": true,
+  "spawn_seed": 2026111847,
+  "marker_seed": 2026111846,
+  "seed": 2026111845,
+  "world_name": "random_studio_seed_2026111845",
+  "world_file": "random_studio_seed_2026111845.sdf",
+  "base_world_sha256": "6069adf1deaf04e4b13b422930b09b3e168bba54fc29e7235719b3cf94418527",
+  "unchanged_wall_inner_bounds": [
+    0.17702663006316577,
+    19.752096362202654,
+    0.06736485552756921,
+    11.691733215174796
+  ],
+  "spawn_world_xy_yaw": [
+    1.5020266300631657,
+    8.09236485552757,
+    -1.8941782024214064
+  ],
+  "spawn_clearance_m": 1.0,
+  "spawn_sampling": "Uniform reachable cells >=0.70m clearance, >=1.5m from markers; independent uniform yaw. Deployment/evaluation only, no policy pose hint.",
+  "asset_directory": "random_assets_seed_2026111845",
+  "config": {
+    "obstacle_count": 12,
+    "obstacle_size_xy_m": [
+      0.75,
+      1.8
+    ],
+    "obstacle_height_m": [
+      0.85,
+      1.4
+    ],
+    "obstacle_gap_m": 1.0,
+    "wall_corridor_m": 1.2,
+    "spawn_clearance_m": 1.2,
+    "robot_radius_m": 0.25,
+    "navigation_margin_m": 0.1,
+    "robot_height_m": 0.56,
+    "validation_resolution_m": 0.05,
+    "marker_size_bands_m": [
+      [
+        0.18,
+        0.22
+      ],
+      [
+        0.24,
+        0.28
+      ],
+      [
+        0.31,
+        0.37
+      ]
+    ],
+    "marker_center_height_m": [
+      0.34,
+      0.42
+    ],
+    "marker_separation_m": 3.0,
+    "marker_spawn_distance_m": 1.5,
+    "marker_linear_scale_range": [
+      0.2,
+      0.45
+    ]
+  },
+  "obstacles": [
+    {
+      "name": "random_obstacle_00",
+      "center_xy": [
+        15.094609278258995,
+        4.666757868749887
+      ],
+      "size_xy": [
+        1.2617882119497263,
+        1.2797601021581195
+      ],
+      "height": 1.2825012002880036,
+      "yaw": 2.250112563240587
+    },
+    {
+      "name": "random_obstacle_01",
+      "center_xy": [
+        8.331567771976868,
+        6.2760555480163385
+      ],
+      "size_xy": [
+        1.2411140292763072,
+        1.288789080507411
+      ],
+      "height": 1.0856458383818612,
+      "yaw": 0.7903398857911292
+    },
+    {
+      "name": "random_obstacle_02",
+      "center_xy": [
+        2.898346302093545,
+        8.162043115217717
+      ],
+      "size_xy": [
+        1.1176769039706027,
+        0.8006180146858202
+      ],
+      "height": 1.0431174325021069,
+      "yaw": -1.6345391405075782
+    },
+    {
+      "name": "random_obstacle_03",
+      "center_xy": [
+        10.839838634627048,
+        7.803699547202894
+      ],
+      "size_xy": [
+        1.2310920818081625,
+        1.4060681008358795
+      ],
+      "height": 1.1817966175122718,
+      "yaw": -0.33909102018010406
+    },
+    {
+      "name": "random_obstacle_04",
+      "center_xy": [
+        5.37972194703204,
+        8.692551976826655
+      ],
+      "size_xy": [
+        1.59928390245598,
+        1.0191507497058527
+      ],
+      "height": 1.3583528422828866,
+      "yaw": 1.8406595732233502
+    },
+    {
+      "name": "random_obstacle_05",
+      "center_xy": [
+        8.650204943304356,
+        9.949520233803781
+      ],
+      "size_xy": [
+        1.709486507555201,
+        0.8177444926204713
+      ],
+      "height": 1.3509455092760438,
+      "yaw": -0.1119025420340285
+    },
+    {
+      "name": "random_obstacle_06",
+      "center_xy": [
+        4.146447349863212,
+        4.023364931988844
+      ],
+      "size_xy": [
+        0.9304869288847201,
+        1.2913847493047317
+      ],
+      "height": 0.9824730844904783,
+      "yaw": 2.1380500342750883
+    },
+    {
+      "name": "random_obstacle_07",
+      "center_xy": [
+        15.061046193707858,
+        8.8735139790078
+      ],
+      "size_xy": [
+        1.2248362734606464,
+        1.3301603619451852
+      ],
+      "height": 0.9513408086330204,
+      "yaw": 2.411071013278513
+    },
+    {
+      "name": "random_obstacle_08",
+      "center_xy": [
+        12.55481549546389,
+        2.9118895159042406
+      ],
+      "size_xy": [
+        0.9286162360239479,
+        1.177743371904015
+      ],
+      "height": 0.8625658102143683,
+      "yaw": -0.9569594385416855
+    },
+    {
+      "name": "random_obstacle_09",
+      "center_xy": [
+        9.695057528242033,
+        3.848469781890672
+      ],
+      "size_xy": [
+        0.8117479215654427,
+        0.7571985196239348
+      ],
+      "height": 0.904312330625641,
+      "yaw": 0.7048039526962406
+    },
+    {
+      "name": "random_obstacle_10",
+      "center_xy": [
+        6.341177981698449,
+        2.6837061894860783
+      ],
+      "size_xy": [
+        0.8235891796988268,
+        1.0200541335525564
+      ],
+      "height": 1.1043950699191936,
+      "yaw": -3.024946455840365
+    },
+    {
+      "name": "random_obstacle_11",
+      "center_xy": [
+        13.217965119757341,
+        6.364538002138823
+      ],
+      "size_xy": [
+        1.200082856849559,
+        1.2531708174863845
+      ],
+      "height": 1.3140186009445558,
+      "yaw": -1.0316388900741473
+    }
+  ],
+  "targets": [
+    {
+      "id": 428,
+      "marker_size_m": 0.10448326570795542,
+      "marker_base_size_m": 0.3515441808011597,
+      "marker_linear_scale": 0.29721233180376044,
+      "paper_size_m": 0.13433562733879983,
+      "position_xyz": [
+        11.925901165006225,
+        2.7716667316684727,
+        0.41530785936105863
+      ],
+      "yaw": 3.755429541843004,
+      "normal_xy": [
+        -0.8174439615068825,
+        -0.5760081334459909
+      ],
+      "mount_kind": "obstacle",
+      "host": "random_obstacle_08",
+      "surface_xy": [
+        11.930805828775267,
+        2.7751227804691485
+      ],
+      "reachable_standoffs_evaluation_only": [
+        {
+          "x": 11.190201599650031,
+          "y": 2.2532594115670808,
+          "standoff_m": 0.9,
+          "clearance_m": 0.9178779875342911
+        },
+        {
+          "x": 11.026712807348655,
+          "y": 2.1380577848778826,
+          "standoff_m": 1.1,
+          "clearance_m": 1.1335784048754636
+        },
+        {
+          "x": 10.863224015047278,
+          "y": 2.0228561581886844,
+          "standoff_m": 1.3,
+          "clearance_m": 1.3124404748406688
+        },
+        {
+          "x": 11.312818193876064,
+          "y": 2.3396606315839796,
+          "standoff_m": 0.75,
+          "clearance_m": 0.7778174593052023
+        }
+      ],
+      "reference_image": "random_assets_seed_2026111845/id_428.png"
+    },
+    {
+      "id": 787,
+      "marker_size_m": 0.037697112675023306,
+      "marker_base_size_m": 0.18452339615799565,
+      "marker_linear_scale": 0.20429448763638441,
+      "paper_size_m": 0.04846771629645853,
+      "position_xyz": [
+        12.43068685210003,
+        11.685733215174796,
+        0.3531239080349988
+      ],
+      "yaw": -1.5707963267948966,
+      "normal_xy": [
+        6.123233995736766e-17,
+        -1.0
+      ],
+      "mount_kind": "wall",
+      "host": "wall_north",
+      "surface_xy": [
+        12.43068685210003,
+        11.691733215174796
+      ],
+      "reachable_standoffs_evaluation_only": [
+        {
+          "x": 12.43068685210003,
+          "y": 10.785733215174796,
+          "standoff_m": 0.9,
+          "clearance_m": 0.9
+        },
+        {
+          "x": 12.43068685210003,
+          "y": 10.585733215174796,
+          "standoff_m": 1.1,
+          "clearance_m": 1.1
+        },
+        {
+          "x": 12.43068685210003,
+          "y": 10.385733215174795,
+          "standoff_m": 1.3,
+          "clearance_m": 1.3
+        },
+        {
+          "x": 12.43068685210003,
+          "y": 10.935733215174796,
+          "standoff_m": 0.75,
+          "clearance_m": 0.75
+        }
+      ],
+      "reference_image": "random_assets_seed_2026111845/id_787.png"
+    },
+    {
+      "id": 772,
+      "marker_size_m": 0.11582918497219204,
+      "marker_base_size_m": 0.2579495847818789,
+      "marker_linear_scale": 0.4490380749018717,
+      "paper_size_m": 0.14892323782138978,
+      "position_xyz": [
+        19.746096362202653,
+        1.0324712310540984,
+        0.37053892122960663
+      ],
+      "yaw": 3.141592653589793,
+      "normal_xy": [
+        -1.0,
+        1.2246467991473532e-16
+      ],
+      "mount_kind": "wall",
+      "host": "wall_east",
+      "surface_xy": [
+        19.752096362202654,
+        1.0324712310540984
+      ],
+      "reachable_standoffs_evaluation_only": [
+        {
+          "x": 18.846096362202655,
+          "y": 1.0324712310540984,
+          "standoff_m": 0.9,
+          "clearance_m": 0.35000000000000003
+        },
+        {
+          "x": 18.646096362202652,
+          "y": 1.0324712310540987,
+          "standoff_m": 1.1,
+          "clearance_m": 0.35000000000000003
+        },
+        {
+          "x": 18.446096362202653,
+          "y": 1.0324712310540987,
+          "standoff_m": 1.3,
+          "clearance_m": 0.35000000000000003
+        },
+        {
+          "x": 18.996096362202653,
+          "y": 1.0324712310540984,
+          "standoff_m": 0.75,
+          "clearance_m": 0.35000000000000003
+        }
+      ],
+      "reference_image": "random_assets_seed_2026111845/id_772.png"
+    }
+  ],
+  "validation": {
+    "safe_space_reachable_fraction": 1.0,
+    "robot_radius_m": 0.25,
+    "navigation_margin_m": 0.1,
+    "mounted_targets_have_reachable_sightlines": true
+  }
+}

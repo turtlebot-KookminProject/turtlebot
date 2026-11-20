@@ -78,3 +78,35 @@ def test_detector_startup_and_saved_capture_restoration(tmp_path,monkeypatch):
         assert 42 in node.captures and 42 in node.confirmed
         assert node.parameters.errorCorrectionRate==0.
     finally:node.destroy_node();rclpy.shutdown()
+
+
+def test_approach_aligns_camera_optical_axis_and_compensates_mount_offset():
+    import math
+    grid=np.zeros((300,300),np.int16);grid[:5,:]=100
+    m={'x':3.,'y':.1,'normal_x':0.,'normal_y':1.,'camera_offset_xy':[-.12,.04],'camera_yaw_offset':.08,'desired_camera_distance':.7}
+    g=marker_view_goal(grid,.02,(0,0,0),(3.,3.),m)
+    assert g is not None
+    a=g['yaw'];R=np.array([[math.cos(a),-math.sin(a)],[math.sin(a),math.cos(a)]])
+    camera=np.array([g['x'],g['y']])+R@np.array(m['camera_offset_xy'])
+    assert np.linalg.norm(camera-np.array([3.,.8]))<.03
+    assert abs(math.atan2(math.sin(a+.08+math.pi/2),math.cos(a+.08+math.pi/2)))<1e-6
+
+
+def test_small_marker_goal_moves_closer_without_relaxing_footprint_clearance():
+    grid=np.zeros((120,120),np.int16);grid[:5,:]=100
+    marker={'x':3.,'y':.25,'normal_x':0.,'normal_y':1.,'desired_camera_distance':.65}
+    g=marker_view_goal(grid,.05,(0,0,0),(3.,3.),marker)
+    assert g and .85<g['y']<1.
+
+
+def test_corner_marker_uses_lateral_frontal_cone_without_shrinking_robot():
+    import math
+    from osp_exploration.core import world_to_cell,navigation_mask
+    grid=np.zeros((120,120),np.int16);grid[0,:]=100;grid[:,-1]=100
+    marker={'x':5.9,'y':.27,'z':.37,'camera_height_m':.24,'normal_x':-1.,'normal_y':0.,'desired_camera_distance':1.05}
+    g=marker_view_goal(grid,.05,(0,0,0),(3.,2.),marker,.32)
+    assert g is not None and g['y']>.32 and g['camera_lateral_m']!=0.
+    lateral=g['camera_lateral_m'];d=g['camera_standoff_m']
+    assert math.degrees(math.atan2(math.hypot(lateral,.13),d))<14.
+    safe=navigation_mask(grid,.05,world_to_cell(3.,2.,(0,0,0),.05),.32)
+    assert safe[world_to_cell(g['x'],g['y'],(0,0,0),.05)]

@@ -24,16 +24,38 @@ def setup(context):
         actions=[GroupAction([SetRemap(src='map',dst='slam/live_map'),*actions]),Node(package='osp_exploration',executable='prior_mapper',parameters=[{'use_sim_time':sim,'yaw_hint':ParameterValue(value('prior_yaw_hint'),value_type=str)}],output='screen')]
     names={'controller_server':'nav2_controller','planner_server':'nav2_planner','smoother_server':'nav2_smoother',
            'behavior_server':'nav2_behaviors','bt_navigator':'nav2_bt_navigator','velocity_smoother':'nav2_velocity_smoother','collision_monitor':'nav2_collision_monitor'}
+    drive_by_search = value('drive_by_search').lower() == 'true'
+    speed_overrides = {}
+    if value('max_sim_speed').lower() == 'true':
+        if not sim:
+            raise RuntimeError('max_sim_speed requires simulated time')
+        # TurtleBot4 published maximum forward and angular velocities.
+        linear, angular = 0.46, 1.90
+        speed_overrides = {
+            'controller_server': {
+                'FollowPath.desired_linear_vel': linear,
+                'FollowPath.rotate_to_heading_angular_vel': angular,
+            },
+            'behavior_server': {'max_rotational_vel': angular},
+            'velocity_smoother': {
+                'max_velocity': [linear, 0., angular],
+                'min_velocity': [-0.1, 0., -angular],
+            },
+        }
+    if drive_by_search:
+        # Transit ends at the position without a camera-facing arrival turn.
+        speed_overrides.setdefault('controller_server', {})['transit_goal_checker.yaw_goal_tolerance'] = 3.15
     for name,package in names.items():
         remap=[('cmd_vel','cmd_vel_nav')] if name in ['controller_server','behavior_server','velocity_smoother'] else []
-        actions.append(Node(package=package,executable=name,name=name,parameters=[nav,{'use_sim_time':sim}],remappings=remap,output='screen'))
+        parameters = [nav, {'use_sim_time': sim, **speed_overrides.get(name, {})}]
+        actions.append(Node(package=package,executable=name,name=name,parameters=parameters,remappings=remap,output='screen'))
     actions.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='lifecycle_manager_navigation',
                         parameters=[{'use_sim_time':sim,'autostart':True,'node_names':list(names),'bond_timeout':15.0 if sim else 4.0}],output='screen'))
     common={'use_sim_time':sim}
     actions.extend([
         Node(package='osp_exploration',executable='marker_detector',parameters=[common,{'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic')}],output='screen'),
         Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
-        Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
+        Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':float(value('revisit_weight')),'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
     if value('dashboard').lower()=='true':
         actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic'),'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
@@ -42,6 +64,6 @@ def setup(context):
 
 
 def generate_launch_description():
-    defaults={'wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
+    defaults={'drive_by_search':'false','max_sim_speed':'false','revisit_weight':'0.0','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
               'stamped_output':'true','rgb_topic':'','depth_topic':'','camera_info_topic':''}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])

@@ -120,10 +120,10 @@
       <static>true</static>
       <link name="body">
         <visual name="west_visual">
-          <pose>0.09702663006 6.090861098 1.35 0 0 0</pose>
+          <pose>0.09702663006 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
           <material>
@@ -132,18 +132,18 @@
           </material>
         </visual>
         <collision name="west_collision">
-          <pose>0.09702663006 6.090861098 1.35 0 0 0</pose>
+          <pose>0.09702663006 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
         </collision>
         <visual name="east_visual">
-          <pose>19.83209636 6.090861098 1.35 0 0 0</pose>
+          <pose>19.83209636 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
           <material>
@@ -152,18 +152,18 @@
           </material>
         </visual>
         <collision name="east_collision">
-          <pose>19.83209636 6.090861098 1.35 0 0 0</pose>
+          <pose>19.83209636 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
         </collision>
-        <visual name="south_visual">
-          <pose>9.964561496 0.4099889818 1.35 0 0 0</pose>
+        <visual name="south_left_visual">
+          <pose>4.223521979 0.6514774664 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>19.57506973 0.16 2.7</size>
+              <size>8.092990697 0.16 2.7</size>
             </box>
           </geometry>
           <material>
@@ -171,11 +171,91 @@
             <diffuse>.83 .82 .77 1</diffuse>
           </material>
         </visual>
-        <collision name="south_collision">
-          <pose>9.964561496 0.4099889818 1.35 0 0 0</pose>
+        <collision name="south_left_collision">
+          <pose>4.223521979 0.6514774664 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>19.57506973 0.16 2.7</size>
+              <size>8.092990697 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_recess_visual">
+          <pose>11.8933979 -0.01263514447 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.246761148 0.16 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_recess_collision">
+          <pose>11.8933979 -0.01263514447 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.246761148 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_right_visual">
+          <pose>17.63443742 0.6514774664 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>4.235317887 0.16 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_right_collision">
+          <pose>17.63443742 0.6514774664 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>4.235317887 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_step_left_visual">
+          <pose>8.190017327 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_step_left_collision">
+          <pose>8.190017327 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_step_right_visual">
+          <pose>15.59677848 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_step_right_collision">
+          <pose>15.59677848 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
             </box>
           </geometry>
         </collision>

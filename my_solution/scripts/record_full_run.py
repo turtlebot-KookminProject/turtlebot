@@ -5,8 +5,9 @@ Run after run_mission.sh auto_start:=false, with ROS environment sourced.
 Does not send navigation goals, teleop commands, or target ground truth.
 """
 import ctypes as C
-import json,os,re,signal,subprocess,time,shutil
+import base64,json,math,os,re,signal,subprocess,time,shutil,sys
 import cv2
+import numpy as np
 cv2.setNumThreads(1)
 from pathlib import Path
 os.environ.setdefault('ROS_AUTOMATIC_DISCOVERY_RANGE','LOCALHOST')
@@ -14,7 +15,9 @@ import rclpy
 from rclpy.qos import QoSProfile,DurabilityPolicy,qos_profile_sensor_data
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
-from nav_msgs.msg import Odometry
+from nav2_msgs.action import NavigateToPose,Spin
+from rclpy.action import ActionClient
+from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavigationPath
 from rosgraph_msgs.msg import Clock
 
 
@@ -39,16 +42,57 @@ def arrange_windows():
     x.XCloseDisplay(d);return (int(gazebo[1],16),int(rviz[1],16))
 
 
-rclpy.init();node=rclpy.create_node('full_drive_recorder');state={};distance=[0.];last=[None];clocks=[]
+attach = '--attach' in sys.argv
+rclpy.init(args=[] if attach else None);node=rclpy.create_node('full_drive_recorder');state={};distance=[0.];last=[None];clocks=[]
+peak_speed = {'linear_mps': 0., 'angular_radps': 0.}
 qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
 node.create_subscription(String,'mission/status',lambda m:state.update(json.loads(m.data)),qos)
 def odom(m):
     p=m.pose.pose.position
     if last[0] is not None:distance[0]+=((p.x-last[0][0])**2+(p.y-last[0][1])**2)**.5
     last[0]=(p.x,p.y)
+    if state.get('state') == 'RUNNING':
+        twist = m.twist.twist
+        peak_speed['linear_mps'] = max(peak_speed['linear_mps'], abs(twist.linear.x))
+        peak_speed['angular_radps'] = max(peak_speed['angular_radps'], abs(twist.angular.z))
 node.create_subscription(Odometry,'odom',odom,qos_profile_sensor_data)
+last_path = []
+def planned_path(msg):
+    if not out or state.get('state') != 'RUNNING' or msg.header.frame_id != 'map':
+        return
+    points = [[round(p.pose.position.x, 3), round(p.pose.position.y, 3)] for p in msg.poses]
+    if not points or points == last_path:
+        return
+    last_path[:] = points
+    with (out/'navigation_paths.jsonl').open('a') as stream:
+        stream.write(json.dumps({'time': state['elapsed'], 'points': points}) + '\n')
+node.create_subscription(NavigationPath,'plan',planned_path,qos_profile_sensor_data)
+last_live_map = 0.
+def live_map(msg):
+    global last_live_map
+    now = time.monotonic()
+    if not out or now - last_live_map < 1.:
+        return
+    info = msg.info
+    cells = np.asarray(msg.data, dtype=np.int16).reshape(info.height, info.width)
+    raster = np.where(cells < 0, 205, np.where(cells >= 65, 0, 254)).astype(np.uint8)
+    ok, encoded = cv2.imencode('.png', np.flipud(raster))
+    if not ok:
+        return
+    p, q = info.origin.position, info.origin.orientation
+    yaw = math.atan2(2*(q.w*q.z+q.x*q.y), 1-2*(q.y*q.y+q.z*q.z))
+    payload = {'map': {'origin': [p.x, p.y, yaw], 'resolution': info.resolution},
+               'width': info.width, 'height': info.height,
+               'image': base64.b64encode(encoded).decode()}
+    path = out/'live_map.json'
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(payload, separators=(',', ':')))
+    temp.replace(path)
+    last_live_map = now
+node.create_subscription(OccupancyGrid,'map',live_map,qos)
 node.create_subscription(Clock,'clock',lambda m:clocks.append((time.monotonic(),m.clock.sec+m.clock.nanosec/1e9)),10)
 start_client=node.create_client(Trigger,'mission/start')
+nav_ready=ActionClient(node,NavigateToPose,'navigate_to_pose');spin_ready=ActionClient(node,Spin,'spin')
 validated=False;recorder=None;video_log=None;out=None;started=False;start_pending=None;next_attempt=0.;last_record=0.;finished_at=None;wall_start=time.monotonic()
 try:
     while time.monotonic()-wall_start<720:
@@ -57,6 +101,23 @@ try:
             windows=arrange_windows()
             if not windows:continue
             out=Path(state['output_dir']);out.mkdir(parents=True,exist_ok=True)
+            if attach:
+                if state['state']!='RUNNING':
+                    raise RuntimeError('--attach requires an active mission')
+                started=True
+                for name in ('full_drive.webm','video_recorder.log','video_preview.png'):
+                    previous=out/name
+                    if previous.exists():previous.rename(out/f'pre_attach_{name}')
+                history=out/'full_drive_observer.jsonl'
+                if history.exists():
+                    last_recorded=json.loads(history.read_text().splitlines()[-1])
+                    distance[0]+=last_recorded['odometry_distance_m']
+                (out/'rviz_recording_recovery.json').write_text(json.dumps({
+                    'attached_at_mission_s':state['elapsed'],
+                    'first_segment':'pre_attach_full_drive.webm',
+                    'replacement_segment':'full_drive.webm',
+                    'distance_note':'Distance includes prior observer total, with a gap between recordings.',
+                },indent=2)+'\n')
             session=json.loads((Path(__file__).resolve().parents[1]/'results/.gazebo_session.json').read_text())
             if session.get('scenario_manifest'):
                 scenario=out/'scenario';scenario.mkdir(exist_ok=True)
@@ -77,6 +138,7 @@ try:
             print(json.dumps({'event':'recording_started','output':str(out),'pid':recorder.pid}),flush=True)
             subprocess.run([str(Path(__file__).resolve().parent/'focus_robot.sh'),'--top'],stdout=video_log,stderr=subprocess.STDOUT,timeout=12)
             next_attempt=time.monotonic()+5
+        if not started and now-wall_start>90:raise RuntimeError('SLAM/RGB/Nav2 readiness deadline exceeded; mission not started')
         if recorder and recorder.poll() is not None:raise RuntimeError('Video recorder exited early; see video_recorder.log')
         if recorder and not validated and now>=next_attempt:
             video=cv2.VideoCapture(str(out/'full_drive.webm'));okay=False;frame=None
@@ -94,7 +156,7 @@ try:
             else:
                 next_attempt=now+2
                 if now-wall_start>60:raise RuntimeError('Recording preview is missing or black; mission not started')
-        if recorder and validated and not started and start_pending is None and now>=next_attempt and start_client.service_is_ready():
+        if recorder and validated and not started and start_pending is None and now>=next_attempt and start_client.service_is_ready() and nav_ready.server_is_ready() and spin_ready.server_is_ready():
             start_pending=start_client.call_async(Trigger.Request());next_attempt=now+2
         if start_pending is not None and start_pending.done():
             response=start_pending.result();started=response.success
@@ -109,7 +171,7 @@ try:
             if finished_at is None:finished_at=now
             if now-finished_at>3:break
     if out:
-        summary={'status':state,'odometry_distance_m':distance[0],'video':'full_drive.webm','recording_wall_seconds':time.monotonic()-wall_start,'navigation_interventions':0}
+        summary={'status':state,'odometry_distance_m':distance[0],'video':'full_drive.webm','recording_wall_seconds':time.monotonic()-wall_start,'navigation_interventions':0,'odometry_peak_speed':peak_speed}
         (out/'full_drive_summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2));print(json.dumps(summary,ensure_ascii=False),flush=True)
 finally:
     if recorder and recorder.poll() is None:

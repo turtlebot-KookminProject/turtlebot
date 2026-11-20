@@ -22,13 +22,14 @@ world_path="$PROJECT_ROOT/kookmin_gazebo/worlds/studio_measured_mission.sdf"
 scene_name="실측 SLAM 기반 스튜디오 (2026-11-06) + 연습용 마커 3개"
 spawn_x=8.0
 spawn_y=0.522
+spawn_yaw=0.0
 scenario_manifest=""
 if [[ ! -f "$world_path" ]]; then
   python3 "$PROJECT_ROOT/kookmin_gazebo/scripts/generate_measured_world.py"
 fi
-read -r spawn_x spawn_y < <(python3 - "$PROJECT_ROOT/kookmin_gazebo/models/measured_studio_20261106/metadata.json" <<'PYSPAWN'
+read -r spawn_x spawn_y spawn_yaw < <(python3 - "$PROJECT_ROOT/kookmin_gazebo/models/measured_studio_20261106/metadata.json" <<'PYSPAWN'
 import json,sys
-m=json.load(open(sys.argv[1]));print(*m['spawn_world_xy_yaw'][:2])
+m=json.load(open(sys.argv[1]));print(*m['spawn_world_xy_yaw'][:3])
 PYSPAWN
 )
 if [[ "${1:-}" == "--practice" ]]; then
@@ -45,13 +46,17 @@ elif [[ "${1:-}" == "--random" ]]; then
   else
     random_seed="$(python3 -c 'import secrets; print(secrets.randbelow(2147483647))')"
   fi
-  python3 "$PROJECT_ROOT/kookmin_gazebo/scripts/generate_random_world.py" --seed "$random_seed"
+  marker_args=()
+  if [[ -n "${SPAWN_SEED:-}" ]]; then marker_args+=(--spawn-seed "$SPAWN_SEED"); fi
+  if [[ -n "${MARKER_SEED:-}" ]]; then marker_args+=(--marker-seed "$MARKER_SEED"); fi
+  if [[ -n "${MARKER_SCALE_MIN:-}" ]]; then marker_args+=(--marker-scale-min "$MARKER_SCALE_MIN" --marker-scale-max "${MARKER_SCALE_MAX:-1}"); fi
+  python3 "$PROJECT_ROOT/kookmin_gazebo/scripts/generate_random_world.py" --seed "$random_seed" "${marker_args[@]}"
   world_path="$PROJECT_ROOT/kookmin_gazebo/worlds/random_studio_seed_${random_seed}.sdf"
   scenario_manifest="${world_path%.sdf}.json"
   scene_name="기존 벽 + 랜덤 장애물/표면 부착 ArUco (seed=$random_seed)"
-  read -r spawn_x spawn_y < <(python3 - "$scenario_manifest" <<'PYRANDOMSPAWN'
+  read -r spawn_x spawn_y spawn_yaw < <(python3 - "$scenario_manifest" <<'PYRANDOMSPAWN'
 import json,sys
-print(*json.load(open(sys.argv[1]))['spawn_world_xy_yaw'][:2])
+print(*json.load(open(sys.argv[1]))['spawn_world_xy_yaw'][:3])
 PYRANDOMSPAWN
 )
 elif [[ "${1:-}" == "--legacy" ]]; then
@@ -71,4 +76,4 @@ if e is not None:d['camera_pose']=[float(x) for x in e.text.split()]
 p.write_text(json.dumps(d))
 PYWORLD
 printf '실행할 환경: %s\n' "$scene_name"
-exec ros2 launch osp_exploration sim.launch.py "world:=$world_path" "x:=$spawn_x" "y:=$spawn_y" "output_dir:=$PROJECT_ROOT/results" "$@"
+exec ros2 launch osp_exploration sim.launch.py "world:=$world_path" "x:=$spawn_x" "y:=$spawn_y" "yaw:=$spawn_yaw" "output_dir:=$PROJECT_ROOT/results" "$@"

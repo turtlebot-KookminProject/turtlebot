@@ -61,6 +61,8 @@ def pixel_world(rows,cols,shape,res,origin):
 
 def build(config_path):
     config=json.loads(Path(config_path).read_text());archive=PROJECT/config['source_zip']
+    if not archive.exists():archive=PROJECT.parent/config['source_zip']
+    if not archive.exists():archive=PROJECT.parent/'team_solution'/config['source_zip']
     with zipfile.ZipFile(archive) as z:
         cfg=yaml.safe_load(z.read(config['map_entry']));image_path=str(Path(config['map_entry']).parent/cfg['image'])
         image_bytes=z.read(image_path);image=np.array(Image.open(BytesIO(image_bytes)))
@@ -96,12 +98,30 @@ def build(config_path):
             float(np.median(x[occupied&(x>19)&(x<20.5)&(y>2)&(y<10)])),
             float(np.median(y[occupied&(y>-.2)&(y<.9)&(x>2)&(x<18)])),
             float(np.median(y[occupied&(y>11)&(y<12.2)&(x>2)&(x<18)]))]
-    left,right,south,north=bounds; thickness=.16; h=config['wall_height_m']
+    left,right,_,north=bounds; thickness=.16; h=config['wall_height_m']
+    # Preserve the sustained southern recess in the measured SLAM, while
+    # straightening each supported segment independently (not the whole side).
+    def median_region(x0,x1,y0,y1,axis):
+        a=xy[occupied&(x>x0)&(x<x1)&(y>y0)&(y<y1)]
+        if len(a)<10:raise ValueError('Insufficient measured support for south boundary')
+        return float(np.median(a[:,axis]))
+    sx1=median_region(7.8,8.5,.15,.5,0)
+    sx2=median_region(15.,15.9,.15,.5,0)
+    south=median_region(9.,14.5,-.2,.3,1)
+    shoulder=median_region(1.5,5.,.4,1.,1)
+    bounds=[left,right,south,north]
+    south_profile={'recess_start_x':sx1,'recess_end_x':sx2,'recess_y':south,'shoulder_y':shoulder,
+        'evidence':'Median occupied cells from original registered studio_final.pgm; sampling windows recorded in generator. Piecewise axis-aligned approximation, not architectural ground truth.'}
+    boundary_polygon=[[left,shoulder],[sx1,shoulder],[sx1,south],[sx2,south],[sx2,shoulder],[right,shoulder],[right,north],[left,north]]
     link=static_link(world,'straight_studio_walls')
     for name,size,pose in [
         ('west',[thickness,north-south+2*thickness,h],[left-thickness/2,(south+north)/2,h/2,0,0,0]),
         ('east',[thickness,north-south+2*thickness,h],[right+thickness/2,(south+north)/2,h/2,0,0,0]),
-        ('south',[right-left,thickness,h],[(left+right)/2,south-thickness/2,h/2,0,0,0]),
+        ('south_left',[sx1-left,thickness,h],[(left+sx1)/2,shoulder-thickness/2,h/2,0,0,0]),
+        ('south_recess',[sx2-sx1,thickness,h],[(sx1+sx2)/2,south-thickness/2,h/2,0,0,0]),
+        ('south_right',[right-sx2,thickness,h],[(sx2+right)/2,shoulder-thickness/2,h/2,0,0,0]),
+        ('south_step_left',[thickness,shoulder-south,h],[sx1-thickness/2,(shoulder+south)/2,h/2,0,0,0]),
+        ('south_step_right',[thickness,shoulder-south,h],[sx2+thickness/2,(shoulder+south)/2,h/2,0,0,0]),
         ('north',[right-left,thickness,h],[(left+right)/2,north+thickness/2,h/2,0,0,0])]:
         add_box(link,name,size,pose,'.83 .82 .77 1')
     # Manhattan-aligned structural piers visible on the measured north wall.
@@ -170,7 +190,7 @@ def build(config_path):
         fixtures.append(add_target(world,mid,px,py,yaw,size))
     E.indent(tree);target=ROOT/'worlds/studio_measured_mission.sdf';tree.write(target,encoding='utf-8',xml_declaration=True)
     metadata={'source_archive_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'source_map_sha256':hashlib.sha256(image_bytes).hexdigest(),
-      'resolution_m':res,'original_map_origin':cfg['origin'],'native_grid_shape':list(image.shape),'native_occupied_cells':int(occupied.sum()),'source_occupied_cells_preserved_in_reference':int(occupied.sum()),'straight_wall_inner_bounds':bounds,'furniture_layout_centers':centers,
+      'resolution_m':res,'original_map_origin':cfg['origin'],'native_grid_shape':list(image.shape),'native_occupied_cells':int(occupied.sum()),'source_occupied_cells_preserved_in_reference':int(occupied.sum()),'straight_wall_inner_bounds':bounds,'boundary_polygon':boundary_polygon,'south_profile':south_profile,'furniture_layout_centers':centers,
       'native_map_to_world_origin_xy_yaw':list(origin),'reference_to_world_xy_yaw':ref_to_world,'reference_footprint_size_m':[width,height],
       'source_map_pose_to_world_xy_yaw':[tx,ty,theta],'geometry':geometry,'spawn_world_xy_yaw':spawn,'spawn_map_clearance_m':float(clearance[r,c]),
       'cabinet':{'center_xy':[cx,cy],'length_m':length,'depth_m':cabinet['depth_m'],'bottom_m':bottom,'top_m':bottom+body_h,'measured_clearance':False,'user_confirms_robot_can_fit':True},

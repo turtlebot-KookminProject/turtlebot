@@ -33,6 +33,10 @@ def setup(context):
     # More angular samples reduce sparse wall endpoints at studio distances.
     root=ET.fromstring(robot)
     for sensor in root.findall('.//sensor'):
+        if sensor.get('type')=='rgbd_camera':
+            sensor.find('camera/image/width').text=value('camera_width')
+            sensor.find('camera/image/height').text=value('camera_height')
+            sensor.find('update_rate').text=value('camera_rate')
         if sensor.get('type')=='imu':sensor.find('update_rate').text='50'
         if sensor.get('type')=='gpu_lidar':sensor.find('lidar/scan/horizontal/samples').text='720'
     robot=ET.tostring(root,encoding='unicode')
@@ -67,13 +71,13 @@ def setup(context):
         Node(package='osp_exploration',executable='scan_projector',parameters=[{'use_sim_time':True}],output='screen'),
         Node(package='robot_localization',executable='ekf_node',name='ekf_filter_node',
              parameters=[os.path.join(share,'config','ekf.yaml'),{'use_sim_time':True}],remappings=[('odometry/filtered','odom')],output='screen'),
-        Node(package='ros_gz_image',executable='image_bridge',arguments=['/rgbd_camera/image','/rgbd_camera/depth_image'],parameters=[{'use_sim_time':True}],output='screen'),
+        Node(package='ros_gz_image',executable='image_bridge',arguments=['/rgbd_camera/image','/rgbd_camera/depth_image'],parameters=[{'use_sim_time':True}],additional_env={'FASTRTPS_DEFAULT_PROFILES_FILE':os.path.join(share,'config','fastdds_large_images.xml'),'FASTDDS_DEFAULT_PROFILES_FILE':os.path.join(share,'config','fastdds_large_images.xml')},output='screen'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(share,'launch','stack.launch.py')),
             launch_arguments={'base_frame':'base_footprint','use_sim_time':'true','rviz':value('rviz'),'auto_start':value('auto_start'),'duration':value('duration'),
-               'wall_prior':value('wall_prior'),'prior_yaw_hint':value('prior_yaw_hint'),'dashboard':value('dashboard'),'dashboard_port':value('dashboard_port'),'output_dir':value('output_dir'),'stamped_output':'false','rgb_topic':'/rgbd_camera/image',
+               'drive_by_search':value('drive_by_search'),'max_sim_speed':value('max_sim_speed'),'minimum_search_marker_m':value('minimum_search_marker_m'),'revisit_weight':value('revisit_weight'),'coverage_dispersion_weight':value('coverage_dispersion_weight'),'wall_prior':value('wall_prior'),'prior_yaw_hint':value('prior_yaw_hint'),'dashboard':value('dashboard'),'dashboard_port':value('dashboard_port'),'output_dir':value('output_dir'),'stamped_output':'false','rgb_topic':'/rgbd_camera/image',
                'depth_topic':'/rgbd_camera/depth_image','camera_info_topic':'/rgbd_camera/camera_info','robot_radius':str(robot_radius)}.items())]
 
 
 def generate_launch_description():
-    defaults={'wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','camera_view':'top','physics_step':'0.01','batch_visuals':'true','laptop':'true','world':'','x':'8.0','y':'0.522','yaw':'0.0','headless':'false','rviz':'true','auto_start':'true','duration':'600.0','output_dir':os.path.abspath('results')}
+    defaults={'drive_by_search':'false','max_sim_speed':'false','revisit_weight':'0.0','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','camera_rate':'6','camera_width':'640','camera_height':'480','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','camera_view':'top','physics_step':'0.01','batch_visuals':'true','laptop':'true','world':'','x':'8.0','y':'0.522','yaw':'0.0','headless':'false','rviz':'true','auto_start':'true','duration':'600.0','output_dir':os.path.abspath('results')}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])

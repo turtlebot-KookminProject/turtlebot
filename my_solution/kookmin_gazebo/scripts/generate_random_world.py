@@ -36,6 +36,12 @@ def validation_grid(world,obstacles,bounds,config,spawn):
     h=math.ceil((north-south+.6)/res);w=math.ceil((right-left+.6)/res)
     yy,xx=np.indices((h,w));x=origin[0]+(xx+.5)*res;y=origin[1]+(yy+.5)*res
     free=(x>left)&(x<right)&(y>south)&(y<north)
+    for side in ('left','right'):
+        b=world.find(f"model[@name='straight_studio_walls']//collision[@name='south_{side}_collision']")
+        # Clip below the physical shoulder to exclude outside-room strips.
+        if b is not None:
+            pose=list(map(float,b.findtext('pose').split()));size=list(map(float,b.findtext('geometry/box/size').split()))
+            free&=~((x>=pose[0]-size[0]/2)&(x<=pose[0]+size[0]/2)&(y<pose[1]+size[1]/2))
     for collision in world.findall("model[@name='straight_studio_walls']//collision"):
         p=list(map(float,collision.findtext('pose').split()));size=list(map(float,collision.findtext('geometry/box/size').split()))
         free&=~inside(x,y,{'center_xy':p[:2],'size_xy':size[:2],'yaw':p[5]})
@@ -77,7 +83,7 @@ def attach_marker(world,mid,point,height,yaw,size,assets):
                 [.0025,(int(col)-3)*size/7,(3-int(row))*size/7,0,0,0],'0 0 0 1',False)
 
 
-def build(seed,output_dir=None,config_path=None):
+def build(seed,output_dir=None,config_path=None,scale_range=None,marker_seed=None,spawn_seed=None):
     config=json.loads(Path(config_path or ROOT/'config/random_studio.json').read_text())
     base=ROOT/'worlds/studio_measured_20261106.sdf';tree=E.parse(base);world=tree.getroot().find('world')
     world.set('name',f'random_studio_seed_{seed}')
@@ -105,8 +111,14 @@ def build(seed,output_dir=None,config_path=None):
     count=len(config['marker_size_bands_m']);assert count==3
     dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
     ids=rng.sample(range(len(dictionary.bytesList)),count);sizes=[rng.uniform(*band) for band in config['marker_size_bands_m']];rng.shuffle(sizes)
+    bases=list(sizes);scales=[1.]*count
+    if scale_range is not None:
+        low,high=scale_range
+        if not 0.<low<=high<=1.:raise ValueError('Marker linear scale must satisfy 0 < min <= max <= 1')
+        srng=random.Random(seed^0x5CA1E);scales=[srng.uniform(low+(high-low)*i/count,low+(high-low)*(i+1)/count) for i in range(count)];srng.shuffle(scales);sizes=[b*k for b,k in zip(bases,scales)];config['marker_linear_scale_range']=list(scale_range)
+    if marker_seed is not None:rng=random.Random(marker_seed)
     mounts=['wall','obstacle',rng.choice(['wall','obstacle'])];rng.shuffle(mounts);targets=[];used_hosts=set()
-    for mid,size,kind in zip(ids,sizes,mounts):
+    for mid,size,kind,base_size,linear_scale in zip(ids,sizes,mounts,bases,scales):
         paper=size*9/7
         for attempt in range(3000):
             height=rng.uniform(*config['marker_center_height_m'])
@@ -117,6 +129,9 @@ def build(seed,output_dir=None,config_path=None):
                 else:
                     x=rng.uniform(left+paper/2+.3,right-paper/2-.3);y=south if side=='south' else north;yaw=math.pi/2 if side=='south' else -math.pi/2
                     if side=='north' and any(abs(x-px)<.25+paper/2+.15 for px in [.55,8.25,16.05]):continue
+                if side=='south' and 'south_profile' in metadata:
+                    sp=metadata['south_profile'];y=sp['recess_y'] if sp['recess_start_x']+paper/2+.1<x<sp['recess_end_x']-paper/2-.1 else sp['shoulder_y']
+                    if min(abs(x-sp['recess_start_x']),abs(x-sp['recess_end_x']))<paper/2+.15:continue
                 host=f'wall_{side}';surface=(x,y)
             else:
                 o=rng.choice(obstacles);host=o['name']
@@ -134,14 +149,28 @@ def build(seed,output_dir=None,config_path=None):
             break
         else:raise RuntimeError('Could not find reachable marker attachment')
         attach_marker(world,mid,point,height,yaw,size,assets);used_hosts.add(host)
-        targets.append({'id':mid,'marker_size_m':size,'paper_size_m':paper,'position_xyz':[*point,height],
+        targets.append({'id':mid,'marker_size_m':size,'marker_base_size_m':base_size,'marker_linear_scale':linear_scale,'paper_size_m':paper,'position_xyz':[*point,height],
                         'yaw':yaw,'normal_xy':list(normal),'mount_kind':kind,'host':host,'surface_xy':list(surface),
                         'reachable_standoffs_evaluation_only':probes,'reference_image':f'{asset_name}/id_{mid}.png'})
+    # Sample deployment only after obstacles/markers are finalized. A different
+    # spawn seed must never silently change their geometry or positions.
+    if spawn_seed is not None:
+        rows,cols=np.nonzero(grid['reachable']&(grid['clearance']>=.70))
+        poses=np.c_[grid['origin'][0]+(cols+.5)*grid['resolution'],grid['origin'][1]+(rows+.5)*grid['resolution']]
+        keep=np.ones(len(poses),bool)
+        for target in targets:keep&=np.linalg.norm(poses-np.asarray(target['position_xyz'][:2]),axis=1)>=config['marker_spawn_distance_m']
+        poses=poses[keep]
+        if not len(poses):raise RuntimeError('No safe random deployment pose')
+        spawn_rng=random.Random(spawn_seed);point=poses[spawn_rng.randrange(len(poses))]
+        spawn=[float(point[0]),float(point[1]),spawn_rng.uniform(-math.pi,math.pi)]
+        frame=world.find("frame[@name='suggested_robot_spawn']/pose")
+        if frame is not None:frame.text=vector([spawn[0],spawn[1],.02,0,0,spawn[2]])
+    spawn_cell=grid['cell'](*spawn[:2])
     path=output/f'random_studio_seed_{seed}.sdf';manifest=path.with_suffix('.json')
     E.indent(tree);tree.write(path,encoding='utf-8',xml_declaration=True)
-    report={'evaluation_only':True,'seed':seed,'world_name':world.get('name'),'world_file':path.name,
+    report={'evaluation_only':True,'spawn_seed':spawn_seed,'marker_seed':marker_seed,'seed':seed,'world_name':world.get('name'),'world_file':path.name,
             'base_world_sha256':hashlib.sha256(base.read_bytes()).hexdigest(),'unchanged_wall_inner_bounds':bounds,
-            'spawn_world_xy_yaw':spawn,'asset_directory':asset_name,'config':config,'obstacles':obstacles,'targets':targets,
+            'spawn_world_xy_yaw':spawn,'spawn_clearance_m':float(grid['clearance'][spawn_cell]),'spawn_sampling':'Uniform reachable cells >=0.70m clearance, >=1.5m from markers; independent uniform yaw. Deployment/evaluation only, no policy pose hint.' if spawn_seed is not None else 'Fixed legacy deployment','asset_directory':asset_name,'config':config,'obstacles':obstacles,'targets':targets,
             'validation':{'safe_space_reachable_fraction':grid['reachable_fraction'],'robot_radius_m':config['robot_radius_m'],
                           'navigation_margin_m':config['navigation_margin_m'],'mounted_targets_have_reachable_sightlines':True}}
     manifest.write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
@@ -149,6 +178,6 @@ def build(seed,output_dir=None,config_path=None):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,required=True);parser.add_argument('--output-dir',type=Path);args=parser.parse_args()
-    path,manifest,report=build(args.seed,args.output_dir)
+    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,required=True);parser.add_argument('--output-dir',type=Path);parser.add_argument('--marker-seed',type=int);parser.add_argument('--spawn-seed',type=int);parser.add_argument('--marker-scale-min',type=float);parser.add_argument('--marker-scale-max',type=float,default=1.);args=parser.parse_args()
+    path,manifest,report=build(args.seed,args.output_dir,scale_range=(args.marker_scale_min,args.marker_scale_max) if args.marker_scale_min is not None else None,marker_seed=args.marker_seed,spawn_seed=args.spawn_seed)
     print(json.dumps({'world':str(path),'manifest':str(manifest),'seed':args.seed,'obstacles':len(report['obstacles']),'targets':len(report['targets'])},ensure_ascii=False))

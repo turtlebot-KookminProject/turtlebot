@@ -30,7 +30,7 @@ class MarkerDetector(Node):
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
         self.bridge=CvBridge();self.info=None;self.running=False;self.run_id=''
-        self.last_seen={};self.normals={};self.captures={};self.inspection={};self.request_received=0.;self.output=None;self.odom=None;self.stationary_since=None
+        self.approach_geometry={};self.feedback_last={};self.last_seen={};self.normals={};self.captures={};self.inspection={};self.request_received=0.;self.output=None;self.odom=None;self.stationary_since=None
         self.tracks=defaultdict(LandmarkTrack);self.last_stamp={};self.approached=set();self.confirmed=set()
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
@@ -42,9 +42,10 @@ class MarkerDetector(Node):
         self.sub_status=self.create_subscription(String,'mission/status',self.on_status,qos)
         self.rgb=Subscriber(self,Image,self.p('rgb_topic'),qos_profile=qos_profile_sensor_data)
         self.depth=Subscriber(self,Image,self.p('depth_topic'),qos_profile=qos_profile_sensor_data)
-        self.sync=ApproximateTimeSynchronizer([self.rgb,self.depth],queue_size=8,slop=.025)
+        self.sync=ApproximateTimeSynchronizer([self.rgb,self.depth],queue_size=30,slop=.025)
         self.sync.registerCallback(self.on_images)
         self.pub=self.create_publisher(String,'detected_markers',qos)
+        self.capture_feedback_pub=self.create_publisher(String,'marker/capture_feedback',10)
         self.capture_pub=self.create_publisher(String,'marker_captures',qos)
         self.create_subscription(String,'mission/inspection',self.on_inspection,10)
         self.create_subscription(Odometry,'odom',self.on_odom,qos_profile_sensor_data)
@@ -66,7 +67,7 @@ class MarkerDetector(Node):
         state=json.loads(msg.data);self.running=state['state']=='RUNNING'
         self.output=Path(state['output_dir']) if state.get('output_dir') else None
         if state['run_id']!=self.run_id:
-            self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.run_id=state['run_id']
+            self.approach_geometry.clear();self.feedback_last.clear();self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.run_id=state['run_id']
             if self.output is not None:
                 for path in (self.output/'captures').glob('marker_*.json'):
                     try:
@@ -88,14 +89,25 @@ class MarkerDetector(Node):
 
     def maybe_capture(self,mid,image,rgb,polygon,point,normal,tf):
         request=self.inspection
-        if (self.output is None or normal is None or self.odom is None or self.stationary_since is None or mid in self.captures
+        if (self.output is None or normal is None or self.odom is None or mid in self.captures
             or request.get('run_id')!=self.run_id or request.get('id')!=mid or request.get('stage')!='capture'
             or time.monotonic()-self.request_received>1.5 or mid not in self.confirmed):return
         stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
         odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
         if abs(odom_stamp-stamp)>.3 or stamp<request.get('not_before',0.):return
         v=self.odom.twist.twist
-        okay,quality=capture_quality(polygon,rgb.width,rgb.height,point,normal,np.hypot(v.linear.x,v.linear.y),v.angular.z,stamp-self.stationary_since)
+        okay,quality=capture_quality(polygon,rgb.width,rgb.height,point,normal,np.hypot(v.linear.x,v.linear.y),v.angular.z,0. if self.stationary_since is None else stamp-self.stationary_since)
+        try:
+            base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
+            q=base.rotation;yaw=float(np.arctan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
+            feedback={'run_id':self.run_id,'id':mid,'stamp':stamp,'okay':okay,'quality':quality,
+                      'yaw_correction':-float(np.arctan2(point[0],point[2])),
+                      'robot_pose':[base.translation.x,base.translation.y,yaw]}
+            self.capture_feedback_pub.publish(String(data=json.dumps(feedback)))
+            if self.output and stamp-self.feedback_last.get(mid,-1e9)>=.2:
+                with (self.output/'capture_quality_events.jsonl').open('a') as f:f.write(json.dumps(feedback)+'\n')
+                self.feedback_last[mid]=stamp
+        except (TransformException,OSError) as exc:self.warn_once('capture_feedback',str(exc))
         if not okay:return
         try:
             pose=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
@@ -150,7 +162,14 @@ class MarkerDetector(Node):
         forward=rotation((q.x,q.y,q.z,q.w))@np.array([0.,0.,1.])
         if np.linalg.norm(forward[:2])<.5:return
         entry={'run_id':self.run_id,'stamp':stamp,'pose':[t.x,t.y,float(np.arctan2(forward[1],forward[0]))],
-               'fov':float(2*np.arctan(rgb.width/(2*K[0,0]))),'valid_depth_fraction':valid}
+               'fov':float(2*np.arctan(rgb.width/(2*K[0,0]))),'valid_depth_fraction':valid,'focal_px':float(K[0,0])}
+        try:
+            base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
+            q=base.rotation;byaw=float(np.arctan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
+            delta=np.array([t.x-base.translation.x,t.y-base.translation.y]);c,s=np.cos(byaw),np.sin(byaw)
+            entry['camera_offset_xy']=[float(c*delta[0]+s*delta[1]),float(-s*delta[0]+c*delta[1])]
+            entry['camera_yaw_offset']=float(np.arctan2(np.sin(entry['pose'][2]-byaw),np.cos(entry['pose'][2]-byaw)))
+        except TransformException:pass
         self.last_camera_evidence=stamp
         self.camera_pub.publish(String(data=json.dumps(entry)))
 
@@ -206,6 +225,17 @@ class MarkerDetector(Node):
                     q=tf.transform.rotation;direction=rotation((q.x,q.y,q.z,q.w))@normal
                     if np.linalg.norm(direction[:2])>.5:self.normals[mid]=(direction[:2]/np.linalg.norm(direction[:2])).tolist()
                 self.last_stamp[mid]=stamp
+                try:
+                    base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
+                    bq=base.rotation;byaw=float(np.arctan2(2*(bq.w*bq.z+bq.x*bq.y),1-2*(bq.y*bq.y+bq.z*bq.z)))
+                    tq=tf.transform.rotation;forward=rotation((tq.x,tq.y,tq.z,tq.w))@np.array([0.,0.,1.])
+                    camera_yaw=float(np.arctan2(forward[1],forward[0]));delta=np.array([tf.transform.translation.x-base.translation.x,tf.transform.translation.y-base.translation.y]);c,s=np.cos(byaw),np.sin(byaw)
+                    edge=float(np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1)))
+                    self.approach_geometry[mid]={'camera_offset_xy':[float(c*delta[0]+s*delta[1]),float(-s*delta[0]+c*delta[1])],
+                        'camera_yaw_offset':float(np.arctan2(np.sin(camera_yaw-byaw),np.cos(camera_yaw-byaw))),
+                        'desired_camera_distance':float(np.clip(edge*point[2]/24.,.58,1.05)),
+                        'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z)}
+                except TransformException:pass
                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
                 self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
             if self.debug.get_subscription_count():
@@ -223,6 +253,7 @@ class MarkerDetector(Node):
             entries.append({'id':mid,'x':float(p[0]),'y':float(p[1]),'z':float(p[2]),
                             'covariance':history.covariance.tolist(),'generation':history.generation,
                             'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
+                            **self.approach_geometry.get(mid,{}),
                             **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
         self.pub.publish(String(data=json.dumps({'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))
         self.capture_pub.publish(String(data=json.dumps({'run_id':self.run_id,'captures':list(self.captures.values())})))

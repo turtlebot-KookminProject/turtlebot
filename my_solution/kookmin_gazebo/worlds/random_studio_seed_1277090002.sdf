@@ -120,10 +120,10 @@
       <static>true</static>
       <link name="body">
         <visual name="west_visual">
-          <pose>0.09702663006 6.090861098 1.35 0 0 0</pose>
+          <pose>0.09702663006 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
           <material>
@@ -132,18 +132,18 @@
           </material>
         </visual>
         <collision name="west_collision">
-          <pose>0.09702663006 6.090861098 1.35 0 0 0</pose>
+          <pose>0.09702663006 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
         </collision>
         <visual name="east_visual">
-          <pose>19.83209636 6.090861098 1.35 0 0 0</pose>
+          <pose>19.83209636 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
           <material>
@@ -152,18 +152,18 @@
           </material>
         </visual>
         <collision name="east_collision">
-          <pose>19.83209636 6.090861098 1.35 0 0 0</pose>
+          <pose>19.83209636 5.879549035 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.16 11.52174423 2.7</size>
+              <size>0.16 11.94436836 2.7</size>
             </box>
           </geometry>
         </collision>
-        <visual name="south_visual">
-          <pose>9.964561496 0.4099889818 1.35 0 0 0</pose>
+        <visual name="south_left_visual">
+          <pose>4.223521979 0.6514774664 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>19.57506973 0.16 2.7</size>
+              <size>8.092990697 0.16 2.7</size>
             </box>
           </geometry>
           <material>
@@ -171,11 +171,91 @@
             <diffuse>.83 .82 .77 1</diffuse>
           </material>
         </visual>
-        <collision name="south_collision">
-          <pose>9.964561496 0.4099889818 1.35 0 0 0</pose>
+        <collision name="south_left_collision">
+          <pose>4.223521979 0.6514774664 1.35 0 0 0</pose>
           <geometry>
             <box>
-              <size>19.57506973 0.16 2.7</size>
+              <size>8.092990697 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_recess_visual">
+          <pose>11.8933979 -0.01263514447 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.246761148 0.16 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_recess_collision">
+          <pose>11.8933979 -0.01263514447 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>7.246761148 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_right_visual">
+          <pose>17.63443742 0.6514774664 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>4.235317887 0.16 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_right_collision">
+          <pose>17.63443742 0.6514774664 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>4.235317887 0.16 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_step_left_visual">
+          <pose>8.190017327 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_step_left_collision">
+          <pose>8.190017327 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="south_step_right_visual">
+          <pose>15.59677848 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>.83 .82 .77 1</ambient>
+            <diffuse>.83 .82 .77 1</diffuse>
+          </material>
+        </visual>
+        <collision name="south_step_right_collision">
+          <pose>15.59677848 0.399421161 1.35 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.16 0.6641126109 2.7</size>
             </box>
           </geometry>
         </collision>
@@ -37585,7 +37665,7 @@
     </frame>
     <model name="random_obstacle_00">
       <static>true</static>
-      <pose>13.14171019 9.002756809 0 0 0 1.477666469</pose>
+      <pose>13.14171019 8.941490559 0 0 0 1.477666469</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.5986048136 0 0 0</pose>
@@ -37611,7 +37691,7 @@
     </model>
     <model name="random_obstacle_01">
       <static>true</static>
-      <pose>2.831210625 5.216817098 0 0 0 -0.3268720635</pose>
+      <pose>2.831210625 4.9604668 0 0 0 -0.3268720635</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.681102854 0 0 0</pose>
@@ -37637,7 +37717,7 @@
     </model>
     <model name="random_obstacle_02">
       <static>true</static>
-      <pose>10.08728795 5.775410708 0 0 0 3.042427179</pose>
+      <pose>10.08728795 5.547843938 0 0 0 3.042427179</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.6417168554 0 0 0</pose>
@@ -37663,7 +37743,7 @@
     </model>
     <model name="random_obstacle_03">
       <static>true</static>
-      <pose>15.30638001 5.25559752 0 0 0 -1.500212019</pose>
+      <pose>15.30638001 5.001245522 0 0 0 -1.500212019</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.6238879696 0 0 0</pose>
@@ -37689,7 +37769,7 @@
     </model>
     <model name="random_obstacle_04">
       <static>true</static>
-      <pose>10.22904355 8.869081299 0 0 0 -0.5591407131</pose>
+      <pose>10.22904355 8.800926941 0 0 0 -0.5591407131</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.5712363667 0 0 0</pose>
@@ -37715,7 +37795,7 @@
     </model>
     <model name="random_obstacle_05">
       <static>true</static>
-      <pose>3.4127119 8.166848466 0 0 0 -2.646450442</pose>
+      <pose>3.4127119 8.062509057 0 0 0 -2.646450442</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.5016852119 0 0 0</pose>
@@ -37741,7 +37821,7 @@
     </model>
     <model name="random_obstacle_06">
       <static>true</static>
-      <pose>11.54468033 3.806555643 0 0 0 0.4958622779</pose>
+      <pose>11.54468033 3.477536593 0 0 0 0.4958622779</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.6907682655 0 0 0</pose>
@@ -37767,7 +37847,7 @@
     </model>
     <model name="random_obstacle_07">
       <static>true</static>
-      <pose>6.723201812 5.840301071 0 0 0 2.766620069</pose>
+      <pose>6.723201812 5.616078008 0 0 0 2.766620069</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.4561448917 0 0 0</pose>
@@ -37793,7 +37873,7 @@
     </model>
     <model name="random_obstacle_08">
       <static>true</static>
-      <pose>7.451786933 8.976719283 0 0 0 0.4012921424</pose>
+      <pose>7.451786933 8.914111356 0 0 0 0.4012921424</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.6038595293 0 0 0</pose>
@@ -37819,13 +37899,13 @@
     </model>
     <model name="random_obstacle_09">
       <static>true</static>
-      <pose>7.693787543 3.222608416 0 0 0 1.106876425</pose>
+      <pose>9.15401588 2.69245279 0 0 0 -0.6209153103</pose>
       <link name="body">
         <visual name="solid_body_visual">
-          <pose>0 0 0.6673121248 0 0 0</pose>
+          <pose>0 0 0.6094190689 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.029893976 0.7657256505 1.33462425</size>
+              <size>0.9498798064 1.204199133 1.218838138</size>
             </box>
           </geometry>
           <material>
@@ -37834,10 +37914,10 @@
           </material>
         </visual>
         <collision name="solid_body_collision">
-          <pose>0 0 0.6673121248 0 0 0</pose>
+          <pose>0 0 0.6094190689 0 0 0</pose>
           <geometry>
             <box>
-              <size>1.029893976 0.7657256505 1.33462425</size>
+              <size>0.9498798064 1.204199133 1.218838138</size>
             </box>
           </geometry>
         </collision>
@@ -37845,7 +37925,7 @@
     </model>
     <model name="random_obstacle_10">
       <static>true</static>
-      <pose>2.969059161 2.415243589 0 0 0 -3.125282023</pose>
+      <pose>2.969059161 2.014532223 0 0 0 -3.125282023</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.5792170373 0 0 0</pose>
@@ -37871,7 +37951,7 @@
     </model>
     <model name="random_obstacle_11">
       <static>true</static>
-      <pose>15.3666306 9.255033458 0 0 0 -3.08792135</pose>
+      <pose>15.3666306 9.206766662 0 0 0 -3.08792135</pose>
       <link name="body">
         <visual name="solid_body_visual">
           <pose>0 0 0.5353180785 0 0 0</pose>
@@ -37897,13 +37977,13 @@
     </model>
     <model name="random_target_86">
       <static>true</static>
-      <pose>6.863873791 8.890057772 0.3469304969 0 0 3.542884796</pose>
+      <pose>10.66075545 8.67046466 0.3935715468 0 0 -0.5591407131</pose>
       <link name="body">
         <visual name="paper_visual">
           <pose>0 0 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.004 0.3290436202 0.3290436202</size>
+              <size>0.004 0.1512043053 0.1512043053</size>
             </box>
           </geometry>
           <material>
@@ -37912,10 +37992,10 @@
           </material>
         </visual>
         <visual name="cell_0_0_visual">
-          <pose>0.0025 -0.1096812067 0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37924,10 +38004,10 @@
           </material>
         </visual>
         <visual name="cell_0_1_visual">
-          <pose>0.0025 -0.07312080448 0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.03360095674 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37936,10 +38016,10 @@
           </material>
         </visual>
         <visual name="cell_0_2_visual">
-          <pose>0.0025 -0.03656040224 0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37948,10 +38028,10 @@
           </material>
         </visual>
         <visual name="cell_0_3_visual">
-          <pose>0.0025 0 0.1096812067 0 0 0</pose>
+          <pose>0.0025 0 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37960,10 +38040,10 @@
           </material>
         </visual>
         <visual name="cell_0_4_visual">
-          <pose>0.0025 0.03656040224 0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.01680047837 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37972,10 +38052,10 @@
           </material>
         </visual>
         <visual name="cell_0_5_visual">
-          <pose>0.0025 0.07312080448 0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.03360095674 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37984,10 +38064,10 @@
           </material>
         </visual>
         <visual name="cell_0_6_visual">
-          <pose>0.0025 0.1096812067 0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.05040143511 0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -37996,10 +38076,10 @@
           </material>
         </visual>
         <visual name="cell_1_0_visual">
-          <pose>0.0025 -0.1096812067 0.07312080448 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38008,10 +38088,10 @@
           </material>
         </visual>
         <visual name="cell_1_2_visual">
-          <pose>0.0025 -0.03656040224 0.07312080448 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38020,10 +38100,10 @@
           </material>
         </visual>
         <visual name="cell_1_3_visual">
-          <pose>0.0025 0 0.07312080448 0 0 0</pose>
+          <pose>0.0025 0 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38032,10 +38112,10 @@
           </material>
         </visual>
         <visual name="cell_1_4_visual">
-          <pose>0.0025 0.03656040224 0.07312080448 0 0 0</pose>
+          <pose>0.0025 0.01680047837 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38044,10 +38124,10 @@
           </material>
         </visual>
         <visual name="cell_1_5_visual">
-          <pose>0.0025 0.07312080448 0.07312080448 0 0 0</pose>
+          <pose>0.0025 0.03360095674 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38056,10 +38136,10 @@
           </material>
         </visual>
         <visual name="cell_1_6_visual">
-          <pose>0.0025 0.1096812067 0.07312080448 0 0 0</pose>
+          <pose>0.0025 0.05040143511 0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38068,10 +38148,10 @@
           </material>
         </visual>
         <visual name="cell_2_0_visual">
-          <pose>0.0025 -0.1096812067 0.03656040224 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38080,10 +38160,10 @@
           </material>
         </visual>
         <visual name="cell_2_2_visual">
-          <pose>0.0025 -0.03656040224 0.03656040224 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38092,10 +38172,10 @@
           </material>
         </visual>
         <visual name="cell_2_6_visual">
-          <pose>0.0025 0.1096812067 0.03656040224 0 0 0</pose>
+          <pose>0.0025 0.05040143511 0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38104,10 +38184,10 @@
           </material>
         </visual>
         <visual name="cell_3_0_visual">
-          <pose>0.0025 -0.1096812067 0 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38116,10 +38196,10 @@
           </material>
         </visual>
         <visual name="cell_3_2_visual">
-          <pose>0.0025 -0.03656040224 0 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38128,10 +38208,10 @@
           </material>
         </visual>
         <visual name="cell_3_6_visual">
-          <pose>0.0025 0.1096812067 0 0 0 0</pose>
+          <pose>0.0025 0.05040143511 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38140,10 +38220,10 @@
           </material>
         </visual>
         <visual name="cell_4_0_visual">
-          <pose>0.0025 -0.1096812067 -0.03656040224 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 -0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38152,10 +38232,10 @@
           </material>
         </visual>
         <visual name="cell_4_2_visual">
-          <pose>0.0025 -0.03656040224 -0.03656040224 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 -0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38164,10 +38244,10 @@
           </material>
         </visual>
         <visual name="cell_4_6_visual">
-          <pose>0.0025 0.1096812067 -0.03656040224 0 0 0</pose>
+          <pose>0.0025 0.05040143511 -0.01680047837 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38176,10 +38256,10 @@
           </material>
         </visual>
         <visual name="cell_5_0_visual">
-          <pose>0.0025 -0.1096812067 -0.07312080448 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 -0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38188,10 +38268,10 @@
           </material>
         </visual>
         <visual name="cell_5_1_visual">
-          <pose>0.0025 -0.07312080448 -0.07312080448 0 0 0</pose>
+          <pose>0.0025 -0.03360095674 -0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38200,10 +38280,10 @@
           </material>
         </visual>
         <visual name="cell_5_3_visual">
-          <pose>0.0025 0 -0.07312080448 0 0 0</pose>
+          <pose>0.0025 0 -0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38212,10 +38292,10 @@
           </material>
         </visual>
         <visual name="cell_5_4_visual">
-          <pose>0.0025 0.03656040224 -0.07312080448 0 0 0</pose>
+          <pose>0.0025 0.01680047837 -0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38224,10 +38304,10 @@
           </material>
         </visual>
         <visual name="cell_5_6_visual">
-          <pose>0.0025 0.1096812067 -0.07312080448 0 0 0</pose>
+          <pose>0.0025 0.05040143511 -0.03360095674 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38236,10 +38316,10 @@
           </material>
         </visual>
         <visual name="cell_6_0_visual">
-          <pose>0.0025 -0.1096812067 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.05040143511 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38248,10 +38328,10 @@
           </material>
         </visual>
         <visual name="cell_6_1_visual">
-          <pose>0.0025 -0.07312080448 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.03360095674 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38260,10 +38340,10 @@
           </material>
         </visual>
         <visual name="cell_6_2_visual">
-          <pose>0.0025 -0.03656040224 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 -0.01680047837 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38272,10 +38352,10 @@
           </material>
         </visual>
         <visual name="cell_6_3_visual">
-          <pose>0.0025 0 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 0 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38284,10 +38364,10 @@
           </material>
         </visual>
         <visual name="cell_6_4_visual">
-          <pose>0.0025 0.03656040224 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.01680047837 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38296,10 +38376,10 @@
           </material>
         </visual>
         <visual name="cell_6_5_visual">
-          <pose>0.0025 0.07312080448 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.03360095674 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38308,10 +38388,10 @@
           </material>
         </visual>
         <visual name="cell_6_6_visual">
-          <pose>0.0025 0.1096812067 -0.1096812067 0 0 0</pose>
+          <pose>0.0025 0.05040143511 -0.05040143511 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03657040224 0.03657040224</size>
+              <size>0.001 0.01681047837 0.01681047837</size>
             </box>
           </geometry>
           <material>
@@ -38323,13 +38403,13 @@
     </model>
     <model name="random_target_248">
       <static>true</static>
-      <pose>19.74609636 1.246158599 0.3616216344 0 0 3.141592654</pose>
+      <pose>19.74609636 1.703593277 0.3719735533 0 0 3.141592654</pose>
       <link name="body">
         <visual name="paper_visual">
           <pose>0 0 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.004 0.4682960556 0.4682960556</size>
+              <size>0.004 0.4398576169 0.4398576169</size>
             </box>
           </geometry>
           <material>
@@ -38338,10 +38418,10 @@
           </material>
         </visual>
         <visual name="cell_0_0_visual">
-          <pose>0.0025 -0.1560986852 0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38350,10 +38430,10 @@
           </material>
         </visual>
         <visual name="cell_0_1_visual">
-          <pose>0.0025 -0.1040657901 0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.09774613709 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38362,10 +38442,10 @@
           </material>
         </visual>
         <visual name="cell_0_2_visual">
-          <pose>0.0025 -0.05203289507 0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.04887306855 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38374,10 +38454,10 @@
           </material>
         </visual>
         <visual name="cell_0_3_visual">
-          <pose>0.0025 0 0.1560986852 0 0 0</pose>
+          <pose>0.0025 0 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38386,10 +38466,10 @@
           </material>
         </visual>
         <visual name="cell_0_4_visual">
-          <pose>0.0025 0.05203289507 0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.04887306855 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38398,10 +38478,10 @@
           </material>
         </visual>
         <visual name="cell_0_5_visual">
-          <pose>0.0025 0.1040657901 0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.09774613709 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38410,10 +38490,10 @@
           </material>
         </visual>
         <visual name="cell_0_6_visual">
-          <pose>0.0025 0.1560986852 0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.1466192056 0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38422,10 +38502,10 @@
           </material>
         </visual>
         <visual name="cell_1_0_visual">
-          <pose>0.0025 -0.1560986852 0.1040657901 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38434,10 +38514,10 @@
           </material>
         </visual>
         <visual name="cell_1_2_visual">
-          <pose>0.0025 -0.05203289507 0.1040657901 0 0 0</pose>
+          <pose>0.0025 -0.04887306855 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38446,10 +38526,10 @@
           </material>
         </visual>
         <visual name="cell_1_3_visual">
-          <pose>0.0025 0 0.1040657901 0 0 0</pose>
+          <pose>0.0025 0 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38458,10 +38538,10 @@
           </material>
         </visual>
         <visual name="cell_1_4_visual">
-          <pose>0.0025 0.05203289507 0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.04887306855 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38470,10 +38550,10 @@
           </material>
         </visual>
         <visual name="cell_1_5_visual">
-          <pose>0.0025 0.1040657901 0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.09774613709 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38482,10 +38562,10 @@
           </material>
         </visual>
         <visual name="cell_1_6_visual">
-          <pose>0.0025 0.1560986852 0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.1466192056 0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38494,10 +38574,10 @@
           </material>
         </visual>
         <visual name="cell_2_0_visual">
-          <pose>0.0025 -0.1560986852 0.05203289507 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38506,10 +38586,10 @@
           </material>
         </visual>
         <visual name="cell_2_1_visual">
-          <pose>0.0025 -0.1040657901 0.05203289507 0 0 0</pose>
+          <pose>0.0025 -0.09774613709 0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38518,10 +38598,10 @@
           </material>
         </visual>
         <visual name="cell_2_5_visual">
-          <pose>0.0025 0.1040657901 0.05203289507 0 0 0</pose>
+          <pose>0.0025 0.09774613709 0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38530,10 +38610,10 @@
           </material>
         </visual>
         <visual name="cell_2_6_visual">
-          <pose>0.0025 0.1560986852 0.05203289507 0 0 0</pose>
+          <pose>0.0025 0.1466192056 0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38542,10 +38622,10 @@
           </material>
         </visual>
         <visual name="cell_3_0_visual">
-          <pose>0.0025 -0.1560986852 0 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38554,10 +38634,10 @@
           </material>
         </visual>
         <visual name="cell_3_1_visual">
-          <pose>0.0025 -0.1040657901 0 0 0 0</pose>
+          <pose>0.0025 -0.09774613709 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38566,10 +38646,10 @@
           </material>
         </visual>
         <visual name="cell_3_5_visual">
-          <pose>0.0025 0.1040657901 0 0 0 0</pose>
+          <pose>0.0025 0.09774613709 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38578,10 +38658,10 @@
           </material>
         </visual>
         <visual name="cell_3_6_visual">
-          <pose>0.0025 0.1560986852 0 0 0 0</pose>
+          <pose>0.0025 0.1466192056 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38590,10 +38670,10 @@
           </material>
         </visual>
         <visual name="cell_4_0_visual">
-          <pose>0.0025 -0.1560986852 -0.05203289507 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 -0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38602,10 +38682,10 @@
           </material>
         </visual>
         <visual name="cell_4_1_visual">
-          <pose>0.0025 -0.1040657901 -0.05203289507 0 0 0</pose>
+          <pose>0.0025 -0.09774613709 -0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38614,10 +38694,10 @@
           </material>
         </visual>
         <visual name="cell_4_3_visual">
-          <pose>0.0025 0 -0.05203289507 0 0 0</pose>
+          <pose>0.0025 0 -0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38626,10 +38706,10 @@
           </material>
         </visual>
         <visual name="cell_4_4_visual">
-          <pose>0.0025 0.05203289507 -0.05203289507 0 0 0</pose>
+          <pose>0.0025 0.04887306855 -0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38638,10 +38718,10 @@
           </material>
         </visual>
         <visual name="cell_4_6_visual">
-          <pose>0.0025 0.1560986852 -0.05203289507 0 0 0</pose>
+          <pose>0.0025 0.1466192056 -0.04887306855 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38650,10 +38730,10 @@
           </material>
         </visual>
         <visual name="cell_5_0_visual">
-          <pose>0.0025 -0.1560986852 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38662,10 +38742,10 @@
           </material>
         </visual>
         <visual name="cell_5_2_visual">
-          <pose>0.0025 -0.05203289507 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 -0.04887306855 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38674,10 +38754,10 @@
           </material>
         </visual>
         <visual name="cell_5_3_visual">
-          <pose>0.0025 0 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 0 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38686,10 +38766,10 @@
           </material>
         </visual>
         <visual name="cell_5_4_visual">
-          <pose>0.0025 0.05203289507 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.04887306855 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38698,10 +38778,10 @@
           </material>
         </visual>
         <visual name="cell_5_5_visual">
-          <pose>0.0025 0.1040657901 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.09774613709 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38710,10 +38790,10 @@
           </material>
         </visual>
         <visual name="cell_5_6_visual">
-          <pose>0.0025 0.1560986852 -0.1040657901 0 0 0</pose>
+          <pose>0.0025 0.1466192056 -0.09774613709 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38722,10 +38802,10 @@
           </material>
         </visual>
         <visual name="cell_6_0_visual">
-          <pose>0.0025 -0.1560986852 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.1466192056 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38734,10 +38814,10 @@
           </material>
         </visual>
         <visual name="cell_6_1_visual">
-          <pose>0.0025 -0.1040657901 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.09774613709 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38746,10 +38826,10 @@
           </material>
         </visual>
         <visual name="cell_6_2_visual">
-          <pose>0.0025 -0.05203289507 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 -0.04887306855 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38758,10 +38838,10 @@
           </material>
         </visual>
         <visual name="cell_6_3_visual">
-          <pose>0.0025 0 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 0 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38770,10 +38850,10 @@
           </material>
         </visual>
         <visual name="cell_6_4_visual">
-          <pose>0.0025 0.05203289507 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.04887306855 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38782,10 +38862,10 @@
           </material>
         </visual>
         <visual name="cell_6_5_visual">
-          <pose>0.0025 0.1040657901 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.09774613709 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38794,10 +38874,10 @@
           </material>
         </visual>
         <visual name="cell_6_6_visual">
-          <pose>0.0025 0.1560986852 -0.1560986852 0 0 0</pose>
+          <pose>0.0025 0.1466192056 -0.1466192056 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.05204289507 0.05204289507</size>
+              <size>0.001 0.04888306855 0.04888306855</size>
             </box>
           </geometry>
           <material>
@@ -38809,13 +38889,13 @@
     </model>
     <model name="random_target_505">
       <static>true</static>
-      <pose>1.467770935 11.68573322 0.3750756847 0 0 -1.570796327</pose>
+      <pose>4.1718639 7.531315352 0.3413380626 0 0 -1.075654115</pose>
       <link name="body">
         <visual name="paper_visual">
           <pose>0 0 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.004 0.2771330479 0.2771330479</size>
+              <size>0.004 0.1973589962 0.1973589962</size>
             </box>
           </geometry>
           <material>
@@ -38824,10 +38904,10 @@
           </material>
         </visual>
         <visual name="cell_0_0_visual">
-          <pose>0.0025 -0.09237768263 0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38836,10 +38916,10 @@
           </material>
         </visual>
         <visual name="cell_0_1_visual">
-          <pose>0.0025 -0.06158512175 0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.0438575547 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38848,10 +38928,10 @@
           </material>
         </visual>
         <visual name="cell_0_2_visual">
-          <pose>0.0025 -0.03079256088 0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.02192877735 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38860,10 +38940,10 @@
           </material>
         </visual>
         <visual name="cell_0_3_visual">
-          <pose>0.0025 0 0.09237768263 0 0 0</pose>
+          <pose>0.0025 0 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38872,10 +38952,10 @@
           </material>
         </visual>
         <visual name="cell_0_4_visual">
-          <pose>0.0025 0.03079256088 0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.02192877735 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38884,10 +38964,10 @@
           </material>
         </visual>
         <visual name="cell_0_5_visual">
-          <pose>0.0025 0.06158512175 0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.0438575547 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38896,10 +38976,10 @@
           </material>
         </visual>
         <visual name="cell_0_6_visual">
-          <pose>0.0025 0.09237768263 0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.06578633205 0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38908,10 +38988,10 @@
           </material>
         </visual>
         <visual name="cell_1_0_visual">
-          <pose>0.0025 -0.09237768263 0.06158512175 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38920,10 +39000,10 @@
           </material>
         </visual>
         <visual name="cell_1_2_visual">
-          <pose>0.0025 -0.03079256088 0.06158512175 0 0 0</pose>
+          <pose>0.0025 -0.02192877735 0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38932,10 +39012,10 @@
           </material>
         </visual>
         <visual name="cell_1_6_visual">
-          <pose>0.0025 0.09237768263 0.06158512175 0 0 0</pose>
+          <pose>0.0025 0.06578633205 0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38944,10 +39024,10 @@
           </material>
         </visual>
         <visual name="cell_2_0_visual">
-          <pose>0.0025 -0.09237768263 0.03079256088 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38956,10 +39036,10 @@
           </material>
         </visual>
         <visual name="cell_2_1_visual">
-          <pose>0.0025 -0.06158512175 0.03079256088 0 0 0</pose>
+          <pose>0.0025 -0.0438575547 0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38968,10 +39048,10 @@
           </material>
         </visual>
         <visual name="cell_2_5_visual">
-          <pose>0.0025 0.06158512175 0.03079256088 0 0 0</pose>
+          <pose>0.0025 0.0438575547 0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38980,10 +39060,10 @@
           </material>
         </visual>
         <visual name="cell_2_6_visual">
-          <pose>0.0025 0.09237768263 0.03079256088 0 0 0</pose>
+          <pose>0.0025 0.06578633205 0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -38992,10 +39072,10 @@
           </material>
         </visual>
         <visual name="cell_3_0_visual">
-          <pose>0.0025 -0.09237768263 0 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39004,10 +39084,10 @@
           </material>
         </visual>
         <visual name="cell_3_1_visual">
-          <pose>0.0025 -0.06158512175 0 0 0 0</pose>
+          <pose>0.0025 -0.0438575547 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39016,10 +39096,10 @@
           </material>
         </visual>
         <visual name="cell_3_5_visual">
-          <pose>0.0025 0.06158512175 0 0 0 0</pose>
+          <pose>0.0025 0.0438575547 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39028,10 +39108,10 @@
           </material>
         </visual>
         <visual name="cell_3_6_visual">
-          <pose>0.0025 0.09237768263 0 0 0 0</pose>
+          <pose>0.0025 0.06578633205 0 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39040,10 +39120,10 @@
           </material>
         </visual>
         <visual name="cell_4_0_visual">
-          <pose>0.0025 -0.09237768263 -0.03079256088 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 -0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39052,10 +39132,10 @@
           </material>
         </visual>
         <visual name="cell_4_1_visual">
-          <pose>0.0025 -0.06158512175 -0.03079256088 0 0 0</pose>
+          <pose>0.0025 -0.0438575547 -0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39064,10 +39144,10 @@
           </material>
         </visual>
         <visual name="cell_4_3_visual">
-          <pose>0.0025 0 -0.03079256088 0 0 0</pose>
+          <pose>0.0025 0 -0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39076,10 +39156,10 @@
           </material>
         </visual>
         <visual name="cell_4_4_visual">
-          <pose>0.0025 0.03079256088 -0.03079256088 0 0 0</pose>
+          <pose>0.0025 0.02192877735 -0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39088,10 +39168,10 @@
           </material>
         </visual>
         <visual name="cell_4_6_visual">
-          <pose>0.0025 0.09237768263 -0.03079256088 0 0 0</pose>
+          <pose>0.0025 0.06578633205 -0.02192877735 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39100,10 +39180,10 @@
           </material>
         </visual>
         <visual name="cell_5_0_visual">
-          <pose>0.0025 -0.09237768263 -0.06158512175 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 -0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39112,10 +39192,10 @@
           </material>
         </visual>
         <visual name="cell_5_2_visual">
-          <pose>0.0025 -0.03079256088 -0.06158512175 0 0 0</pose>
+          <pose>0.0025 -0.02192877735 -0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39124,10 +39204,10 @@
           </material>
         </visual>
         <visual name="cell_5_6_visual">
-          <pose>0.0025 0.09237768263 -0.06158512175 0 0 0</pose>
+          <pose>0.0025 0.06578633205 -0.0438575547 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39136,10 +39216,10 @@
           </material>
         </visual>
         <visual name="cell_6_0_visual">
-          <pose>0.0025 -0.09237768263 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.06578633205 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39148,10 +39228,10 @@
           </material>
         </visual>
         <visual name="cell_6_1_visual">
-          <pose>0.0025 -0.06158512175 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.0438575547 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39160,10 +39240,10 @@
           </material>
         </visual>
         <visual name="cell_6_2_visual">
-          <pose>0.0025 -0.03079256088 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 -0.02192877735 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39172,10 +39252,10 @@
           </material>
         </visual>
         <visual name="cell_6_3_visual">
-          <pose>0.0025 0 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 0 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39184,10 +39264,10 @@
           </material>
         </visual>
         <visual name="cell_6_4_visual">
-          <pose>0.0025 0.03079256088 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.02192877735 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39196,10 +39276,10 @@
           </material>
         </visual>
         <visual name="cell_6_5_visual">
-          <pose>0.0025 0.06158512175 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.0438575547 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>
@@ -39208,10 +39288,10 @@
           </material>
         </visual>
         <visual name="cell_6_6_visual">
-          <pose>0.0025 0.09237768263 -0.09237768263 0 0 0</pose>
+          <pose>0.0025 0.06578633205 -0.06578633205 0 0 0</pose>
           <geometry>
             <box>
-              <size>0.001 0.03080256088 0.03080256088</size>
+              <size>0.001 0.02193877735 0.02193877735</size>
             </box>
           </geometry>
           <material>

@@ -70,11 +70,11 @@ def test_capture_ack_releases_hold_immediately(explorer):
     assert node.inspection_target is None and node.inspection_stage==''
 
 
-def test_failed_capture_leaves_after_three_seconds_and_backs_off(explorer):
+def test_failed_capture_leaves_after_timeout_and_backs_off(explorer):
     node=explorer;node.running=True;node.inspection_stage='capture';node.inspection_target=42
-    node.now=lambda:4.;node.inspection_started=0.;node.inspection_status=Mock()
+    node.now=lambda:7.;node.inspection_started=0.;node.inspection_status=Mock()
     node.tick()
-    assert node.inspection_target is None and node.capture_retry[42]==64.
+    assert node.inspection_target is None and node.capture_retry[42]==67.
 
 
 def test_old_unconfirmed_marker_cue_does_not_restart_an_approach(explorer):
@@ -111,12 +111,16 @@ def test_map_growth_restarts_mapping_settle_window(explorer):
     assert node.mapping_complete(np.zeros((30,30)),[])
 
 
-def test_mapping_does_not_cancel_travel_for_a_marker(explorer):
+def test_mapping_preempts_travel_for_an_observed_marker(explorer):
     node=explorer;node.running=True;node.phase='MAPPING';node.kind='navigate'
     node.goal_handle=Mock();node.now=lambda:10.;node.progress=NavigationProgress(9.)
-    node.cues=[{'id':42,'normal_x':1.}]
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+    node.map=OccupancyGrid();node.map.info.width=40;node.map.info.height=40;node.map.info.resolution=.1;node.map.info.origin.orientation.w=1.;node.map.data=[0]*1600
+    tf=TransformStamped();tf.transform.translation.x=1.;tf.transform.translation.y=1.;node.tf=Mock();node.tf.lookup_transform.return_value=tf
+    node.cues=[{'id':42,'x':2.,'y':1.,'normal_x':-1.,'normal_y':0.}]
     node.tick()
-    node.goal_handle.cancel_goal_async.assert_not_called()
+    node.goal_handle.cancel_goal_async.assert_called_once()
 
 
 @pytest.mark.parametrize('succeeded',[True,False])
@@ -124,7 +128,7 @@ def test_view_coverage_recorded_only_after_successful_arrival(explorer,succeeded
     import numpy as np
     from nav_msgs.msg import OccupancyGrid
     node=explorer;node.now=lambda:10.;node.kind='navigate';node.phase='SEARCHING'
-    node.active_goal={'x':1.,'y':1.,'yaw':0.,'search_view':True}
+    node.active_goal={'x':2.,'y':1.,'yaw':0.,'search_view':True}
     grid=np.zeros((30,30),np.int16);grid[[0,-1],:]=100;grid[:,[0,-1]]=100
     m=OccupancyGrid();m.info.width=30;m.info.height=30;m.info.resolution=.1
     m.info.origin.orientation.w=1.;m.data=grid.ravel().tolist();node.map=m
@@ -133,7 +137,7 @@ def test_view_coverage_recorded_only_after_successful_arrival(explorer,succeeded
         import json
         from std_msgs.msg import String
         node.running=True
-        node.on_camera_observation(String(data=json.dumps({'run_id':node.run_id,'stamp':10.,'pose':[1.,1.,0.],'fov':1.1})))
+        node.on_camera_observation(String(data=json.dumps({'run_id':node.run_id,'stamp':10.,'pose':[2.,1.,0.],'fov':1.1})))
     node.finished(done)
     assert bool(node.observed_surfaces)==succeeded
     assert bool(node.failed_views)==(not succeeded)
@@ -187,3 +191,72 @@ def test_prior_lock_switches_to_unknown_interior_mapping(explorer):
     assert node.phase=='INTERIOR_MAPPING' and node.prior_locked
     node.on_prior(String(data=json.dumps({'run_id':'r','locked':False})))
     assert node.phase=='MAPPING' and not node.prior_locked
+
+
+def test_mapping_budget_reserves_time_for_camera_search(explorer):
+    node=explorer;node.elapsed_wall=149.
+    assert node.mapping_search_transition() is None
+    node.elapsed_wall=150.
+    assert node.mapping_search_transition()=='mapping_time_budget'
+
+
+def test_coarse_coverage_transition_needs_registered_prior_and_minimum_time(explorer):
+    node=explorer;node.prior_status={'known_interior_fraction':.95};node.elapsed_wall=80.
+    assert node.mapping_search_transition() is None
+    node.prior_locked=True;node.elapsed_wall=59.
+    assert node.mapping_search_transition() is None
+    node.elapsed_wall=60.
+    assert node.mapping_search_transition()=='coarse_interior_observed'
+
+
+def test_camera_frame_arriving_after_action_result_completes_view_once(explorer):
+    import json
+    from std_msgs.msg import String
+    from nav_msgs.msg import OccupancyGrid
+    node=explorer;node.running=True;node.now=lambda:10.;node.kind='navigate';node.phase='SEARCHING'
+    node.map=OccupancyGrid();node.map.info.width=30;node.map.info.height=30;node.map.info.resolution=.1
+    node.map.info.origin.orientation.w=1.;node.map.data=[0]*900
+    node.active_goal={'x':2.,'y':1.,'yaw':0.,'search_view':True,'sector_visits':0}
+    done=Future();done.set_result(SimpleNamespace(status=GoalStatus.STATUS_SUCCEEDED,result=SimpleNamespace(error_code=0)))
+    node.finished(done);assert node.pending_view and not node.sector_visits
+    node.now=lambda:10.5
+    node.on_camera_observation(String(data=json.dumps({'run_id':node.run_id,'stamp':10.4,'pose':[2.,1.,0.],'fov':1.1})))
+    node.tick();node.tick()
+    assert node.pending_view is None and node.sector_visits=={(0,0):1}
+    assert node.coverage_sweep is not None
+
+
+def test_arrival_without_a_camera_frame_times_out_without_false_coverage(explorer):
+    node=explorer;node.running=True;node.now=lambda:13.
+    node.pending_view={'x':1.,'y':1.,'yaw':0.,'search_view':True};node.pending_view_since=10.
+    node.tick()
+    assert node.pending_view is None and not node.sector_visits and node.failed_views
+
+
+def test_visual_capture_alignment_uses_fresh_sensor_bearing_and_nav2(explorer):
+    node=explorer;node.running=True;node.now=lambda:10.;node.inspection_stage='capture';node.inspection_target=42
+    node.inspection_started=9.;node.capture_arrived=9.;node.navigate=Mock();node.inspection_status=Mock()
+    node.capture_feedback={'run_id':node.run_id,'id':42,'stamp':9.9,'quality':{'center_fraction':[.65,.5]},'yaw_correction':-.2,'robot_pose':[1.,2.,.2]}
+    node.tick()
+    assert node.inspection_stage=='approach' and node.alignment_attempts==1
+    g=node.navigate.call_args.args[0];assert g['x']==1. and g['y']==2. and abs(g['yaw'])<1e-6
+    assert g['reason']=='visual_alignment'
+
+
+def test_unreachable_marker_does_not_repeatedly_cancel_a_valid_travel_goal(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+    node=explorer;node.running=True;node.phase='SEARCHING';node.kind='navigate';node.goal_handle=Mock()
+    node.now=lambda:10.;node.progress=NavigationProgress(9.)
+    node.map=OccupancyGrid();node.map.info.width=40;node.map.info.height=40;node.map.info.resolution=.1;node.map.info.origin.orientation.w=1.;node.map.data=[0]*1600
+    tf=TransformStamped();tf.transform.translation.x=1.;tf.transform.translation.y=1.;node.tf=Mock();node.tf.lookup_transform.return_value=tf
+    node.cues=[{'id':42,'x':8.,'y':1.,'normal_x':-1.,'normal_y':0.}]
+    node.tick();node.tick()
+    node.goal_handle.cancel_goal_async.assert_not_called()
+    assert node.capture_retry[42]==15.
+
+
+def test_surface_facing_view_does_not_add_an_arbitrary_sector_center_spin(explorer):
+    node=explorer;node.now=lambda:10.
+    node.complete_camera_view({'x':2.,'y':1.,'yaw':0.,'search_view':True,'sector_visits':0,'reason':'surface_coverage'})
+    assert node.sector_visits=={(0,0):1} and node.coverage_sweep is None

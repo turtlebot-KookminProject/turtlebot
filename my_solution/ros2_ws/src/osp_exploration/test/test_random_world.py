@@ -47,3 +47,28 @@ def test_seed_reproduces_geometry_and_new_seed_changes_layout(tmp_path):
     p,_,a=generator.build(73,tmp_path/'first');q,_,b=generator.build(73,tmp_path/'repeat');_,_,c=generator.build(74,tmp_path/'other')
     assert p.read_bytes()==q.read_bytes() and a==b
     assert a['obstacles']!=c['obstacles'] and a['targets']!=c['targets']
+
+
+def test_linear_scaling_covers_range_without_changing_obstacles(tmp_path):
+    _,_,base=generator.build(1277090002,tmp_path/'base')
+    _,_,scaled=generator.build(1277090002,tmp_path/'scaled',scale_range=(.25,1.))
+    assert scaled['obstacles']==base['obstacles']
+    ratios=sorted(t['marker_linear_scale'] for t in scaled['targets'])
+    assert .25<=ratios[0]<=.5 and .5<=ratios[1]<=.75 and .75<=ratios[2]<=1.
+    for t in scaled['targets']:
+        assert t['marker_size_m']==pytest.approx(t['marker_base_size_m']*t['marker_linear_scale'])
+
+
+def test_random_deployment_is_safe_repeatable_and_independent_of_scene(tmp_path):
+    _,_,fixed=generator.build(2026111845,tmp_path/'fixed',scale_range=(.2,.45),marker_seed=2026111846)
+    _,_,a=generator.build(2026111845,tmp_path/'a',scale_range=(.2,.45),marker_seed=2026111846,spawn_seed=2026111847)
+    _,_,b=generator.build(2026111845,tmp_path/'b',scale_range=(.2,.45),marker_seed=2026111846,spawn_seed=2026111847)
+    _,_,c=generator.build(2026111845,tmp_path/'c',scale_range=(.2,.45),marker_seed=2026111846,spawn_seed=2026111848)
+    assert fixed['obstacles']==a['obstacles']==b['obstacles']==c['obstacles']
+    assert fixed['targets']==a['targets']==b['targets']==c['targets']
+    assert a['spawn_world_xy_yaw']==b['spawn_world_xy_yaw']
+    assert a['spawn_world_xy_yaw']!=c['spawn_world_xy_yaw']
+    assert a['spawn_clearance_m']>=.70
+    assert -math.pi<=a['spawn_world_xy_yaw'][2]<=math.pi
+    assert abs(a['spawn_world_xy_yaw'][2])>.1
+    assert all(math.dist(a['spawn_world_xy_yaw'][:2],t['position_xyz'][:2])>=1.5 for t in a['targets'])

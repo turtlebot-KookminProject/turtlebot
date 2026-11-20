@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurtleBot4 주행 지도</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#101820;color:#e7eff5}
+body{margin:0;display:grid;grid-template-rows:auto 1fr;min-height:100dvh}
+header{padding:16px 22px;background:#172631;border-bottom:1px solid #36505e;display:flex;gap:16px;align-items:baseline}
+h1{margin:0;font-size:20px} #status{color:#9eb5c4}
+main{display:grid;grid-template-columns:minmax(0,1fr) 294px;min-height:0}
+#viewport{height:calc(100dvh - 65px);min-height:390px;position:relative} canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+aside{padding:18px;background:#172631;line-height:1.45} aside h2{font-size:15px;margin:20px 0 8px}
+label{display:block;margin:8px 0;cursor:pointer} input[type=range]{width:100%}
+button{margin-top:8px;padding:6px 10px;color:inherit;background:#263d4b;border:1px solid #516a79;border-radius:5px;cursor:pointer}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0} dd{margin:0;text-align:right}
+small{color:#a5b9c8} #goal{font-variant-numeric:tabular-nums}
+@media(max-width:760px){main{grid-template-columns:1fr}#viewport{height:58dvh}}
+</style>
+</head>
+<body>
+<header><h1>TurtleBot4 주행 지도</h1><span id="status"></span></header>
+<main>
+<div id="viewport"><canvas id="map" aria-label="SLAM 지도와 로봇 주행 경로"></canvas></div>
+<aside>
+<label for="time">임무 시간 <output id="elapsed"></output></label>
+<input id="time" type="range" value="0" min="0" step=".1">
+<button id="latest">최신 위치</button> <button id="fit">지도 맞춤</button>
+<h2>지도 레이어</h2>
+<label><input type="checkbox" id="truth" checked> 🟨 ArUco 정답 위치 <small id="reference"></small></label>
+<label><input type="checkbox" id="trail" checked> 🟦 실제 이동 경로</label>
+<label><input type="checkbox" id="plan" checked> 🟩 Nav2 계획 경로</label>
+<label><input type="checkbox" id="heat" checked> 🟥 재방문 비용</label>
+<small id="heatNote"></small>
+<h2>선택한 목표</h2>
+<div id="goal"></div>
+<h2>지도 읽는 법</h2>
+<small>정답 위치는 평가용입니다. 타임라인에는 최신 SLAM 지도가 표시됩니다. 드래그로 이동하고 휠로 확대하세요.</small>
+</aside>
+</main>
+<script id="rollout-data" type="application/json">__ROLLOUT_DATA__</script>
+<script>
+'use strict';
+let data = JSON.parse(document.querySelector('#rollout-data').textContent);
+const live = __LIVE__;
+const $ = id => document.getElementById(id);
+const canvas = $('map'), ctx = canvas.getContext('2d'), raster = new Image();
+const view = {x:0,y:0,scale:1};
+let follow = true, pointer = null, started = false;
+const maxTime = () => Math.max(data.mission.elapsed_seconds || 0, data.track.at(-1)?.[0] || 0, data.goals.at(-1)?.time || 0);
+const previous = (rows,time) => rows.findLast(row => row.time <= time);
+const metric = (value,digits=2) => Number.isFinite(value) ? value.toFixed(digits) : '—';
+function point(x,y) {
+  const [ox,oy,yaw] = data.map.origin, rx = x-ox, ry = y-oy;
+  const c = Math.cos(yaw), s = Math.sin(yaw), res = data.map.resolution;
+  return [view.x + (c*rx+s*ry)/res*view.scale,view.y + (data.height-(-s*rx+c*ry)/res)*view.scale];
+}
+function fit() {
+  view.scale=.93*Math.min(canvas.clientWidth/data.width,canvas.clientHeight/data.height);
+  view.x=(canvas.clientWidth-data.width*view.scale)/2;
+  view.y=(canvas.clientHeight-data.height*view.scale)/2;
+}
+function path(points,color,width,dashed=false,breakJump=false) {
+  ctx.beginPath(); ctx.setLineDash(dashed?[5,5]:[]); let last=null;
+  for(const p of points) {
+    const [x,y]=point(...p);
+    if(!last || (breakJump && Math.hypot(p[0]-last[0],p[1]-last[1])>1)) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+    last=p;
+  }
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+}
+function dot(x,y,fill,r) {
+  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();
+  ctx.strokeStyle='#09202b';ctx.lineWidth=1;ctx.stroke();
+}
+function draw() {
+  const t=Number($('time').value);
+  $('elapsed').textContent = metric(t,1)+' s';
+  const dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    if(!started){fit();started=true}
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#101820';ctx.fillRect(0,0,w,h);
+  if(raster.complete && raster.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(raster,view.x,view.y,data.width*view.scale,data.height*view.scale)}
+  const heat=previous(data.weights,t);
+  $('heatNote').textContent=heat
+    ? (heat.estimated ? '저장된 카메라 자세에서 재구성한 25cm 셀 비용 추정치입니다.'
+      : '빨강이 진할수록 비용이 높습니다. 플래너는 기록된 25cm 셀 비용을 평활화해 사용합니다.')
+    : '해당 시점의 셀 비용 기록이 없습니다. 목표의 이동 비용은 아래에 표시됩니다.';
+  if(heat && $('heat').checked && heat.weight>0){
+    for(const [x,y,count] of heat.visits) {
+      ctx.beginPath();
+      [[x,y],[x+1,y],[x+1,y+1],[x,y+1]].forEach(([i,j],k)=>{
+        const [px,py]=point(i*heat.cell_m,j*heat.cell_m);
+        if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      });
+      ctx.closePath();ctx.fillStyle='rgba(222,48,61,'+(.12+.15*count)+')';ctx.fill();
+    }
+  }
+  const trail=data.track.filter(p=>p[0]<=t), robot=trail.at(-1), goal=previous(data.goals,t);
+  const route=previous(data.paths,t);
+  const result=goal && data.outcomes.find(e=>e.id===goal.goal_id && e.time<=t);
+  if($('trail').checked)path(trail.map(p=>[p[1],p[2]]),'#168fe9',2.8,false,true);
+  if($('plan').checked && goal && !result){
+    if(route && route.time>=goal.time-1)path(route.points,'#16c193',3);
+    else if(robot)path([[robot[1],robot[2]],[goal.x,goal.y]],'#16c193',2,true);
+  }
+  if($('truth').checked)for(const target of data.targets){
+    const [x,y]=point(...target.xy);dot(x,y,'#ffc84a',7);
+    path([target.xy,[target.xy[0]+target.normal[0]*.35,target.xy[1]+target.normal[1]*.35]],'#d89912',2);
+    ctx.fillStyle='#172631';ctx.font='bold 13px system-ui';ctx.strokeStyle='#fff';ctx.lineWidth=3;
+    ctx.strokeText(String(target.id),x+10,y-4);ctx.fillText(String(target.id),x+10,y-4);
+  }
+  if(goal){
+    const [x,y]=point(goal.x,goal.y);dot(x,y,result?'#91a3af':'#16c193',6);
+    $('goal').replaceChildren();
+    const title=document.createElement('div');
+    title.textContent='#'+goal.goal_id+' '+goal.reason+(result?(result.success?' · 도착':' · 미도착'):' · 진행 중');
+    const fields=document.createElement('dl');
+    for(const [label,value] of [
+      ['좌표',metric(goal.x)+', '+metric(goal.y)],['후보 점수',metric(goal.score,3)],
+      ['가중 이동 비용',metric(goal.travel_cost)],['예상 새 면',String(goal.predicted_transit_bins??goal.planned_gain??goal.gain??'—')],
+      ['재방문 가중치',metric(heat?.weight)]
+    ]){
+      const term=document.createElement('dt'), detail=document.createElement('dd');
+      term.textContent=label;detail.textContent=value;fields.append(term,detail);
+    }
+    $('goal').append(title,fields);
+    if($('plan').checked && !result && !data.paths.length){
+      const note=document.createElement('small');note.textContent='점선은 목표 방향입니다. 이 실행에는 Nav2 경로 기록이 없습니다.';$('goal').append(note);
+    }
+  }else $('goal').textContent='이 시점에 선택한 목표가 없습니다.';
+  if(robot){
+    dot(...point(robot[1],robot[2]),'#178ce0',6);
+    path([[robot[1],robot[2]],[robot[1]+.35*Math.cos(robot[3]),robot[2]+.35*Math.sin(robot[3])]],'#07529a',3);
+  }
+}
+function update(next){
+  const changed=data.run!==next.run;
+  const anchor=point(0,0);
+  data=next;
+  $('time').max=maxTime();
+  if(follow||changed)$('time').value=maxTime();
+  $('status').textContent=data.run+' · '+(data.mission.state||'대기')+' · 촬영 '+(data.mission.captured??0)+'/3';
+  $('reference').textContent='('+data.target_reference+')';
+  const src='data:image/png;base64,'+data.image;
+  if(raster.src!==src)raster.src=src;
+  if(changed)fit();
+  else {
+    const current=point(0,0);
+    view.x+=anchor[0]-current[0];
+    view.y+=anchor[1]-current[1];
+  }
+  draw();
+}
+raster.onload=draw;
+$('time').oninput=()=>{follow=false;draw()};
+$('latest').onclick=()=>{follow=true;update(data)};
+$('fit').onclick=()=>{fit();draw()};
+for(const id of ['truth','trail','plan','heat'])$(id).onchange=draw;
+canvas.addEventListener('wheel',event=>{
+  event.preventDefault();
+  const next=Math.max(.2,Math.min(30,view.scale*Math.exp(-event.deltaY*.001)));
+  const factor=next/view.scale;
+  view.x=event.offsetX+(view.x-event.offsetX)*factor;
+  view.y=event.offsetY+(view.y-event.offsetY)*factor;
+  view.scale=next;draw();
+},{passive:false});
+canvas.onpointerdown=e=>{pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(pointer){view.x+=e.clientX-pointer[0];view.y+=e.clientY-pointer[1];pointer=[e.clientX,e.clientY];draw()}};
+canvas.onpointerup=canvas.onpointercancel=()=>{pointer=null};
+window.addEventListener('resize',draw);
+update(data);
+if(live)setInterval(async()=>{
+  try{const response=await fetch('/data.json');if(response.ok)update(await response.json())}catch{}
+},1000);
+</script>
+</body>
+</html>

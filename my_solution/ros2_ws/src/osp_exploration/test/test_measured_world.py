@@ -28,7 +28,7 @@ def test_semantic_world_preserves_source_and_replaces_raster_with_straight_walls
     assert sum(n.startswith('chair_') for n in names)==60
     assert 'measured_walls' not in names and 'measured_interior' not in names
     walls=world.findall("model[@name='straight_studio_walls']//collision")
-    assert len(walls)==7
+    assert len(walls)==11
     for box in walls:
         assert box.find('geometry/box') is not None
         assert list(map(float,box.findtext('pose').split()))[3:]==[0,0,0]

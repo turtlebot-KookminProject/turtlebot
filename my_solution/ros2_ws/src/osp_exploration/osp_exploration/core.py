@@ -60,7 +60,54 @@ def navigation_mask(grid,resolution,robot_cell,radius):
     return safe
 
 
-def grid_travel_distances(safe,start,resolution):
+class TravelHistory:
+    """Store measured travel in stable map-frame cells, independent of raster origin."""
+
+    def __init__(self, spacing=.25):
+        self.spacing = spacing
+        self.counts = {}
+        self.last = None
+        self.distance = 0.
+        self.revisited_distance = 0.
+
+    def update(self, x, y):
+        point = (x, y)
+        key = tuple(math.floor(v/self.spacing) for v in point)
+        if self.last is None:
+            self.counts[key] = 1
+        else:
+            previous, previous_key = self.last
+            distance = math.dist(previous, point)
+            if distance > 1.:
+                # A discontinuous localization correction is not travel.
+                self.counts.setdefault(key, 1)
+            elif distance >= .035:
+                self.distance += distance
+                if key != previous_key:
+                    self.counts[key] = self.counts.get(key, 0) + 1
+                if self.counts.get(key, 0) > 1:
+                    self.revisited_distance += distance
+            else:
+                return
+        self.last = point, key
+
+    def multipliers(self, shape, origin, resolution, weight):
+        if weight <= 0. or not self.counts:
+            return None
+        rows, cols = np.indices(shape)
+        x = (cols+.5)*resolution
+        y = (rows+.5)*resolution
+        ox, oy, yaw = origin
+        c, s = math.cos(yaw), math.sin(yaw)
+        keys = np.stack((np.floor((ox+c*x-s*y)/self.spacing),
+                         np.floor((oy+s*x+c*y)/self.spacing)), axis=-1).astype(int)
+        unique, inverse = np.unique(keys.reshape(-1, 2), axis=0, return_inverse=True)
+        counts = np.asarray([self.counts.get(tuple(k), 0) for k in unique])
+        heat = np.minimum(counts[inverse].reshape(shape), 3)/3.
+        return 1. + weight * ndimage.gaussian_filter(heat, max(1., .10/resolution))
+
+
+def grid_travel_distances(safe,start,resolution,*,with_predecessors=False,multipliers=None):
     """Four-connected geodesic distances, using compiled sparse Dijkstra."""
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -68,11 +115,20 @@ def grid_travel_distances(safe,start,resolution):
     horizontal=safe[:,:-1]&safe[:,1:];vertical=safe[:-1,:]&safe[1:,:]
     src=np.r_[ids[:,:-1][horizontal],ids[:-1,:][vertical]]
     dst=np.r_[ids[:,1:][horizontal],ids[1:,:][vertical]]
-    graph=csr_matrix((np.full(len(src),resolution),(src,dst)),shape=(safe.size,safe.size))
-    return dijkstra(graph,directed=False,indices=int(ids[start])).reshape(safe.shape)
+    weights = np.full(len(src), resolution, dtype=float)
+    if multipliers is not None:
+        cost = np.asarray(multipliers).ravel()
+        weights *= .5 * (cost[src] + cost[dst])
+    graph=csr_matrix((weights,(src,dst)),shape=(safe.size,safe.size))
+    result = dijkstra(graph, directed=False, indices=int(ids[start]),
+                      return_predecessors=with_predecessors)
+    if with_predecessors:
+        distances, predecessors = result
+        return distances.reshape(safe.shape), predecessors
+    return result.reshape(safe.shape)
 
 
-def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4):
+def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, multipliers=None):
     """Reachable stand-off goals only; unknown and occupied are both non-traversable.
 
     Group free/unknown boundaries, then select a safe known-free stand-off point.
@@ -83,7 +139,7 @@ def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4):
     rr,cc=world_to_cell(*robot_xy,origin,resolution)
     safe=navigation_mask(grid,resolution,(rr,cc),radius)
     if not (0<=rr<grid.shape[0] and 0<=cc<grid.shape[1]) or not safe[rr,cc]:return []
-    distance=grid_travel_distances(safe,(rr,cc),resolution);reachable=np.isfinite(distance)
+    distance=grid_travel_distances(safe,(rr,cc),resolution,multipliers=multipliers);reachable=np.isfinite(distance)
     boundary=free & ndimage.binary_dilation(unknown)
     labels,n=ndimage.label(boundary)
     result=[]

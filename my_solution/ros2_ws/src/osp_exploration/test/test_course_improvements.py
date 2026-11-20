@@ -61,9 +61,9 @@ def test_successful_action_without_camera_never_claims_surface_coverage(explorer
 def test_coverage_requires_current_same_run_camera_evidence(explorer):
     n=explorer
     for run,stamp in [('wrong',10.),('test',8.),('test',11.)]:
-        n.on_camera_observation(String(data=json.dumps({'run_id':run,'stamp':stamp,'pose':[1.,1.,0.],'fov':1.1})))
+        n.on_camera_observation(String(data=json.dumps({'run_id':run,'stamp':stamp,'pose':[3.,1.,0.],'fov':1.1})))
     assert not n.observed_surfaces
-    n.on_camera_observation(String(data=json.dumps({'run_id':'test','stamp':9.9,'pose':[1.,1.,0.],'fov':1.1})))
+    n.on_camera_observation(String(data=json.dumps({'run_id':'test','stamp':9.9,'pose':[3.,1.,0.],'fov':1.1})))
     assert n.observed_surfaces and n.camera_evidence_count==1
 
 
