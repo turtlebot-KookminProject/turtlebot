@@ -379,7 +379,15 @@ def main():
     node.cancel()
     node.goal, node.pending = None, False
     v13.frontier_goals(grid2, res, origin, robot, [])
-    ok.append(("at most 2 pulls per marker", node.pull_choice is None and node.pull_count[42] == 2))
+    ok.append(("at most 2 pulls per marker", node.pull_choice is None and node.pulls.count[42] == 2))
+    # 20261120_190613: a pull that aborts at once from a blocked spot does not use up the marker.
+    node.pulls.count[42] = 1
+    node.pulls.dispatched(42, pts4[0])
+    ok.append(("instant-abort pull refunded", node.pulls.finished(6, True) == "refunded" and node.pulls.can_pull(42)))
+    saved = node.odom_wall
+    node.odom_wall = time.monotonic() - 5.0
+    ok.append(("robot offline after 2 s without /odom", node._robot_offline()))
+    node.odom_wall = saved
     node.tracks.clear()
 
     # --- room restriction from the 11-06 map (run1 registration) ---

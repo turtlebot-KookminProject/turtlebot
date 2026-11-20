@@ -5,7 +5,7 @@ The Nav2 base is the Isaac Sim configuration (config/nav2.yaml of
 tb4_isaac_exploration) that produced the simulated three-marker runs. Only the
 items that must differ on the real robot are overridden here: real time,
 stamped velocity, speed limits, real sensor latency tolerances, no reversing,
-and the command routing through demo_guard.
+and the command routing (velocity smoother -> demo_relay -> /cmd_vel; no guard or collision monitor).
 """
 
 import argparse
@@ -20,6 +20,20 @@ import yaml
 HERE = Path(os.path.abspath(__file__)).parent
 NAV_BASE = HERE / "base" / "nav2_isaac.yaml"
 SLAM_BASE = HERE / "base" / "slam_real.yaml"
+# Costmap no-go area for every run (demo.sh start, field.sh, SIL). nav2_isaac.yaml keeps its Isaac-validated
+# robot_radius 0.23 m / inflation 0.45 m / cost_scaling 4.0; the operator found that too wide on the robot.
+# 2026-11-20: inflation 0.45 -> 0.35 (direct demo.sh runs had still used 0.45) -> 0.20/0.28/6.0, and after the
+# practice run's costmap still showed wide blobs around every chair leg, narrowed to
+#   robot_radius 0.175 m  (TurtleBot4's own Nav2 value; Create3 is 0.171 m, so almost no margin)
+#   inflation    0.20 m   (cost fades out 2.5 cm past the robot)
+#   cost_scaling 10.0     (cost falls off fast inside that band)
+# Practice run 20261120_190613 still showed solid blocks over the desk rows and the robot got start-blocked
+# among the chairs after approaching ID 5, so inflation now equals the robot radius: only the robot's own
+# outline around each obstacle is marked (inscribed), no extra band. This is the smallest value Nav2 can use
+# safely for a round robot. TB4_INFLATION_RADIUS and --robot-radius override them.
+DEFAULT_ROBOT_RADIUS = 0.175
+DEFAULT_INFLATION_RADIUS = DEFAULT_ROBOT_RADIUS
+DEFAULT_COST_SCALING = 10.0
 SERVERS = [
     "controller_server",
     "planner_server",
@@ -27,7 +41,6 @@ SERVERS = [
     "behavior_server",
     "bt_navigator",
     "velocity_smoother",
-    "collision_monitor",
 ]
 
 EXPLORATION_DEFAULTS = dict(explore_strategy="frontier", perimeter_second_loop=False,
@@ -61,7 +74,7 @@ def _retopic(node, old, new):
             _retopic(v, old, new)
 
 
-def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_topic="/scan", raised_costmap=False, inflation_radius=None):
+def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING):
     scan_w = max_w if scan_w is None else scan_w
     base = yaml.safe_load(NAV_BASE.read_text())
     out = {}
@@ -103,6 +116,8 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_
         cm["transform_tolerance"] = 0.5
         if robot_radius:
             cm["robot_radius"] = robot_radius
+        if cost_scaling is not None:
+            cm["inflation_layer"]["cost_scaling_factor"] = cost_scaling
         if inflation_radius is not None:
             if not math.isfinite(inflation_radius) or inflation_radius < cm["robot_radius"]:
                 raise ValueError("inflation radius must be finite and at least the robot radius")
@@ -161,19 +176,10 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_
         scale_velocities=False,
     )
 
-    m = params("collision_monitor")
-    m.update(
-        cmd_vel_in_topic="/demo/smoothed",
-        cmd_vel_out_topic="/demo/nav_cmd",
-        transform_tolerance=0.5,
-        source_timeout=1.0,
-    )
-    if speed > 0.306:
-        m['FootprintApproach']['time_before_collision'] = 1.5
     if scan_topic != "/scan":
-        # Development people-wall emulation (glass_scan_wall.py): costmaps and the collision
-        # monitor read the scan with the mirror/glass wall inserted.
-        for name in ("local_costmap", "global_costmap", "collision_monitor"):
+        # Development people-wall emulation (glass_scan_wall.py): the costmaps read the scan
+        # with the mirror/glass wall inserted.
+        for name in ("local_costmap", "global_costmap"):
             _retopic(out[name], "/scan", scan_topic)
     return out
 
@@ -192,7 +198,7 @@ def main():
     ap.add_argument("--max-w", type=float, default=0.5)
     ap.add_argument("--scan-w", type=float, default=None, help="Spin (scan) rad/s; default = --max-w")
     ap.add_argument("--no-virtual-obstacles", action="store_true")
-    ap.add_argument("--robot-radius", type=float, default=None, help="costmap robot_radius (base yaml: 0.23)")
+    ap.add_argument("--robot-radius", type=float, default=DEFAULT_ROBOT_RADIUS, help=f"costmap robot_radius (default {DEFAULT_ROBOT_RADIUS}; base yaml 0.23)")
     ap.add_argument("--scan-topic", default="/scan",
                     help="LaserScan for costmaps/collision monitor (dev: /demo/scan_walled); SLAM keeps /scan")
     ap.add_argument('--create3-full-speed', action='store_true')
@@ -209,7 +215,7 @@ def main():
     if not 0.2 <= a.max_w <= 1.0:
         raise SystemExit("max-w must be within 0.2-1.0 rad/s")
     a.out.mkdir(parents=True, exist_ok=True)
-    inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else None
+    inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else DEFAULT_INFLATION_RADIUS
     (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
                                                                    a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius), sort_keys=False))
     (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(), sort_keys=False))

@@ -18,7 +18,7 @@ SESSION="$D/sessions/$(date +%Y%m%d_%H%M%S)"
 foreign_driver() {  # nav/guard nodes on domain 0 that are not ours (another laptop driving this robot, e.g. on the LAN)
   # In wireless mode our Nav2/guard run on the operator VM (domain 86) and appear here only as the zenoh bridge node,
   # so any of these on the robot's domain 0 belongs to someone else (2026-11-18: our cmd filter blocked a teammate's run).
-  timeout 15 bash -c "$CYC ros2 node list 2>/dev/null" | grep -E '^/(demo_guard|autopilot|controller_server|bt_navigator)$' | tr '\n' ' ' || true
+  timeout 15 bash -c "$CYC ros2 node list 2>/dev/null" | grep -E '^/(demo_relay|demo_guard|autopilot|controller_server|bt_navigator)$' | tr '\n' ' ' || true
 }
 refuse_if_foreign() {
   [ "${TB4_FORCE:-0}" = 1 ] && return 0

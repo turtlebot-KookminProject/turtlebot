@@ -13,7 +13,8 @@ the raw /scan: a wall drawn from the pose estimate cannot correct that estimate,
 and with a lagging transform it dragged SLAM off by 2.9-9.5 m in SIL (start D).
 The saved SLAM map therefore still shows the phantom space behind the mirror.
 Before the lock, or without the map->laser transform, scans pass unchanged and
-/demo/scan_wall_active is false; the command guard blocks motion until it is true.
+/demo/scan_wall_active is false. The robot does not wait for it (2026-11-20): it explores at once and the wall
+applies when the registration locks; without a lock the run goes on without the wall.
 The final demo never starts this node.
 """
 

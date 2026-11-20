@@ -247,8 +247,9 @@ class Dashboard(Node):
             return
         self.last_layer[key] = time.monotonic()
         data = np.asarray(msg.data, dtype=np.int8).reshape(info.height, info.width)
-        # Maximum pooling preserves thin lethal walls; unknown/free are transparent.
-        step = max(2, math.ceil(max(data.shape)/128))
+        # Maximum pooling preserves thin lethal walls; unknown/free are transparent. Pool only when the grid is
+        # large (step 1 for the 3 m local costmap): pooling widened every obstacle by up to 0.15 m on screen.
+        step = max(1, math.ceil(max(data.shape)/320))
         pad = np.pad(data, ((0, -info.height%step),(0,-info.width%step)),constant_values=-1)
         grid = pad.reshape(pad.shape[0]//step,step,-1,step).max(axis=(1,3)).clip(0,100).astype('uint8')
         ox,oy = self.project(msg.header.frame_id,[(origin.position.x,origin.position.y)])[0]

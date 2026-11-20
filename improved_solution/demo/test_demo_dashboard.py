@@ -41,7 +41,7 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(cv2.imdecode(np.frombuffer(d.map_png,np.uint8),0).shape,(4,4))
             for key in ('local','global'):
                 d.on_cost(key,g)
-                self.assertEqual(base64.b64decode(d.costs[key]['data']),bytes([100,0,0,0]))
+                self.assertEqual(base64.b64decode(d.costs[key]['data']),bytes([100]+[0]*15))  # small grids are not pooled
             scan = LaserScan(header=Header(frame_id='map'),ranges=[1.,float('inf')],range_max=3.)
             for _ in range(3): d.on_scan(scan)
             self.assertEqual(d.layers['scan'],[[1.,0.]])

@@ -3,7 +3,7 @@
 
 Isaac Sim's sim/run_sim.py subscribes to unstamped Twist on /cmd_vel and does
 not publish Create3 hardware status topics (/battery_state, /dock_status,
-/wheel_status). Keeping those differences in this tiny adapter lets demo_guard
+/wheel_status). Keeping those differences in this tiny adapter lets the demo stack
 and demo_autopilot run against unmodified sim/run_sim.py.
 """
 

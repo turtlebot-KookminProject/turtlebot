@@ -1,4 +1,4 @@
-"""Launch the new demo stack (demo_autopilot + demo_guard + no-backup Nav2) on Isaac Sim."""
+"""Launch the new demo stack (demo_autopilot + demo_relay + no-backup Nav2) on Isaac Sim (no guard, no collision monitor)."""
 
 import os
 from pathlib import Path
@@ -25,9 +25,8 @@ SERVERS = [
     (
         "nav2_velocity_smoother",
         "velocity_smoother",
-        [("cmd_vel", "/demo/nav_raw"), ("cmd_vel_smoothed", "/demo/smoothed")],
+        [("cmd_vel", "/demo/nav_raw"), ("cmd_vel_smoothed", "/demo/nav_cmd")],
     ),
-    ("nav2_collision_monitor", "collision_monitor", []),
 ]
 
 
@@ -118,17 +117,10 @@ def setup(context):
     )
     guard = Node(
         executable=py,
-        arguments=[str(DEMO_DIR / "demo_guard.py")],
-        name="demo_guard",
+        arguments=[str(DEMO_DIR / "demo_relay.py")],
+        name="demo_relay",
         output="screen",
-        parameters=[
-            {
-                "use_sim_time": True,
-                "max_linear": speed,
-                "max_angular": max_w,
-                "require_mission": True,
-            }
-        ],
+        parameters=[{"use_sim_time": True}],
         remappings=[("/cmd_vel", "/demo/cmd_vel_stamped")],
     )
     actions += [shim, detector, autopilot, guard]

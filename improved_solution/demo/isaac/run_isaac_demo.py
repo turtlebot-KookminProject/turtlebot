@@ -3,7 +3,7 @@
 
 Supports two modes without modifying outputs/tb4_isaac_exploration/:
   --mode demo : validates the new physical_robot/demo stack (demo_autopilot +
-                demo_guard + no-backup Nav2) on Isaac Sim's physical robot &
+                demo_relay + no-backup Nav2) on Isaac Sim's physical robot &
                 raytraced RGB-D camera, then runs evaluate_run.py.
   --mode v13  : runs the original osp_tb4/mission.launch.py (baseline/adaptive)
                 exactly like scripts/run.py, using the Noble chroot for ROS 2.

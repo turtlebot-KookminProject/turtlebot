@@ -41,16 +41,21 @@ class CollisionTest(unittest.TestCase):
         self.assertEqual(len(self.snap(1)),1)
 
     def test_reduced_inflation_preserves_robot_footprint(self):
-        default = nav_params(.15, .7)
-        smaller = nav_params(.15, .7, inflation_radius=.35)
+        # Narrowed no-go band on every path (demo.sh start, SIL): radius 0.175, inflation 0.175 (= robot radius), scaling 10.0,
+        # not the base yaml's 0.23 / 0.45 / 4.0. Explicit values still win.
+        smaller = nav_params(.15, .7)
+        larger = nav_params(.15, .7, robot_radius=.23, inflation_radius=.45, cost_scaling=4.0)
         for name in ("global_costmap", "local_costmap"):
-            old = default[name][name]["ros__parameters"]
             new = smaller[name][name]["ros__parameters"]
+            old = larger[name][name]["ros__parameters"]
+            self.assertEqual(new["inflation_layer"]["inflation_radius"], .175)
+            self.assertEqual(new["inflation_layer"]["cost_scaling_factor"], 10.0)
+            self.assertEqual(new["robot_radius"], .175)
             self.assertEqual(old["inflation_layer"]["inflation_radius"], .45)
-            self.assertEqual(new["inflation_layer"]["inflation_radius"], .35)
-            self.assertEqual(new["robot_radius"], .23)
-        self.assertEqual(default["collision_monitor"], smaller["collision_monitor"])
-        for radius in (.22, float("nan"), float("inf")):
+            self.assertEqual(old["inflation_layer"]["cost_scaling_factor"], 4.0)
+            self.assertEqual(old["robot_radius"], .23)
+        self.assertNotIn("collision_monitor", smaller)  # removed from the stack 2026-11-20
+        for radius in (.17, float("nan"), float("inf")):
             with self.subTest(radius=radius), self.assertRaises(ValueError):
                 nav_params(.15, .7, inflation_radius=radius)
 

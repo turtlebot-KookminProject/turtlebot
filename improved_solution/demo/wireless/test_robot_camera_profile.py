@@ -436,7 +436,7 @@ ros2() {
             self.assertEqual(params["scan_policy"], "sector")
             self.assertTrue(params["weave"])
             self.assertTrue(params["furniture_end_looks"])
-            self.assertEqual(radius, "0.35")
+            self.assertEqual(radius, "0.175")
             self.assertEqual(args["--speed"], "0.30")
             self.assertEqual(args["--targets"], "3")
             self.assertEqual(args["--view-rules"], "v13")
@@ -457,8 +457,8 @@ ros2() {
             runner.write_text('#!/bin/bash\nif [[ $1 == preflight ]]; then echo READY; exit 0; fi\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
             runner.chmod(0o755)
             profiles = []
-            for mode in ("start-demo", "start"):
-                result = subprocess.run(["bash", str(field), mode], env={**self.env, "HOME": str(home)},
+            for mode in ("start-real", "start"):
+                result = subprocess.run(["bash", str(field), mode], env={**self.env, "HOME": str(home), "TB4_NO_DASH": "1"},
                                         capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertLess(result.stdout.index("CLEANUP-LAPTOP"), result.stdout.index("robot_demo.bash trim"))
@@ -470,7 +470,7 @@ ros2() {
                     args.remove("--dev-glass-guard")
                 profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
             self.assertEqual(profiles[0], profiles[1])
-            self.assertEqual(profiles[0][1], "0.35")
+            self.assertEqual(profiles[0][1], "0.175")
 
     def test_cam_check_labels_only_known_ir(self):
         for env, expected in [

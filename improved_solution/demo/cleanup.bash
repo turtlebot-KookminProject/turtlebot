@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-run cleanup on the Ubuntu VM/laptop: stop this user's leftover processes that are not part of a run.
-#   cleanup.bash            stop leftovers (field.sh start/start-demo and session.bash mission run this first)
+#   cleanup.bash            stop leftovers (field.sh start/start-real and session.bash mission run this first)
 #   cleanup.bash --dry-run  only list what would be stopped
 # Targets: ROS 2 CLI calls left hanging (ros2 service/topic/action/node/param/bag), ros2 daemons, our check tools
 # (wired_check, camera_check, wireless_check, preflight) and a stray RViz. 2026-11-20: a hung `ros2 service call

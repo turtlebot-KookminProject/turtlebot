@@ -58,7 +58,7 @@ cp field.sh fastdds_wired_peers.xml ~/tb4_demo/
 |---|---|
 | `install_laptop.sh --no-apt` | 패키지 2개 빌드. 모듈이 설치된 작업 공간에서 불러와진다 |
 | 단위 시험 | 35개 파일 모두 통과 |
-| `start-demo` 설정으로 가상 로봇 임무 1회 | 212초에 3개 모두 찾음. 접촉 0, 잘못된 ID 0, 지도와 `markers.csv` 저장 |
+| `start-real`(당시 `start-demo`) 설정으로 가상 로봇 임무 1회 | 212초에 3개 모두 찾음. 접촉 0, 잘못된 ID 0, 지도와 `markers.csv` 저장 |
 
 `demo/sil/test_collision.py`는 가상 로봇을 띄워 놓고 `/cmd_vel`로 0.46 m/s 전진 명령을 보내는 시험이라 위 확인에서 뺐다. 로봇이 연결된 노트북에서는 실행하지 않는다.
 
@@ -71,8 +71,8 @@ bash ~/tb4_demo/field.sh net          # 유선 프로필 올리기
 bash ~/tb4_demo/field.sh link         # ping, SSH
 bash ~/tb4_demo/field.sh topics       # 로봇 토픽과 노드가 보이는지
 bash ~/tb4_demo/field.sh cam          # 로봇 카메라를 360p 원본 RGB-D로 (정지 상태에서). 720p는 TB4_RGB_RES=720
-bash ~/tb4_demo/field.sh check        # 5분 수신 점검(360p면 --raw-360). PASS가 아니면 주행하지 않는다
-bash ~/tb4_demo/field.sh start-demo   # 본 시연 설정. 출발 전 점검을 먼저 돌리고 READY까지 기다린다
+bash ~/tb4_demo/field.sh undock       # 도크에서 내려오기 (도크 위에서는 LiDAR가 멈춘다)
+bash ~/tb4_demo/field.sh start-real   # 실기모드. 정리 → 출발 전 점검(참고용) → 대시보드 → READY까지 대기. 연습모드는 start
 bash ~/tb4_demo/field.sh console      # 다른 터미널에서. k 또는 Space 비상정지, r 해제
 bash ~/tb4_demo/field.sh go           # 출발. 600초 시계 시작
 bash ~/tb4_demo/field.sh abort        # 일찍 끝내고 지도·마커 저장
@@ -81,14 +81,18 @@ bash ~/tb4_demo/field.sh stop
 
 | 명령 | 설정 |
 |---|---|
-| `start-demo` | 본 시연. 유리 보호 없음, 부분 회전 + 굴곡 주행 + 두 단계 탐색 |
-| `start` | 위와 같은 탐색 설정에 거울·유리 보호만 추가(11월 6일 지도에 맞춤) |
+| `start-real` | 실기모드. 유리 보호 없음, 부분 회전 + 굴곡 주행 + 두 단계 탐색 |
+| `start` | 연습모드. 위와 같은 탐색 설정에 거울·유리 보호만 추가(11월 6일 스튜디오 지도에 맞춤) |
 
-- 두 명령 모두 부분 회전, 굴곡 주행, 책상 끝 관측, 두 단계 탐색, `--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600`과 costmap inflation 0.35 m를 사용한다. 로봇 반경은 0.23 m다.
-- `session.bash mission`은 `mission-improved`, `mission-dev`는 `mission-improved-dev`의 별칭이다. 하위 명령인 `demo.sh start`를 직접 쓰면 공통 프로필이 자동 적용되지 않는다.
-- `start`, `start-demo`는 출발 전 점검에서 NOT READY가 나오면 시작하지 않는다.
-- `start`, `start-demo`는 먼저 `clean`을 돌린다. VM에 남은 ROS CLI 호출·점검 도구·RViz(`demo/cleanup.bash`)와 로봇의 조이스틱·`diagnostics_updater`·ros2 daemon(`robot_demo.bash trim`)을 멈춘다. `clean --dry-run`은 목록만 보이고 `TB4_NO_CLEANUP=1`은 건너뛴다. 로봇의 `diagnostic_aggregator`는 종료되면 bringup 전체가 꺼지므로 대상이 아니다.
-- READY는 지도와 Nav2가 준비됐다는 뜻이다. 유리 보호 모드에서는 지도 정합과 가상벽의 스캔 적용이 확인될 때까지 명령 검사기가 움직임을 차단한다. 정지 상태에서 정합이 되지 않으면 계속 대기한다.
+모드는 이 둘뿐이다. `start-demo`는 2026-11-20에 없앴다(`start-real`과 같은 설정).
+
+- 두 명령 모두 부분 회전, 굴곡 주행, 책상 끝 관측, 두 단계 탐색, `--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600`과 costmap inflation 0.175 m(로봇 반경과 같음)를 사용한다. costmap 로봇 반경은 0.175 m다(TurtleBot4 기본값, Create3 실제 0.171 m).
+- `session.bash mission`은 `mission-improved`, `mission-dev`는 `mission-improved-dev`의 별칭이다. 하위 명령인 `demo.sh start`를 직접 쓰면 공통 탐색 프로필은 자동 적용되지 않는다. costmap의 못 가는 범위는 모든 경로(`demo.sh start`, SIL 포함)에서 로봇 반경 0.175 m, inflation 0.175 m(로봇 반경과 같아 로봇 외곽만 표시), `cost_scaling_factor` 10.0이다(2026-11-20 세 번 줄임, base yaml은 0.23/0.45/4.0). 장애물 점 하나가 지름 0.35 m 원(로봇 중심이 들어갈 수 없는 범위)으로만 막히고 그 밖의 띠는 없다. `TB4_INFLATION_RADIUS`와 `--robot-radius`로 바꾼다.
+- 출발 전 점검은 결과만 보여 준다. NOT READY여도 시작한다(2026-11-20부터). 5분 정지 수신 점검(`check`)은 실행 순서와 `field.sh`에서 뺐다.
+- 안전 값으로 주행을 막는 장치는 없다. 명령 검사기(`demo_guard.py`)와 Nav2 collision monitor를 지웠고, Nav2 명령은 `demo_relay.py`를 거쳐 그대로 `/cmd_vel`로 간다. 남은 정지 수단은 운영자 비상정지(`console`의 k/Space, 대시보드 버튼, `estop`)와 Create3 자체의 범퍼·낭떠러지 반응이다.
+- `start`, `start-real`은 대시보드(http://127.0.0.1:8770/)를 사용자 유닛 `tb4-field-dashboard`로 띄운다. `stop`이 함께 끈다. 따로는 `field.sh dash`/`dash-stop`.
+- `start`, `start-real`은 먼저 `clean`을 돌린다. VM에 남은 ROS CLI 호출·점검 도구·RViz(`demo/cleanup.bash`)와 로봇의 조이스틱·`diagnostics_updater`·ros2 daemon(`robot_demo.bash trim`)을 멈춘다. `clean --dry-run`은 목록만 보이고 `TB4_NO_CLEANUP=1`은 건너뛴다. 로봇의 `diagnostic_aggregator`는 종료되면 bringup 전체가 꺼지므로 대상이 아니다.
+- READY는 지도와 Nav2가 준비됐다는 뜻이다. 유리 보호 모드(`start`)도 정합을 기다리지 않고 바로 출발한다. 탐색 중 11월 6일 지도와 정합이 기준(일치율 0.70, 0.08 m, 400칸, 모호도 1.10)을 넘으면 그때부터 유리·거울을 벽으로 넣고, 끝까지 넘지 못하면 유리벽 없이 주행한다. 대시보드·`/demo/guard_state`의 `glass_wall`로 적용 여부를 본다. 정지 상태에서 정합이 되지 않으면 계속 대기한다.
 - `net`, `link`는 운영 VM의 NIC 이름 `enp0s5`를 쓴다. `link`, `cam`은 SSH 별칭 `tb4`를 쓴다. 다른 노트북에서는 맞게 바꾼다. SSH 키와 별칭은 Git에 없다.
 
 ### 케이블을 로봇 부팅 뒤에 꽂았을 때
@@ -102,7 +106,7 @@ ping과 SSH는 되는데 노트북에서 로봇 노드가 4개만 보이고 `/sc
 
 ## 무선 스튜디오 연습
 
-`demo/wireless/session.bash mission-improved`와 `mission-improved-dev`는 위 공통 프로필을 사용한다. `mission-improved-dev`에만 유리 보호가 추가된다. 두 코스트맵의 inflation 반경은 0.35 m, 로봇 반경은 0.23 m다. 이 조합은 아직 실기 검증되지 않았다. `session.bash up` 및 카메라 720p 준비가 선행되어야 하며, 실행 시 RGB-D를 15초 점검해 실패하면 임무를 준비하지 않는다. 준비만 하며 시작은 별도의 `go` 명령이다. 카메라 컨테이너 중복과 장애 처리에 관한 내용은 [카메라 점검 안내](demo/wireless/README_camera720.md#카메라-장애와-무선-준비)를 참고한다.
+`demo/wireless/session.bash mission-improved`와 `mission-improved-dev`는 위 공통 프로필을 사용한다. `mission-improved-dev`에만 유리 보호가 추가된다. 두 코스트맵은 inflation 0.175 m, 로봇 반경 0.175 m, cost_scaling_factor 10.0이다. 이 조합은 아직 실기 검증되지 않았다. `session.bash up` 및 카메라 720p 준비가 선행되어야 하며, 실행 시 RGB-D를 15초 점검해 실패하면 임무를 준비하지 않는다. 준비만 하며 시작은 별도의 `go` 명령이다. 카메라 컨테이너 중복과 장애 처리에 관한 내용은 [카메라 점검 안내](demo/wireless/README_camera720.md#카메라-장애와-무선-준비)를 참고한다.
 
 ## 실기에서 확인한 것과 못 한 것
 

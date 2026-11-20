@@ -1,16 +1,21 @@
 #!/bin/bash
 # TurtleBot4 field helper on the operator VM (cable to the robot, laptop rides on the robot). Applied 2026-11-20.
-#   bash ~/tb4_demo/field.sh net | link | topics | dock | undock | cam | camstat | check [seconds=300] | pre
-#                            clean [--dry-run] | start | start-demo | go | status | abort | stop | estop | release | console | net-off
+#   bash ~/tb4_demo/field.sh net | link | topics | dock | undock | cam | camstat | pre | dash | dash-stop
+#                            clean [--dry-run] | start | start-real | go | status | abort | stop | estop | release | console | net-off
 # Camera: 640x360 raw RGB-D by default (720p MJPEG overloaded the robot while driving on 2026-11-20); TB4_RGB_RES=720 opts back in.
-# Order for a run: net -> link -> topics -> cam -> check -> pre -> start (practice) or start-demo -> go -> stop.
-# start/start-demo first run `clean`: leftover ROS CLI calls, ros2 daemons, check tools and RViz on this VM
+# Order for a run: net -> link -> topics -> cam -> undock -> start (연습모드) or start-real (실기모드) -> go -> stop.
+# (The 5-minute standing receive check `check` was dropped from the order and from this helper on 2026-11-20.)
+# start/start-real also start the dashboard (http://127.0.0.1:8770/, user unit tb4-field-dashboard); `stop` ends it.
+# start/start-real first run `clean`: leftover ROS CLI calls, ros2 daemons, check tools and RViz on this VM
 # (demo/cleanup.bash) and the unused joystick/diagnostics bringup nodes on the robot (robot_demo.bash trim).
 # TB4_NO_CLEANUP=1 skips it.
-#   start      = studio practice: the shared improved profile plus glass/mirror protection.
-#   start-demo = the same improved profile without glass/mirror protection.
-# Only `undock` and `go` move the robot. `check` must print PASS before any driving. start/start-demo run the read-only
-# preflight first and refuse on NOT READY. Glass mode blocks motion until the virtual wall is active.
+#   start      = 연습모드 (studio practice): the shared improved profile plus glass/mirror protection.
+#   start-real = 실기모드 (the graded run): the same profile without glass/mirror protection.
+#   (start-demo was removed on 2026-11-20; only these two modes remain.)
+# Only `undock` and `go` move the robot. start/start-real print the read-only preflight but start even on NOT READY.
+# No command guard or collision monitor (removed 2026-11-20): Nav2 drives /cmd_vel through demo_relay.py, whose only
+# stop is the operator's estop. Practice mode starts at once and adds the glass wall when the studio map locks.
+# Create3's bumper/cliff reflexes remain.
 # Early end with results: abort, then stop. Emergency stop: `console` (k or Space) in a second terminal, or estop.
 set -eo pipefail
 cd ~/tb4_demo/demo
@@ -27,10 +32,27 @@ pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, 
   [ "$rc" = 4 ] && { echo "다른 사용자가 로봇을 쓰고 있어 시작하지 않았습니다." >&2; exit 4; }
   [ "$rc" = 0 ] || echo "로봇 쪽 정리 실패(rc=$rc). 정리 없이 계속합니다." >&2
 }
-gate() {  # demo.sh start does not run preflight by itself; refuse to start on NOT READY (TB4_SKIP_PRE=1 skips)
+dash_up() {  # dashboard as a user unit so it outlives this shell; plain background process without a user bus
+  [ "${TB4_NO_DASH:-0}" = 1 ] && return 0
+  local unit=tb4-field-dashboard
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  local cmd="export TB4_WIRED=1 TB4_STATIC_PEERS='$TB4_STATIC_PEERS' TB4_FASTDDS_PROFILE='$TB4_FASTDDS_PROFILE'; source ~/tb4_demo/demo/demo_env.bash; exec python3 ~/tb4_demo/demo/demo_dashboard.py"
+  mkdir -p ~/tb4_demo/runs
+  if systemctl --user is-active --quiet "$unit" 2>/dev/null; then :
+  elif systemd-run --user --unit="$unit" --collect bash -c "$cmd > \$HOME/tb4_demo/runs/dashboard.log 2>&1" >/dev/null 2>&1; then :
+  else setsid nohup bash -c "$cmd" > ~/tb4_demo/runs/dashboard.log 2>&1 < /dev/null & fi
+  echo "대시보드: http://127.0.0.1:8770/ (Ubuntu 브라우저)"
+}
+dash_down() {
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  systemctl --user stop tb4-field-dashboard 2>/dev/null || true
+  pkill -u "$(id -u)" -f "[d]emo/demo_dashboard.py" 2>/dev/null || true
+}
+gate() {  # read-only preflight, report only: NOT READY no longer refuses the start (2026-11-20, safety-value gates
+  # removed at the operator's request). TB4_SKIP_PRE=1 skips the check.
   [ "${TB4_SKIP_PRE:-0}" = 1 ] && return 0
-  echo "출발 전 점검(읽기 전용, 약 10초)..."
-  if ! ./demo.sh preflight | tail -2; then echo "출발 전 점검 실패: NOT READY 항목을 해결한 뒤 다시 실행하세요. 스택을 시작하지 않았습니다." >&2; exit 2; fi
+  echo "출발 전 점검(읽기 전용, 약 10초, 참고용)..."
+  ./demo.sh preflight | tail -2 || echo "출발 전 점검: NOT READY 항목이 있지만 시작합니다." >&2
 }
 case "${1:-help}" in
   net)    nmcli -t -f NAME con show --active | grep -qx tb4-wired || nmcli con up tb4-wired
@@ -48,18 +70,19 @@ case "${1:-help}" in
   cam)    res="${TB4_RGB_RES:-360}"; case "$res" in 360|720|1080) ;; *) echo "TB4_RGB_RES must be 360, 720 or 1080" >&2; exit 2 ;; esac
           timeout 200 ssh -o BatchMode=yes -o HostName=192.168.185.3 tb4 "bash ~/tb4_demo_wireless/robot_demo.bash camera-$res; bash ~/tb4_demo_wireless/robot_demo.bash camera-status" ;;
   camstat) ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostName=192.168.185.3 tb4 'bash ~/tb4_demo_wireless/robot_demo.bash camera-status; vcgencmd get_throttled; journalctl -k -b --no-pager | grep -c -i over-current' ;;
-  check)  if [ "${TB4_RGB_RES:-360}" = 360 ]; then bash wireless/session.bash wired-check "${2:-300}" --raw-360; else bash wireless/session.bash wired-check "${2:-300}"; fi ;;
   pre)    ./demo.sh preflight ;;
   # Both modes use the same profile; studio practice adds only glass protection.
   clean)      pre_clean "${2:-}" ;;
-  start)      pre_clean; gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;
-  start-demo) pre_clean; gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" ;;
+  dash)       dash_up ;;
+  dash-stop)  dash_down ;;
+  start)      pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;
+  start-real) pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" ;;
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`
-  stop)   ./demo.sh stop ;;
+  stop)   ./demo.sh stop; dash_down ;;
   estop)  source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: true}" ;;
   release) source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: false}" ;;
   console) ./demo.sh console ;;
-  *)      sed -n '2,11p' "$0" ;;
+  *)      sed -n '2,16p' "$0" ;;
 esac

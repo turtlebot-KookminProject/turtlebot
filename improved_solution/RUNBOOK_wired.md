@@ -17,7 +17,7 @@ Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM
 
 ## 0. 출발 전 확인 (로봇을 켜기 전)
 
-1. **배터리 30% 이상.** 출발 전 점검(`pre`)은 `/battery_state` 30% 미만이면 NOT READY다. 2026-11-20에는 15~24%에서 시도해 진행하지 못했다. 도크에서 충분히 충전한 뒤 시작한다. `demo_guard.py`는 주행 중 15% 미만에서 정지시킨다.
+1. **배터리는 충분히.** 출발 전 점검(`pre`)은 30% 미만이면 NOT READY로 표시하지만 시작은 막지 않는다. 주행 중 배터리로 멈추는 가드도 없다. 로봇 자체(`turtlebot4_node`)는 배터리가 낮으면 종료 타이머를 시작해 bringup을 끈다.
 2. 케이블을 꽂은 뒤 로봇을 부팅한다. 부팅 뒤 꽂으면 노트북에서 로봇 노드가 4개만 보일 수 있다([README의 해당 절](README.md#케이블을-로봇-부팅-뒤에-꽂았을-때)).
 3. Parallels에서 VM NIC를 **Bridged: en11**로 둔다. 이때 Mac→VM SSH(10.211.55.9)는 끊기므로 코드 복사는 Shared 상태에서 먼저 끝낸다.
 
@@ -45,8 +45,8 @@ bash ~/tb4_demo/field.sh net          # 유선 프로필 올리기 (Bridged로 �
 bash ~/tb4_demo/field.sh link         # ping 1 ms 안팎, SSH
 bash ~/tb4_demo/field.sh topics       # /scan /odom /tf /cmd_vel /battery_state와 노드 13개 정도
 bash ~/tb4_demo/field.sh cam          # 360p RGB-D, IR 0 mA. 'rgbd_resolution': '640x360'이 나와야 한다
-bash ~/tb4_demo/field.sh check        # 5분 정지 수신 점검. PASS가 아니면 주행하지 않는다
-bash ~/tb4_demo/field.sh start-demo   # 정리 → 출발 전 점검 → READY까지 대기 (로봇은 아직 안 움직임)
+bash ~/tb4_demo/field.sh undock       # 도크에서 내려오기. 도크 위에서는 LiDAR가 멈춰 scan이 0이다
+bash ~/tb4_demo/field.sh start-real   # 실기모드(유리 보호 없음). 연습모드(유리 보호)는 start. 정리 → 점검(참고용) → 대시보드 → READY까지 대기
 bash ~/tb4_demo/field.sh console      # 다른 터미널: k/Space 비상정지, r 해제
 bash ~/tb4_demo/field.sh go           # 출발, 600초
 bash ~/tb4_demo/field.sh abort        # 일찍 끝낼 때 (지도·마커 저장)
@@ -56,10 +56,14 @@ bash ~/tb4_demo/field.sh stop
 - 로봇이 움직이는 명령은 `undock`과 `go`뿐이다.
 - `net`이 "Not authorized"로 실패하면 VM 데스크톱 터미널에서 직접 실행한다. 원격으로는 `prlctl exec "<VM>" nmcli con up tb4-wired`(root)가 된다.
 - 세팅만 할 때는 `cam`, `clean`, `pre`까지만 실행한다. `pre`는 읽기 전용이다.
+- 5분 정지 수신 점검(`check`)은 2026-11-20에 실행 순서와 `field.sh`에서 뺐다.
+- 출발 전 점검은 참고용이다. NOT READY여도 `start`/`start-real`은 시작한다. 정리 직후에는 scan·카메라가 잠깐 NOT READY로 나올 수 있다.
+- 대시보드는 `start`/`start-real`이 자동으로 띄운다: VM 브라우저에서 http://127.0.0.1:8770/. `stop`이 함께 끈다.
+- **안전 값 차단이 없다.** `demo_guard.py`와 Nav2 collision monitor를 지웠다(2026-11-20). 주행 중 멈추려면 `console`의 k/Space, 대시보드 비상정지 버튼, `field.sh estop`을 쓴다. 유리 보호 모드(`start`)도 바로 출발하고, 탐색 중 지도 정합이 되면 그때부터 유리벽을 넣는다. 정합이 안 되면 유리벽 없이 주행한다.
 
 ## 3. 시작 전 자동 정리 (`clean`)
 
-`start`/`start-demo`는 먼저 `field.sh clean`을 실행한다. `clean --dry-run`은 목록만 보여 준다. `TB4_NO_CLEANUP=1`로 건너뛴다.
+`start`/`start-real`은 먼저 `field.sh clean`을 실행한다. `clean --dry-run`은 목록만 보여 준다. `TB4_NO_CLEANUP=1`로 건너뛴다.
 
 | 위치 | 멈추는 것 | 절대 건드리지 않는 것 |
 |---|---|---|
@@ -81,10 +85,12 @@ grep -rnE "OnProcessExit|Shutdown" /opt/ros/jazzy/share/turtlebot4_*/launch/
 | `pre`가 scan, odom, rgb, tf, create3, cmd_vel 등 전부 NOT READY | 로봇 bringup이 꺼짐 | VM에서 `ssh -o HostName=192.168.185.3 tb4 systemctl is-active turtlebot4`. inactive면 `journalctl -u turtlebot4 -n 80`으로 원인을 본 뒤 재시작 |
 | bringup 재시작 | sudo 비밀번호 필요 (자동화 불가) | VM 터미널에서 `ssh -t -o HostName=192.168.185.3 tb4 sudo systemctl start turtlebot4` 또는 로봇 전원 재시작 |
 | 로그에 `Low battery, starting power off timer` | 배터리 부족으로 `turtlebot4_node`가 종료 타이머 시작 | 충전. 재시작해도 몇 분 안에 다시 꺼진다 |
-| `pre`에서 create3만 NOT READY | 배터리 30% 미만 또는 도킹 상태 | 충전 후 `undock` |
+| `pre`에서 create3만 NOT READY | 배터리 30% 미만 또는 도킹 상태 | 시작은 된다. 도킹 상태면 `undock` |
+| `go` 뒤 로봇이 제자리, 로그에 `Failed to make progress` | 2026-11-20 가드 경로에서 Nav2 명령이 `/cmd_vel`까지 가지 않음 | 가드 삭제 후 해결(같은 날 360p 주행에서 이동 확인). 다시 나오면 `/demo/guard_state`의 `published_nonzero`가 늘어나는지 본다 |
 | `cam`이 멈추거나 컨테이너 오류 | `oakd_container`가 없거나 둘 이상 | [카메라 장애 안내](demo/wireless/README_camera720.md#카메라-장애와-무선-준비). 정지 상태에서 bringup 재시작 |
 | 주행 중 정지, `/scan` 수신률 급락 | 로봇 과부하 (720p에서 확인) | 360p 유지, `clean`이 돌았는지 확인, `camstat`로 과전류 확인 |
 | 노드가 4개만 보임 | 로봇 부팅 뒤 케이블 연결 | 케이블 꽂은 채 로봇 재부팅 |
+| 주행 중 갑자기 모든 목표가 즉시 실패, 로그에 `Transform data too old`, 이벤트 `robot_offline` | 배터리 10% 안팎에서 로봇 컴퓨터(Pi)가 전원을 잃고 재부팅(2026-11-20, 8%에서 확인) | `abort`로 저장 후 충전. 로봇에서 `uptime -s`, `journalctl --list-boots`로 재부팅 확인. 자동 조종은 `/odom`이 2초 넘게 끊기면 목표·막힌 구역 기록을 멈춘다 |
 
 ## 5. 2026-11-20 세션에서 남은 일
 

@@ -5,7 +5,7 @@ from lifecycle_msgs.srv import GetState
 
 
 NAVIGATION_NODES=('controller_server','planner_server','behavior_server',
-                  'velocity_smoother','collision_monitor','bt_navigator')
+                  'velocity_smoother','bt_navigator')  # collision_monitor removed from the stack 2026-11-20
 
 
 class LifecycleReadiness:

@@ -1,7 +1,8 @@
 """Autonomous demo on the real TurtleBot4 (or the VM SIL robot).
 
 Live SLAM from the start pose + Nav2 (Isaac-validated RPP/NavFn settings,
-real-time) + Original-ArUco RGB-D detector + v13 explorer + command guard.
+real-time) + Original-ArUco RGB-D detector + v13 explorer + command relay
+(demo_relay.py; no command guard or collision monitor since 2026-11-20).
 No AMCL and no saved map: the occupancy grid is built during the run.
 Run through demo.sh, which resets the odom origin first and writes the
 per-run parameter files.
@@ -30,8 +31,7 @@ SERVERS = [
     ("nav2_behaviors", "behavior_server", [("cmd_vel", "/demo/nav_raw")]),
     ("nav2_bt_navigator", "bt_navigator", []),
     ("nav2_velocity_smoother", "velocity_smoother",
-     [("cmd_vel", "/demo/nav_raw"), ("cmd_vel_smoothed", "/demo/smoothed")]),
-    ("nav2_collision_monitor", "collision_monitor", []),
+     [("cmd_vel", "/demo/nav_raw"), ("cmd_vel_smoothed", "/demo/nav_cmd")]),
 ]
 
 
@@ -48,7 +48,7 @@ def setup(context):
     # Experiment hook: JSON dict of extra autopilot parameters (A/B runs in SIL).
     extra_ap = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS", "{}") or "{}")
     if extra_ap.get('raised_costmap', False):
-        radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .23
+        radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .175
         extra_ap['raised_exclusion_radius'] = float(radius)+.02
     rgb, depth, info = get("rgb_topic"), get("depth_topic"), get("camera_info_topic")
     actions = []
@@ -87,8 +87,8 @@ def setup(context):
                             parameters=[nav_params, *extra], remappings=remaps,
                             ros_arguments=["--log-level", "warn"]))
     # bond_timeout 15 s (was 5): VM SIL 2026-11-18, a 6 s stall of the whole VM made the lifecycle manager
-    # reset all of Nav2 mid-run. Motion safety does not rely on it: demo_guard blocks a Nav2 command
-    # older than 0.35 s, the robot filter drops commands older than 0.35 s, Create3 stops after 0.5 s.
+    # reset all of Nav2 mid-run. Stale commands: the wireless robot filter drops commands older than 0.35 s and
+    # Create3 stops after 0.5 s without a command (demo_guard, which also dropped them, was removed 2026-11-20).
     actions.append(Node(package="nav2_lifecycle_manager", executable="lifecycle_manager",
                         name="lifecycle_manager_navigation", output="screen",
                         parameters=[{"autostart": True, "use_sim_time": False, "bond_timeout": 15.0,
@@ -113,12 +113,9 @@ def setup(context):
     if get("prior_room") == "true" and get("scan_wall") == "true" and not prior_dir:
         raise RuntimeError("glass protection requested but studio prior map is unavailable")
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
-                 arguments=[str(HERE / "demo_guard.py")], name="demo_guard", output="screen",
-                 parameters=[{"full_speed": get("full_speed") == "true", "accept_no_cliff": get("accept_no_cliff") == "true",
-                              "run_dir": out, "max_linear": speed, "max_angular": max_w,
-                              "require_mission": get("manual_arm") != "true",
-                              "require_glass_wall": scan_wall}],
-                 remappings=[("/cmd_vel", get("cmd_topic"))] + ([("/scan", "/demo/scan_walled")] if scan_wall else []))
+                 arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
+                 parameters=[{"use_sim_time": False}],
+                 remappings=[("/cmd_vel", get("cmd_topic"))])
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]
     if scan_wall:

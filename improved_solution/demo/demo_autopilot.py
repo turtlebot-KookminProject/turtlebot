@@ -129,6 +129,7 @@ from camera_framing import decode_band
 from furniture_ends import DWELL_MIN, FurnitureEnds, choose_look
 from local_views import face_viewpoints, furniture_end_poses, furniture_route_costs
 from local_views import perimeter_route_costs
+from marker_pulls import PullLedger
 from make_params import EXPLORATION_DEFAULTS, exploration_params
 import perimeter as boundary_search
 from raised_surfaces import RaisedLayer  # noqa: E402
@@ -141,6 +142,7 @@ import sweep_planner as sweep
 from prior_room import PriorRoom  # noqa: E402
 
 NAV_KINDS = ("explore", "coverage", "structure_view")
+ROBOT_OFFLINE_S = 2.0   # no /odom for this long: the robot is not reporting, so goals and failures mean nothing
 
 ISAAC_PLANNING_SPEED = 0.20  # speed assumed by v13's timeout formula
 
@@ -490,7 +492,8 @@ class DemoAutopilot(Autopilot):
         self.perimeter_guard_hold = False
         self.step_left, self.step_timer, self.step_sign = 0.0, None, 1.0
         self.create_subscription(String, "/demo/prior_room", self._on_prior_room, latch)
-        self.pull_count, self.pull_choice = {}, None
+        self.pulls, self.pull_choice = PullLedger(), None
+        self.robot_offline_since = None
         self.recovery_pub = self.create_publisher(TwistStamped, "/demo/recovery_cmd", 10)
         self.guard_radial = None
         self.create_subscription(String, "/demo/guard_state", self._on_guard, latch)
@@ -1035,7 +1038,7 @@ class DemoAutopilot(Autopilot):
         if not self.marker_pull:
             return None
         for mid, track in sorted(self.tracks.items()):
-            if track["confirmed"] or self.pull_count.get(mid, 0) >= 2 or mid in self.too_high_skip:
+            if track["confirmed"] or not self.pulls.can_pull(mid) or mid in self.too_high_skip:
                 continue
             try:
                 target = np.asarray(self.tf_point(self.point_estimate(track)))[:2]
@@ -1043,7 +1046,8 @@ class DemoAutopilot(Autopilot):
                 continue
             goal = self.measured("marker_pull_planning", lambda: marker_pull_goal(
                 grid, res, origin, robot, target,
-                blocked=lambda xy: self.blocked.blocks(xy) or not self._allowed(xy)[0]))
+                blocked=lambda xy, mid=mid: (self.blocked.blocks(xy) or not self._allowed(xy)[0]
+                                             or self.pulls.excluded(mid, xy))))
             if goal is not None:
                 return mid, goal[0], goal[1], float(np.linalg.norm(np.asarray(robot) - target))
         return None
@@ -1360,9 +1364,9 @@ class DemoAutopilot(Autopilot):
         if kind == "explore" and self.pull_choice is not None and np.allclose(self.pull_choice[1], xy):
             mid, goal, left, before = self.pull_choice
             self.pull_choice = None
-            self.pull_count[mid] = self.pull_count.get(mid, 0) + 1
+            n = self.pulls.dispatched(mid, xy)
             self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1], marker_dist_before=round(before, 2),
-                       marker_dist_after=round(left, 2), pull=self.pull_count[mid])
+                       marker_dist_after=round(left, 2), pull=n)
             super().navigate(xy, yaw, "coverage")
             return
         look, self.furniture_choice = self.furniture_choice, None
@@ -1678,6 +1682,10 @@ class DemoAutopilot(Autopilot):
         self.event("idle_escape", n=n, step="relax_zones", kept=list(keep), dropped_zones=before - len(self.blocked.zones))
 
     # --- camera blur -----------------------------------------------------------
+    def _robot_offline(self, after=ROBOT_OFFLINE_S):
+        """True while no /odom has arrived for `after` s (robot computer down or link lost)."""
+        return self.odom_wall > 0 and time.monotonic() - self.odom_wall > after
+
     def _on_odom(self, msg):
         twist = msg.twist.twist
         self.odom_w, self.odom_wall = float(twist.angular.z), time.monotonic()
@@ -1857,7 +1865,16 @@ class DemoAutopilot(Autopilot):
             moved_now = math.dist(self._pose()[:2], self.goal_start_xy) if self.goal_start_xy else 1.0
         except TransformException:
             moved_now = 1.0
-        if kind in NAV_KINDS and status == 6 and elapsed < 4.0 and moved_now < 0.05 and not self.finished:
+        instant = kind in NAV_KINDS and status == 6 and elapsed < 4.0 and moved_now < 0.05 and not self.finished
+        offline = self._robot_offline()
+        if offline:
+            # No odom from the robot (20261120_190613: the robot computer lost power at 8 % battery): every
+            # goal aborts at once. That says nothing about the goal or the spot, so no zone and no recovery.
+            reason, instant = None, False
+        pull = self.pulls.finished(status, instant or offline)
+        if pull:
+            self.event("marker_pull_result", outcome=pull, status=status, instant=instant, robot_offline=offline)
+        if instant:
             # Aborted at once without moving: the robot's own spot is the problem (inside lethal
             # cost, e.g. next to a virtual wall), not the goal. No zone; back off after 2 in a row.
             reason = None
@@ -2090,6 +2107,15 @@ class DemoAutopilot(Autopilot):
                 and self.spin.server_is_ready()
             ):
                 self._record_origin_check()
+        if self.started is not None and not self.finished and self.now() - self.started < self.limit:
+            if self._robot_offline():
+                if self.robot_offline_since is None:
+                    self.robot_offline_since = self.now()
+                    self.event("robot_offline", odom_age_s=round(time.monotonic() - self.odom_wall, 1))
+                return
+            if self.robot_offline_since is not None:
+                self.event("robot_online", offline_s=round(self.now() - self.robot_offline_since, 1))
+                self.robot_offline_since = None
         if self.started is not None and not self.finished:
             if getattr(self, "tiers", None):
                 self.tiers.tick(self, self.now()-self.started)
