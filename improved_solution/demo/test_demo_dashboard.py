@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Offline Jazzy dashboard acceptance: synthetic ROS messages + actual page JS (gjs)."""
 import base64
+import http.client
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -21,7 +23,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
 from sensor_msgs.msg import LaserScan
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header, String
-from demo_dashboard import Dashboard, PAGE
+from demo_dashboard import Dashboard, PAGE, TOKEN_SLOT, make_server
 
 
 class DashboardTest(unittest.TestCase):
@@ -77,13 +79,15 @@ class DashboardTest(unittest.TestCase):
         let drawn=0; const ctx=new Proxy({}, {get:()=>()=>{drawn++}});
         const nodes=Object.fromEntries(ids.map(i=>[i,{checked:true,getContext:()=>ctx}]));
         const document={getElementById:i=>nodes[i]}; class Image{width=4;height=4;complete=true;}
-        const fetch=async()=>({json:async()=>data}); const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
+        const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}}; const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
         """
         assertions={'speed':'0.23','markers':'17','clock':'20 / 180','found':'1','eta':'60초','budget':'복구 3초','guard':'bumper','sensors':'Hz','perc':'11','explore':'0~90','cand':'42','bar':'<i','state':'running','cam':'camera.jpg'}
         post='await tick();const expected='+json.dumps(assertions)+';'+"""
         for(const [k,v] of Object.entries(expected))if(!String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src).includes(v))throw Error(k);
         if(drawn<20)throw Error('overlays not drawn');data.candidates=data.explore=null;await tick();
         if(!nodes.cand.textContent.includes('데이터 없음')||!nodes.explore.textContent.includes('데이터 없음'))throw Error('missing topics');
+        await act('estop');const [u,o]=calls.at(-1);
+        if(u!=='/action/estop'||o.method!=='POST'||o.headers['Content-Type']!=='application/json'||o.headers['X-Dashboard-Token']!==TOKEN)throw Error('button request lacks token/JSON');
         """
         # The page-JS check needs gjs (GNOME desktop, present on the operator VM). Headless servers such as
         # the DEV chroot lack it: run the Python half there and print the skip instead of failing.
@@ -92,5 +96,78 @@ class DashboardTest(unittest.TestCase):
             return
         with tempfile.NamedTemporaryFile(suffix='.mjs',mode='w') as f:
             f.write(pre+script+post);f.flush();subprocess.run(['gjs','-m',f.name],check=True,timeout=15)
+
+class FakeNode:
+    map_png = None
+    def __init__(self): self.calls = []
+    def state(self): return {'ok': True}
+    def camera_bytes(self): return None
+    def action(self, name):
+        self.calls.append(name); return 'done'
+
+
+class ControlCsrfTest(unittest.TestCase):
+    """Control POSTs accept only the dashboard's own page: Host, Origin, JSON type and token."""
+    TOKEN = 'test-token-0123456789'
+
+    def setUp(self):
+        self.node = FakeNode()
+        self.server = make_server(self.node, 0, self.TOKEN, ['127.0.0.1:18770'])
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def request(self, method, path, body=None, **headers):
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=5)
+        self.addCleanup(conn.close)
+        headers.setdefault('Host', f'127.0.0.1:{self.port}')
+        conn.request(method, path, body=body, headers=headers)
+        r = conn.getresponse()
+        return r.status, r.read()
+
+    def post(self, **over):
+        h = {'Content-Type': 'application/json', 'X-Dashboard-Token': self.TOKEN,
+             'Origin': f'http://127.0.0.1:{self.port}'}
+        h.update(over)
+        return self.request('POST', '/action/estop', '{}', **{k: v for k, v in h.items() if v is not None})[0]
+
+    def test_page_and_state_unchanged(self):
+        code, body = self.request('GET', '/')
+        self.assertEqual(code, 200)
+        self.assertIn(f"const TOKEN='{self.TOKEN}'", body.decode())
+        self.assertNotIn(TOKEN_SLOT, body.decode())
+        self.assertEqual(self.request('GET', '/state.json'), (200, b'{"ok": true}'))
+        # A rebound/foreign Host may still view, but never receives the token.
+        code, body = self.request('GET', '/', Host=f'evil.example:{self.port}')
+        self.assertEqual(code, 200)
+        self.assertNotIn(self.TOKEN, body.decode())
+
+    def test_accepts_own_page(self):
+        self.assertEqual(self.post(), 200)
+        self.assertEqual(self.post(Origin=None, Host=f'localhost:{self.port}'), 200)
+        self.assertEqual(self.post(Host='127.0.0.1:18770', Origin='http://127.0.0.1:18770'), 200)
+        self.assertEqual(self.node.calls, ['estop'] * 3)
+
+    def test_refuses_cross_site(self):
+        for over in [dict(**{'X-Dashboard-Token': None}), dict(**{'X-Dashboard-Token': 'wrong'}),
+                     dict(Host=f'evil.example:{self.port}'), dict(Host='127.0.0.1:9999'),
+                     dict(Origin='http://evil.example'), dict(Origin='null'),
+                     dict(Origin=f'http://localhost:{self.port}.evil.example'),
+                     dict(**{'Content-Type': 'text/plain'}), dict(**{'Content-Type': None})]:
+            with self.subTest(over=over):
+                self.assertEqual(self.post(**over), 403)
+        self.assertEqual(self.request('POST', '/action/release', '{}')[0], 403)
+        self.assertEqual(self.node.calls, [])
+
+    def test_empty_token_never_matches(self):
+        self.server.shutdown(); self.server.server_close()
+        self.server = make_server(self.node, 0, '')
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close); self.addCleanup(self.server.shutdown)
+        self.assertEqual(self.post(**{'X-Dashboard-Token': ''}), 403)
+        self.assertEqual(self.node.calls, [])
+
 
 if __name__=='__main__': unittest.main(verbosity=2)

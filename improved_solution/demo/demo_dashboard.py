@@ -4,13 +4,15 @@
 Shows mission state and clock, found markers, SLAM map with robot/path/markers,
 the camera (ArUco overlay when a marker is detected), sensor rates and latency,
 and the command guard. Buttons: start, emergency stop, release, abort+save.
-Read-only except for those four buttons.
+Read-only except for those four buttons, which need the per-process page token.
 """
 
 import base64
 import argparse
+import hmac
 import json
 import math
+import secrets
 import threading
 import time
 from pathlib import Path as FilePath
@@ -32,6 +34,8 @@ from sensor_msgs.msg import CompressedImage, Image, LaserScan, PointCloud2
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformListener
+
+TOKEN_SLOT = "__DASHBOARD_TOKEN__"
 
 PAGE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>TurtleBot4 마커 탐색</title>
 <style>
@@ -58,8 +62,8 @@ main{grid-template-columns:minmax(300px,1.4fr) minmax(220px,.83fr) minmax(235px,
 <section><h2>02　카메라</h2><img id="cam" alt="카메라 수신 대기"><h2>링크 품질 · 수신율 / 샘플 나이</h2><table id="sensors"></table><h2 style="margin-top:12px">인식 단계</h2><table id="perc"></table></section>
 <section><h2>03　시간 예산</h2><p id="eta"></p><div class="bar" id="bar"></div><p id="budget"></p><h2>속도 · 선속도 / 각속도</h2><table id="speed"></table><h2 style="margin-top:12px">안전 검사</h2><table id="guard"></table></section></main>
 <script>
-let mapImg=new Image(),mapVer=-1,S={};
-async function act(a){const r=await fetch('/action/'+a,{method:'POST'});const j=await r.json();document.getElementById('msg').textContent=j.message||'';}
+let mapImg=new Image(),mapVer=-1,S={};const TOKEN='__DASHBOARD_TOKEN__';
+async function act(a){let t;try{const r=await fetch('/action/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Dashboard-Token':TOKEN},body:'{}'});t=(await r.json()).message;}catch(e){t='요청 실패: '+e}document.getElementById('msg').textContent=t||'';}
 function cls(e,c){e.className='pill '+c}
 // Values come from this robot's own ROS topics on a 127.0.0.1-only server; strings are still escaped.
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -389,7 +393,9 @@ class Dashboard(Node):
         return {"go": "시작 신호를 보냈습니다.", "abort": "중단 요청: 지도와 마커를 저장합니다."}[name]
 
 
-def serve(node, port):
+def make_server(node, port, token, extra_hosts=()):
+    """Loopback HTTP server. Control POSTs need an allowed Host, a matching Origin (when sent),
+    a JSON content type (forces a CORS preflight) and the per-process page token."""
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -401,10 +407,16 @@ def serve(node, port):
             self.end_headers()
             self.wfile.write(body)
 
+        def host_ok(self):
+            return self.headers.get("Host", "").lower() in allowed
+
         def do_GET(self):
             path = self.path.split("?")[0]
             if path == "/":
-                self.send(200, PAGE.encode(), "text/html; charset=utf-8")
+                # Only a page fetched through an allowed Host carries the token; a DNS-rebound
+                # origin can still view, but its buttons get 403.
+                page = PAGE.replace(TOKEN_SLOT, token if self.host_ok() else "")
+                self.send(200, page.encode(), "text/html; charset=utf-8")
             elif path == "/state.json":
                 self.send(200, json.dumps(node.state()).encode(), "application/json")
             elif path == "/map.png" and node.map_png:
@@ -414,12 +426,40 @@ def serve(node, port):
             else:
                 self.send(404, b"", "text/plain")
 
+        def refuse(self, why):
+            self.send(403, json.dumps({"message": f"요청 거부: {why}"}).encode(), "application/json")
+
         def do_POST(self):
-            name = self.path.rsplit("/", 1)[-1]
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if not 0 <= length <= 4096:
+                return self.refuse("본문 길이")
+            self.rfile.read(length)
+            origin = self.headers.get("Origin")
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if not self.host_ok():
+                return self.refuse("Host")
+            if origin is not None and origin.lower() not in {"http://" + h for h in allowed}:
+                return self.refuse("Origin")
+            if ctype != "application/json":
+                return self.refuse("Content-Type")
+            sent = self.headers.get("X-Dashboard-Token", "")
+            if not token or not hmac.compare_digest(sent.encode(), token.encode()):
+                return self.refuse("토큰")
+            name = self.path.split("?")[0].rsplit("/", 1)[-1]
             msg = node.action(name)
             self.send(200, json.dumps({"message": msg}).encode(), "application/json")
 
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    bound = server.server_address[1]
+    allowed = {f"127.0.0.1:{bound}", f"localhost:{bound}"} | {h.lower() for h in extra_hosts}
+    return server
+
+
+def serve(node, port, token, extra_hosts=()):
+    make_server(node, port, token, extra_hosts).serve_forever()
 
 
 def main():
@@ -427,11 +467,13 @@ def main():
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--run-link", default=f"{__import__('os').path.expanduser('~')}/tb4_demo/runs/current")
     ap.add_argument("--camera", default="/oakd/rgb/image_raw/compressed")
+    ap.add_argument("--allow-host", action="append", default=[], metavar="HOST:PORT",
+                    help="extra Host for control buttons, e.g. an SSH tunnel 127.0.0.1:18770")
     from rclpy.utilities import remove_ros_args
     a = ap.parse_args(remove_ros_args()[1:])
     rclpy.init()
     node = Dashboard(a.run_link, a.camera)
-    threading.Thread(target=serve, args=(node, a.port), daemon=True).start()
+    threading.Thread(target=serve, args=(node, a.port, secrets.token_urlsafe(32), a.allow_host), daemon=True).start()
     print(f"dashboard http://127.0.0.1:{a.port}/", flush=True)
     try:
         rclpy.spin(node)
