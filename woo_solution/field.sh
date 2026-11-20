@@ -22,6 +22,7 @@ cd ~/tb4_demo/demo
 # demo_env.bash turns these into ROS_STATIC_PEERS and FASTRTPS_DEFAULT_PROFILES_FILE (robot nodes started before the cable
 # was plugged in answer only on unicast; the VM route 192.168.186.3 via 192.168.185.3 lives in the tb4-wired profile).
 export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$HOME/tb4_demo/fastdds_wired_peers.xml}"
+export TB4_RGB_RES="${TB4_RGB_RES:-360}"   # wired camera default; improved_profile.bash sizes the close stage from it
 source ./improved_profile.bash
 # Wired NIC: TB4_NIC, else the interface the tb4-wired profile is bound to, else the operator VM's enp0s5.
 nic() { local n="${TB4_NIC:-$(nmcli -g connection.interface-name con show tb4-wired 2>/dev/null || true)}"; echo "${n:-enp0s5}"; }

@@ -472,6 +472,14 @@ ros2() {
                 profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
             self.assertEqual(profiles[0], profiles[1])
             self.assertEqual(profiles[0][1], "0.175")
+            # 640x360 (the wired default) needs the 0.10 m close-range size; 0.05 m leaves the close stage empty there.
+            self.assertEqual((profiles[0][0]["seen_size_m"], profiles[0][0]["end_size_m"]), (0.10, 0.10))
+            hd = subprocess.run(["bash", str(field), "start-real"],
+                                env={**self.env, "HOME": str(home), "TB4_NO_DASH": "1", "TB4_RGB_RES": "720"},
+                                capture_output=True, text=True, timeout=5)
+            self.assertEqual(hd.returncode, 0, hd.stderr)
+            params = json.loads(dict(line.split("=", 1) for line in hd.stdout.splitlines() if "=" in line)["PARAMS"])
+            self.assertEqual((params["seen_size_m"], params["end_size_m"]), (0.05, 0.05))
 
     def test_cam_check_labels_only_known_ir(self):
         for env, expected in [
