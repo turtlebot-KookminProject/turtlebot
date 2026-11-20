@@ -1,0 +1,93 @@
+# 유선 실기 실행 순서 (Mac + Parallels VM, 2026-11-20 기준)
+
+이 문서는 다음 실기 세션에서 바로 시작할 수 있도록 정리한 순서다. 설정 근거와 시험 결과는 [README.md](README.md)에 있다. 이 문서와 README가 다르면 이 문서가 더 최근 상태다.
+
+## 구성
+
+| 항목 | 값 |
+|---|---|
+| 운영 VM | Parallels `ROS 2 Jazzy Desktop 24.04`, 사용자 `ros`, 실행 폴더 `~/tb4_demo` |
+| VM NIC | `enp0s5` 하나. 유선일 때는 Parallels에서 **Bridged: en11**(USB LAN)로, 인터넷이 필요할 때는 **Shared**로 바꾼다 |
+| VM 주소 | 유선 `tb4-wired` = 192.168.185.5/24. Shared `netplan-enp0s5` = 10.211.55.9 (DHCP) |
+| 로봇 | `ubuntu@192.168.185.3`. VM에서 SSH 별칭 `tb4` + `-o HostName=192.168.185.3`. 로봇 쪽 파일은 `~/tb4_demo_wireless` |
+| DDS | FastDDS, domain 0, `ROS_STATIC_PEERS=192.168.185.3` (`field.sh`가 `demo_env.bash`로 설정) |
+| 카메라 | 640×360 원본 RGB-D, IR 0 mA가 기본. 720p는 주행 중 로봇 과부하로 실패해 쓰지 않는다 |
+
+Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM 안에서** 실행한다. Mac 터미널에서 `ssh ubuntu@192.168.185.3`을 하면 시간 초과가 난다.
+
+## 0. 출발 전 확인 (로봇을 켜기 전)
+
+1. **배터리 30% 이상.** 출발 전 점검(`pre`)은 `/battery_state` 30% 미만이면 NOT READY다. 2026-11-20에는 15~24%에서 시도해 진행하지 못했다. 도크에서 충분히 충전한 뒤 시작한다. `demo_guard.py`는 주행 중 15% 미만에서 정지시킨다.
+2. 케이블을 꽂은 뒤 로봇을 부팅한다. 부팅 뒤 꽂으면 노트북에서 로봇 노드가 4개만 보일 수 있다([README의 해당 절](README.md#케이블을-로봇-부팅-뒤에-꽂았을-때)).
+3. Parallels에서 VM NIC를 **Bridged: en11**로 둔다. 이때 Mac→VM SSH(10.211.55.9)는 끊기므로 코드 복사는 Shared 상태에서 먼저 끝낸다.
+
+## 1. 코드 반영 (Shared 네트워크일 때, Mac에서)
+
+```bash
+cd improved_solution
+rsync -a --exclude __pycache__ demo/ ros@10.211.55.9:tb4_demo/demo/
+scp field.sh fastdds_wired_peers.xml ros@10.211.55.9:tb4_demo/
+```
+
+`ws_src/`를 고쳤다면 VM에서 `install_laptop.sh --no-apt`로 다시 빌드한다. 유선으로 바꾼 뒤 로봇 쪽 파일을 갱신하려면 VM에서:
+
+```bash
+scp -o HostName=192.168.185.3 ~/tb4_demo/demo/wireless/robot_demo.bash tb4:tb4_demo_wireless/
+ssh -o HostName=192.168.185.3 tb4 md5sum tb4_demo_wireless/robot_demo.bash   # Mac의 md5 -q 값과 같은지
+```
+
+유선 상태에서 Mac→VM으로 파일을 넘겨야 하면 `prlctl exec "ROS 2 Jazzy Desktop 24.04" --current-user ...`로 VM 안에서 직접 수정한다. 긴 base64 인자는 실패하므로 작은 스크립트로 나눠 보낸다.
+
+## 2. 실행 (VM 터미널에서)
+
+```bash
+bash ~/tb4_demo/field.sh net          # 유선 프로필 올리기 (Bridged로 바꾼 직후 한 번)
+bash ~/tb4_demo/field.sh link         # ping 1 ms 안팎, SSH
+bash ~/tb4_demo/field.sh topics       # /scan /odom /tf /cmd_vel /battery_state와 노드 13개 정도
+bash ~/tb4_demo/field.sh cam          # 360p RGB-D, IR 0 mA. 'rgbd_resolution': '640x360'이 나와야 한다
+bash ~/tb4_demo/field.sh check        # 5분 정지 수신 점검. PASS가 아니면 주행하지 않는다
+bash ~/tb4_demo/field.sh start-demo   # 정리 → 출발 전 점검 → READY까지 대기 (로봇은 아직 안 움직임)
+bash ~/tb4_demo/field.sh console      # 다른 터미널: k/Space 비상정지, r 해제
+bash ~/tb4_demo/field.sh go           # 출발, 600초
+bash ~/tb4_demo/field.sh abort        # 일찍 끝낼 때 (지도·마커 저장)
+bash ~/tb4_demo/field.sh stop
+```
+
+- 로봇이 움직이는 명령은 `undock`과 `go`뿐이다.
+- `net`이 "Not authorized"로 실패하면 VM 데스크톱 터미널에서 직접 실행한다. 원격으로는 `prlctl exec "<VM>" nmcli con up tb4-wired`(root)가 된다.
+- 세팅만 할 때는 `cam`, `clean`, `pre`까지만 실행한다. `pre`는 읽기 전용이다.
+
+## 3. 시작 전 자동 정리 (`clean`)
+
+`start`/`start-demo`는 먼저 `field.sh clean`을 실행한다. `clean --dry-run`은 목록만 보여 준다. `TB4_NO_CLEANUP=1`로 건너뛴다.
+
+| 위치 | 멈추는 것 | 절대 건드리지 않는 것 |
+|---|---|---|
+| VM (`demo/cleanup.bash`) | 남은 `ros2 service/topic/...` 호출, ros2 daemon, `wired_check`/`camera_check`/`preflight`, RViz | 실행 중인 데모 스택(있으면 정리 전체 생략), `/demo/estop` 발행, `ros2 launch`/`run`, 무선 세션 유닛 |
+| 로봇 (`robot_demo.bash trim`) | `joy_linux_node`, `teleop_twist_joy`, `diagnostics_updater`, ros2 daemon | bringup launch, `turtlebot4_node`, LiDAR, OAK-D 컨테이너, create3 republisher, **`diagnostic_aggregator`** |
+
+**`aggregator_node`는 멈추면 안 된다.** `turtlebot4_diagnostics/launch/diagnostics.launch.py`가 이 노드의 종료를 bringup 전체 종료(`Shutdown`)로 연결해 두었다. 2026-11-20에 trim이 이 노드를 멈춰 `turtlebot4.service`가 10초 만에 꺼진 일이 두 번 있었고, 이후 대상에서 뺐다. 다른 노드를 trim 대상에 추가할 때는 먼저 로봇에서 확인한다.
+
+```bash
+grep -rnE "OnProcessExit|Shutdown" /opt/ros/jazzy/share/turtlebot4_*/launch/
+```
+
+`TB4_TRIM_KEEP_DIAG=1`이면 `diagnostics_updater`도 남긴다. 멈춘 노드는 `turtlebot4.service`를 다시 시작하면 돌아온다.
+
+## 4. 증상별 대응
+
+| 증상 | 원인 | 대응 |
+|---|---|---|
+| `pre`가 scan, odom, rgb, tf, create3, cmd_vel 등 전부 NOT READY | 로봇 bringup이 꺼짐 | VM에서 `ssh -o HostName=192.168.185.3 tb4 systemctl is-active turtlebot4`. inactive면 `journalctl -u turtlebot4 -n 80`으로 원인을 본 뒤 재시작 |
+| bringup 재시작 | sudo 비밀번호 필요 (자동화 불가) | VM 터미널에서 `ssh -t -o HostName=192.168.185.3 tb4 sudo systemctl start turtlebot4` 또는 로봇 전원 재시작 |
+| 로그에 `Low battery, starting power off timer` | 배터리 부족으로 `turtlebot4_node`가 종료 타이머 시작 | 충전. 재시작해도 몇 분 안에 다시 꺼진다 |
+| `pre`에서 create3만 NOT READY | 배터리 30% 미만 또는 도킹 상태 | 충전 후 `undock` |
+| `cam`이 멈추거나 컨테이너 오류 | `oakd_container`가 없거나 둘 이상 | [카메라 장애 안내](demo/wireless/README_camera720.md#카메라-장애와-무선-준비). 정지 상태에서 bringup 재시작 |
+| 주행 중 정지, `/scan` 수신률 급락 | 로봇 과부하 (720p에서 확인) | 360p 유지, `clean`이 돌았는지 확인, `camstat`로 과전류 확인 |
+| 노드가 4개만 보임 | 로봇 부팅 뒤 케이블 연결 | 케이블 꽂은 채 로봇 재부팅 |
+
+## 5. 2026-11-20 세션에서 남은 일
+
+- 360p 자율주행 실기 확인 (배터리 부족으로 못 함).
+- trim 수정(`aggregator_node` 제외)을 실제 bringup에서 확인: `clean` 뒤 `systemctl is-active turtlebot4`가 active, `pre`가 READY.
+- 정리 기능(`cleanup.bash`, `trim`, `session.bash` 연결)은 아직 커밋되지 않았다.

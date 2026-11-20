@@ -9,6 +9,7 @@
 | 주행 설정 | 0.30 m/s · 600 s · 마커 3개 · 카메라 640×360 (2026-11-20 실기 뒤 720p에서 되돌림, `TB4_RGB_RES=720`으로 선택 가능) |
 | 연결 | 유선. 노트북을 로봇에 올리고 LAN 케이블로 직결 |
 | 확인한 범위 | SIL 서버 시험, 운영 VM 시험, 실기 정지 상태 점검 |
+| 다음 실기 | [유선 실기 실행 순서](RUNBOOK_wired.md): Mac + Parallels VM 구성, 순서, 증상별 대응 |
 
 ## team_solution에서 바뀐 것
 
@@ -63,7 +64,7 @@ cp field.sh fastdds_wired_peers.xml ~/tb4_demo/
 
 ## 실행
 
-노트북 Ubuntu 터미널에서 순서대로 실행한다. 로봇을 움직이는 명령은 `undock`과 `go`뿐이다.
+노트북 Ubuntu 터미널에서 순서대로 실행한다. 로봇을 움직이는 명령은 `undock`과 `go`뿐이다. 현장 준비 사항과 문제 대응은 [RUNBOOK_wired.md](RUNBOOK_wired.md)에 있다.
 
 ```bash
 bash ~/tb4_demo/field.sh net          # 유선 프로필 올리기
@@ -86,6 +87,7 @@ bash ~/tb4_demo/field.sh stop
 - 두 명령 모두 부분 회전, 굴곡 주행, 책상 끝 관측, 두 단계 탐색, `--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600`과 costmap inflation 0.35 m를 사용한다. 로봇 반경은 0.23 m다.
 - `session.bash mission`은 `mission-improved`, `mission-dev`는 `mission-improved-dev`의 별칭이다. 하위 명령인 `demo.sh start`를 직접 쓰면 공통 프로필이 자동 적용되지 않는다.
 - `start`, `start-demo`는 출발 전 점검에서 NOT READY가 나오면 시작하지 않는다.
+- `start`, `start-demo`는 먼저 `clean`을 돌린다. VM에 남은 ROS CLI 호출·점검 도구·RViz(`demo/cleanup.bash`)와 로봇의 조이스틱·`diagnostics_updater`·ros2 daemon(`robot_demo.bash trim`)을 멈춘다. `clean --dry-run`은 목록만 보이고 `TB4_NO_CLEANUP=1`은 건너뛴다. 로봇의 `diagnostic_aggregator`는 종료되면 bringup 전체가 꺼지므로 대상이 아니다.
 - READY는 지도와 Nav2가 준비됐다는 뜻이다. 유리 보호 모드에서는 지도 정합과 가상벽의 스캔 적용이 확인될 때까지 명령 검사기가 움직임을 차단한다. 정지 상태에서 정합이 되지 않으면 계속 대기한다.
 - `net`, `link`는 운영 VM의 NIC 이름 `enp0s5`를 쓴다. `link`, `cam`은 SSH 별칭 `tb4`를 쓴다. 다른 노트북에서는 맞게 바꾼다. SSH 키와 별칭은 Git에 없다.
 
@@ -110,7 +112,7 @@ ping과 SSH는 되는데 노트북에서 로봇 노드가 4개만 보이고 `/sc
 | 적외선 점 투사기 | 쓰지 않는다. 200 mA와 800 mA 모두 Pi USB 과전류가 났고 LiDAR 연결이 끊겼다 |
 | 운영 VM 배포 (2026-11-20) | 이 폴더와 같은 코드. 로봇 쪽 파일 11개도 일치 |
 | 720p로 자율주행 (유선, 2026-11-20) | 실패. READY 뒤 `go`에서 로봇 부하가 5.1까지 올랐다. 노트북에 들어오는 `/scan`이 7.7 Hz에서 0.48 Hz로 떨어졌고 RGB는 2.3 Hz, 깊이는 끊겼다. collision monitor가 1~3.6초 늦은 스캔을 버리고 정지를 걸어 로봇이 출발하지 못했다. 이 결과로 기본값을 360p로 되돌렸다 |
-| 360p로 자율주행 | 아직 안 함 |
+| 360p로 자율주행 | 아직 안 함. 2026-11-20 재시도는 배터리 15~24%(점검 기준 30%)와 정리 기능이 aggregator를 멈춰 bringup이 꺼진 문제로 진행하지 못했다. 후자는 수정했다 |
 | 부팅 뒤 케이블 연결 경로의 720p 수신 | 미확인 |
 | 연습 설정(`start`)의 유리 보호 | 이전 부분 회전 시험 1회에서 정합이 되지 않아 거울 벽에 2번 닿았다. 현재는 가상벽이 스캔에 적용되지 않으면 주행을 차단한다. 이 새 조합의 탐색 완주와 실기 안전성은 검증되지 않았다 |
 | 1080p | 노트북 수신을 확인하지 못해 쓰지 않는다 |

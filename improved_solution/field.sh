@@ -1,9 +1,12 @@
 #!/bin/bash
 # TurtleBot4 field helper on the operator VM (cable to the robot, laptop rides on the robot). Applied 2026-11-20.
 #   bash ~/tb4_demo/field.sh net | link | topics | dock | undock | cam | camstat | check [seconds=300] | pre
-#                            start | start-demo | go | status | abort | stop | estop | release | console | net-off
+#                            clean [--dry-run] | start | start-demo | go | status | abort | stop | estop | release | console | net-off
 # Camera: 640x360 raw RGB-D by default (720p MJPEG overloaded the robot while driving on 2026-11-20); TB4_RGB_RES=720 opts back in.
 # Order for a run: net -> link -> topics -> cam -> check -> pre -> start (practice) or start-demo -> go -> stop.
+# start/start-demo first run `clean`: leftover ROS CLI calls, ros2 daemons, check tools and RViz on this VM
+# (demo/cleanup.bash) and the unused joystick/diagnostics bringup nodes on the robot (robot_demo.bash trim).
+# TB4_NO_CLEANUP=1 skips it.
 #   start      = studio practice: the shared improved profile plus glass/mirror protection.
 #   start-demo = the same improved profile without glass/mirror protection.
 # Only `undock` and `go` move the robot. `check` must print PASS before any driving. start/start-demo run the read-only
@@ -15,6 +18,15 @@ cd ~/tb4_demo/demo
 # was plugged in answer only on unicast; the VM route 192.168.186.3 via 192.168.185.3 lives in the tb4-wired profile).
 export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$HOME/tb4_demo/fastdds_wired_peers.xml}"
 source ./improved_profile.bash
+pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, rc 4) stops the start
+  [ "${TB4_NO_CLEANUP:-0}" = 1 ] && { echo "정리 생략(TB4_NO_CLEANUP=1)"; return 0; }
+  [[ -z ${1:-} || $1 == --dry-run ]] || { echo "usage: field.sh clean [--dry-run]" >&2; exit 2; }
+  bash ./cleanup.bash "$@"
+  local rc=0
+  timeout 40 ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostName=192.168.185.3 tb4 "bash ~/tb4_demo_wireless/robot_demo.bash trim $*" || rc=$?
+  [ "$rc" = 4 ] && { echo "다른 사용자가 로봇을 쓰고 있어 시작하지 않았습니다." >&2; exit 4; }
+  [ "$rc" = 0 ] || echo "로봇 쪽 정리 실패(rc=$rc). 정리 없이 계속합니다." >&2
+}
 gate() {  # demo.sh start does not run preflight by itself; refuse to start on NOT READY (TB4_SKIP_PRE=1 skips)
   [ "${TB4_SKIP_PRE:-0}" = 1 ] && return 0
   echo "출발 전 점검(읽기 전용, 약 10초)..."
@@ -39,8 +51,9 @@ case "${1:-help}" in
   check)  if [ "${TB4_RGB_RES:-360}" = 360 ]; then bash wireless/session.bash wired-check "${2:-300}" --raw-360; else bash wireless/session.bash wired-check "${2:-300}"; fi ;;
   pre)    ./demo.sh preflight ;;
   # Both modes use the same profile; studio practice adds only glass protection.
-  start)      gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;
-  start-demo) gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" ;;
+  clean)      pre_clean "${2:-}" ;;
+  start)      pre_clean; gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;
+  start-demo) pre_clean; gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" ;;
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`
@@ -48,5 +61,5 @@ case "${1:-help}" in
   estop)  source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: true}" ;;
   release) source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: false}" ;;
   console) ./demo.sh console ;;
-  *)      sed -n '2,8p' "$0" ;;
+  *)      sed -n '2,11p' "$0" ;;
 esac

@@ -397,6 +397,7 @@ ros2() {
             session.write_text((HERE / "session.bash").read_text())
             (demo / "demo_env.bash").write_text("")
             (demo / "improved_profile.bash").write_text((HERE.parent / "improved_profile.bash").read_text())
+            (demo / "cleanup.bash").write_text("echo CLEANUP-LAPTOP\n")
             runner = demo / "demo.sh"
             runner.write_text('#!/bin/bash\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
             runner.chmod(0o755)
@@ -407,6 +408,13 @@ ros2() {
                                         capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("python camera_check.py 15", result.stdout)
+                out = result.stdout
+                self.assertLess(out.index("CLEANUP-LAPTOP"), out.index("robot_demo.bash trim"))
+                self.assertLess(out.index("robot_demo.bash trim"), out.index("python camera_check.py 15"))
+                skipped = subprocess.run(["bash", str(session), mode], env={**env, "TB4_NO_CLEANUP": "1"},
+                                         capture_output=True, text=True, timeout=5)
+                self.assertNotIn("CLEANUP-LAPTOP", skipped.stdout)
+                self.assertNotIn("robot_demo.bash trim", skipped.stdout)
                 lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
                 params = json.loads(lines["PARAMS"])
                 args = shlex.split(lines["ARGS"])
@@ -444,6 +452,7 @@ ros2() {
             (demo / "improved_profile.bash").write_text((HERE.parent / "improved_profile.bash").read_text())
             field = home / "field.sh"
             field.write_text((HERE.parent.parent / "field.sh").read_text())
+            (demo / "cleanup.bash").write_text("echo CLEANUP-LAPTOP\n")
             runner = demo / "demo.sh"
             runner.write_text('#!/bin/bash\nif [[ $1 == preflight ]]; then echo READY; exit 0; fi\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
             runner.chmod(0o755)
@@ -452,6 +461,8 @@ ros2() {
                 result = subprocess.run(["bash", str(field), mode], env={**self.env, "HOME": str(home)},
                                         capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertLess(result.stdout.index("CLEANUP-LAPTOP"), result.stdout.index("robot_demo.bash trim"))
+                self.assertLess(result.stdout.index("robot_demo.bash trim"), result.stdout.index("ARGS="))
                 lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
                 args = shlex.split(lines["ARGS"])
                 self.assertEqual("--dev-glass-guard" in args, mode == "start")

@@ -2,8 +2,9 @@
 # Robot side of the wireless demo (runs on the TurtleBot4 Pi as user ubuntu).
 #   robot_demo.bash camera-rgbd | camera-default | camera-recover | camera-status
 #   robot_demo.bash camera-360 | camera-720 | camera-1080 | camera-ir-off | camera-ir-on (requires TB4_IR_FORCE=1)
-#   robot_demo.bash start | stop | status | reset-origin
+#   robot_demo.bash start | stop | status | reset-origin | trim [--dry-run]
 # start: static TF union + sensor/command bridge + camera bridge + command filter (systemd --user units)
+# trim: stop bringup nodes and leftovers the demo does not use (joystick, diagnostics, ros2 daemon/CLI calls)
 # Nothing here moves the robot. turtlebot4.service is left running.
 set -eo pipefail
 D="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,6 +38,32 @@ unit() {  # name, env-prefix, command
 }
 camera_status() {
   timeout 15 bash -c "$DEF exec python3 \"\$1\" status" _ "$D/robot_camera.py"
+}
+# Bringup nodes and leftovers the demo never uses, stopped before a run to give the Pi CPU back (2026-11-20: robot load
+# 5-9 during the wired 720p run and with only the wireless bridges up; teleop_twist_joy also publishes /cmd_vel, which
+# preflight rejects; a ros2 daemon from CLI checks stayed alive). The next turtlebot4.service restart or reboot brings the
+# bringup nodes back. Not matched: ros2 launch, the drivers, the OAK-D container, our tb4-demo units.
+# Never the diagnostic aggregator: turtlebot4_diagnostics/launch/diagnostics.launch.py shuts the whole bringup down when it
+# exits (2026-11-20: trim stopped it and turtlebot4.service went inactive 10 s later, twice).
+# TB4_TRIM_KEEP_DIAG=1 also keeps diagnostics_updater.
+TRIM_RE='__node:=(joy_linux_node|teleop_twist_joy_node)( |$)|/joy_linux/joy_linux_node( |$)|/teleop_twist_joy/teleop_node( |$)|ros2cli\.daemon|_ros2_daemon|bin/ros2 (service|topic|action|node|param|bag) '
+TRIM_DIAG_RE='|/turtlebot4_diagnostics/diagnostics_updater( |$)'
+trim_processes() {  # [--dry-run]
+  local re="$TRIM_RE" pids=() alive=() pid args
+  [ "${TB4_TRIM_KEEP_DIAG:-0}" = 1 ] || re+="$TRIM_DIAG_RE"
+  while read -r pid args; do
+    [[ -z $pid || $pid == "$$" ]] && continue
+    pids+=("$pid"); echo "trim: ${args:0:150}"
+  done < <(pgrep -u "$(id -u)" -a -f -- "$re" || true)
+  if [ ${#pids[@]} = 0 ]; then echo "trim: nothing to stop"; return 0; fi
+  [[ ${1:-} == --dry-run ]] && { echo "trim: dry run, ${#pids[@]} process(es) left running"; return 0; }
+  kill -INT "${pids[@]}" 2>/dev/null || true
+  for _ in 1 2 3 4 5 6; do
+    alive=(); for pid in "${pids[@]}"; do kill -0 "$pid" 2>/dev/null && alive+=("$pid"); done
+    [ ${#alive[@]} = 0 ] && break; sleep 0.5
+  done
+  [ ${#alive[@]} -gt 0 ] && kill -TERM "${alive[@]}" 2>/dev/null || true
+  echo "trim: stopped ${#pids[@]} process(es)"
 }
 # Serialise our camera operations and check OS processes, not only DDS discovery.
 # A temporary ROS discovery failure must never be treated as a dead container.
@@ -180,5 +207,8 @@ case "${1:-status}" in
     tail -n 1 "$D/sessions/current/cmd_filter.jsonl" 2>/dev/null || true ;;
   reset-origin)
     bash -c "$DEF python3 $D/reset_origin.py --timeout 20 --output $D/sessions/current/origin_reset.json" ;;
-  *) sed -n '2,7p' "$D/robot_demo.bash"; exit 2 ;;
+  trim)
+    refuse_if_foreign  # another operator's run may rely on the joystick
+    trim_processes "${2:-}" ;;
+  *) sed -n '2,8p' "$D/robot_demo.bash"; exit 2 ;;
 esac

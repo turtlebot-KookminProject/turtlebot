@@ -5,6 +5,7 @@
 #   session.bash mission [options]   alias of mission-improved (shared profile, no glass protection)
 #                             prepares SLAM+Nav2+detector+explorer+RViz; a separate go starts motion.
 #   session.bash mission-improved | mission-improved-dev [options]  same improved profile; dev adds glass protection
+#                             both first stop leftovers (demo/cleanup.bash, robot_demo.bash trim); TB4_NO_CLEANUP=1 skips
 #   session.bash mission-dev [options]   alias of mission-improved-dev (the shared profile with glass protection)
 #                             DEVELOPMENT ONLY: mission with the mirror and glass treated as walls, as the people
 #                             standing there at the demo will be (11-06 map registration -> wall in the LiDAR scan)
@@ -193,6 +194,12 @@ case "${1:-help}" in
   mission-improved|mission-improved-dev)
     mode=$1; shift
     source "$DEMO/improved_profile.bash"
+    if [ "${TB4_NO_CLEANUP:-0}" != 1 ]; then  # leftovers on this VM, unused joystick/diagnostics nodes on the robot
+      bash "$DEMO/cleanup.bash"
+      rc=0; timeout 40 "${RSSH[@]}" "bash ~/tb4_demo_wireless/robot_demo.bash trim" || rc=$?
+      [ "$rc" = 4 ] && exit 4
+      [ "$rc" = 0 ] || echo "WARNING: robot trim failed (rc=$rc); continuing without it." >&2
+    fi
     echo "Checking live RGB-D transport for 15 seconds before preparation..."
     "${SELF[@]}" cam-check 15 || { echo "ERROR: camera transport check failed; mission was not prepared." >&2; exit 3; }
     if [[ $mode == mission-improved-dev ]]; then
