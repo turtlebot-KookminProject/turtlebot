@@ -26,7 +26,8 @@ while read -r pid args; do
   [[ -z $pid || $keep == *" $pid "* ]] && continue
   [[ $args == *" /demo/estop "* ]] && continue  # never cut an emergency stop or release in flight
   pids+=("$pid"); echo "cleanup: ${args:0:150}"
-done < <(pgrep -u "$(id -u)" -a -f -- "$LEFTOVER_RE")
+done < <(if [ "$(uname -s)" = Darwin ]; then pgrep -u "$(id -u)" -l -f -- "$LEFTOVER_RE"   # macOS -a = ancestors
+          else pgrep -u "$(id -u)" -a -f -- "$LEFTOVER_RE"; fi)
 
 if [ ${#pids[@]} = 0 ]; then echo "cleanup: no leftover processes"; exit 0; fi
 [ "$DRY" = 1 ] && { echo "cleanup: dry run, ${#pids[@]} process(es) left running"; exit 0; }

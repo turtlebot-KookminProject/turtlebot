@@ -8,7 +8,21 @@ if [ -z "${TB4_WS:-}" ]; then
     if [ -f "$candidate/install/setup.bash" ]; then TB4_WS="$candidate"; break; fi
   done
 fi
-source /opt/ros/jazzy/setup.bash
+if [ "$(uname -s)" = Darwin ]; then
+  # macOS: ROS 2 Jazzy from the RoboStack pixi env that install_mac.sh made in ~/tb4_demo/macos.
+  : "${TB4_PIXI_MANIFEST:=$HOME/tb4_demo/macos/pixi.toml}"
+  if [ -z "${TB4_PIXI_ACTIVE:-}" ]; then
+    shopt -s extglob   # bash completions in the env use @(...) patterns
+    eval "$(pixi shell-hook --manifest-path "$TB4_PIXI_MANIFEST" --shell bash)" || {
+      echo "pixi ROS env not found ($TB4_PIXI_MANIFEST); run install_mac.sh first" >&2; return 1 2>/dev/null || exit 1; }
+    export TB4_PIXI_ACTIVE=1
+  fi
+  _tb4_shims="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/macos_bin"   # setsid
+  case ":$PATH:" in *":$_tb4_shims:"*) ;; *) export PATH="$_tb4_shims:$PATH" ;; esac
+  : "${TB4_DEMO_PYTHON:=$CONDA_PREFIX/bin/python}"
+else
+  source /opt/ros/jazzy/setup.bash
+fi
 if [ -z "${TB4_WS:-}" ] || [ ! -f "$TB4_WS/install/setup.bash" ]; then
   echo "osp_tb4/autopilot_package workspace not found; run install_laptop.sh first" >&2
   return 1 2>/dev/null || exit 1

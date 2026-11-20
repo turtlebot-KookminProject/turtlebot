@@ -12,6 +12,7 @@ from sensor_msgs.msg import Image,CompressedImage,CameraInfo,LaserScan,JointStat
 from irobot_create_msgs.msg import DockStatus,WheelStatus,HazardDetectionVector,HazardDetection
 from irobot_create_msgs.srv import ResetPose
 from tf2_ros import TransformBroadcaster
+from ament_index_python.packages import get_package_share_directory
 from render import DEPTH_HOLE_MODES,Scene,urdf_frames,pose_matrix
 
 class FakeTB4(Node):
@@ -22,7 +23,7 @@ class FakeTB4(Node):
         self.scene = Scene(self.world, getattr(a, "camera_res", "640x360"),
                            depth_holes=getattr(a, 'depth_holes', 'none'), seed=a.seed, depth_res=getattr(a,'depth_res','same'))
         self.scene.min_edge_px=float(getattr(a,'marker_min_edge_px',0.));self.lock=threading.Lock();self.running=True;self.cmd_queue=collections.deque()
-        urdf=subprocess.check_output(['xacro','/opt/ros/jazzy/share/turtlebot4_description/urdf/standard/turtlebot4.urdf.xacro'],text=True)
+        urdf=subprocess.check_output(['xacro',str(Path(get_package_share_directory('turtlebot4_description'))/'urdf/standard/turtlebot4.urdf.xacro')],text=True)
         lookup,self.joints=urdf_frames(urdf);self.camera_T=lookup('oakd_rgb_camera_optical_frame');self.lidar_T=lookup('rplidar_link')
         self.out=Path(a.log_dir);self.out.mkdir(parents=True,exist_ok=True);(self.out/'world_used.json').write_text(json.dumps(self.world,indent=2))
         self.truth=open(self.out/'truth.csv','w',buffering=1);self.truth.write('wall_time,x,y,yaw,v,w\n');self.collisions=open(self.out/'collisions.jsonl','w',buffering=1)

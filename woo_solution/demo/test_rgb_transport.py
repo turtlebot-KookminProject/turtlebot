@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
+import numpy.fft  # noqa: F401  load before patch.dict(sys.modules): numpy 2 refuses a second load (macOS env)
 
 
 def header(frame='oakd_rgb_camera_optical_frame', ns=987654321):

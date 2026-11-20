@@ -16,7 +16,8 @@ source "$DEMO/demo_env.bash"
 export TB4_SPEED_SIL=1 PYTHONDONTWRITEBYTECODE=1
 LIMIT=600
 for ((i=1; i<=$#; i++)); do [ "${!i}" = "--time-limit" ] && { j=$((i+1)); LIMIT="${!j}"; }; done
-setsid ros2 launch "$SIL/sil.launch.py" world:="$WORLD" log_dir:="$TB4_DEMO_RUNS/sil" start:="${TB4_SIL_START:-}" \
+START_ARG=(); [ -n "${TB4_SIL_START:-}" ] && START_ARG=(start:="$TB4_SIL_START")   # newer launch rejects an empty start:=
+setsid ros2 launch "$SIL/sil.launch.py" world:="$WORLD" log_dir:="$TB4_DEMO_RUNS/sil" "${START_ARG[@]}" \
   > "$TB4_DEMO_RUNS/sil_launch.log" 2>&1 < /dev/null &
 SIL_PID=$!
 cleanup() {

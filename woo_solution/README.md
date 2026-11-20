@@ -70,7 +70,31 @@ bash ~/tb4_demo/field.sh link    # ping과 SSH가 되면 준비 끝
 
 `field.sh`는 `tb4-wired` 프로필에 묶인 NIC를 자동으로 쓴다. 다르게 쓰려면 `TB4_NIC=<NIC>`을 앞에 붙인다. 운영 VM(Parallels)에서는 설치 스크립트를 다시 돌리지 않는다. 그쪽 `~/tb4_demo/demo`는 [RUNBOOK_wired.md](RUNBOOK_wired.md)대로 복사해 갱신한다.
 
-설치 스크립트는 `~/tb4_demo/demo`와 `~/tb4_demo_ws/src`의 두 패키지를 교체한다. team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다. 로봇 쪽 파일(`~/tb4_demo_wireless`)은 이미 이 버전과 같다(2026-11-20 해시 확인).
+설치 스크립트는 `~/tb4_demo/demo`와 `~/tb4_demo_ws/src`의 두 패키지를 교체한다.
+
+## 설치 (macOS, Apple silicon)
+
+> **상태 (2026-11-20): 실험용, 실주행에는 쓰지 않는다.** 설치와 단위 시험은 되지만, SIL에서 Nav2 lifecycle이 `controller_server`를 90 s 동안 기다리다 실패했다(FastDDS SHM 전송 오류). 실물 로봇 연결도 끊겼다. 실주행은 Ubuntu 노트북이나 VM으로 한다. [오늘 정리](field_runs/2026-11-20_SUMMARY.md) 참고.
+
+VM 없이 Mac에서 바로 돌릴 때. ROS 2 Jazzy는 [RoboStack](https://robostack.github.io/)(conda-forge 빌드)을 pixi로 받는다. 환경 정의는 `macos/pixi.toml`, 버전 고정은 `macos/pixi.lock`이다.
+
+```bash
+cd turtlebot/woo_solution
+bash install_mac.sh       # pixi가 없으면 Homebrew로 설치. ROS 환경 약 3 GB를 ~/tb4_demo/macos에 받는다
+```
+
+`~/tb4_demo/demo`, `~/tb4_demo_ws`, `~/tb4_demo/field.sh`를 Ubuntu와 같은 위치에 만든다. 이후 명령은 [실행](#실행)과 같다. Ubuntu와 다른 점:
+
+- USB LAN 어댑터가 Parallels VM에 연결돼 있으면 Mac에서 보이지 않는다. VM과 Mac 중 한쪽만 로봇에 연결할 수 있다. Parallels에서 어댑터를 VM에서 빼면 VM 쪽 연결은 끊긴다.
+- 유선 주소는 직접 설정한다(Mac 네트워크 설정이라 스크립트가 바꾸지 않는다). `field.sh net`이 현재 상태와 명령을 보여 준다.
+
+  ```bash
+  sudo networksetup -setmanual "USB 10/100/1G/2.5G LAN" 192.168.185.5 255.255.255.0
+  ```
+  어댑터 이름이 다르면 `TB4_MAC_SERVICE="<서비스 이름>"`을 앞에 붙인다(`networksetup -listallnetworkservices`로 확인). DHCP로 돌리기는 `field.sh net-off`가 알려 준다.
+- `setsid`가 macOS에 없어서 `demo/macos_bin/setsid`(같은 동작)를 쓴다. `demo_env.bash`가 macOS면 pixi 환경과 이 경로를 자동으로 잡는다.
+- conda의 setuptools에서 `colcon --symlink-install`이 실패해서 macOS는 일반 빌드다. `ws_src`를 고치면 `install_mac.sh`를 다시 돌린다.
+- pixi의 pytest는 ROS `launch_testing` 플러그인과 맞지 않는다. 시험은 파일별로 `python test_x.py`로 돌린다(2026-11-20: 33개 중 31개 통과. `test_arrival_face.py`는 Ubuntu VM에서도 실패하는 기존 문제). team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다. 로봇 쪽 파일(`~/tb4_demo_wireless`)은 이미 이 버전과 같다(2026-11-20 해시 확인).
 
 2026-11-20에 이 폴더만으로 새 계정(Ubuntu 24.04 + ROS 2 Jazzy)에 설치해서 확인했다.
 
