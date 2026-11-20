@@ -13,19 +13,54 @@ then drop until released. Create3's own bumper/cliff reflexes and its 0.5 s comm
 
   /demo/nav_cmd       (velocity smoother output)  -> /cmd_vel
   /demo/recovery_cmd  (explorer recovery, wins for 0.3 s after each message) -> /cmd_vel
-  /demo/guard_state   JSON for the dashboard and console, 2 Hz (glass_wall: wall currently on the scan)
+  /demo/guard_state   JSON for the dashboard, console and autopilot, 2 Hz (glass_wall: wall currently on the
+                      scan; radial/front: LiDAR clearance from base_link, metres)
+
+radial (nearest LiDAR return from the robot centre) and front (nearest return ahead within +-0.20 m) are measured
+here as demo_guard.py did, for reporting only: they never stop a command. The autopilot uses radial to tell
+tight from roomy space in its recovery (straight reverse vs. trail reverse) and for abeam glances (>= 0.32 m);
+without it both were off after the guard was removed. Older than 1 s -> null, so stale values are never used.
 """
 import json
+import math
 import time
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
+from rclpy.time import Time
+from sensor_msgs.msg import LaserScan
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from std_msgs.msg import Bool, String
+from tf2_ros import Buffer, TransformListener
 
 RECOVERY_HOLD_S = 0.3
 GLASS_WALL_FRESH_S = 0.5
+SCAN_FRESH_S = 1.0
+FRONT_HALF_WIDTH = 0.20
+
+
+def scan_clearance(ranges, angle_min, angle_increment, range_min, range_max, tx=0.0, ty=0.0, yaw=0.0,
+                   half_width=FRONT_HALF_WIDTH):
+    """(front, radial) in metres from base_link for a scan whose frame sits at (tx, ty, yaw) in base_link.
+
+    radial: nearest valid return from the robot centre. front: nearest return ahead inside +-half_width.
+    inf when there is none.
+    """
+    front = radial = math.inf
+    for i, r in enumerate(ranges):
+        if not (math.isfinite(r) and range_min <= r <= range_max):
+            continue
+        a = angle_min + i * angle_increment + yaw
+        x, y = tx + r * math.cos(a), ty + r * math.sin(a)
+        radial = min(radial, math.hypot(x, y))
+        if x > 0 and abs(y) < half_width:
+            front = min(front, x)
+    return front, radial
+
+
+def _metres(v):
+    return None if v is None or not math.isfinite(v) else round(v, 3)
 
 
 class Relay(Node):
@@ -41,6 +76,10 @@ class Relay(Node):
         self.glass_wall = (False, 0.0)
         self.create_subscription(Bool, "/demo/scan_wall_active",
                                  lambda m: setattr(self, "glass_wall", (m.data, time.monotonic())), qos_profile_sensor_data)
+        self.tf = Buffer()
+        self.tf_listener = TransformListener(self.tf, self)
+        self.clearance = (None, None, -math.inf)   # front, radial, monotonic time
+        self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.estop = False
         self.last_recovery = 0.0
         self.command, self.source, self.forwarded = [0.0, 0.0], None, 0
@@ -59,6 +98,17 @@ class Relay(Node):
         self.command, self.source = [msg.twist.linear.x, msg.twist.angular.z], source
         self.forwarded += 1
 
+    def on_scan(self, msg):
+        try:
+            tr = self.tf.lookup_transform("base_link", msg.header.frame_id, Time()).transform
+        except Exception:
+            return
+        q = tr.rotation
+        yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        front, radial = scan_clearance(msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min,
+                                       msg.range_max, tr.translation.x, tr.translation.y, yaw)
+        self.clearance = (front, radial, time.monotonic())
+
     def on_estop(self, msg):
         self.estop = msg.data
         if self.estop:
@@ -71,11 +121,15 @@ class Relay(Node):
 
     def publish_state(self):
         active, received = self.glass_wall
+        front, radial, at = self.clearance
+        if time.monotonic() - at > SCAN_FRESH_S:
+            front = radial = None
         self.state_pub.publish(String(data=json.dumps({
             "utc": time.time(), "active": not self.estop, "blocked": "estop" if self.estop else "",
             "estop": self.estop, "command": self.command, "source": self.source,
             "published_nonzero": self.forwarded, "guard": "none (relay only)",
-            "glass_wall": bool(active and time.monotonic() - received <= GLASS_WALL_FRESH_S)})))
+            "glass_wall": bool(active and time.monotonic() - received <= GLASS_WALL_FRESH_S),
+            "front": _metres(front), "radial": _metres(radial)})))
 
 
 def main():
