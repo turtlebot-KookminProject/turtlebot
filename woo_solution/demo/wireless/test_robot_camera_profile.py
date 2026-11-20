@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 
 class Profiles(unittest.TestCase):
     def test_profile_defaults_and_alignment(self):
-        for res, width, height, quality in (("360", 640, 360, None), ("720", 1280, 720, 80),
+        for res, width, height, quality in (("360", 640, 360, None), ("720", 640, 360, 80),
                                             ("1080", 1280, 720, 90)):
             with self.subTest(res=res):
                 path = robot_camera.RGBD_PROFILES[res]
@@ -136,7 +136,8 @@ class CameraReload(unittest.TestCase):
         self.assertIn(f"requested IR dot: {ma} mA", stdout)
         self.assertEqual([name for name, _ in calls[-2:]], ["unload_node", "load_node"])
         params = {param.name: param.value for param in calls[-1][1].parameters}
-        self.assertEqual(params["stereo.i_height"].integer_value, size)
+        self.assertEqual(params["stereo.i_height"].integer_value, 360)  # both colour sizes carry 640x360 depth
+        self.assertEqual(params["stereo.i_width"].integer_value, 640)
         self.assertEqual(params["rgb.i_isp_num"].integer_value, 1 if size == 360 else 2)
         self.assertIs(params["camera.i_enable_ir"].bool_value, ma > 0)
         self.assertEqual(params["camera.i_laser_dot_brightness"].integer_value, ma)
