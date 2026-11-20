@@ -20,7 +20,7 @@ from .ros_utils import yaw_of
 
 class Dashboard(Node):
     def __init__(self):
-        super().__init__('my_solution_dashboard')
+        super().__init__('seongmin_solution_dashboard')
         defaults={'depth_topic':'/oakd/stereo/image_raw','camera_info_topic':'/oakd/rgb/camera_info','port':8771,'rgb_topic':'/oakd/rgb/image_raw','recording_dir':str(FilePath('results/web_recordings').resolve())}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.updated={};self.lock=threading.RLock();self.bridge=CvBridge();self.store=RecordingStore(self.get_parameter('recording_dir').value)

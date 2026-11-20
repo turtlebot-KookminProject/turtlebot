@@ -71,7 +71,7 @@ Space/k: 비상정지, r: 해제, a: 중단·저장.
 1. 팀원 스택을 `bash ~/tb4_demo/demo/demo.sh stop`으로 종료한다. 프로젝트 루트에서 빌드한다.
 
 ```bash
-cd my_solution/ros2_ws
+cd seongmin_solution/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install --packages-select osp_exploration
 cd ..
@@ -103,12 +103,11 @@ ros2 launch osp_exploration stack.launch.py use_sim_time:=false auto_start:=fals
   camera_info_topic:=/oakd/rgb/camera_info
 ```
 
-5. 다른 로컬 터미널에서 공통 ROS 환경과 my_solution/ros2_ws/install/setup.bash를 source한다. **시작 전** 초기 속도를 제한한다. 각 명령의 successful 결과를 확인한다.
+5. 실제 시간 모드에서는 전진 목표 속도 0.15m/s, 회전 상한 0.5rad/s가 기본이다. 이동 중 탐색과 경로 가중치도 기본으로 적용된다. 로그와 두 노드의 설정을 확인한다.
 
 ```bash
-ros2 param set /controller_server FollowPath.desired_linear_vel 0.15
-ros2 param set /velocity_smoother max_velocity '[0.15, 0.0, 0.5]'
-ros2 param set /velocity_smoother min_velocity '[-0.05, 0.0, -0.5]'
+ros2 param get /controller_server FollowPath.desired_linear_vel
+ros2 param get /velocity_smoother max_velocity
 ```
 
 6. /map·TF가 준비되고 로봇이 출발 원점에 있을 때 시작한다. 별도 정지 터미널을 준비해 아래 stop 명령을 바로 실행할 수 있게 둔다.
@@ -119,4 +118,4 @@ ros2 service call /mission/start std_srvs/srv/Trigger '{}'
 ros2 service call /mission/stop std_srvs/srv/Trigger '{}'
 ```
 
-60초 종료 후 속도 0과 결과 저장을 확인하고 launch 터미널에서 Ctrl+C로 종료한다. 결과는 my_solution/results/exNNN_r 아래에 남는다. 초기 시험 후 전체 주행은 다음 실행에서 duration:=600으로 설정한다. 두 스택은 모두 /mission/start를 사용하므로 동시 실행하면 안 된다.
+60초 종료 후 속도 0과 결과 저장을 확인하고 launch 터미널에서 Ctrl+C로 종료한다. 결과는 seongmin_solution/results/exNNN_r 아래에 남는다. 초기 시험 후 전체 주행은 다음 실행에서 duration:=600으로 설정한다. 두 스택은 모두 /mission/start를 사용하므로 동시 실행하면 안 된다.

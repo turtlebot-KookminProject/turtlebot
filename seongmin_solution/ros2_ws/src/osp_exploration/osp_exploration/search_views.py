@@ -1,8 +1,7 @@
-"""Map-only next-best-view search: ray visibility gain / safe travel distance.
+"""점유 지도의 광선 추적으로 새로 볼 면을 예측하고 안전한 이동 비용과 함께 후보를 평가한다.
 
-Inspired by occupancy-grid view planning (Sjö et al., Object Search and Localization), not a
-reproduction of its probabilistic object model. 2-D visibility is a proxy;
-only the detector can confirm a target or a valid RGB capture.
+Sjö 등의 점유 격자 기반 관측점 계획(Object Search and Localization)에서 아이디어를 얻었다.
+2차원 가시성은 관측 가능성을 추정하는 지표다. 마커 확정과 RGB 저장은 검출기가 판단한다.
 """
 import math
 import numpy as np
@@ -10,7 +9,7 @@ from .core import inspection_goals,world_to_cell,cell_to_world
 
 
 class SurfaceReadability:
-    """Approximate projected width for a design-size tag on a mapped surface."""
+    """지도상의 면에 기준 크기 마커가 있을 때 영상에 나타날 폭을 근사한다."""
     def __init__(self, grid, resolution, marker_size_m, focal_px, min_px=14.):
         from scipy.ndimage import gaussian_filter
 
@@ -32,7 +31,7 @@ class SurfaceReadability:
 
 
 def visible_surface_batch(grid, resolution, origin, poses, view_range, fov, face_bins, readability):
-    """Trace one bounded batch of camera frusta on the same occupancy grid."""
+    """같은 점유 격자에서 여러 카메라 자세의 가시 범위를 한 번에 계산한다."""
     poses = np.asarray(poses, dtype=float)
     x, y, yaw = poses.T
     angles = yaw[:, None] + np.linspace(-fov/2, fov/2, 25)
@@ -70,7 +69,7 @@ def visible_surface_batch(grid, resolution, origin, poses, view_range, fov, face
 
 
 def visible_surfaces(grid,resolution,origin,pose,view_range=2.5,fov=math.radians(65),face_bins=0,readability=None):
-    """First occupied hit of each camera ray; unknown and obstacles stop rays."""
+    """카메라 광선마다 처음 닿는 점유 셀을 구한다. 미탐색 셀이나 장애물에서 광선을 끝낸다."""
     x,y,yaw=pose
     angles=yaw+np.linspace(-fov/2,fov/2,25)
     steps=np.arange(resolution,view_range+resolution/2,resolution)
@@ -113,11 +112,10 @@ def completed_view(pose,completed):
 
 def search_view_goals(grid,resolution,origin,robot_xy,observed,radius=.32,blocked=(),
                       completed=(),sector_visits=None,sector_size=4.0,view_range=2.5,face_bins=0,spacing=1.0,local_surfaces=False,robot_yaw=None,camera_offset=(0.,0.),camera_yaw_offset=0.,whole_map=False,readability=None,fov=math.radians(65),excluded_xy=()):
-    """Visit unobserved regions before refining already visited regions.
+    """미관측 구역을 먼저 방문한 뒤 이미 방문한 구역을 보완한다.
 
-    Sector membership uses map coordinates, independent of map raster origin.
-    A sector visit is a coverage proxy, never evidence of marker capture.
-    """
+    구역은 격자 원점과 무관하게 지도 좌표로 구분한다.
+    구역 방문 여부는 탐색 범위의 지표이며 촬영 여부는 검출 결과로 판단한다."""
     visits=sector_visits or {}
     candidates=inspection_goals(grid,resolution,origin,robot_xy,radius,spacing=spacing)
     candidates.sort(key=(lambda p:p['distance']) if local_surfaces else (lambda p:(visits.get(sector_key(p['x'],p['y'],sector_size),0),p['distance'])))
@@ -146,8 +144,8 @@ def search_view_goals(grid,resolution,origin,robot_xy,observed,radius=.32,blocke
             hits=visible_surfaces(grid,resolution,origin,cam_pose,view_range=view_range,face_bins=face_bins,readability=readability,fov=fov)
             if not hits:continue
             gain=len(hits-observed)
-            # An unvisited camera region still needs inspection even if LiDAR
-            # surfaces there were modeled as visible from another region.
+            # 다른 구역에서 라이다로 면이 보일 것으로 예측했어도
+            # 카메라로 방문하지 않은 구역에는 별도 관측 기회를 준다.
             if local_surfaces and gain<(1 if whole_map else 2):continue
             utility=max(float(gain),.25*len(hits))
             score=utility/(1.+.25*p['distance']+.8*centering)
@@ -179,7 +177,7 @@ def search_view_goals(grid,resolution,origin,robot_xy,observed,radius=.32,blocke
 
 def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_cell,
                    max_stops=12, dispersion_weight=.18, multipliers=None, **view_options):
-    """Approximate an open coverage tour over reachable camera viewpoints."""
+    """도달 가능한 카메라 관측점으로 출발점에 돌아오지 않는 순회를 근사한다."""
     from .core import grid_travel_distances
 
     candidates = search_view_goals(grid, resolution, origin, robot_xy, observed,
@@ -189,14 +187,15 @@ def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_
         for candidate in candidates:
             cell = world_to_cell(candidate['x'], candidate['y'], origin, resolution)
             candidate['travel_cost'] = float(travel[cell])
+            candidate['local_revisit_cost'] = float(multipliers[cell]-1.)
     remaining = set().union(*(p['surface_keys'] for p in candidates))
     total = len(remaining)
     stops = []
     if candidates:
         from scipy.sparse import csr_matrix
 
-        # Score all views against the same uncovered surface mask. Nearby
-        # headings still compete, but don't consume the entire pass.
+        # 모든 후보를 같은 미관측 면 목록으로 평가한다.
+        # 서로 가까운 관측점이나 방향도 비교하되 한 곳에 목표가 몰리지 않게 한다.
         keys = {key: index for index, key in enumerate(sorted(remaining))}
         rows, cols = zip(*((i, keys[key]) for i, view in enumerate(candidates)
                            for key in view['surface_keys']))
@@ -205,6 +204,7 @@ def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_
         uncovered = np.ones(total, dtype=np.int16)
         positions = np.array([(view['x'], view['y']) for view in candidates])
         cost = 1. + .08 * np.array([view.get('travel_cost',view['distance']) for view in candidates])
+        cost += np.array([view.get('local_revisit_cost',0.) for view in candidates])
         for _ in range(max_stops):
             gains = incidence @ uncovered
             index = int(np.argmax(gains / cost))
@@ -237,7 +237,7 @@ def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_
         return sum(costs[a, b] for a, b in zip(path, path[1:]))
 
     original_length = length(order)
-    # Open-tour 2-opt, with the robot's current pose fixed at index zero.
+    # 현재 로봇 위치를 첫 지점으로 고정하고, 순회 구간을 뒤집어 비용을 비교한다(2-opt).
     while True:
         alternatives = (order[:i] + order[i:j][::-1] + order[j:]
                         for i in range(1, len(order)-1)
@@ -259,7 +259,7 @@ def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_
 def transit_camera_view(grid, resolution, origin, safe, start, goal, *,
                         camera_offset=(0., 0.), camera_yaw_offset=0.,
                         view_range=1., face_bins=8, fov=1.1, readability=None):
-    """Predict observations along the reachable approach, with tangential yaw."""
+    """이동 경로를 따라 진행 방향을 바라볼 때 관측할 면을 예측한다."""
     from .core import grid_travel_distances
 
     destination = world_to_cell(goal['x'], goal['y'], origin, resolution)

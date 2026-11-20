@@ -1,4 +1,4 @@
-"""ArUco recognition + registered RGB-D projection; no known marker sizes or IDs."""
+"""ArUco를 검출하고 RGB에 정합된 깊이로 3차원 좌표를 구한다. 마커 크기와 ID는 미리 가정하지 않는다."""
 import json,time
 from pathlib import Path
 from collections import defaultdict
@@ -20,6 +20,23 @@ from .inspection import surface_normal,capture_quality,save_capture
 from .ros_utils import apply_tf,main_node
 
 
+def unread_marker_boxes(gray):
+    """검은 테두리와 밝은 내부가 섞인 작은 표식 후보를 찾는다."""
+    dark = (gray < 45).astype(np.uint8)
+    _, _, components, _ = cv2.connectedComponentsWithStats(dark, connectivity=8)
+    height, width = gray.shape
+    for x, y, w, h, pixels in components[1:]:
+        if not (3 <= min(w,h) <= 13 and max(w,h) <= 25 and
+                max(w,h) <= 3*min(w,h) and .48 <= pixels/(w*h) <= .96):
+            continue
+        if x<2 or y<2 or x+w+2>width or y+h+2>height:
+            continue
+        interior=gray[y+1:y+h-1,x+1:x+w-1]
+        surround=dark[y-2:y+h+2,x-2:x+w+2].sum()-pixels
+        if interior.max() >= 105 and surround <= (w+h)/2:
+            yield int(x),int(y),int(w),int(h)
+
+
 class MarkerDetector(Node):
     def __init__(self):
         super().__init__('marker_detector')
@@ -29,6 +46,9 @@ class MarkerDetector(Node):
                   'min_marker_side_px':14.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
+        self.small_tracks={}
+        self.unread_tracks={}
+        self.unread_sequence=0
         self.bridge=CvBridge();self.info=None;self.running=False;self.run_id=''
         self.approach_geometry={};self.feedback_last={};self.last_seen={};self.normals={};self.captures={};self.inspection={};self.request_received=0.;self.output=None;self.odom=None;self.stationary_since=None
         self.tracks=defaultdict(LandmarkTrack);self.last_stamp={};self.approached=set();self.confirmed=set()
@@ -67,13 +87,17 @@ class MarkerDetector(Node):
         state=json.loads(msg.data);self.running=state['state']=='RUNNING'
         self.output=Path(state['output_dir']) if state.get('output_dir') else None
         if state['run_id']!=self.run_id:
+            self.small_tracks.clear()
+            self.unread_tracks.clear()
+            self.unread_sequence=0
             self.approach_geometry.clear();self.feedback_last.clear();self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.run_id=state['run_id']
             if self.output is not None:
                 for path in (self.output/'captures').glob('marker_*.json'):
                     try:
                         record=json.loads(path.read_text());mid=int(record['id']);image=path.with_name(f'marker_{mid}_rgb.png')
                         if record.get('run_id')==self.run_id and image.is_file():
-                            self.captures[mid]={'id':mid,'image':str(image),'metadata':str(path),'stamp':record['image_stamp']}
+                            self.captures[mid]={'id':mid,'image':str(image),'metadata':str(path),'stamp':record['image_stamp'],
+                                                'marker_map_xy':record['marker_map_xyz'][:2]}
                             self.confirmed.add(mid)
                     except (OSError,ValueError,KeyError):continue
 
@@ -116,6 +140,7 @@ class MarkerDetector(Node):
                       'robot_pose_map':{'x':pose.translation.x,'y':pose.translation.y,'q':[pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w]},
                       'camera_K':list(self.info.k),'quality':quality,'navigation_goal':request.get('goal')}
             self.captures[mid]=save_capture(self.output,mid,image,metadata)
+            self.captures[mid]['marker_map_xy']=metadata['marker_map_xyz'][:2]
             self.get_logger().info(f'Stationary frontal RGB captured for marker {mid}: {self.captures[mid]["image"]}')
             self.publish()
         except (OSError,TransformException) as exc:self.get_logger().warning(f'Capture pending: {exc}')
@@ -145,12 +170,12 @@ class MarkerDetector(Node):
         except TransformException:
             if not pending['waited']:
                 pending['waited']=True;self.frame_pipeline['tf_deferred']+=1
-            return  # Return to the executor so its TF callbacks can run.
+            return  # 실행기에 제어권을 돌려 좌표 변환 콜백이 처리되게 한다.
         self.pending_frame=None;self.frame_pipeline['processed']+=1
         self.process_images(pending['rgb'],pending['depth'],transform)
 
     def camera_evidence(self,rgb,z,K,tf):
-        """Only decoded, aligned RGB-D with image-time TF provides coverage."""
+        """영상 디코딩과 RGB-D 정합을 확인하고 촬영 시각의 좌표 변환을 얻은 프레임만 관측 이력에 쓴다."""
         stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
         if stamp-self.last_camera_evidence<.25 or self.odom is None:return
         odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
@@ -184,11 +209,86 @@ class MarkerDetector(Node):
             with (self.output/'landmark_observations.jsonl').open('a') as f:f.write(json.dumps(entry)+'\n')
         except OSError as exc:self.warn_once('observation_log',str(exc))
 
+    def observe_small_marker(self, mid, vertices, edge, K, tf, stamp):
+        # 작은 후보는 방향 단서로만 사용한다. 깊이와 촬영 품질은 가까운 영상에서 다시 확인한다.
+        if edge < 6. or mid in self.confirmed or mid in self.captures:
+            return
+        u, v = vertices.mean(axis=0)
+        ray = np.array([(u-K[0,2])/K[0,0], (v-K[1,2])/K[1,1], 1.])
+        point = apply_tf(ray*4., tf)
+        camera = tf.transform.translation
+        direction = point[:2]-[camera.x,camera.y]
+        norm = np.linalg.norm(direction)
+        if not np.isfinite(norm) or norm < .5:
+            return
+        direction /= norm
+        last = self.small_tracks.get(mid)
+        if last and stamp <= last['last_seen']:
+            return
+        count = 1
+        if last and stamp-last['last_seen'] <= .55:
+            if np.dot(direction, last['direction']) >= np.cos(np.deg2rad(5.)):
+                count = last['observations']+1
+        hint = {'id':mid,'origin':[camera.x,camera.y],'direction':direction.tolist(),
+                'observations':count,'last_seen':stamp,'short_edge_px':float(edge)}
+        self.small_tracks[mid] = hint
+        if count == 3 and self.output:
+            try:
+                with (self.output/'small_marker_hints.jsonl').open('a') as stream:
+                    stream.write(json.dumps(hint)+'\n')
+            except OSError as exc:
+                self.warn_once('small_marker_log',str(exc))
+
+    def observe_unread_markers(self, gray, depth, K, tf, stamp, decoded_centers):
+        # 미해독 후보는 확인하러 갈 위치만 제공하며 마커 확정 목록에 넣지 않는다.
+        self.unread_tracks = {key:h for key,h in self.unread_tracks.items()
+                              if 0. <= stamp-h['last_seen'] < 3.}
+        camera = tf.transform.translation
+        origin = np.array([camera.x,camera.y])
+        for x,y,w,h in unread_marker_boxes(gray):
+            u,v = x+(w-1)/2,y+(h-1)/2
+            if any(abs(u-cx)<w and abs(v-cy)<h for cx,cy in decoded_centers):
+                continue
+            values = depth[y:y+h,x:x+w]
+            values = values[np.isfinite(values) & (values>.4) & (values<4.)]
+            if values.size < 5 or np.ptp(values) > .18:
+                continue
+            distance = float(np.median(values))
+            ray = np.array([(u-K[0,2])/K[0,0],(v-K[1,2])/K[1,1],1.])
+            point = apply_tf(ray*distance,tf)[:2]
+            direction = point-origin
+            norm = np.linalg.norm(direction)
+            if not np.isfinite(norm) or norm<.8:
+                continue
+            if any(len(track) and np.linalg.norm(track.point[:2]-point)<.35
+                   for track in self.tracks.values()):
+                continue
+            nearby = [(np.linalg.norm(np.asarray(hint['point'])-point),key)
+                      for key,hint in self.unread_tracks.items()]
+            delta,key = min(nearby,default=(float('inf'),None))
+            if delta>.25:
+                self.unread_sequence += 1
+                key = -self.unread_sequence
+            previous = self.unread_tracks.get(key)
+            if previous and stamp<=previous['last_seen']:
+                continue
+            count = previous['observations']+1 if previous and stamp-previous['last_seen']<=.55 else 1
+            hint = {'id':key,'point':point.tolist(),'origin':origin.tolist(),
+                    'direction':(direction/norm).tolist(),'observations':count,
+                    'last_seen':stamp,'short_edge_px':min(w,h),'unread':True}
+            self.unread_tracks[key] = hint
+            if count==3 and self.output:
+                try:
+                    with (self.output/'unread_marker_hints.jsonl').open('a') as stream:
+                        stream.write(json.dumps(hint)+'\n')
+                except OSError as exc:
+                    self.warn_once('unread_marker_log',str(exc))
+
     def process_images(self,rgb,depth,tf):
         if not self.running or self.info is None:return
         if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
             self.warn_once('alignment','RGB/depth/intrinsics dimensions differ: use depth registered to RGB.');return
-        # Images must be rectified and depth registered to this RGB optical frame.
+        # RGB 영상은 왜곡이 보정돼야 하고, 깊이 영상은 RGB 카메라 좌표계에 정합돼야 한다.
         if any(abs(d)>1e-9 for d in self.info.d):
             self.warn_once('rectified','Nonzero distortion: supply rectified RGB, aligned depth, and rectified CameraInfo.');return
         try:
@@ -201,16 +301,23 @@ class MarkerDetector(Node):
             frame=self.info.header.frame_id
             if not frame:return
             K=np.array(self.info.k).reshape(3,3)
-            # Some RGB camera-info messages use P for rectified images.
+            # 일부 카메라 정보 메시지는 보정 영상의 투영 행렬을 P에 넣는다.
             if self.info.p[0]>0:K=np.array(self.info.p).reshape(3,4)[:,:3]
             self.camera_evidence(rgb,z,K,tf)
+            centers = [polygon.reshape(4,2).mean(axis=0) for polygon in corners]
+            stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
+            self.observe_unread_markers(gray,z,K,tf,stamp,centers)
             if ids is None:return
             for polygon,mid in zip(corners,ids.flatten()):
                 vertices=np.asarray(polygon).reshape(4,2)
-                if np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1))<self.p('min_marker_side_px'):continue
+                edge = float(np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1)))
+                mid=int(mid);stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
+                if edge < self.p('min_marker_side_px'):
+                    self.observe_small_marker(mid,vertices,edge,K,tf,stamp)
+                    continue
+                self.small_tracks.pop(mid,None)
                 point=depth_point(z,polygon,K,max_depth=self.p('max_depth'))
                 if point is None:continue
-                mid=int(mid);stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
                 self.last_seen[mid]=stamp
                 normal=surface_normal(z,polygon,K)
                 if stamp-self.last_stamp.get(mid,-1e10)<.15:continue
@@ -230,7 +337,6 @@ class MarkerDetector(Node):
                     bq=base.rotation;byaw=float(np.arctan2(2*(bq.w*bq.z+bq.x*bq.y),1-2*(bq.y*bq.y+bq.z*bq.z)))
                     tq=tf.transform.rotation;forward=rotation((tq.x,tq.y,tq.z,tq.w))@np.array([0.,0.,1.])
                     camera_yaw=float(np.arctan2(forward[1],forward[0]));delta=np.array([tf.transform.translation.x-base.translation.x,tf.transform.translation.y-base.translation.y]);c,s=np.cos(byaw),np.sin(byaw)
-                    edge=float(np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1)))
                     self.approach_geometry[mid]={'camera_offset_xy':[float(c*delta[0]+s*delta[1]),float(-s*delta[0]+c*delta[1])],
                         'camera_yaw_offset':float(np.arctan2(np.sin(camera_yaw-byaw),np.cos(camera_yaw-byaw))),
                         'desired_camera_distance':float(np.clip(edge*point[2]/24.,.58,1.05)),
@@ -255,7 +361,12 @@ class MarkerDetector(Node):
                             'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
                             **self.approach_geometry.get(mid,{}),
                             **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
-        self.pub.publish(String(data=json.dumps({'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))
+        now = self.get_clock().now().nanoseconds/1e9
+        hints = [h for h in self.small_tracks.values()
+                 if h['observations'] >= 3 and 0. <= now-h['last_seen'] < 3.]
+        hints.extend(h for h in self.unread_tracks.values()
+                     if h['observations'] >= 3 and 0. <= now-h['last_seen'] < 3.)
+        self.pub.publish(String(data=json.dumps({'small_hints':hints,'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))
         self.capture_pub.publish(String(data=json.dumps({'run_id':self.run_id,'captures':list(self.captures.values())})))
 
 

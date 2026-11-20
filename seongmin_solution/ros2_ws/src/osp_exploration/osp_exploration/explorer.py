@@ -1,4 +1,4 @@
-"""Frontier navigation with Nav2 collision-aware scan rotations and action cancellation."""
+"""Nav2로 미탐색 경계와 관측점을 방문하고, 필요하면 충돌을 확인하며 회전하거나 목표를 취소한다."""
 import json,math,time
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
@@ -13,7 +13,7 @@ from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose,Spin
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener,TransformException
-from .core import TravelHistory,frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
+from .core import TravelHistory,grid_travel_distances,frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
 from .inspection import marker_view_goal
 from .wall_prior import long_wall_points
 from .search_views import SurfaceReadability,coverage_route,transit_camera_view,visible_surfaces,sector_key
@@ -25,7 +25,15 @@ class Explorer(Node):
         super().__init__('explorer')
         for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':6.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False,'mapping_budget_seconds':150.0,'coarse_mapping_min_seconds':60.0,'coarse_mapping_known_fraction':.90,'camera_view_range':1.0,'camera_face_bins':8,'minimum_search_marker_m':0.0,'coverage_dispersion_weight':.18,'revisit_weight':0.0}.items():self.declare_parameter(k,v)
         self.declare_parameter('drive_by_search', False)
+        self.declare_parameter('revisit_radius_m', 5.)
+        self.declare_parameter('revisit_sigma_m', 5./3.)
+        self.declare_parameter('captured_marker_radius_m', 3.)
+        self.declare_parameter('captured_marker_weight', .25)
+        self.capture_positions = {}
         self.completed_transits = []
+        self.small_hints = []
+        self.small_retry = {}
+        self.unread_checked = []
         self.drive_by_search = self.get_parameter('drive_by_search').value
         self.running=False;self.map=None;self.goal_handle=None;self.pending=False;self.kind=None;self.action_started=0.;self.visits=[];self.need_spin=False;self.last_spin=-math.inf;self.inspected=[];self.cues=[];self.run_id='';self.progress=None;self.cancel_requested=False;self.marker_preempt=False;self.scan_after_goal=False;self.inspection_target=None;self.inspection_stage='';self.inspection_started=0.;self.inspection_goal=None;self.capture_retry={};self.captured=set();self.capture_enabled=True;self.capture_failed=set();self.first_pass_complete=False;self.last_robot_xy=None
         self.coverage_sweep=None;self.active_sweep=None;self.completed_views=[];self.sector_visits={};self.output=None;self.goal_sequence=0;self.elapsed_wall=0.
@@ -59,7 +67,11 @@ class Explorer(Node):
         if running and not self.running:
             self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
+            self.capture_positions.clear()
             self.completed_transits.clear()
+            self.small_hints.clear()
+            self.small_retry.clear()
+            self.unread_checked.clear()
             self.completed_views.clear();self.sector_visits.clear();self.observed_surfaces.clear();self.failed_views.clear()
             self.mapping_started=self.now();self.phase='WALL_MAPPING' if self.get_parameter('prior_enabled').value else 'MAPPING';self.publish_phase()
         self.running=running
@@ -80,7 +92,7 @@ class Explorer(Node):
     def mapping_complete(self,grid,actionable_frontiers):
         now=self.now()
         known=int(np.count_nonzero(grid>=0))
-        # Require both exhausted reachable frontiers and stable known area.
+        # 도달 가능한 프런티어가 없고 관측된 면적이 안정됐을 때 완료로 본다.
         if actionable_frontiers or known>self.mapping_known_peak+max(20,int(self.get_parameter('mapping_growth_area').value/self.map_resolution_for_completion**2)):
             self.frontiers_empty_since=None
         self.mapping_known_peak=max(self.mapping_known_peak,known)
@@ -91,8 +103,8 @@ class Explorer(Node):
                 now-self.frontiers_empty_since>=self.get_parameter('mapping_settle_duration').value)
 
     def mapping_search_transition(self):
-        # Search is interleaved with continued live SLAM, not a claim that every
-        # unknown cell has been mapped. Reserve time for camera coverage.
+        # 카메라 탐색을 시작한 뒤에도 SLAM은 계속 갱신한다.
+        # 전체 지도가 완성되기 전에 전환해 카메라 탐색 시간을 확보한다.
         if self.elapsed_wall>=self.get_parameter('mapping_budget_seconds').value:return 'mapping_time_budget'
         if (self.prior_locked and self.elapsed_wall>=self.get_parameter('coarse_mapping_min_seconds').value
             and self.prior_status.get('known_interior_fraction',0.)>=self.get_parameter('coarse_mapping_known_fraction').value):return 'coarse_interior_observed'
@@ -144,14 +156,19 @@ class Explorer(Node):
         data=json.loads(msg.data)
         if data.get('run_id')!=self.run_id:return
         self.cues=[]
+        self.small_hints=data.get('small_hints', [])
+        positions = dict(self.capture_positions)
         for m in data['markers']:
+            if self.running and m['confirmed'] and math.isfinite(m['x']) and math.isfinite(m['y']):
+                positions.setdefault(m['id'], [m['x'], m['y']])
             if m['observations']<2 or m.get('captured',False):continue
             age=self.now()-m.get('last_seen',0.)
             persistent=reliable_marker_hint(m) and 0.<=age<=600.
             if m['confirmed'] or 0.<=age<3. or persistent:self.cues.append(m)
-        # Current observations first; persistent hints are reobserved, not
-        # promoted to confirmed or treated as fresh capture evidence.
+        # 현재 관측을 먼저 사용한다. 저장된 힌트는 다시 관측할 후보이며
+        # 새 촬영 증거나 마커 확정으로 사용하지 않는다.
         self.cues.sort(key=lambda m:self.now()-m.get('last_seen',0.))
+        self.update_marker_costs(positions)
 
     def on_capture_feedback(self,msg):
         data=json.loads(msg.data)
@@ -159,7 +176,18 @@ class Explorer(Node):
 
     def on_captures(self,msg):
         data=json.loads(msg.data)
-        if data.get('run_id')==self.run_id:self.captured={c['id'] for c in data.get('captures',[])}
+        if data.get('run_id')!=self.run_id:return
+        captures = data.get('captures', [])
+        self.captured = {c['id'] for c in captures}
+        positions = dict(self.capture_positions)
+        positions.update({c['id']: c['marker_map_xy'] for c in captures if 'marker_map_xy' in c})
+        self.update_marker_costs(positions)
+
+    def update_marker_costs(self, positions):
+        if positions != self.capture_positions:
+            self.capture_positions = positions
+            self.surface_route.clear()
+            self.planning_event('capture_cost_updated', {'marker_ids': sorted(positions)})
 
     def inspection_status(self,stage):
         self.inspection_pub.publish(String(data=json.dumps({'run_id':self.run_id,'id':self.inspection_target,
@@ -174,7 +202,7 @@ class Explorer(Node):
             if self.running:self.travel_history.update(*self.last_robot_xy)
         if self.kind=='navigate' and self.progress is not None:
             distance=float(msg.feedback.distance_remaining)
-            # Nav2 can publish a default zero before its first path is available.
+            # Nav2는 첫 경로가 나오기 전에 남은 거리를 기본값 0으로 보낼 수 있다.
             if distance>0.:self.progress.update(distance,self.now())
 
     def send(self,client,goal,kind):
@@ -209,7 +237,7 @@ class Explorer(Node):
                 if succeeded and self.drive_by_search:
                     self.completed_transits.append((p['x'], p['y']))
                 elif succeeded and unseen-self.observed_surfaces:
-                    # Keep moving through the tour. Recheck residual coverage at dispatch.
+                    # 순회를 계속하고, 남은 관측 면은 해당 목표를 다시 꺼낼 때 확인한다.
                     self.surface_route.append(dict(original, directed_only=True))
                 self.transit_observation=None
             is_view=p.get('search_view') or self.inspection_target is not None
@@ -224,11 +252,11 @@ class Explorer(Node):
             self.planning_event('result',dict(p,succeeded=succeeded))
         if self.kind=='sweep' and self.active_sweep is not None:
             sweep=self.active_sweep;self.active_sweep=None
-            # Surface coverage is received from actual RGB-D frames during
-            # the sweep; never synthesize observations at interpolated poses.
+            # 회전 중 실제 RGB-D 프레임으로 확인한 면만 기록한다.
+            # 자세 사이를 보간해 관측한 것으로 처리하지 않는다.
             self.planning_event('sweep_result',dict(sweep,succeeded=succeeded))
-        # Camera inspection needs a scan; frontier travel does not need a full
-        # revolution after every arrival, failure, or cancellation.
+        # 필요한 카메라 관측에서만 스캔을 요청한다.
+        # 프런티어 이동이 끝나거나 실패·취소될 때마다 한 바퀴 돌 필요는 없다.
         if self.kind=='navigate' and self.inspection_target is not None:
             if succeeded:
                 self.inspection_stage='capture';self.inspection_started=self.now();
@@ -253,6 +281,39 @@ class Explorer(Node):
             self.capture_retry[cue['id']]=self.now()+5.
         return None
 
+    def small_hint_goal(self, grid, resolution, origin, robot_xy):
+        now = self.now()
+        strong_ids = {cue['id'] for cue in self.cues}
+        for hint in self.small_hints:
+            mid = hint['id']
+            if (mid in self.captured or mid in strong_ids or now < self.small_retry.get(mid,0.)
+                    or not 0. <= now-hint['last_seen'] < 3.):
+                continue
+            if hint.get('unread'):
+                x,y = hint['point']
+                if (self.phase!='SEARCHING' or len(self.unread_checked)>=6 or
+                        any(math.hypot(x-px,y-py)<.6 for px,py in self.unread_checked)):
+                    continue
+                dx,dy = hint['direction']
+                proxy = {'x':x,'y':y,'normal_x':-dx,'normal_y':-dy,'desired_camera_distance':.60}
+                goal = marker_view_goal(grid,resolution,origin,robot_xy,proxy,
+                                        self.get_parameter('clearance_radius').value)
+                if goal and goal['distance'] >= .2:
+                    return dict(goal,reason='small_marker_reobserve',marker_id=mid,
+                                unread_point=hint['point'],short_edge_px=hint['short_edge_px'])
+                continue
+            dx,dy = hint['direction']
+            x,y = hint['origin']
+            # 방위선 위의 가까운 자유 공간을 먼저 확인한다.
+            for distance in (4.,3.,2.):
+                proxy = {'x':x+dx*distance,'y':y+dy*distance,'normal_x':-dx,'normal_y':-dy}
+                goal = marker_view_goal(grid,resolution,origin,robot_xy,proxy,
+                                        self.get_parameter('clearance_radius').value)
+                if goal and goal['distance'] >= .6:
+                    return dict(goal,reason='small_marker_reobserve',marker_id=mid,
+                                short_edge_px=hint['short_edge_px'])
+        return None
+
     def complete_camera_view(self,p):
         self.completed_views.append((p['x'],p['y'],p['yaw']))
         sector=sector_key(p['x'],p['y'],self.get_parameter('search_sector_size').value)
@@ -268,7 +329,7 @@ class Explorer(Node):
 
     def retry_is_useful(self,cue):
         if cue['id'] not in self.capture_failed or self.first_pass_complete:return True
-        # Failed capture must not pull the robot across the room repeatedly.
+        # 촬영 실패 때문에 방을 가로질러 같은 지점으로 계속 돌아가지 않게 한다.
         return (self.last_robot_xy is not None and 'x' in cue and 'y' in cue and
                 math.hypot(cue['x']-self.last_robot_xy[0],cue['y']-self.last_robot_xy[1])<2.5)
 
@@ -300,13 +361,29 @@ class Explorer(Node):
                 self.inspection_status('idle');self.inspection_stage='';self.inspection_target=None
             else:
                 self.inspection_status('capture');return
-        # A newly observed target takes priority over frontier travel.
+        # 새로 관측한 마커를 프런티어 이동보다 우선한다.
         available=[m for m in self.cues if m['id'] not in self.captured and 'normal_x' in m and self.now()>=self.capture_retry.get(m['id'],0.) and self.retry_is_useful(m)]
         if self.goal_handle and self.inspection_target is None and available and not self.cancel_requested:
             preemption=self.reachable_marker_preemption(available)
             if preemption is not None:
                 self.planning_event('marker_preemption',preemption);self.marker_preempt=True
                 self.goal_handle.cancel_goal_async();self.cancel_requested=True
+        if (self.goal_handle and self.kind=='navigate' and self.inspection_target is None
+                and not self.cancel_requested and self.small_hints and self.map is not None
+                and (self.active_goal or {}).get('reason')!='small_marker_reobserve'):
+            try:
+                position=self.tf.lookup_transform('map','base_link',Time()).transform.translation
+            except TransformException:
+                position=None
+            if position is not None:
+                m=self.map;o=m.info.origin
+                grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
+                hint_goal=self.small_hint_goal(grid,m.info.resolution,
+                    (o.position.x,o.position.y,yaw_of(o.orientation)),(position.x,position.y))
+                if hint_goal is not None:
+                    self.planning_event('small_marker_preemption',hint_goal)
+                    self.goal_handle.cancel_goal_async()
+                    self.cancel_requested=True
         if self.goal_handle or self.pending:
             if self.goal_handle and not self.cancel_requested:
                 stalled=self.kind=='navigate' and self.progress.stalled(self.now(),self.get_parameter('progress_timeout').value)
@@ -346,9 +423,22 @@ class Explorer(Node):
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
                 self.navigate(p);return
             self.capture_retry[cue['id']]=self.now()+5.
+        reobserve = self.small_hint_goal(grid,m.info.resolution,origin,(t.x,t.y))
+        if reobserve is not None:
+            self.small_retry[reobserve['marker_id']] = self.now()+15.
+            if 'unread_point' in reobserve:
+                self.unread_checked.append(reobserve['unread_point'])
+            self.scan_after_goal=False
+            self.navigate(reobserve)
+            return
         self.travel_history.update(t.x,t.y)
         multipliers=self.travel_history.multipliers(grid.shape,origin,m.info.resolution,
-                                                    self.get_parameter('revisit_weight').value)
+            self.get_parameter('revisit_weight').value,
+            radius=self.get_parameter('revisit_radius_m').value,
+            sigma=self.get_parameter('revisit_sigma_m').value,
+            captured_xy=list(self.capture_positions.values()),
+            capture_radius=self.get_parameter('captured_marker_radius_m').value,
+            capture_weight=self.get_parameter('captured_marker_weight').value)
         options=frontier_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value,
                                min_cells=max(4,math.ceil(self.get_parameter('min_frontier_length').value/m.info.resolution)),
                                multipliers=multipliers)
@@ -374,7 +464,7 @@ class Explorer(Node):
                     d=float(tree.query([option['x'],option['y']])[0]);option['score']*=1.5 if d<1.8 else 1.;option['reason']='wall_scout'
                 options.sort(key=lambda p:p['score'],reverse=True)
         options=[p for p in options if p['distance']>.35 and not any(math.hypot(p['x']-x,p['y']-y)<.7 for x,y,_ in self.visits)]
-        # Use camera-estimated partial detections as cues, never scenario truth.
+        # 카메라에서 추정한 부분 검출을 힌트로 사용한다. 시뮬레이터 정답 좌표는 읽지 않는다.
         views=inspection_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value) if self.cues else []
         cue_goals=[]
         for cue in self.cues:
@@ -389,7 +479,7 @@ class Explorer(Node):
         self.scan_after_goal=bool(cue_goals) and not self.drive_by_search
         if cue_goals:options=sorted(cue_goals,key=lambda p:p['distance'])
         if not options and self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
-            return  # Cooldown is not mapping completion; retry frontiers later.
+            return  # 재시도 대기 중에도 지도 작성을 완료로 보지 않는다.
         if not options:
             self.failed_views=[v for v in self.failed_views if now-v[3]<cooldown]
             view_planning_started=time.monotonic()
@@ -429,6 +519,19 @@ class Explorer(Node):
             while self.surface_route and not usable(self.surface_route[0]):
                 self.surface_route.pop(0)
             if self.surface_route:
+                if self.drive_by_search and multipliers is not None:
+                    self.surface_route = [view for view in self.surface_route if usable(view)]
+                    distance_grid = grid_travel_distances(
+                        safe,cell,m.info.resolution,multipliers=multipliers)
+                    for view in self.surface_route:
+                        dest=world_to_cell(view['x'],view['y'],origin,m.info.resolution)
+                        travel_cost=float(distance_grid[dest])
+                        local_cost=float(multipliers[dest]-1.)
+                        gain=len(view['surface_keys']-self.observed_surfaces)
+                        # 이동이 짧아도 이미 밟은 경로 옆이라면 다음 후보 점수를 낮춘다.
+                        view.update(travel_cost=travel_cost, local_revisit_cost=local_cost,
+                                    score=gain/(1.+.08*travel_cost+local_cost))
+                    self.surface_route.sort(key=lambda view:view['score'],reverse=True)
                 stop=self.surface_route.pop(0)
                 options=[{key:value for key,value in stop.items() if key!='surface_keys'}]
                 camera=self.last_camera_evidence or {}
@@ -459,7 +562,7 @@ class Explorer(Node):
                 options=frontier_fallback
             if not options:
                 self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value;return
-            self.scan_after_goal=False  # Goal yaw already points the camera; no full spin.
+            self.scan_after_goal=False  # 목표 방향에 카메라 방향이 포함돼 있으므로 별도로 한 바퀴 돌지 않는다.
         self.inspected.append((t.x,t.y))
         p=options[0];self.visits.append((p['x'],p['y'],now))
         self.navigate(p)
@@ -474,9 +577,15 @@ class Explorer(Node):
         try:
             self.output.mkdir(parents=True,exist_ok=True)
             with (self.output/'planning_decisions.jsonl').open('a') as f:f.write(json.dumps(record)+'\n')
-            if event == 'selected' and self.drive_by_search:
+            if event in ('selected', 'capture_cost_updated'):
                 history = self.travel_history
-                snapshot = {'time': self.elapsed_wall, 'goal_id': p['goal_id'],
+                snapshot = {'time': self.elapsed_wall, 'goal_id': p.get('goal_id'),
+                            'radius_m': self.get_parameter('revisit_radius_m').value,
+                            'sigma_m': self.get_parameter('revisit_sigma_m').value,
+                            'capture_radius_m': self.get_parameter('captured_marker_radius_m').value,
+                            'capture_weight': self.get_parameter('captured_marker_weight').value,
+                            'captures': [{'id': mid, 'xy': xy} for mid, xy in self.capture_positions.items()],
+                            'sample_spacing_m': history.sample_spacing, 'samples': history.samples,
                             'cell_m': history.spacing, 'weight': self.get_parameter('revisit_weight').value,
                             'visits': [[x, y, min(count, 3)]
                                        for (x, y), count in history.counts.items()]}
@@ -491,7 +600,7 @@ class Explorer(Node):
         p.setdefault('reason','marker_front' if self.inspection_target is not None else 'frontier')
         self.active_goal=dict(p);self.planning_event('selected',p)
         g=NavigateToPose.Goal()
-        g.behavior_tree=str(self.bt_directory/('navigate_inspect.xml' if self.inspection_target is not None or p.get('search_view') or self.scan_after_goal else 'navigate_transit.xml'))
+        g.behavior_tree=str(self.bt_directory/('navigate_inspect.xml' if self.inspection_target is not None or p.get('search_view') or p.get('reason')=='small_marker_reobserve' or self.scan_after_goal else 'navigate_transit.xml'))
         g.pose.header.frame_id='map';g.pose.header.stamp=self.get_clock().now().to_msg();g.pose.pose.position.x=p['x'];g.pose.pose.position.y=p['y'];g.pose.pose.orientation.z=math.sin(p['yaw']/2);g.pose.pose.orientation.w=math.cos(p['yaw']/2)
         self.get_logger().info(f'Navigation goal ({p["x"]:.2f}, {p["y"]:.2f}), distance {p["distance"]:.2f} m')
         self.send(self.nav,g,'navigate')

@@ -1,6 +1,6 @@
 # 외벽 재사용과 당일 내부 SLAM 탐색
 
-작업 영역은 my_solution이다. `wall_prior:=true`로 새 policy를 선택한다. 예전 내부 가구·빈 공간·마커 정답을 가져오지 않고, 실측 SLAM에서 보정해 둔 외벽과 벽 구조물만 사용한다.
+작업 영역은 seongmin_solution이다. `wall_prior:=true`로 새 policy를 선택한다. 예전 내부 가구·빈 공간·마커 정답을 가져오지 않고, 실측 SLAM에서 보정해 둔 외벽과 벽 구조물만 사용한다.
 
 ## 동작
 
@@ -18,7 +18,7 @@ inlier 비율은 **관측 벽의 일치율**, known_interior_fraction은 **내�
 ## 실행
 
 ```bash
-cd my_solution/ros2_ws
+cd seongmin_solution/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install --packages-select osp_exploration
 cd ..

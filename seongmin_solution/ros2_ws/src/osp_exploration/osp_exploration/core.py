@@ -1,4 +1,4 @@
-"""ROS-independent geometry, frontier selection, and portable result files."""
+"""ROS에 의존하지 않는 기하 계산, 프런티어 선택, 결과 파일 저장."""
 from collections import deque
 import json
 import math
@@ -33,11 +33,10 @@ def cell_to_world(row,col,origin,resolution):
 
 
 def navigation_mask(grid,resolution,robot_cell,radius):
-    """Inflate unknown/occupied; allow a short safe escape from margin-only pinch.
+    """미탐색 셀과 장애물에 여유 거리를 적용하고, 여유 거리 때문에 갇힌 경우에만 짧은 탈출 경로를 허용한다.
 
-    Never relax the physical radius (radius - 7cm, minimum 25cm). Only the
-    connected path from the current pose to a full-margin cell is added.
-    """
+    로봇 몸체 반경(여유를 포함한 반경에서 7cm를 뺀 값, 최소 25cm)은 줄이지 않는다.
+    현재 위치에서 전체 여유 거리를 확보한 셀까지 이어지는 경로만 추가한다."""
     free=(grid>=0)&(grid<=25)
     clearance=ndimage.distance_transform_edt(np.pad(free,1))[1:-1,1:-1]*resolution
     safe=free&(clearance>=radius);rr,cc=robot_cell
@@ -61,11 +60,13 @@ def navigation_mask(grid,resolution,robot_cell,radius):
 
 
 class TravelHistory:
-    """Store measured travel in stable map-frame cells, independent of raster origin."""
+    """격자의 원점이 달라져도 이동 기록을 유지하도록 지도 좌표계의 셀에 저장한다."""
 
-    def __init__(self, spacing=.25):
+    def __init__(self, spacing=.25, sample_spacing=5.):
         self.spacing = spacing
         self.counts = {}
+        self.sample_spacing = sample_spacing
+        self.samples = []
         self.last = None
         self.distance = 0.
         self.revisited_distance = 0.
@@ -75,14 +76,27 @@ class TravelHistory:
         key = tuple(math.floor(v/self.spacing) for v in point)
         if self.last is None:
             self.counts[key] = 1
+            self.samples.append(point)
         else:
             previous, previous_key = self.last
             distance = math.dist(previous, point)
             if distance > 1.:
-                # A discontinuous localization correction is not travel.
+                # 위치 추정이 갑자기 보정되며 생긴 좌표 차이는 이동 거리로 세지 않는다.
                 self.counts.setdefault(key, 1)
             elif distance >= .035:
+                previous_distance = self.distance
                 self.distance += distance
+                # 구간 끝에 찍지 않고 누적 거리가 5m 배수에 도달하는 위치를 보간한다.
+                while len(self.samples)*self.sample_spacing <= self.distance:
+                    fraction = (len(self.samples)*self.sample_spacing-previous_distance)/distance
+                    self.samples.append(tuple(a+fraction*(b-a) for a,b in zip(previous,point)))
+                # 실제 궤적 구간을 이어, 놓친 중간 셀도 비용 씨앗에 포함한다.
+                steps = math.ceil(distance/(self.spacing/2))
+                for i in range(1,steps):
+                    crossed = tuple(math.floor((a+(b-a)*i/steps)/self.spacing)
+                                    for a,b in zip(previous,point))
+                    if crossed != key:
+                        self.counts.setdefault(crossed,1)
                 if key != previous_key:
                     self.counts[key] = self.counts.get(key, 0) + 1
                 if self.counts.get(key, 0) > 1:
@@ -91,24 +105,38 @@ class TravelHistory:
                 return
         self.last = point, key
 
-    def multipliers(self, shape, origin, resolution, weight):
-        if weight <= 0. or not self.counts:
+    def multipliers(self, shape, origin, resolution, weight, *,
+                    radius=5., sigma=5./3., captured_xy=(), capture_radius=3., capture_weight=.25):
+        """방문 경로는 가우시안으로, 확정된 마커 주위는 선형으로 비용을 낮춘다."""
+        if (weight <= 0. or not self.counts) and (capture_weight <= 0. or not captured_xy):
             return None
+        from scipy.spatial import cKDTree
+
         rows, cols = np.indices(shape)
-        x = (cols+.5)*resolution
-        y = (rows+.5)*resolution
+        x, y = (cols+.5)*resolution, (rows+.5)*resolution
         ox, oy, yaw = origin
         c, s = math.cos(yaw), math.sin(yaw)
-        keys = np.stack((np.floor((ox+c*x-s*y)/self.spacing),
-                         np.floor((oy+s*x+c*y)/self.spacing)), axis=-1).astype(int)
-        unique, inverse = np.unique(keys.reshape(-1, 2), axis=0, return_inverse=True)
-        counts = np.asarray([self.counts.get(tuple(k), 0) for k in unique])
-        heat = np.minimum(counts[inverse].reshape(shape), 3)/3.
-        return 1. + weight * ndimage.gaussian_filter(heat, max(1., .10/resolution))
+        centers = np.stack((ox+c*x-s*y, oy+s*x+c*y), axis=-1)
+
+        def falloff(points, spread):
+            distances, _ = cKDTree(points).query(centers, distance_upper_bound=spread)
+            return np.maximum(0., 1.-distances/spread)
+
+        travel = np.zeros(shape)
+        if weight > 0. and radius > 0. and sigma > 0.:
+            for count in range(1,4):
+                points = [((i+.5)*self.spacing,(j+.5)*self.spacing)
+                          for (i,j), hits in self.counts.items() if hits >= count]
+                if points:
+                    distances, _ = cKDTree(points).query(centers, distance_upper_bound=radius)
+                    smoothed = np.exp(-.5*(distances/sigma)**2)
+                    np.maximum(travel, (count/3.)*smoothed, out=travel)
+        capture = falloff(captured_xy,capture_radius) if captured_xy and capture_radius > 0. else 0.
+        return 1. + max(0.,weight)*travel + max(0.,capture_weight)*capture
 
 
 def grid_travel_distances(safe,start,resolution,*,with_predecessors=False,multipliers=None):
-    """Four-connected geodesic distances, using compiled sparse Dijkstra."""
+    """안전한 셀을 상하좌우로 잇고, 희소 그래프에서 다익스트라로 최저 이동 비용을 계산한다."""
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import dijkstra
     ids=np.arange(safe.size).reshape(safe.shape)
@@ -129,11 +157,10 @@ def grid_travel_distances(safe,start,resolution,*,with_predecessors=False,multip
 
 
 def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, multipliers=None):
-    """Reachable stand-off goals only; unknown and occupied are both non-traversable.
+    """도달 가능한 안전 지점만 목표로 삼는다. 미탐색 셀과 점유 셀은 통과할 수 없다.
 
-    Group free/unknown boundaries, then select a safe known-free stand-off point.
-    Distances are computed over reachable cells, never through a wall.
-    """
+    자유 공간과 미탐색 영역의 경계를 묶고, 경계에서 여유를 둔 자유 셀을 고른다.
+    이동 비용은 도달 가능한 셀을 따라 계산한다."""
     grid=np.asarray(grid);free=(grid>=0)&(grid<=25);unknown=grid<0
     clearance=ndimage.distance_transform_edt(np.pad(free,1))[1:-1,1:-1]*resolution
     rr,cc=world_to_cell(*robot_xy,origin,resolution)
@@ -143,9 +170,9 @@ def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, 
     boundary=free & ndimage.binary_dilation(unknown)
     labels,n=ndimage.label(boundary)
     result=[]
-    # Sparse LiDAR fringes produce thousands of tiny components. Avoid scanning
-    # the entire grid for every label, and run each distance transform only in
-    # the component's bounding box plus the maximum candidate stand-off range.
+    # 라이다 관측 가장자리에는 작은 경계 조각이 많이 생긴다.
+    # 조각마다 전체 지도를 훑는 대신, 조각을 둘러싼 범위에
+    # 후보까지의 최대 여유 거리를 더한 영역에서만 거리 변환을 계산한다.
     sizes=np.bincount(labels.ravel())
     bounds=ndimage.find_objects(labels)
     max_near=max(.8,radius*2.5)
@@ -171,7 +198,7 @@ def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, 
 
 
 def depth_point(depth, corners, K, min_depth=.15, max_depth=8.):
-    """Use registered, rectified depth inside a shrunken marker polygon. No size prior."""
+    """RGB에 맞춰 정합한 깊이 영상에서 마커 테두리 안쪽만 사용한다. 마커 크기는 가정하지 않는다."""
     import cv2
     poly=np.asarray(corners,dtype=float).reshape(4,2);u,v=poly.mean(axis=0)
     poly=np.round((poly-[u,v])*.5+[u,v]).astype(np.int32)
@@ -186,11 +213,11 @@ def depth_point(depth, corners, K, min_depth=.15, max_depth=8.):
 
 
 def save_grid(directory, grid, resolution, origin):
-    """ROS map-server trinary convention. Flip image rows, preserve YAML origin."""
+    """ROS 지도 서버의 3값 규칙을 따른다. 이미지 행을 뒤집고 YAML 원점은 유지한다."""
     import yaml
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     a=np.asarray(grid);pixels=np.full(a.shape,205,np.uint8);pixels[(a>=0)&(a<=25)]=254;pixels[a>=65]=0
-    # Non-binary uncertain occupancy remains unknown in trinary output.
+    # 점유 여부가 불확실한 셀은 3값 지도에서 미탐색으로 저장한다.
     pgm=f'P5\n{a.shape[1]} {a.shape[0]}\n255\n'.encode()+np.flipud(pixels).tobytes()
     (directory/'map.pgm.tmp').write_bytes(pgm);(directory/'map.pgm.tmp').replace(directory/'map.pgm')
     info={'image':'map.pgm','mode':'trinary','resolution':float(resolution),
@@ -204,11 +231,10 @@ def atomic_json(path, value):
 
 
 def inspection_goals(grid,resolution,origin,robot_xy,radius=.28,spacing=.8):
-    """Fallback camera inspection viewpoints from observed map only, not target truth.
+    """현재 관측한 지도에서 카메라 관측 후보를 만든다. 시뮬레이터 정답 좌표는 사용하지 않는다.
 
-    LiDAR may map a whole room from one pose while the camera cannot see its targets.
-    Sample known safe cells within 2 m of an observed surface and inspect from there.
-    """
+    라이다가 한 위치에서 방을 넓게 그려도 카메라에는 마커가 안 보일 수 있다.
+    이미 관측한 면에서 2m 이내의 안전한 셀을 표본으로 고른다."""
     a=np.asarray(grid);free=(a>=0)&(a<=25)
     rr,cc=world_to_cell(*robot_xy,origin,resolution)
     safe=navigation_mask(a,resolution,(rr,cc),radius)
@@ -229,12 +255,10 @@ def inspection_goals(grid,resolution,origin,robot_xy,radius=.28,spacing=.8):
 
 
 class LandmarkTrack:
-    """Robust close-view estimate with conservative uncertainty and recovery.
+    """가까운 관측으로 위치를 추정하고, 불확실성과 추정값 재설정을 보수적으로 처리한다.
 
-    Repeated frames share SLAM error: covariance has a range-dependent floor
-    and is never divided by the frame count. Reinitialization requires a
-    persistent, mutually consistent set of closer observations, not one jump.
-    """
+    연속 프레임은 SLAM 오차를 공유하므로 거리에 따른 공분산 하한을 두고 프레임 수로 나누지 않는다.
+    추정값을 재설정하려면 더 가까운 관측에서 일관된 위치가 반복돼야 한다."""
     def __init__(self):
         self.samples=deque(maxlen=30)
         self.rejected=deque(maxlen=12)
@@ -250,7 +274,7 @@ class LandmarkTrack:
     def covariance(self):
         if not self.samples:return np.eye(3)
         points=np.array([p for p,_ in self.samples]);delta=points-self.point
-        # Robust empirical scatter + common pose/depth uncertainty floor.
+        # 관측값의 강건한 산포에 위치 추정과 깊이 오차의 공통 하한을 더한다.
         scatter=(delta.T@delta)/max(1,len(points))
         sigma=.05+.015*min(d for _,d in self.samples)**2
         return scatter+np.eye(3)*sigma**2
@@ -261,7 +285,7 @@ class LandmarkTrack:
         if point.shape!=(3,) or not np.all(np.isfinite(point)) or not math.isfinite(distance) or distance<=0:return False
         if self.samples:
             best=min(d for _,d in self.samples)
-            # Never replace close measurements with a farther inconsistent view.
+            # 먼 곳에서 얻은 불일치 관측으로 가까운 측정값을 덮어쓰지 않는다.
             if distance>best*1.25:return False
             delta=point-self.point
             noise=np.eye(3)*(.05+.015*distance**2)**2
@@ -273,8 +297,8 @@ class LandmarkTrack:
                     self.rejected.clear()
                 self.rejected.append((point.copy(),float(distance),float(stamp)))
                 if len(self.rejected)<5 or stamp-self.rejected[0][2]<.8:return False
-                # Several seconds at the same inconsistent location should not
-                # poison a track forever. Preserve evidence through generation.
+                # 일치하지 않는 위치가 몇 초간 일관되게 관측되면 다시 추정할 수 있어야 한다.
+                # 관측 기록은 추정 세대별로 보존한다.
                 self.samples=deque(((p,d) for p,d,_ in self.rejected),maxlen=30)
                 self.rejected.clear();self.generation+=1;self.last_reset=True
                 return True
@@ -286,11 +310,10 @@ class LandmarkTrack:
 
 
 class NavigationProgress:
-    """Use remaining-path improvement, rather than a fixed total goal deadline.
+    """고정된 목표 제한시간 대신 남은 경로가 줄어드는지로 진행 여부를 판단한다.
 
-    All timestamps come from the caller's ROS clock (simulation or real time).
-    The mission deadline remains independent wall time.
-    """
+    입력 시각은 호출 측 ROS 시계(시뮬레이션 또는 실시간)를 쓴다.
+    전체 임무 제한시간은 별도의 실제 경과시간으로 계산한다."""
     def __init__(self, now, minimum_progress=.1):
         self.best_distance=math.inf
         self.last_progress=now
@@ -306,7 +329,7 @@ class NavigationProgress:
 
 
 def reliable_marker_hint(marker):
-    """A repeated low-uncertainty cue is a revisit hint, never confirmation."""
+    """불확실성이 낮은 관측이 반복되면 재방문 후보로만 사용한다."""
     cov=np.asarray(marker.get('covariance',[]),dtype=float)
     return bool(marker.get('observations',0)>=3 and cov.shape==(3,3) and
                 np.all(np.isfinite(cov)) and np.all(np.linalg.eigvalsh(cov)>=0.) and np.trace(cov)<=.5)

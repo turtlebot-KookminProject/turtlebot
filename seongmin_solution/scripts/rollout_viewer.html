@@ -30,9 +30,12 @@ small{color:#a5b9c8} #goal{font-variant-numeric:tabular-nums}
 <h2>지도 레이어</h2>
 <label><input type="checkbox" id="truth" checked> 🟨 ArUco 정답 위치 <small id="reference"></small></label>
 <label><input type="checkbox" id="trail" checked> 🟦 실제 이동 경로</label>
+<label><input type="checkbox" id="samples"> ⚪ 이동 경로 5m 표본</label>
 <label><input type="checkbox" id="plan" checked> 🟩 Nav2 계획 경로</label>
 <label><input type="checkbox" id="heat" checked> 🟥 재방문 비용</label>
+<label><input type="checkbox" id="captureHeat" checked> 🟪 발견한 마커 주변 비용 (3m)</label>
 <small id="heatNote"></small>
+<p><small id="captureNote"></small></p>
 <h2>선택한 목표</h2>
 <div id="goal"></div>
 <h2>지도 읽는 법</h2>
@@ -75,6 +78,38 @@ function dot(x,y,fill,r) {
   ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();
   ctx.strokeStyle='#09202b';ctx.lineWidth=1;ctx.stroke();
 }
+// 계획에 사용한 거리별 감쇠를 25cm 표시 격자에서 재구성한다.
+let costCache=null;
+function costLayer(seeds,radius,step,sigma=0) {
+  const cells=new Map();
+  if(!(radius>0))return cells;
+  for(const [x,y,weight] of seeds){
+    for(let i=Math.floor((x-radius)/step);i<=Math.floor((x+radius)/step);i++){
+      for(let j=Math.floor((y-radius)/step);j<=Math.floor((y+radius)/step);j++){
+        const distance=Math.hypot((i+.5)*step-x,(j+.5)*step-y);
+        if(distance>=radius)continue;
+        const falloff=sigma>0 ? Math.exp(-.5*(distance/sigma)**2) : 1-distance/radius;
+        const value=weight*falloff;
+        if(value<=0)continue;
+        const key=i+','+j;
+        if(value>(cells.get(key)?.[2]||0))cells.set(key,[i,j,value]);
+      }
+    }
+  }
+  return cells;
+}
+function paintCost(cells,step,color,strength=.75) {
+  for(const [x,y,cost] of cells){
+    ctx.beginPath();
+    [[x,y],[x+1,y],[x+1,y+1],[x,y+1]].forEach(([i,j],k)=>{
+      const [px,py]=point(i*step,j*step);
+      if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    });
+    ctx.closePath();
+    ctx.fillStyle='rgba('+color+','+Math.min(.62,strength*cost)+')';
+    ctx.fill();
+  }
+}
 function draw() {
   const t=Number($('time').value);
   $('elapsed').textContent = metric(t,1)+' s';
@@ -87,11 +122,40 @@ function draw() {
   ctx.fillStyle='#101820';ctx.fillRect(0,0,w,h);
   if(raster.complete && raster.naturalWidth){ctx.imageSmoothingEnabled=false;ctx.drawImage(raster,view.x,view.y,data.width*view.scale,data.height*view.scale)}
   const heat=previous(data.weights,t);
+  const markers=heat?.captures||[];
+  $('captureNote').textContent=markers.length
+    ? '보라색 3m 범위 · '+markers.map(m=>'ID '+m.id).join(', ')
+    : '마커가 확인되면 보라색 3m 범위가 표시됩니다.';
   $('heatNote').textContent=heat
-    ? (heat.estimated ? '저장된 카메라 자세에서 재구성한 25cm 셀 비용 추정치입니다.'
+    ? (heat.radius_m!=null ? '색이 진할수록 비용이 높습니다. 두 비용은 더해지며, 거리에 따라 줄어듭니다.'
+      : heat.estimated ? '저장된 카메라 자세에서 재구성한 25cm 셀 비용 추정치입니다.'
       : '빨강이 진할수록 비용이 높습니다. 플래너는 기록된 25cm 셀 비용을 평활화해 사용합니다.')
     : '해당 시점의 셀 비용 기록이 없습니다. 목표의 이동 비용은 아래에 표시됩니다.';
-  if(heat && $('heat').checked && heat.weight>0){
+  if(heat?.radius_m!=null){
+    const step=heat.cell_m, travelStep=heat.radius_m>=8 ? .5 : step;
+    const key=[data.run,heat.time,heat.goal_id,heat.radius_m,heat.sigma_m].join('|');
+    if(costCache?.key!==key){
+      const travel=heat.visits.map(([x,y,n])=>[(x+.5)*step,(y+.5)*step,heat.weight*n/3]);
+      const captures=markers.map(c=>[...c.xy,heat.capture_weight]);
+      costCache={key,travel:costLayer(travel,heat.radius_m,travelStep,heat.sigma_m),
+        capture:costLayer(captures,heat.capture_radius_m,step)};
+    }
+    if($('heat').checked)paintCost(costCache.travel.values(),travelStep,'222,48,61');
+    if($('captureHeat').checked && heat.capture_weight>0){
+      paintCost(costCache.capture.values(),step,'132,48,200',2.2);
+      for(const {id,xy} of markers){
+        const [x,y]=point(...xy);
+        ctx.beginPath();
+        ctx.arc(x,y,heat.capture_radius_m*view.scale/data.map.resolution,0,2*Math.PI);
+        ctx.strokeStyle='#7c26c2';ctx.lineWidth=2.5;
+        ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+        ctx.font='bold 13px system-ui';
+        const label='#'+id+' · '+heat.capture_radius_m+'m';
+        ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeText(label,x+9,y+18);
+        ctx.fillStyle='#612291';ctx.fillText(label,x+9,y+18);
+      }
+    }
+  }else if(heat && $('heat').checked && heat.weight>0){
     for(const [x,y,count] of heat.visits) {
       ctx.beginPath();
       [[x,y],[x+1,y],[x+1,y+1],[x,y+1]].forEach(([i,j],k)=>{
@@ -105,6 +169,9 @@ function draw() {
   const route=previous(data.paths,t);
   const result=goal && data.outcomes.find(e=>e.id===goal.goal_id && e.time<=t);
   if($('trail').checked)path(trail.map(p=>[p[1],p[2]]),'#168fe9',2.8,false,true);
+  if($('samples').checked)for(const sample of heat?.samples||[]){
+    dot(...point(...sample),'#fff',4);
+  }
   if($('plan').checked && goal && !result){
     if(route && route.time>=goal.time-1)path(route.points,'#16c193',3);
     else if(robot)path([[robot[1],robot[2]],[goal.x,goal.y]],'#16c193',2,true);
@@ -124,7 +191,9 @@ function draw() {
     for(const [label,value] of [
       ['좌표',metric(goal.x)+', '+metric(goal.y)],['후보 점수',metric(goal.score,3)],
       ['가중 이동 비용',metric(goal.travel_cost)],['예상 새 면',String(goal.predicted_transit_bins??goal.planned_gain??goal.gain??'—')],
-      ['재방문 가중치',metric(heat?.weight)]
+      ['목표 위치 추가 비용',metric(goal.local_revisit_cost)],['재방문 가중치',metric(heat?.weight)],
+      ['가장 가까운 표본',Number.isFinite(goal.nearest_sample_m)?metric(goal.nearest_sample_m)+' m':'—'],
+      ['미방문 거리 가점',Number.isFinite(goal.sample_bonus)?'×'+metric(goal.sample_bonus):'—']
     ]){
       const term=document.createElement('dt'), detail=document.createElement('dd');
       term.textContent=label;detail.textContent=value;fields.append(term,detail);
@@ -161,7 +230,7 @@ raster.onload=draw;
 $('time').oninput=()=>{follow=false;draw()};
 $('latest').onclick=()=>{follow=true;update(data)};
 $('fit').onclick=()=>{fit();draw()};
-for(const id of ['truth','trail','plan','heat'])$(id).onchange=draw;
+for(const id of ['truth','trail','samples','plan','heat','captureHeat'])$(id).onchange=draw;
 canvas.addEventListener('wheel',event=>{
   event.preventDefault();
   const next=Math.max(.2,Math.min(30,view.scale*Math.exp(-event.deltaY*.001)));

@@ -4,8 +4,8 @@
 **/.env
 **/.env.*
 **/.venv/
-my_solution/results/
-my_solution/ros2_ws/build/
-my_solution/ros2_ws/install/
-my_solution/ros2_ws/log/
-my_solution/*.tar.gz
+seongmin_solution/results/
+seongmin_solution/ros2_ws/build/
+seongmin_solution/ros2_ws/install/
+seongmin_solution/ros2_ws/log/
+seongmin_solution/*.tar.gz

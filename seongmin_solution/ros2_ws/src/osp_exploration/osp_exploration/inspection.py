@@ -1,4 +1,4 @@
-"""Observed surface geometry and verifiable stationary RGB evidence."""
+"""마커 면의 위치와 방향을 이용해 접근 지점을 고르고 정지 상태의 RGB 촬영 품질을 검사한다."""
 import math
 from pathlib import Path
 import cv2
@@ -23,7 +23,7 @@ def surface_normal(depth,corners,K):
 
 
 def marker_view_goal(grid,resolution,origin,robot_xy,marker,radius=.32):
-    """Known-free reachable stand-off along the *observed* outward surface normal."""
+    """관측된 면의 바깥쪽 방향에서 마커와 거리를 둔, 도달 가능한 자유 공간을 찾는다."""
     if not all(k in marker for k in ('normal_x','normal_y')):return None
     normal=np.array([marker['normal_x'],marker['normal_y']],float)
     if not np.isfinite(normal).all() or np.linalg.norm(normal)<.5:return None
@@ -38,8 +38,8 @@ def marker_view_goal(grid,resolution,origin,robot_xy,marker,radius=.32):
     tangent=np.array([-normal[1],normal[0]])
     height_delta=abs(float(marker.get('z',0.))-float(marker.get('camera_height_m',marker.get('z',0.))))
     distances=list(dict.fromkeys((preferred,min(1.25,preferred+.15),max(.58,preferred-.1),.8,.7,.6)))
-    # A marker near an adjacent wall cannot be approached on its normal line.
-    # Search a frontal cone instead, with room for the actual camera offset.
+    # 마커 옆에 다른 벽이 있으면 면에 수직인 직선으로 접근하기 어렵다.
+    # 카메라의 실제 장착 위치를 고려해 정면 주변의 부채꼴 범위에서 접근점을 찾는다.
     for distance in distances:
         for lateral in (0.,.1,-.1,.2,-.2,.3,-.3):
             if math.atan2(math.hypot(lateral,height_delta),distance)>math.radians(14.):continue

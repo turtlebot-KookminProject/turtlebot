@@ -5,7 +5,7 @@
 ## 실행
 
 ```bash
-cd my_solution/ros2_ws
+cd seongmin_solution/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install --packages-select osp_exploration
 cd ..
@@ -25,7 +25,7 @@ cd ..
 3. 원본 데이터가 필요하면 시작 전 `원본 ROS 토픽도 기록`을 체크한다. rosbag2로 map/TF/scan/odom/RGB/등록 depth/CameraInfo/plan/마커/임무 토픽을 기록한다. 카메라·깊이 데이터는 용량이 크다.
 4. `기록 종료·저장` 후 세션의 `ZIP 다운로드`를 누른다. 활성 세션은 먼저 종료해야 내려받을 수 있다. 기록 종료는 로봇 정지가 아니다.
 
-기본 경로는 my_solution/results/web_recordings/web_날짜_시각_식별자/다. 자동 JPEG는 원본 무손실 RGB-D 전체 저장이 아니다. 원본 재생에는 rosbag 옵션을 사용한다. 센서가 없는 동안 실제 데이터가 만들어지지는 않는다. bag 프로세스가 실패하면 화면에 오류를 표시하고 rosbag.log에 원인을 남긴다. rosbag2가 설치되어 있어야 하며 기본 ROS Jazzy 설치에 없으면 ros-jazzy-rosbag2를 설치한다.
+기본 경로는 seongmin_solution/results/web_recordings/web_날짜_시각_식별자/다. 자동 JPEG는 원본 무손실 RGB-D 전체 저장이 아니다. 원본 재생에는 rosbag 옵션을 사용한다. 센서가 없는 동안 실제 데이터가 만들어지지는 않는다. bag 프로세스가 실패하면 화면에 오류를 표시하고 rosbag.log에 원인을 남긴다. rosbag2가 설치되어 있어야 하며 기본 ROS Jazzy 설치에 없으면 ros-jazzy-rosbag2를 설치한다.
 
 노드 종료 시 활성 기록을 종료한다. 비정상 강제 종료·전원 단절 시 bag/session이 완결되지 않을 수 있다. 재시작 시 과거 recording 세션을 완료로 위장하지 않는다. 재생 예: `ros2 bag info 기록폴더/bag`, `ros2 bag play 기록폴더/bag`. 실제 로봇 도메인과 분리한 도메인에서 재생한다.
 

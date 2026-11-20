@@ -12,12 +12,12 @@
 
 **우리가 만든 자율주행스튜디오 맵을 열려면 `--practice` 없이 실행합니다.** `--practice`는 작은 합성 테스트 방으로 바꾸는 옵션입니다.
 
-`my_solution` 디렉터리에서 다음 명령을 실행합니다. 첫 실행 시 ROS 패키지를 자동 빌드합니다.
+`seongmin_solution` 디렉터리에서 다음 명령을 실행합니다. 첫 실행 시 ROS 패키지를 자동 빌드합니다.
 
 
 ```bash
 # 실측 지도 보정 스튜디오 + 연습용 목표물 3개 + TurtleBot4 + SLAM + Nav2 + RViz
-cd "/home/asm/바탕화면/운체실/turtlebot_project/my_solution"
+cd "/home/asm/바탕화면/운체실/turtlebot_project/seongmin_solution"
 ./scripts/run_mission.sh
 
 # SLAM 지도와 TF가 준비되면 자동으로 탐색을 시작합니다.
@@ -152,7 +152,7 @@ python3 kookmin_gazebo/scripts/generate_mission.py --seed 123
 
 ### 1. 정지 상태에서 센서 확인
 
-로봇을 도크 밖 출발 지점에 두고, 주변 공간과 현장 감시자를 확보합니다. 노트북의 Ubuntu 터미널에서 `my_solution`으로 이동합니다. 첫 실행 전에는 위 설치 절차에 따라 ROS 패키지를 빌드합니다.
+로봇을 도크 밖 출발 지점에 두고, 주변 공간과 현장 감시자를 확보합니다. 노트북의 Ubuntu 터미널에서 `seongmin_solution`으로 이동합니다. 첫 실행 전에는 위 설치 절차에 따라 ROS 패키지를 빌드합니다.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -170,7 +170,8 @@ RGB_TOPIC='/보정_RGB_토픽'
 DEPTH_TOPIC='/RGB에_정합된_depth_토픽'
 INFO_TOPIC='/보정_RGB의_camera_info_토픽'
 
-python3 scripts/check_robot_ready.py   --rgb "$RGB_TOPIC" --depth "$DEPTH_TOPIC" --info "$INFO_TOPIC"
+python3 scripts/check_robot_ready.py \
+  --rgb "$RGB_TOPIC" --depth "$DEPTH_TOPIC" --info "$INFO_TOPIC"
 ```
 
 약 15초 뒤 `sensor_transport_ready`가 `true`인지 확인합니다. 이 검사는 센서 수신과 TF를 확인하며, `ready_to_drive`는 항상 `false`로 출력됩니다. RGB와 depth의 해상도가 같아도 실제 정합은 카메라 설정이나 영상 겹침을 확인해야 합니다. RGB는 왜곡 보정 영상이어야 하고 대응하는 CameraInfo의 왜곡 계수는 0이어야 합니다.
@@ -181,10 +182,18 @@ python3 scripts/check_robot_ready.py   --rgb "$RGB_TOPIC" --depth "$DEPTH_TOPIC"
 
 ```bash
 STAMPED_OUTPUT=true
-ros2 launch osp_exploration stack.launch.py   use_sim_time:=false auto_start:=false   rgb_topic:="$RGB_TOPIC" depth_topic:="$DEPTH_TOPIC" camera_info_topic:="$INFO_TOPIC"   stamped_output:="$STAMPED_OUTPUT" dashboard:=true   drive_by_search:=true revisit_weight:=1.0   "output_dir:=$PWD/results"
+ros2 launch osp_exploration stack.launch.py \
+  use_sim_time:=false auto_start:=false \
+  rgb_topic:="$RGB_TOPIC" depth_topic:="$DEPTH_TOPIC" camera_info_topic:="$INFO_TOPIC" \
+  stamped_output:="$STAMPED_OUTPUT" dashboard:=true \
+  "output_dir:=$PWD/results"
 ```
 
+이 실기 실행은 이동 중 ArUco 탐색(미해독 표식 재관측 포함), 이동 궤적 양옆 5m 가우시안 비용, 확인한 마커 주변 3m 비용을 기본으로 적용합니다. 처음 연결할 때도 전진 목표 속도 0.15m/s, 회전 상한 0.5rad/s로 시작합니다.
+
 실측 스튜디오 외벽을 정합하려면 `wall_prior:=true`를 추가합니다. 실기 대시보드는 노트북의 [8771 페이지](http://127.0.0.1:8771/)에서 엽니다. 지도, 카메라, 경로와 마커를 확인할 수 있습니다. [대시보드 기록 안내](docs/WEB_DASHBOARD.md)
+
+실기에서도 같은 경로·비용 오버레이를 보려면 별도 터미널에서 `python3 scripts/rollout_viewer.py results --latest --serve`를 실행하고 [8776 주행 지도](http://127.0.0.1:8776/)를 엽니다. 실기 실행에는 시뮬레이터 정답 좌표가 없습니다. 이 화면의 실기 라이브 지도는 주기적으로 저장한 SLAM 지도에서 읽습니다.
 
 ### 3. 현장에서 수동 출발하고 정지·저장
 
@@ -330,7 +339,7 @@ python3 scripts/benchmark_sim.py --warmup 10 --seconds 20 --output /tmp/sim_perf
 
 ### Gazebo 실시간 텔레메트리
 
-아래 세 터미널을 같은 PC의 그래픽 데스크톱에서 열고, 각각 저장소의 `my_solution` 디렉터리로 이동합니다. Gazebo와 RViz 창을 녹화하므로 두 창을 켜 둡니다. Ubuntu 24.04의 ROS 2 Jazzy 환경에서 위 설치 항목에 더해 녹화 및 MP4 변환 도구가 필요합니다.
+아래 세 터미널을 같은 PC의 그래픽 데스크톱에서 열고, 각각 저장소의 `seongmin_solution` 디렉터리로 이동합니다. Gazebo와 RViz 창을 녹화하므로 두 창을 켜 둡니다. Ubuntu 24.04의 ROS 2 Jazzy 환경에서 위 설치 항목에 더해 녹화 및 MP4 변환 도구가 필요합니다.
 
 ```bash
 sudo apt install x11-utils gstreamer1.0-tools gstreamer1.0-plugins-base \

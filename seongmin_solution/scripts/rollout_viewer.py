@@ -159,8 +159,7 @@ def main():
         if not args.latest:
             return args.run
         runs = [p for p in args.run.glob('ex[0-9]*_r')
-                if ((p / 'live_map.json').is_file() or (p / 'map.yaml').is_file())
-                and (p / 'scenario').is_dir()]
+                if (p / 'live_map.json').is_file() or (p / 'map.yaml').is_file()]
         if not runs:
             raise FileNotFoundError('No rollout map saved')
         return max(runs, key=lambda p: int(p.name[2:-2]))
