@@ -1,0 +1,195 @@
+"""Autonomous demo on the real TurtleBot4 (or the VM SIL robot).
+
+Live SLAM from the start pose + Nav2 (Isaac-validated RPP/NavFn settings,
+real-time) + Original-ArUco RGB-D detector + v13 explorer + command relay
+(demo_relay.py; no command guard or collision monitor since 2026-11-20).
+No AMCL and no saved map: the occupancy grid is built during the run.
+Run through demo.sh, which resets the odom origin first and writes the
+per-run parameter files.
+"""
+
+import json
+import os
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess,
+                            IncludeLaunchDescription, OpaqueFunction,
+                            RegisterEventHandler)
+from launch.event_handlers import OnProcessExit
+from launch.events import Shutdown
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+
+HERE = Path(__file__).resolve().parent
+SERVERS = [
+    ("nav2_controller", "controller_server", [("cmd_vel", "/demo/nav_raw")]),
+    ("nav2_planner", "planner_server", []),
+    ("nav2_smoother", "smoother_server", []),
+    ("nav2_behaviors", "behavior_server", [("cmd_vel", "/demo/nav_raw")]),
+    ("nav2_bt_navigator", "bt_navigator", []),
+    ("nav2_velocity_smoother", "velocity_smoother",
+     [("cmd_vel", "/demo/nav_raw"), ("cmd_vel_smoothed", "/demo/nav_cmd")]),
+]
+
+
+def setup(context):
+    get = lambda k: LaunchConfiguration(k).perform(context)  # noqa: E731
+    run = Path(get("run_dir"))
+    nav_params = str(run / "nav2_demo.yaml")
+    slam_params = str(run / "slam_demo.yaml")
+    speed, max_w = float(get("speed")), float(get("max_angular"))
+    scan_w = float(get("scan_angular")) or max_w
+    prior_base = Path(os.environ.get("TB4_PRIOR_DIR", str(HERE / "prior")))   # SIL: sil/prior_sil
+    prior_dir = str(prior_base) if (get("prior_room") == "true"
+                                    and (prior_base / "studio_room_allowed.yaml").exists()) else ""
+    # Experiment hook: JSON dict of extra autopilot parameters (A/B runs in SIL).
+    extra_ap = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS", "{}") or "{}")
+    if extra_ap.get('raised_costmap', False):
+        radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .175
+        extra_ap['raised_exclusion_radius'] = float(radius)+.02
+    rgb, depth, info = get("rgb_topic"), get("depth_topic"), get("camera_info_topic")
+    actions = []
+
+    transport = get("camera_transport")
+    detector_rgb_topic = "/oakd/rgb/preview/image_raw"
+    if transport == "rgbjpeg":
+        detector_rgb_topic += "/compressed"
+        rgb += "/compressed"
+    elif transport == "compressed":
+        decoded_rgb = "/demo/camera/rgb"
+        actions.append(Node(package="image_transport", executable="republish", name="rgb_decompress",
+                            parameters=[{"in_transport": "compressed", "out_transport": "raw"}],
+                            remappings=[("in/compressed", rgb + "/compressed"), ("out", decoded_rgb)]))
+        rgb = decoded_rgb
+        decoded_depth = "/demo/camera/depth"
+        actions.append(Node(package="image_transport", executable="republish", name="depth_decompress",
+                            parameters=[{"in_transport": "compressedDepth", "out_transport": "raw"}],
+                            remappings=[("in/compressedDepth", depth + "/compressedDepth"), ("out", decoded_depth)]))
+        depth = decoded_depth
+
+    camera_remaps = [
+        (detector_rgb_topic, rgb),
+        ("/oakd/stereo/image_raw", depth),
+        ("/oakd/rgb/camera_info", info),
+    ]
+    actions.append(IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(str(Path(get_package_share_directory("slam_toolbox"))
+                                          / "launch/online_async_launch.py")),
+        launch_arguments={"use_sim_time": "false", "autostart": "true",
+                          "slam_params_file": slam_params}.items()))
+    bt_xml = str(HERE / "navigate_no_backup.xml")
+    for pkg, name, remaps in SERVERS:
+        extra = [{"default_nav_to_pose_bt_xml": bt_xml}] if name == "bt_navigator" else []
+        actions.append(Node(package=pkg, executable=name, name=name, output="screen",
+                            parameters=[nav_params, *extra], remappings=remaps,
+                            ros_arguments=["--log-level", "warn"]))
+    # bond_timeout 15 s (was 5): VM SIL 2026-11-18, a 6 s stall of the whole VM made the lifecycle manager
+    # reset all of Nav2 mid-run. Stale commands: the wireless robot filter drops commands older than 0.35 s and
+    # Create3 stops after 0.5 s without a command (demo_guard, which also dropped them, was removed 2026-11-20).
+    actions.append(Node(package="nav2_lifecycle_manager", executable="lifecycle_manager",
+                        name="lifecycle_manager_navigation", output="screen",
+                        parameters=[{"autostart": True, "use_sim_time": False, "bond_timeout": 15.0,
+                                     "node_names": [s[1] for s in SERVERS]}]))
+    out = str(run)
+    detector = Node(package="osp_tb4", executable="aruco_depth", name="aruco_depth", output="screen",
+                    parameters=[{"use_sim_time": False, "output_dir": out,
+                                 "phone_gate": extra_ap.get("phone_gate", False),
+                                 "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
+    autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                     arguments=[str(HERE / "demo_autopilot.py")], name="autopilot", output="screen",
+                     parameters=[{"use_sim_time": False, "output_dir": out, "autostart": False,
+                                  "mission_mode": "adaptive", "target_count": int(get("target_count")),
+                                  "time_limit": float(get("time_limit")),
+                                  "travel_speed": speed, "max_angular": max_w, "scan_angular": scan_w,
+                                  # SIL test hook only: force one dead-end recovery at t seconds
+                                  "debug_force_recovery_at": float(os.environ.get("TB4_FORCE_RECOVERY_AT", "-1")),
+                                  "prior_dir": prior_dir, "room_scope": get("room_scope"),
+                                  "view_rules": get("view_rules"), **extra_ap}],
+                     remappings=camera_remaps + [("/cmd_vel", "/demo/mission_stop_twist")])
+    scan_wall = bool(prior_dir) and get("scan_wall") == "true"
+    if get("prior_room") == "true" and get("scan_wall") == "true" and not prior_dir:
+        raise RuntimeError("glass protection requested but studio prior map is unavailable")
+    guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                 arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
+                 parameters=[{"use_sim_time": False}],
+                 remappings=[("/cmd_vel", get("cmd_topic"))])
+    actions += [detector, autopilot, guard]
+    critical_nodes = [detector, autopilot, guard]
+    if scan_wall:
+        # Development people-wall emulation: costmaps, collision monitor (via make_params
+        # --scan-topic) and the guard read /demo/scan_walled (SLAM keeps /scan). Without it they
+        # get no scan, so its exit ends the run like the other critical processes.
+        wall = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                    arguments=[str(HERE / "glass_scan_wall.py")], name="glass_scan_wall", output="screen",
+                    parameters=[{"use_sim_time": False, "output_dir": out}])
+        actions.append(wall)
+        critical_nodes.append(wall)
+    if prior_dir:
+        # Room restriction from the 11-06 studio map (mirror/glass). Not critical: if it
+        # dies or never registers, exploration is simply unrestricted.
+        actions.append(Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                            arguments=[str(HERE / "prior_room_node.py")], name="prior_room", output="screen",
+                            parameters=[{"use_sim_time": False, "prior_dir": prior_dir, "output_dir": out,
+                                         "scope": get("room_scope"),
+                                         # SIL test hook only: lock to a known transform "x y yaw"
+                                         "fixed_transform": os.environ.get("TB4_PRIOR_FIXED", "")}]))
+    for critical in critical_nodes:
+        actions.append(RegisterEventHandler(OnProcessExit(
+            target_action=critical,
+            on_exit=lambda event, ctx: [] if ctx.is_shutdown else
+            [EmitEvent(event=Shutdown(reason="critical demo process exited"))])))
+    if get("rviz") == "true":
+        # Parallels' virtual GPU fails RViz's GLSL 1.20 shaders (black view); TB4_RVIZ_SOFTWARE=1 uses Mesa llvmpipe.
+        soft = {"LIBGL_ALWAYS_SOFTWARE": "1"} if os.environ.get("TB4_RVIZ_SOFTWARE") == "1" else None
+        actions.append(Node(package="rviz2", executable="rviz2", name="rviz2",
+                            arguments=["-d", str(HERE / "demo.rviz")], output="log", additional_env=soft))
+    if get("record") == "true":
+        actions.append(ExecuteProcess(
+            cmd=["ros2", "bag", "record", "-o", str(run / "bag"),
+                 "--qos-profile-overrides-path", str(HERE / "bag_qos.yaml"),
+                 "/scan", "/demo/scan_walled", "/odom", "/tf", "/tf_static", "/map", "/plan", "/cmd_vel",
+                 "/aruco/observations", "/aruco_average_positions", "/mission/status",
+                 "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info],
+            output="log"))
+    return actions
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument("run_dir"),
+        DeclareLaunchArgument("full_speed", default_value="false"),
+        DeclareLaunchArgument("accept_no_cliff", default_value="false"),
+        DeclareLaunchArgument("speed", default_value="0.30"),
+        DeclareLaunchArgument("max_angular", default_value="0.5"),
+        DeclareLaunchArgument("time_limit", default_value="600.0"),
+        DeclareLaunchArgument("rgb_topic", default_value="/oakd/rgb/image_raw"),
+        DeclareLaunchArgument("depth_topic", default_value="/oakd/stereo/image_raw"),
+        DeclareLaunchArgument("camera_info_topic", default_value="/oakd/rgb/camera_info"),
+        DeclareLaunchArgument("camera_transport", default_value="raw",
+                              choices=["raw", "rgbjpeg", "compressed"],
+                              description="raw images, JPEG RGB with raw depth, or JPEG RGB with compressedDepth"),
+        DeclareLaunchArgument("rviz", default_value="true", choices=["true", "false"]),
+        DeclareLaunchArgument("record", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("manual_arm", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("cmd_topic", default_value="/cmd_vel",
+                              description="guard output; /demo/cmd_vel_remote for the wireless robot filter"),
+        DeclareLaunchArgument("target_count", default_value="3"),
+        DeclareLaunchArgument("prior_room", default_value="false", choices=["true", "false"],
+                              description="DEVELOPMENT ONLY glass/mirror guard from the 11-06 studio map "
+                                          "(demo.sh --dev-glass-guard); off for the final demo"),
+        DeclareLaunchArgument("room_scope", default_value="glass", choices=["glass", "glass_lockers", "room", "zone"],
+                              description="dev guard scope: mirror+glass (people wall at the demo), "
+                                          "+ raised lockers, or the whole room"),
+        DeclareLaunchArgument("scan_wall", default_value="true", choices=["true", "false"],
+                              description="dev guard: insert the mirror/glass wall into the LiDAR scan "
+                                          "(glass_scan_wall.py; demo.sh passes the matching --scan-topic)"),
+        DeclareLaunchArgument("view_rules", default_value="auto", choices=["auto", "field", "v13"],
+                              description="explorer camera rules (demo_autopilot.py view_rules): auto = field "
+                                          "with the dev glass guard, v13 without"),
+        DeclareLaunchArgument("scan_angular", default_value="0",
+                              description="spin/scan rad/s (0 = max_angular)"),
+        OpaqueFunction(function=setup),
+    ])
