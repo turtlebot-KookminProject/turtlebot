@@ -43,9 +43,10 @@ class MarkerDetector(Node):
         cv2.setNumThreads(1)
         defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
                   'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
-                  'min_marker_side_px':14.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+                  'rectify_registered_rgbd':False,'min_marker_side_px':14.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
+        self.rectification_cache=None
         self.small_tracks={}
         self.unread_tracks={}
         self.unread_sequence=0
@@ -111,7 +112,7 @@ class MarkerDetector(Node):
             if self.stationary_since is None:self.stationary_since=t
         else:self.stationary_since=None
 
-    def maybe_capture(self,mid,image,rgb,polygon,point,normal,tf):
+    def maybe_capture(self,mid,image,rgb,polygon,point,normal,tf,K):
         request=self.inspection
         if (self.output is None or normal is None or self.odom is None or mid in self.captures
             or request.get('run_id')!=self.run_id or request.get('id')!=mid or request.get('stage')!='capture'
@@ -138,7 +139,7 @@ class MarkerDetector(Node):
             metadata={'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,'camera_frame':self.info.header.frame_id,
                       'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':np.asarray(polygon).reshape(4,2).tolist(),
                       'robot_pose_map':{'x':pose.translation.x,'y':pose.translation.y,'q':[pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w]},
-                      'camera_K':list(self.info.k),'quality':quality,'navigation_goal':request.get('goal')}
+                      'camera_K':K.ravel().tolist(),'quality':quality,'navigation_goal':request.get('goal')}
             self.captures[mid]=save_capture(self.output,mid,image,metadata)
             self.captures[mid]['marker_map_xy']=metadata['marker_map_xyz'][:2]
             self.get_logger().info(f'Stationary frontal RGB captured for marker {mid}: {self.captures[mid]["image"]}')
@@ -288,21 +289,32 @@ class MarkerDetector(Node):
         if not self.running or self.info is None:return
         if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
             self.warn_once('alignment','RGB/depth/intrinsics dimensions differ: use depth registered to RGB.');return
-        # RGB 영상은 왜곡이 보정돼야 하고, 깊이 영상은 RGB 카메라 좌표계에 정합돼야 한다.
-        if any(abs(d)>1e-9 for d in self.info.d):
-            self.warn_once('rectified','Nonzero distortion: supply rectified RGB, aligned depth, and rectified CameraInfo.');return
+        distorted = any(abs(d)>1e-9 for d in self.info.d)
+        if distorted and not self.p('rectify_registered_rgbd'):
+            self.warn_once('rectified','Nonzero distortion: supply rectified RGB-D or enable rectification for already registered raw depth.');return
         try:
             image=self.bridge.imgmsg_to_cv2(rgb,'bgr8');z=self.bridge.imgmsg_to_cv2(depth,'passthrough').astype(np.float32)
             if depth.encoding=='16UC1':z*=.001
             elif depth.encoding!='32FC1':
                 self.warn_once('encoding','Depth must be 16UC1 millimeters or 32FC1 meters.');return
-            gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
-            corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
             frame=self.info.header.frame_id
             if not frame:return
             K=np.array(self.info.k).reshape(3,3)
             # 일부 카메라 정보 메시지는 보정 영상의 투영 행렬을 P에 넣는다.
             if self.info.p[0]>0:K=np.array(self.info.p).reshape(3,4)[:,:3]
+            if distorted:
+                if self.info.distortion_model not in ('plumb_bob','rational_polynomial'):
+                    self.warn_once('distortion_model','Unsupported raw RGB distortion model.');return
+                key=(rgb.width,rgb.height,tuple(self.info.k),tuple(self.info.d),tuple(K.ravel()))
+                if self.rectification_cache is None or self.rectification_cache[0]!=key:
+                    maps=cv2.initUndistortRectifyMap(np.array(self.info.k).reshape(3,3),
+                        np.array(self.info.d),None,K,(rgb.width,rgb.height),cv2.CV_32FC1)
+                    self.rectification_cache=(key,maps)
+                maps=self.rectification_cache[1]
+                image=cv2.remap(image,*maps,cv2.INTER_LINEAR)
+                z=cv2.remap(z,*maps,cv2.INTER_NEAREST,borderValue=float('nan'))
+            gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
+            corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
             self.camera_evidence(rgb,z,K,tf)
             centers = [polygon.reshape(4,2).mean(axis=0) for polygon in corners]
             stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
@@ -343,7 +355,7 @@ class MarkerDetector(Node):
                         'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z)}
                 except TransformException:pass
                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
-                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf)
+                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf,K)
             if self.debug.get_subscription_count():
                 cv2.aruco.drawDetectedMarkers(image,corners,ids);out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
         except TransformException:

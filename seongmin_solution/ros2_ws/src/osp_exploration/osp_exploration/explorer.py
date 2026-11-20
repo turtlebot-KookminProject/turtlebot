@@ -217,6 +217,9 @@ class Explorer(Node):
         if not self.goal_handle.accepted:
             self.get_logger().warning(f'{self.kind} goal rejected; retrying after navigation activation.')
             self.goal_handle=None;self.kind=None;return
+        if self.running and self.kind=='navigate' and self.active_goal:
+            p=self.active_goal
+            self.visits.append((p['x'],p['y'],self.now()))
         if not self.running:self.goal_handle.cancel_goal_async()
         self.goal_handle.get_result_async().add_done_callback(self.finished)
 
@@ -419,7 +422,7 @@ class Explorer(Node):
             if p is not None:
                 self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p;self.alignment_attempts=0;self.capture_arrived=0.
                 self.need_spin=False;self.inspection_status('approach')
-                self.visits.append((p['x'],p['y'],self.now()));self.inspected.append((p['x'],p['y']))
+                self.inspected.append((p['x'],p['y']))
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
                 self.navigate(p);return
             self.capture_retry[cue['id']]=self.now()+5.
@@ -564,7 +567,7 @@ class Explorer(Node):
                 self.need_spin=now-self.last_spin>=self.get_parameter('scan_interval').value;return
             self.scan_after_goal=False  # 목표 방향에 카메라 방향이 포함돼 있으므로 별도로 한 바퀴 돌지 않는다.
         self.inspected.append((t.x,t.y))
-        p=options[0];self.visits.append((p['x'],p['y'],now))
+        p=options[0]
         self.navigate(p)
 
     def planning_event(self,event,p):

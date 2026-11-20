@@ -16,6 +16,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds',type=float,default=15.)
     parser.add_argument('--rgb',required=True);parser.add_argument('--depth',required=True);parser.add_argument('--info',required=True)
+    parser.add_argument('--rectify-registered-rgbd',action='store_true')
     parser.add_argument('--output',default='results/robot_readiness.json')
     args,ros_args=parser.parse_known_args();rclpy.init(args=ros_args)
     node=rclpy.create_node('robot_readiness_observer');buffer=Buffer();listener=TransformListener(buffer,node)
@@ -48,7 +49,11 @@ def main():
                 buffer.lookup_transform(target,source,Time());report['tf'][target+'<-'+source]=True
             except (TransformException,ValueError):report['tf'][target+'<-'+source]=False
         healthy=all(report['sensors'][n]['rate_hz']>=rate and report['sensors'][n]['delay_p95_s'] is not None and abs(report['sensors'][n]['delay_median_s'])<.1 and report['sensors'][n]['delay_p95_s']<.5 and report['sensors'][n]['future_stamp_count']==0 for n,rate in [('scan',5.),('odom',10.),('rgb',3.),('depth',3.)])
-        report['sensor_transport_ready']=bool(healthy and pairs>=5 and shape and rectified and all(report['tf'].values()))
+        software_rectification=(args.rectify_registered_rgbd and 'info' in images
+                                and images['info'].distortion_model in ('plumb_bob','rational_polynomial'))
+        report['rgb_rectification_configured']=rectified or software_rectification
+        report['sensor_transport_ready']=bool(healthy and pairs>=5 and shape and
+                                              report['rgb_rectification_configured'] and all(report['tf'].values()))
         report['ready_to_drive']=False
         report['scope']='Sensor/TF transport checks only. Registration, battery/hazards, command path and physical readiness require separate checks.'
         path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))

@@ -174,7 +174,9 @@ python3 scripts/check_robot_ready.py \
   --rgb "$RGB_TOPIC" --depth "$DEPTH_TOPIC" --info "$INFO_TOPIC"
 ```
 
-약 15초 뒤 `sensor_transport_ready`가 `true`인지 확인합니다. 이 검사는 센서 수신과 TF를 확인하며, `ready_to_drive`는 항상 `false`로 출력됩니다. RGB와 depth의 해상도가 같아도 실제 정합은 카메라 설정이나 영상 겹침을 확인해야 합니다. RGB는 왜곡 보정 영상이어야 하고 대응하는 CameraInfo의 왜곡 계수는 0이어야 합니다.
+약 15초 뒤 `sensor_transport_ready`가 `true`인지 확인합니다. 이 검사는 센서 수신과 TF를 확인하며, `ready_to_drive`는 항상 `false`로 출력됩니다. RGB와 depth의 해상도가 같아도 실제 정합은 카메라 설정이나 영상 겹침을 확인해야 합니다. 왜곡이 보정된 RGB에는 대응하는 CameraInfo를 사용합니다. OAK-D의 raw RGB를 쓸 경우, depth가 이미 raw RGB와 같은 픽셀 격자에 등록됐음을 확인한 뒤 진단 명령에 `--rectify-registered-rgbd`, 아래 launch 명령에 `rectify_registered_rgbd:=true`를 추가합니다. 이 설정은 CameraInfo에 따라 RGB와 depth를 같이 왜곡 보정합니다. 별도 센서 좌표계의 depth를 RGB에 등록하는 설정은 카메라 드라이버에서 해야 합니다.
+
+RGB 지연 중앙값이 100ms 이상이면 로봇과 노트북의 시계 동기화와 카메라 타임스탬프를 먼저 확인합니다. 준비 점검에는 기준 초과가 표시되며, 출발은 현장에서 판단합니다.
 
 ### 2. 정책과 실기 대시보드 시작
 
@@ -189,7 +191,7 @@ ros2 launch osp_exploration stack.launch.py \
   "output_dir:=$PWD/results"
 ```
 
-이 실기 실행은 이동 중 ArUco 탐색(미해독 표식 재관측 포함), 이동 궤적 양옆 5m 가우시안 비용, 확인한 마커 주변 3m 비용을 기본으로 적용합니다. 처음 연결할 때도 전진 목표 속도 0.15m/s, 회전 상한 0.5rad/s로 시작합니다.
+이 실기 실행은 이동 중 ArUco 탐색(미해독 표식 재관측 포함), 이동 궤적 양옆 5m 가우시안 비용, 확인한 마커 주변 3m 비용을 기본으로 적용합니다. Nav2의 전진 목표 속도는 0.46m/s, 회전 상한은 1.90rad/s로 Gazebo 최대 속도 롤아웃과 같습니다. 실제 속도는 차체의 제한과 장애물 근처 감속에 따라 낮아질 수 있습니다.
 
 실측 스튜디오 외벽을 정합하려면 `wall_prior:=true`를 추가합니다. 실기 대시보드는 노트북의 [8771 페이지](http://127.0.0.1:8771/)에서 엽니다. 지도, 카메라, 경로와 마커를 확인할 수 있습니다. [대시보드 기록 안내](docs/WEB_DASHBOARD.md)
 

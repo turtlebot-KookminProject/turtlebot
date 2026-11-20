@@ -103,7 +103,7 @@ ros2 launch osp_exploration stack.launch.py use_sim_time:=false auto_start:=fals
   camera_info_topic:=/oakd/rgb/camera_info
 ```
 
-5. 실제 시간 모드에서는 전진 목표 속도 0.15m/s, 회전 상한 0.5rad/s가 기본이다. 이동 중 탐색과 경로 가중치도 기본으로 적용된다. 로그와 두 노드의 설정을 확인한다.
+5. 실제 시간 모드에서는 Gazebo 최대 속도 롤아웃과 같은 전진 목표 0.46m/s, 회전 상한 1.90rad/s를 적용한다. 실제 속도는 차체의 자체 속도 제한과 장애물 근처 감속에 따라 낮아질 수 있다. 이동 중 탐색과 경로 가중치도 기본으로 적용된다. 로그와 두 노드의 설정을 확인한다.
 
 ```bash
 ros2 param get /controller_server FollowPath.desired_linear_vel

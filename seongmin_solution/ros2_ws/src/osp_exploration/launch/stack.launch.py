@@ -29,10 +29,11 @@ def setup(context):
     revisit_arg = value('revisit_weight').lower()
     revisit_weight = (0.0 if sim else 1.0) if revisit_arg == 'auto' else float(revisit_arg)
     speed_overrides = {}
-    if value('max_sim_speed').lower() == 'true':
-        if not sim:
-            raise RuntimeError('max_sim_speed requires simulated time')
-        # TurtleBot4 published maximum forward and angular velocities.
+    max_sim_speed = value('max_sim_speed').lower() == 'true'
+    if max_sim_speed and not sim:
+        raise RuntimeError('max_sim_speed requires simulated time')
+    if not sim or max_sim_speed:
+        # 실기와 최대 속도 롤아웃에 같은 Nav2 속도 설정을 적용한다.
         linear, angular = 0.46, 1.90
         speed_overrides = {
             'controller_server': {
@@ -45,17 +46,6 @@ def setup(context):
                 'min_velocity': [-0.1, 0., -angular],
             },
         }
-    if not sim:
-        # 실기 초기 주행은 문서에 명시된 저속에서 시작한다.
-        speed_overrides = {
-            'controller_server': {
-                'FollowPath.desired_linear_vel': .15,
-                'FollowPath.rotate_to_heading_angular_vel': .5,
-            },
-            'behavior_server': {'max_rotational_vel': .5},
-            'velocity_smoother': {'max_velocity': [.15, 0., .5],
-                                  'min_velocity': [-.05, 0., -.5]},
-        }
     if drive_by_search:
         # Transit ends at the position without a camera-facing arrival turn.
         speed_overrides.setdefault('controller_server', {})['transit_goal_checker.yaw_goal_tolerance'] = 3.15
@@ -67,7 +57,7 @@ def setup(context):
                         parameters=[{'use_sim_time':sim,'autostart':True,'node_names':list(names),'bond_timeout':15.0 if sim else 4.0}],output='screen'))
     common={'use_sim_time':sim}
     actions.extend([
-        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic')}],output='screen'),
+        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic'),'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':revisit_weight,'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
@@ -78,6 +68,6 @@ def setup(context):
 
 
 def generate_launch_description():
-    defaults={'drive_by_search':'auto','max_sim_speed':'false','revisit_weight':'auto','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
+    defaults={'rectify_registered_rgbd':'false','drive_by_search':'auto','max_sim_speed':'false','revisit_weight':'auto','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
               'stamped_output':'true','rgb_topic':'','depth_topic':'','camera_info_topic':''}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])
