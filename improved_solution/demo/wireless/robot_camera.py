@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Swap the OAK-D component inside turtlebot4.service's /oakd_container.
 
-  robot_camera.py rgbd     load aligned RGB-D at 6 fps (TB4_RGB_RES, default 720p MJPEG RGB)
+  robot_camera.py rgbd     load aligned RGB-D at 6 fps (TB4_RGB_RES, default 360p raw RGB; 720/1080 use MJPEG RGB)
   robot_camera.py rgbd --rgb-res 360   raw RGB fallback (aliases: --rgb-360p / --rgb-720p)
   robot_camera.py rgbd --ir-dot MA    0–1200 mA (TB4_IR_DOT defaults to 0, positive values require TB4_IR_FORCE=1)
   robot_camera.py default  load the stock TurtleBot4 oakd_pro.yaml (RGB preview)
@@ -98,7 +98,7 @@ def parse_args(argv=None, env=None):
             parser.error("resolution and IR options require rgbd")
         return args
     if args.rgb_res is None:
-        args.rgb_res = env.get("TB4_RGB_RES", "720")
+        args.rgb_res = env.get("TB4_RGB_RES", "360")
         if args.rgb_res not in RGBD_PROFILES:
             parser.error("TB4_RGB_RES must be 360, 720 or 1080")
     if args.ir_dot is None and "TB4_IR_DOT" in env:

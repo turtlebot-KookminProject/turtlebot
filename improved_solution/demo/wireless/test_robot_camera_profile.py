@@ -44,7 +44,7 @@ class Profiles(unittest.TestCase):
 
     def test_cli_and_env_precedence(self):
         cases = [
-            ([], {}, "720", 0),
+            ([], {}, "360", 0),
             ([], {"TB4_RGB_RES": "360", "TB4_IR_DOT": "0"}, "360", 0),
             (["--rgb-720p"], {"TB4_RGB_RES": "360", "TB4_IR_DOT": "450", "TB4_IR_FORCE": "1"}, "720", 450),
             (["--rgb-360p", "--ir-dot", "1200"], {"TB4_IR_DOT": "bad", "TB4_IR_FORCE": "1"}, "360", 1200),
@@ -167,7 +167,7 @@ class CameraReload(unittest.TestCase):
         self.check_reload(["rgbd", "--keep-current-ir", "--rgb-360p"], 360, 0, enabled=False)
         self.check_reload(["rgbd", "--keep-current-ir"], 360, 0,
                           env={"TB4_RGB_RES": "360", "TB4_IR_DOT": "0"}, resolution=None)
-        self.check_reload(["rgbd", "--keep-current-ir"], 720, 0, resolution=None)
+        self.check_reload(["rgbd", "--keep-current-ir"], 360, 0, resolution=None)
 
     def test_jpeg_quality_override_only_changes_compressed_rgb(self):
         for res, override, quality in (("720", None, 80), ("720", "50", 50), ("1080", "95", 95),

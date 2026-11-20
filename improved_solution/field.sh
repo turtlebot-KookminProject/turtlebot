@@ -2,6 +2,7 @@
 # TurtleBot4 field helper on the operator VM (cable to the robot, laptop rides on the robot). Applied 2026-11-20.
 #   bash ~/tb4_demo/field.sh net | link | topics | dock | undock | cam | camstat | check [seconds=300] | pre
 #                            start | start-demo | go | status | abort | stop | estop | release | console | net-off
+# Camera: 640x360 raw RGB-D by default (720p MJPEG overloaded the robot while driving on 2026-11-20); TB4_RGB_RES=720 opts back in.
 # Order for a run: net -> link -> topics -> cam -> check -> pre -> start (practice) or start-demo -> go -> stop.
 #   start      = studio practice: the shared improved profile plus glass/mirror protection.
 #   start-demo = the same improved profile without glass/mirror protection.
@@ -32,9 +33,10 @@ case "${1:-help}" in
           timeout 15 ros2 topic echo --once --no-daemon /battery_state | grep -E "^percentage|^current" ;;
   undock) source ./demo_env.bash; echo "UNDOCK: the robot backs off the dock and turns around by itself"
           timeout 60 ros2 action send_goal /undock irobot_create_msgs/action/Undock "{}" | tail -6 ;;
-  cam)    timeout 200 ssh -o BatchMode=yes -o HostName=192.168.185.3 tb4 'bash ~/tb4_demo_wireless/robot_demo.bash camera-720; bash ~/tb4_demo_wireless/robot_demo.bash camera-status' ;;
+  cam)    res="${TB4_RGB_RES:-360}"; case "$res" in 360|720|1080) ;; *) echo "TB4_RGB_RES must be 360, 720 or 1080" >&2; exit 2 ;; esac
+          timeout 200 ssh -o BatchMode=yes -o HostName=192.168.185.3 tb4 "bash ~/tb4_demo_wireless/robot_demo.bash camera-$res; bash ~/tb4_demo_wireless/robot_demo.bash camera-status" ;;
   camstat) ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostName=192.168.185.3 tb4 'bash ~/tb4_demo_wireless/robot_demo.bash camera-status; vcgencmd get_throttled; journalctl -k -b --no-pager | grep -c -i over-current' ;;
-  check)  bash wireless/session.bash wired-check "${2:-300}" ;;
+  check)  if [ "${TB4_RGB_RES:-360}" = 360 ]; then bash wireless/session.bash wired-check "${2:-300}" --raw-360; else bash wireless/session.bash wired-check "${2:-300}"; fi ;;
   pre)    ./demo.sh preflight ;;
   # Both modes use the same profile; studio practice adds only glass protection.
   start)      gate; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;

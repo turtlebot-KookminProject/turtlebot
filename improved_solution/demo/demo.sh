@@ -6,7 +6,7 @@
 #   demo.sh console              emergency-stop console (k/Space stop, r release, a abort+save)
 #   demo.sh status | abort | stop | last
 # start options: --speed 0.30 --max-w 0.5 --time-limit 600 --camera raw|rgbjpeg|compressed
-#                direct wired default follows TB4_RGB_RES (720/1080: rgbjpeg; 360: raw)
+#                direct wired default follows TB4_RGB_RES (default 360: raw; 720/1080: rgbjpeg)
 #                --rgb T --depth T --info T --no-rviz --record --manual --no-reset
 #                --cmd-topic T (wireless: /demo/cmd_vel_remote) --targets N (markers to find, default 3)
 #                --furniture-end-looks | --no-furniture-end-looks (on for the standard 0.30 m/s no-prior demo)
@@ -39,7 +39,7 @@ default_camera() {
   elif [[ "${TB4_WIRED:-0}" == 1 ||
           ( "$ROS_DOMAIN_ID" == 0 && "$RMW_IMPLEMENTATION" == rmw_fastrtps_cpp &&
             "$ROS_AUTOMATIC_DISCOVERY_RANGE" == SUBNET ) ]]; then
-    case "${TB4_RGB_RES-720}" in
+    case "${TB4_RGB_RES-360}" in
       720|1080) echo rgbjpeg ;;
       360) echo raw ;;
       *) echo "TB4_RGB_RES must be 360, 720 or 1080" >&2; return 2 ;;

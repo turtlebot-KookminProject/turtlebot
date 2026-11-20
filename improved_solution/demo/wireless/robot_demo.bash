@@ -91,7 +91,7 @@ case "${1:-status}" in
     set_value full
     printf 'READY %s\n' "$old"
     while IFS= read -rt 2 pulse && [[ $pulse == keep ]]; do :; done ;;
-  camera-rgbd)    refuse_if_foreign; camera_exclusive; TB4_RGB_RES="${TB4_RGB_RES-720}" bash -c "$DEF python3 $D/robot_camera.py rgbd" ;;
+  camera-rgbd)    refuse_if_foreign; camera_exclusive; TB4_RGB_RES="${TB4_RGB_RES-360}" bash -c "$DEF python3 $D/robot_camera.py rgbd" ;;
   camera-default) refuse_if_foreign; camera_exclusive; bash -c "$DEF python3 $D/robot_camera.py default" ;;
   camera-status) camera_status ;;
   camera-recover|camera-360|camera-720|camera-1080|camera-ir-off|camera-ir-on)
@@ -103,7 +103,7 @@ case "${1:-status}" in
       camera-1080) args+=(--rgb-res 1080) ;;
       camera-720) args+=(--rgb-res 720) ;;
       camera-recover)
-        if [[ ${TB4_RGB_RES-720} != 1080 && ${TB4_RGB_RES-720} != 720 && ${TB4_RGB_RES-720} != 360 ]]; then
+        if [[ ${TB4_RGB_RES-360} != 1080 && ${TB4_RGB_RES-360} != 720 && ${TB4_RGB_RES-360} != 360 ]]; then
           echo "ERROR: TB4_RGB_RES must be 360, 720 or 1080." >&2; exit 2
         fi ;;
       camera-ir-off) args=(rgbd --rgb-res current --ir-dot 0) ;;
