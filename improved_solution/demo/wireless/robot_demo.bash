@@ -38,6 +38,18 @@ unit() {  # name, env-prefix, command
 camera_status() {
   timeout 15 bash -c "$DEF exec python3 \"\$1\" status" _ "$D/robot_camera.py"
 }
+# Serialise our camera operations and check OS processes, not only DDS discovery.
+# A temporary ROS discovery failure must never be treated as a dead container.
+camera_exclusive() {
+  local count
+  exec 8>"${XDG_RUNTIME_DIR:-/tmp}/tb4-camera-${UID}.lock"
+  flock -n 8 || { echo "ERROR: another camera operation is running." >&2; return 3; }
+  count="$(ps -eo args= | awk '$1 == "/opt/ros/jazzy/lib/rclcpp_components/component_container" && /__node:=oakd_container/ {n++} END {print n+0}')"
+  if [[ "$count" != 1 ]]; then
+    echo "ERROR: found $count OAK-D container processes; expected exactly one. Stop conflicting camera operations or recover the robot bringup while stationary." >&2
+    return 3
+  fi
+}
 # DDS split (2026-11-16): zenoh bridges and the static-TF relay use Cyclone (as on 11-11).
 # The command filter and /reset_pose client use the robot's FastDDS, the same RMW as
 # create3_repub: a Cyclone rclpy publisher on /cmd_vel made every new FastDDS node on
@@ -79,8 +91,8 @@ case "${1:-status}" in
     set_value full
     printf 'READY %s\n' "$old"
     while IFS= read -rt 2 pulse && [[ $pulse == keep ]]; do :; done ;;
-  camera-rgbd)    refuse_if_foreign; TB4_RGB_RES="${TB4_RGB_RES-720}" bash -c "$DEF python3 $D/robot_camera.py rgbd" ;;
-  camera-default) bash -c "$DEF python3 $D/robot_camera.py default" ;;
+  camera-rgbd)    refuse_if_foreign; camera_exclusive; TB4_RGB_RES="${TB4_RGB_RES-720}" bash -c "$DEF python3 $D/robot_camera.py rgbd" ;;
+  camera-default) refuse_if_foreign; camera_exclusive; bash -c "$DEF python3 $D/robot_camera.py default" ;;
   camera-status) camera_status ;;
   camera-recover|camera-360|camera-720|camera-1080|camera-ir-off|camera-ir-on)
     refuse_if_foreign
@@ -108,24 +120,16 @@ case "${1:-status}" in
         exit 2
       fi
     fi
-    # 2026-11-16: after a dock/undock cycle turtlebot4_node's power saver restarted the
-    # RGB-D pipeline and /oakd_container died with SIGSEGV (new FastDDS participants on the
-    # Pi crash while the Cyclone bridges run). Stop our units, recreate the container if it
-    # is gone (user unit, same name and FastDDS env as turtlebot4.service), load RGB-D, restart.
+    # Check process ownership before stopping any bridges. A missing DDS node can
+    # also mean a crashed discovery client, so never create a second container.
+    camera_exclusive
     UP=0; systemctl --user is-active --quiet tb4-demo-bridge && UP=1
     [ "$UP" = 1 ] && bash "$D/robot_demo.bash" stop
     sleep 1
     RC=0
     if ! bash -c "$DEF timeout 12 ros2 node list" 2>/dev/null | grep -qx /oakd_container; then
-      case "$1" in
-        camera-ir-off|camera-ir-on)
-          echo "ERROR: current RGB-D resolution unavailable for this IR toggle." >&2; RC=2 ;;
-        *)
-          systemctl --user reset-failed tb4-demo-oakd 2>/dev/null || true
-          mkdir -p "$D/sessions"
-          unit tb4-demo-oakd "$DEF" "exec ros2 run rclcpp_components component_container --ros-args -r __node:=oakd_container > $D/sessions/oakd_container.log 2>&1"
-          sleep 5 ;;
-      esac
+      echo "ERROR: the single OAK-D container is not discoverable; no camera was changed." >&2
+      RC=3
     fi
     if [ "$RC" = 0 ]; then
       bash -c "$DEF exec python3 \"\$@\"" _ "$D/robot_camera.py" "${args[@]}" || RC=$?

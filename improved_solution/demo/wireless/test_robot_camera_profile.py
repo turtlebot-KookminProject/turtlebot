@@ -91,7 +91,7 @@ class CameraReload(unittest.TestCase):
         self.epoch_path = self.home / "tb4_demo_wireless" / "sessions" / "camera_load_epoch"
 
     def run_camera(self, args, env=None, resolution="360", enabled=True, brightness=450,
-                   fail_service=None, on_call=None):
+                   fail_service=None, on_call=None, duplicate=False):
         class Service:
             Request = NS
 
@@ -100,6 +100,7 @@ class CameraReload(unittest.TestCase):
         services = {
             "rclpy": NS(init=Mock(), create_node=Mock(return_value=node), try_shutdown=Mock()),
             "composition_interfaces.srv": NS(ListNodes=Service, LoadNode=Service, UnloadNode=Service),
+            "std_srvs.srv": NS(Trigger=Service),
             "rcl_interfaces.srv": NS(GetParameters=Service),
             "rcl_interfaces.msg": NS(ParameterType=parameter_types, ParameterValue=NS, Parameter=NS),
         }
@@ -111,7 +112,8 @@ class CameraReload(unittest.TestCase):
             if on_call is not None:
                 on_call(name)
             if name == "list_nodes":
-                return NS(unique_ids=[7], full_node_names=["/oakd"])
+                return NS(unique_ids=[7, 8] if duplicate else [7],
+                          full_node_names=["/oakd", "/oakd"] if duplicate else ["/oakd"])
             if name == "get_parameters":
                 if resolution is None:
                     raise RuntimeError("no parameter service")
@@ -221,6 +223,24 @@ class CameraReload(unittest.TestCase):
         self.assertEqual(self.epoch_path.read_text(), "123\n")
         self.assertEqual(list(self.epoch_path.parent.iterdir()), [self.epoch_path])
 
+    def test_camera_is_stopped_before_unload_and_failed_stop_aborts(self):
+        rc, _, _, calls = self.run_camera(["rgbd"])
+        self.assertEqual(rc, 0)
+        names = [name for name, _ in calls]
+        self.assertLess(names.index("stop_camera"), names.index("unload_node"))
+        rc, _, stderr, calls = self.run_camera(["rgbd"], fail_service="stop_camera")
+        self.assertEqual(rc, 2)
+        self.assertIn("camera stop failed", stderr)
+        self.assertNotIn("unload_node", [name for name, _ in calls])
+        self.assertNotIn("load_node", [name for name, _ in calls])
+
+    def test_duplicate_components_are_never_unloaded(self):
+        for mode in ("status", "rgbd"):
+            rc, _, stderr, calls = self.run_camera([mode], duplicate=True)
+            self.assertEqual(rc, 3)
+            self.assertIn("multiple /oakd", stderr)
+            self.assertEqual([name for name, _ in calls], ["list_nodes"])
+
     def test_status_prints_actual_parameter_and_effective_ir(self):
         cases = [(True, 450, "450 mA"), (False, 800, "0 mA"), (True, None, "unknown")]
         for enabled, brightness, effective in cases:
@@ -238,7 +258,8 @@ class ShellCommands(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         stubs = Path(temporary.name)
         commands = {
-            "python3": """printf 'python %s' "${1##*/}"; shift; printf ' %s' "$@"; echo""",
+            "python3": """name=${1##*/}; printf 'python %s' "$name"; shift; printf ' %s' "$@"; echo
+if [[ $name == camera_check.py ]]; then exit "${TEST_CAMERA_CHECK_RC:-0}"; fi""",
             "ssh": """
 remote=${@: -1}
 case "$remote" in
@@ -264,6 +285,12 @@ mkdir() { :; }
 timeout() { shift; "$@"; }
 sleep() { :; }
 who() { :; }
+flock() { return "${TEST_LOCK_RC:-0}"; }
+ps() {
+  for ((i=0; i<${TEST_PROCESS_COUNT:-1}; i++)); do
+    echo '/opt/ros/jazzy/lib/rclcpp_components/component_container --ros-args -r __node:=oakd_container'
+  done
+}
 systemctl() { echo "systemctl $*"; return 1; }
 systemd-run() { echo "systemd-run $*"; return 1; }
 ros2() {
@@ -307,12 +334,33 @@ ros2() {
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"python robot_camera.py {expected}", result.stdout)
         result = self.run_shell("robot_demo.bash", "camera-ir-off", TEST_CONTAINER="")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("resolution unavailable", result.stderr)
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("not discoverable", result.stderr)
         self.assertNotIn("systemd-run", result.stdout)
         result = self.run_shell("robot_demo.bash", "camera-recover", TB4_IR_DOT="1201")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
+
+    def test_camera_recovery_refuses_missing_or_duplicate_container(self):
+        for count in ("0", "2"):
+            result = self.run_shell("robot_demo.bash", "camera-recover", TEST_PROCESS_COUNT=count)
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn(f"found {count} OAK-D container processes", result.stderr)
+            self.assertNotIn("python robot_camera.py", result.stdout)
+            self.assertNotIn("systemd-run", result.stdout)
+
+    def test_camera_recovery_never_spawns_on_discovery_failure(self):
+        result = self.run_shell("robot_demo.bash", "camera-recover", TEST_CONTAINER="")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("not discoverable", result.stderr)
+        self.assertNotIn("systemd-run", result.stdout)
+        self.assertNotIn("python robot_camera.py", result.stdout)
+
+    def test_camera_operation_rejects_concurrent_reconfiguration(self):
+        result = self.run_shell("robot_demo.bash", "camera-720", TEST_LOCK_RC="1")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("another camera operation", result.stderr)
+        self.assertNotIn("python robot_camera.py", result.stdout)
 
     def test_robot_shell_blocks_unforced_ir_before_recovery_actions(self):
         for action, env in (("camera-ir-on", {}), ("camera-ir-on", {"TB4_IR_DOT": "0"}),
@@ -335,6 +383,34 @@ ros2() {
             self.assertEqual(result.returncode, 4)
             self.assertIn(f"ssh TB4_IR_DOT=425 bash ~/tb4_demo_wireless/robot_demo.bash {action}", result.stdout)
             self.assertNotIn("tunnel", result.stdout)
+
+    def test_improved_practice_checks_camera_and_enables_two_stage_search(self):
+        with tempfile.TemporaryDirectory() as directory:
+            demo = Path(directory)
+            wireless = demo / "wireless"
+            wireless.mkdir()
+            session = wireless / "session.bash"
+            session.write_text((HERE / "session.bash").read_text())
+            (demo / "demo_env.bash").write_text("")
+            runner = demo / "demo.sh"
+            runner.write_text('#!/bin/bash\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
+            runner.chmod(0o755)
+            env = dict(self.env, TB4_SKIP_RESET="1")
+            result = subprocess.run(["bash", str(session), "mission-improved-dev"], env=env,
+                                    capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("python camera_check.py 15", result.stdout)
+            self.assertIn('"tiered_seen":true', result.stdout)
+            self.assertIn('"seen_size_m":0.05', result.stdout)
+            self.assertIn("INFLATION=0.35", result.stdout)
+            self.assertIn("--dev-glass-guard", result.stdout)
+            self.assertIn("--speed 0.15", result.stdout)
+            failed = subprocess.run(["bash", str(session), "mission-improved-dev"],
+                                    env={**env, "TEST_CAMERA_CHECK_RC": "2"},
+                                    capture_output=True, text=True, timeout=5)
+            self.assertEqual(failed.returncode, 3)
+            self.assertNotIn("ARGS=", failed.stdout)
+            self.assertIn("camera transport check failed", failed.stderr)
 
     def test_cam_check_labels_only_known_ir(self):
         for env, expected in [

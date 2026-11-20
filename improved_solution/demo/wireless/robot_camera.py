@@ -173,14 +173,21 @@ def main(argv=None):
     import rclpy
     import yaml
     from composition_interfaces.srv import ListNodes, LoadNode, UnloadNode
+    from std_srvs.srv import Trigger
     rclpy.init()
     node = rclpy.create_node("tb4_demo_camera_swap")
     lst = node.create_client(ListNodes, f"{CONTAINER}/_container/list_nodes")
     try:
         loaded = call(node, lst, ListNodes.Request())
         current = [(u, n) for u, n in zip(loaded.unique_ids, loaded.full_node_names) if n == "/oakd"]
+        if len(current) > 1:
+            print("ERROR: multiple /oakd components in the container; refusing camera operation.", file=sys.stderr)
+            return 3
         if mode == "status":
             print({"container": CONTAINER, "components": list(zip(loaded.unique_ids, loaded.full_node_names))})
+            if not current:
+                print("ERROR: camera component is not loaded.", file=sys.stderr)
+                return 2
         pipeline = live_res = live_ir_dot = None
         if current and (mode == "status" or args.rgb_res == "current" or args.keep_current_ir):
             try:
@@ -212,6 +219,18 @@ def main(argv=None):
             if args.jpeg_quality is not None and params["rgb.i_low_bandwidth"]:
                 params["rgb.i_low_bandwidth_quality"] = args.jpeg_quality
             print(f"requested IR dot: {ir_dot} mA", flush=True)
+        # A successful component unload does not always release the OAK-D USB
+        # device. Stop its pipeline first and require an acknowledged response.
+        if current:
+            stop = node.create_client(Trigger, "/oakd/stop_camera")
+            try:
+                stopped = call(node, stop, Trigger.Request(), timeout=20.0)
+            except RuntimeError as exc:
+                print(f"ERROR: camera stop was not confirmed: {exc}", file=sys.stderr)
+                return 2
+            if not stopped.success:
+                print(f"ERROR: camera stop failed: {getattr(stopped, 'message', '')}", file=sys.stderr)
+                return 2
         unload = node.create_client(UnloadNode, f"{CONTAINER}/_container/unload_node")
         for uid, name in current:
             res = call(node, unload, UnloadNode.Request(unique_id=uid))
@@ -233,6 +252,8 @@ def main(argv=None):
                 return 2
         print({"loaded": res.full_node_name, "id": res.unique_id, "success": res.success,
                "error": res.error_message, "profile": str(profile)})
+        if res.success:
+            print("Component loaded; verify live RGB-D frames before a mission.")
         return 0 if res.success else 2
     finally:
         node.destroy_node()

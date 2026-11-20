@@ -61,7 +61,7 @@ def _retopic(node, old, new):
             _retopic(v, old, new)
 
 
-def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_topic="/scan", raised_costmap=False):
+def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_topic="/scan", raised_costmap=False, inflation_radius=None):
     scan_w = max_w if scan_w is None else scan_w
     base = yaml.safe_load(NAV_BASE.read_text())
     out = {}
@@ -103,6 +103,10 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=None, scan_
         cm["transform_tolerance"] = 0.5
         if robot_radius:
             cm["robot_radius"] = robot_radius
+        if inflation_radius is not None:
+            if not math.isfinite(inflation_radius) or inflation_radius < cm["robot_radius"]:
+                raise ValueError("inflation radius must be finite and at least the robot radius")
+            cm["inflation_layer"]["inflation_radius"] = inflation_radius
         if virtual:
             # Bumps on LiDAR-invisible obstacles and the locked room boundary (demo_autopilot.py).
             # Own layer so LiDAR rays through a mirror/glass cannot clear them.
@@ -205,12 +209,13 @@ def main():
     if not 0.2 <= a.max_w <= 1.0:
         raise SystemExit("max-w must be within 0.2-1.0 rad/s")
     a.out.mkdir(parents=True, exist_ok=True)
+    inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else None
     (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
-                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False)), sort_keys=False))
+                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius), sort_keys=False))
     (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(), sort_keys=False))
     (a.out / "params_meta.json").write_text(json.dumps(
         dict(create3_full_speed=a.create3_full_speed, speed=a.speed, max_w=a.max_w, scan_w=a.scan_w, virtual=not a.no_virtual_obstacles,
-             robot_radius=a.robot_radius, scan_topic=a.scan_topic, nav_base=NAV_BASE.name,
+             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, nav_base=NAV_BASE.name,
              slam_base=SLAM_BASE.name), indent=2))
     print(a.out / "nav2_demo.yaml")
 

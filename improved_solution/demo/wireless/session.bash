@@ -5,6 +5,7 @@
 #   session.bash mission [options]   defaults --speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600
 #                             reset odom origin on the robot at the start pose, start SLAM+Nav2+detector+explorer+RViz
 #                             (demo: 3 markers). Options given are appended, so they override only what they name.
+#   session.bash mission-improved-dev [options]   studio practice with improved two-stage search, glass guard and 0.15 m/s default
 #   session.bash mission-dev [options]   same, but --targets 1 by default (practice; whole room unless --room-scope zone)
 #                             explorer camera rules: field by default here, v13 in `mission`; override with --view-rules field|v13
 #                             DEVELOPMENT ONLY: mission with the mirror and glass treated as walls, as the people
@@ -12,7 +13,7 @@
 #   session.bash camera-360 | camera-720   switch RGB-D profile while stopped
 #   session.bash camera-ir-off | camera-ir-on   reload the current RGB-D resolution (on: TB4_IR_DOT or 800 mA)
 #   session.bash cam-check [seconds=30] [--ir-dot MA] | cam-check --compare A.json B.json
-#   session.bash camera-recover   camera back to RGB-D after a dock/undock (robot bridges restart), then re-open tunnels
+#   session.bash camera-recover   reload RGB-D in the single existing OAK-D container, then re-open tunnels
 #                                TB4_RGB_RES and TB4_IR_DOT select the recovery settings
 #   session.bash tunnels      re-open the two SSH tunnels if they dropped (no robot-side restart)
 #   session.bash gui          open the dashboard in the logged-in Ubuntu desktop
@@ -190,6 +191,14 @@ case "${1:-help}" in
     fi
     export TB4_WIRELESS_SPEED=1 TB4_ROBOT_ADDR
     "$DEMO/demo.sh" start --no-reset --camera compressed --cmd-topic /demo/cmd_vel_remote "${ARGS[@]}" ;;
+  mission-improved-dev)
+    # Matches field.sh studio practice: retain full-scan/glass rules while enabling T1.
+    # An explicit later --speed option may override the conservative wireless default.
+    export TB4_AUTOPILOT_PARAMS='{"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23}'
+    export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.35}"
+    echo "Checking live RGB-D transport for 15 seconds before preparation..."
+    "${SELF[@]}" cam-check 15 || { echo "ERROR: camera transport check failed; mission was not prepared." >&2; exit 3; }
+    TB4_DEV_GLASS_GUARD=1 exec "${SELF[@]}" mission --speed 0.15 "${@:2}" ;;
   mission-dev) TB4_DEV_GLASS_GUARD=1 exec "${SELF[@]}" mission "${@:2}" ;;
   go)      "$DEMO/demo.sh" go ;;
   abort)   "$DEMO/demo.sh" abort ;;

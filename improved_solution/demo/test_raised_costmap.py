@@ -40,6 +40,20 @@ class CollisionTest(unittest.TestCase):
         for t in (0,.4): self.add(t,[[1,0,.27]])
         self.assertEqual(len(self.snap(1)),1)
 
+    def test_reduced_inflation_preserves_robot_footprint(self):
+        default = nav_params(.15, .7)
+        smaller = nav_params(.15, .7, inflation_radius=.35)
+        for name in ("global_costmap", "local_costmap"):
+            old = default[name][name]["ros__parameters"]
+            new = smaller[name][name]["ros__parameters"]
+            self.assertEqual(old["inflation_layer"]["inflation_radius"], .45)
+            self.assertEqual(new["inflation_layer"]["inflation_radius"], .35)
+            self.assertEqual(new["robot_radius"], .23)
+        self.assertEqual(default["collision_monitor"], smaller["collision_monitor"])
+        for radius in (.22, float("nan"), float("inf")):
+            with self.subTest(radius=radius), self.assertRaises(ValueError):
+                nav_params(.15, .7, inflation_radius=radius)
+
     def test_off_yaml_and_plugin_order(self):
         off=nav_params(.3,.7); self.assertEqual(yaml.safe_dump(off),yaml.safe_dump(nav_params(.3,.7,raised_costmap=False)))
         on=nav_params(.3,.7,raised_costmap=True)
