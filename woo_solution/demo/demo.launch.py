@@ -114,7 +114,7 @@ def setup(context):
         raise RuntimeError("glass protection requested but studio prior map is unavailable")
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                  arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
-                 parameters=[{"use_sim_time": False}],
+                 parameters=[{"use_sim_time": False, "run_dir": str(run)}],
                  remappings=[("/cmd_vel", get("cmd_topic"))])
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]
@@ -152,7 +152,10 @@ def setup(context):
                  "--qos-profile-overrides-path", str(HERE / "bag_qos.yaml"),
                  "/scan", "/demo/scan_walled", "/odom", "/tf", "/tf_static", "/map", "/plan", "/cmd_vel",
                  "/aruco/observations", "/aruco_average_positions", "/mission/status",
-                 "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info],
+                 "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info,
+                 # Post-run safety review (2026-11-20): every command source, the estop, Create3 reflexes and power.
+                 "/demo/recovery_cmd", "/demo/mission_stop_twist", "/demo/estop", "/demo/scan_wall_active",
+                 "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status"],
             output="log"))
     return actions
 

@@ -69,6 +69,10 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(state['measured'],[.23,0.]); self.assertTrue(state['trail'])
             self.assertEqual(len(state['layers']['footprint']),3)
             self.render(state)
+            d.action('estop'); d.action('nonsense')
+            rows=[json.loads(l) for l in Path(root,'operator_events.jsonl').read_text().splitlines()]
+            self.assertEqual([(r['event'],r['action'],r['source'],r['mission_state']) for r in rows],
+                             [('dashboard_action','estop','dashboard','running'),('dashboard_action','nonsense','dashboard','running')])
 
     def render(self,state):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
@@ -99,7 +103,8 @@ class DashboardTest(unittest.TestCase):
 
 class FakeNode:
     map_png = None
-    def __init__(self): self.calls = []
+    def __init__(self): self.calls, self.logged = [], []
+    def log_operator(self, event, **fields): self.logged.append((event, fields))
     def state(self): return {'ok': True}
     def camera_bytes(self): return None
     def action(self, name):
@@ -162,6 +167,8 @@ class ControlCsrfTest(unittest.TestCase):
                 self.assertEqual(self.post(**over), 403)
         self.assertEqual(self.request('POST', '/action/release', '{}')[0], 403)
         self.assertEqual(self.node.calls, [])
+        self.assertEqual({e for e, _ in self.node.logged}, {'dashboard_refused'})
+        self.assertIn('Origin', {f['reason'] for _, f in self.node.logged})
 
     def test_empty_token_never_matches(self):
         self.server.shutdown(); self.server.server_close()

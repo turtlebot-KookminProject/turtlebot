@@ -23,3 +23,13 @@
   durability: volatile
   history: keep_last
   depth: 20
+/demo/estop:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 10
+/demo/guard_state:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 10

@@ -78,8 +78,9 @@ case "${1:-help}" in
   clean)      pre_clean "${2:-}" ;;
   dash)       dash_up ;;
   dash-stop)  dash_down ;;
-  start)      pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --dev-glass-guard ;;
-  start-real) pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" ;;
+  # --record: rosbag of scan/odom/tf, every command source, estop and Create3 hazards (no camera) in <run>/bag.
+  start)      pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --record --dev-glass-guard ;;
+  start-real) pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --record ;;
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`

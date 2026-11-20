@@ -9,6 +9,7 @@ import sys
 import time
 import json
 import math
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -44,8 +45,10 @@ class ClearanceTest(unittest.TestCase):
 
 
 class RelayTest(unittest.TestCase):
-    def run_relay(self):
+    def run_relay(self, run_dir=None):
         args = [sys.executable, str(HERE / "demo_relay.py")]
+        if run_dir:
+            args += ["--ros-args", "-p", f"run_dir:={run_dir}"]
         self.proc = subprocess.Popen(args, env=dict(os.environ), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(self.stop_relay)
         rclpy.init()
@@ -91,6 +94,19 @@ class RelayTest(unittest.TestCase):
         self.spin(0.5)
         self.spin(1.0, self.send)
         self.assertIn(0.2, self.out)
+
+    def test_estop_changes_are_logged_once(self):
+        with tempfile.TemporaryDirectory() as run:
+            self.run_relay(run)
+            self.spin(1.0, self.send)
+            for value in (True, True, False):
+                self.estop.publish(Bool(data=value))
+                self.spin(0.5)
+            rows = [json.loads(l) for l in (Path(run) / "operator_events.jsonl").read_text().splitlines()]
+            self.assertEqual([r["event"] for r in rows], ["estop", "estop_release"])
+            self.assertEqual(rows[0]["source"], "relay")
+            self.assertEqual(rows[0]["command_before"], [0.2, 0.0])
+            self.assertLess(rows[0]["time"], rows[1]["time"])
 
     def test_clearance_is_reported_not_blocking(self):
         # Without /scan (or scan->base_link TF) radial is null and commands still pass.

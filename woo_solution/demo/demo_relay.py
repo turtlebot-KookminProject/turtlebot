@@ -13,6 +13,7 @@ then drop until released. Create3's own bumper/cliff reflexes and its 0.5 s comm
 
   /demo/nav_cmd       (velocity smoother output)  -> /cmd_vel
   /demo/recovery_cmd  (explorer recovery, wins for 0.3 s after each message) -> /cmd_vel
+  operator_events.jsonl (in the run_dir parameter's folder) gets one line per estop on/off change.
   /demo/guard_state   JSON for the dashboard, console and autopilot, 2 Hz (glass_wall: wall currently on the
                       scan; radial/front: LiDAR clearance from base_link, metres)
 
@@ -24,6 +25,7 @@ without it both were off after the guard was removed. Older than 1 s -> null, so
 import json
 import math
 import time
+from pathlib import Path
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
@@ -81,6 +83,8 @@ class Relay(Node):
         self.clearance = (None, None, -math.inf)   # front, radial, monotonic time
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.estop = False
+        run_dir = self.declare_parameter("run_dir", "").value
+        self.events = Path(run_dir) / "operator_events.jsonl" if run_dir else None
         self.last_recovery = 0.0
         self.command, self.source, self.forwarded = [0.0, 0.0], None, 0
         self.create_timer(0.5, self.publish_state)
@@ -109,7 +113,20 @@ class Relay(Node):
                                        msg.range_max, tr.translation.x, tr.translation.y, yaw)
         self.clearance = (front, radial, time.monotonic())
 
+    def log_event(self, event, **fields):
+        if self.events is None:
+            return
+        try:
+            with self.events.open("a") as f:
+                f.write(json.dumps(dict(time=time.time(), event=event, source="relay", **fields)) + "\n")
+        except OSError as exc:
+            self.get_logger().warning(f"operator_events.jsonl: {exc}", throttle_duration_sec=30)
+
     def on_estop(self, msg):
+        if msg.data != self.estop:
+            self.log_event("estop" if msg.data else "estop_release", command_before=self.command,
+                           source_before=self.source, forwarded=self.forwarded)
+            self.get_logger().warning("ESTOP ON" if msg.data else "ESTOP released")
         self.estop = msg.data
         if self.estop:
             stop = TwistStamped()

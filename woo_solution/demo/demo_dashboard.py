@@ -377,7 +377,21 @@ class Dashboard(Node):
                         perception=perception,
                         map=None if self.map_info is None else dict(self.map_info, version=self.map_version))
 
+    def log_operator(self, event, **fields):
+        """Append to the current run's operator_events.jsonl (also written by demo_relay.py)."""
+        try:
+            with open(FilePath(self.run_link) / "operator_events.jsonl", "a") as f:
+                f.write(json.dumps(dict(time=time.time(), event=event, source="dashboard",
+                                        mission_state=self.mission.get("state"), **fields)) + "\n")
+        except OSError as exc:
+            self.get_logger().warning(f"operator_events.jsonl: {exc}", throttle_duration_sec=30)
+
     def action(self, name):
+        msg = self._action(name)
+        self.log_operator("dashboard_action", action=name, result=msg)
+        return msg
+
+    def _action(self, name):
         if name == "estop":
             self.estop.publish(Bool(data=True))
             return "비상정지를 걸었습니다. 해제 전까지 로봇에 명령이 전달되지 않습니다."
@@ -430,6 +444,8 @@ def make_server(node, port, token, extra_hosts=()):
                 self.send(404, b"", "text/plain")
 
         def refuse(self, why):
+            node.log_operator("dashboard_refused", reason=why, path=self.path[:80],
+                              host=self.headers.get("Host", "")[:80], origin=(self.headers.get("Origin") or "")[:80])
             self.send(403, json.dumps({"message": f"요청 거부: {why}"}).encode(), "application/json")
 
         def do_POST(self):

@@ -466,6 +466,7 @@ ros2() {
                 lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
                 args = shlex.split(lines["ARGS"])
                 self.assertEqual("--dev-glass-guard" in args, mode == "start")
+                self.assertIn("--record", args)  # post-run rosbag on every field run
                 if "--dev-glass-guard" in args:
                     args.remove("--dev-glass-guard")
                 profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
