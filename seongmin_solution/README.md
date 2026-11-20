@@ -176,7 +176,7 @@ python3 scripts/check_robot_ready.py \
 
 약 15초 뒤 `sensor_transport_ready`가 `true`인지 확인합니다. 이 검사는 센서 수신과 TF를 확인하며, `ready_to_drive`는 항상 `false`로 출력됩니다. RGB와 depth의 해상도가 같아도 실제 정합은 카메라 설정이나 영상 겹침을 확인해야 합니다. 왜곡이 보정된 RGB에는 대응하는 CameraInfo를 사용합니다. OAK-D의 raw RGB를 쓸 경우, depth가 이미 raw RGB와 같은 픽셀 격자에 등록됐음을 확인한 뒤 진단 명령에 `--rectify-registered-rgbd`, 아래 launch 명령에 `rectify_registered_rgbd:=true`를 추가합니다. 이 설정은 CameraInfo에 따라 RGB와 depth를 같이 왜곡 보정합니다. 별도 센서 좌표계의 depth를 RGB에 등록하는 설정은 카메라 드라이버에서 해야 합니다.
 
-RGB 지연 중앙값이 100ms 이상이면 로봇과 노트북의 시계 동기화와 카메라 타임스탬프를 먼저 확인합니다. 준비 점검에는 기준 초과가 표시되며, 출발은 현장에서 판단합니다.
+RGB 지연 중앙값이 100ms 이상이면 로봇과 노트북의 시계 동기화와 카메라 타임스탬프를 먼저 확인합니다. RGB 지연 중앙값 100ms 초과는 `rgb_delay_warning`에 표시합니다. 수신율, p95 500ms 미만, 타임스탬프, RGB-D 짝 및 TF 기준은 계속 검사합니다.
 
 ### 2. 정책과 실기 대시보드 시작
 

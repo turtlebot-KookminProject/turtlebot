@@ -48,7 +48,18 @@ def main():
                 if not source:raise ValueError('CameraInfo frame missing')
                 buffer.lookup_transform(target,source,Time());report['tf'][target+'<-'+source]=True
             except (TransformException,ValueError):report['tf'][target+'<-'+source]=False
-        healthy=all(report['sensors'][n]['rate_hz']>=rate and report['sensors'][n]['delay_p95_s'] is not None and abs(report['sensors'][n]['delay_median_s'])<.1 and report['sensors'][n]['delay_p95_s']<.5 and report['sensors'][n]['future_stamp_count']==0 for n,rate in [('scan',5.),('odom',10.),('rgb',3.),('depth',3.)])
+        healthy = True
+        for name, minimum_rate in [('scan',5.),('odom',10.),('rgb',3.),('depth',3.)]:
+            sensor = report['sensors'][name]
+            healthy &= (
+                sensor['rate_hz'] >= minimum_rate
+                and sensor['delay_p95_s'] is not None
+                and sensor['delay_p95_s'] < .5
+                and (name=='rgb' or abs(sensor['delay_median_s']) < .1)
+                and sensor['future_stamp_count'] == 0
+            )
+        rgb_delay = report['sensors']['rgb']['delay_median_s']
+        report['rgb_delay_warning'] = rgb_delay is not None and abs(rgb_delay) >= .1
         software_rectification=(args.rectify_registered_rgbd and 'info' in images
                                 and images['info'].distortion_model in ('plumb_bob','rational_polynomial'))
         report['rgb_rectification_configured']=rectified or software_rectification
