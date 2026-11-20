@@ -54,13 +54,23 @@ class RelayTest(unittest.TestCase):
         rclpy.init()
         self.addCleanup(rclpy.try_shutdown)
         self.node = rclpy.create_node("relay_test")
+        # The node must not outlive the test: its latched /demo/estop sample would reach the next relay.
+        self.addCleanup(self.node.destroy_node)
         latch = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
         self.nav = self.node.create_publisher(TwistStamped, "/demo/nav_cmd", 10)
         self.estop = self.node.create_publisher(Bool, "/demo/estop", latch)
         self.wall = self.node.create_publisher(Bool, "/demo/scan_wall_active", qos_profile_sensor_data)
         self.out = []
         self.node.create_subscription(TwistStamped, "/cmd_vel", lambda m: self.out.append(m.twist.linear.x), 10)
-        self.spin(3.0)  # discovery + relay start
+        # Wait until the relay has matched its inputs and output. A fixed 3 s is not enough everywhere: the
+        # second relay started from one test process was discovered after 3.7 s on one server, so an estop
+        # published at 3.0 s reached it after the first forwarded command.
+        end = time.monotonic() + 20.0
+        while time.monotonic() < end and not (self.node.count_subscribers("/demo/nav_cmd")
+                                               and self.node.count_subscribers("/demo/estop")
+                                               and self.node.count_publishers("/cmd_vel")):
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        self.spin(0.5)  # matched endpoints settle
 
     def stop_relay(self):
         self.proc.terminate()
