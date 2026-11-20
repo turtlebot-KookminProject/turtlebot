@@ -124,6 +124,7 @@ class ControlCsrfTest(unittest.TestCase):
         headers.setdefault('Host', f'127.0.0.1:{self.port}')
         conn.request(method, path, body=body, headers=headers)
         r = conn.getresponse()
+        self.headers = r.headers
         return r.status, r.read()
 
     def post(self, **over):
@@ -137,6 +138,8 @@ class ControlCsrfTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn(f"const TOKEN='{self.TOKEN}'", body.decode())
         self.assertNotIn(TOKEN_SLOT, body.decode())
+        self.assertEqual(self.headers['X-Frame-Options'], 'DENY')
+        self.assertEqual(self.headers['Content-Security-Policy'], "frame-ancestors 'none'")
         self.assertEqual(self.request('GET', '/state.json'), (200, b'{"ok": true}'))
         # A rebound/foreign Host may still view, but never receives the token.
         code, body = self.request('GET', '/', Host=f'evil.example:{self.port}')
