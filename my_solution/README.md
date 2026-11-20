@@ -12,12 +12,12 @@
 
 **우리가 만든 자율주행스튜디오 맵을 열려면 `--practice` 없이 실행합니다.** `--practice`는 작은 합성 테스트 방으로 바꾸는 옵션입니다.
 
-저장소 루트에서 다음 명령을 실행합니다. 첫 실행 시 ROS 패키지를 자동 빌드합니다.
+`my_solution` 디렉터리에서 다음 명령을 실행합니다. 첫 실행 시 ROS 패키지를 자동 빌드합니다.
 
 
 ```bash
 # 실측 지도 보정 스튜디오 + 연습용 목표물 3개 + TurtleBot4 + SLAM + Nav2 + RViz
-cd /home/asm/바탕화면/운체실/turtlebot_project
+cd "/home/asm/바탕화면/운체실/turtlebot_project/my_solution"
 ./scripts/run_mission.sh
 
 # SLAM 지도와 TF가 준비되면 자동으로 탐색을 시작합니다.
@@ -146,25 +146,63 @@ python3 kookmin_gazebo/scripts/generate_mission.py --seed 123
 
 지지물 위치·방향은 생성 스크립트의 명시된 연습 좌표입니다. 실제 시연 배치가 아닙니다. `docs/*_ground_truth.json`은 **평가·분석 전용**이며 ROS 탐색·검출·미션 노드에 전달하지 않습니다. 세계를 재생성하려면 먼저 원래 `generate_world.py`, 다음 `generate_mission.py`를 실행합니다. 여러 배치와 가림 조건에서 평가해야 합니다.
 
-## 실제 TurtleBot4 연결
+## 실제 TurtleBot4 연결과 주행
 
-실제 로봇에서는 Gazebo와 시뮬레이션 bridge를 실행하지 않고 로봇의 공식 bringup으로 `/scan`, `/odom`, 카메라, TF를 먼저 준비합니다. 로봇에 노트북을 올리고 LAN으로 연결하는 조건은 PDF 2쪽과 같습니다. 다음은 **실제 장치에서 토픽과 정렬을 확인한 뒤** 실행하는 형식입니다.
+실기에서는 TurtleBot4의 공식 bringup으로 센서를 띄우고, 노트북에서 `stack.launch.py`로 SLAM·Nav2·ArUco 탐색 정책을 실행합니다. 아래 절차는 실기용이며, 이 정책의 전체 주행 성능은 Gazebo에서 검증했습니다.
+
+### 1. 정지 상태에서 센서 확인
+
+로봇을 도크 밖 출발 지점에 두고, 주변 공간과 현장 감시자를 확보합니다. 노트북의 Ubuntu 터미널에서 `my_solution`으로 이동합니다. 첫 실행 전에는 위 설치 절차에 따라 ROS 패키지를 빌드합니다.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source ros2_ws/install/setup.bash
-ros2 topic list
-# <...>를 장치에서 확인한 토픽으로 대체
-ros2 launch osp_exploration stack.launch.py use_sim_time:=false \
-  rgb_topic:=<rectified_rgb_topic> \
-  depth_topic:=<depth_registered_to_rgb_topic> \
-  camera_info_topic:=<matching_rectified_camera_info_topic> \
-  stamped_output:=true
+ros2 topic list -t
+ros2 topic info /cmd_vel --verbose
 ```
 
-실제 토픽 이름을 확인하지 않은 채 임의로 연결하지 않도록 이 세 입력은 직접 지정하게 했습니다. **RGB와 깊이가 같은 해상도라는 것만으로 정렬됐다고 볼 수 없습니다.** RGB의 optical frame과 내부 파라미터에 맞춰 등록된 깊이여야 하고, RGB는 왜곡 보정된 영상이어야 합니다. 이 구현은 왜곡 계수가 남아 있으면 경고하고 위치 추정을 중단합니다. 실제 카메라의 rectified CameraInfo가 원본 D를 유지하는 경우에는 rectified P에 맞춘 K와 D=0인 별도 CameraInfo를 제공해야 합니다. Gazebo의 RGB-D 영상은 같은 센서에서 생성되어 이 조건을 만족합니다.
+노트북과 로봇의 ROS 도메인 및 discovery 설정을 실제 연결에 맞춥니다. 별도 기기에서 구동한다면 시뮬레이션용 `LOCALHOST` 설정을 해제합니다. 로봇의 공식 bringup에서 `/scan`, `/odom`, 카메라와 TF가 들어오는지 확인하고, 기존 teleop이나 별도 Nav2의 속도 발행을 중지합니다. 새 SLAM 세션의 원점이 출발 자세와 맞도록 임무 시작 전에는 로봇을 움직이지 않습니다.
 
-실제 `/cmd_vel` 타입이 `geometry_msgs/msg/TwistStamped`인지 확인하고, `Twist`라면 `stamped_output:=false`로 바꿉니다. Nav2 내부는 Twist이고 최종 게이트가 로봇 입력 타입으로 변환합니다. 다른 teleop/Nav2가 `/cmd_vel`에 동시에 publish하지 않도록 기존 주행 스택을 정리하십시오. 도크에서 시작한다면 실제 undock을 시작 신호와 어떻게 결합할지 추가 확인이 필요합니다.
+아래 변수에는 `ros2 topic list -t`로 확인한 실제 토픽 이름을 넣습니다.
+
+```bash
+RGB_TOPIC='/보정_RGB_토픽'
+DEPTH_TOPIC='/RGB에_정합된_depth_토픽'
+INFO_TOPIC='/보정_RGB의_camera_info_토픽'
+
+python3 scripts/check_robot_ready.py   --rgb "$RGB_TOPIC" --depth "$DEPTH_TOPIC" --info "$INFO_TOPIC"
+```
+
+약 15초 뒤 `sensor_transport_ready`가 `true`인지 확인합니다. 이 검사는 센서 수신과 TF를 확인하며, `ready_to_drive`는 항상 `false`로 출력됩니다. RGB와 depth의 해상도가 같아도 실제 정합은 카메라 설정이나 영상 겹침을 확인해야 합니다. RGB는 왜곡 보정 영상이어야 하고 대응하는 CameraInfo의 왜곡 계수는 0이어야 합니다.
+
+### 2. 정책과 실기 대시보드 시작
+
+`/cmd_vel`이 `geometry_msgs/msg/TwistStamped`면 아래의 `STAMPED_OUTPUT=true`를 사용합니다. 타입이 `geometry_msgs/msg/Twist`면 `false`로 바꿉니다.
+
+```bash
+STAMPED_OUTPUT=true
+ros2 launch osp_exploration stack.launch.py   use_sim_time:=false auto_start:=false   rgb_topic:="$RGB_TOPIC" depth_topic:="$DEPTH_TOPIC" camera_info_topic:="$INFO_TOPIC"   stamped_output:="$STAMPED_OUTPUT" dashboard:=true   drive_by_search:=true revisit_weight:=1.0   "output_dir:=$PWD/results"
+```
+
+실측 스튜디오 외벽을 정합하려면 `wall_prior:=true`를 추가합니다. 실기 대시보드는 노트북의 [8771 페이지](http://127.0.0.1:8771/)에서 엽니다. 지도, 카메라, 경로와 마커를 확인할 수 있습니다. [대시보드 기록 안내](docs/WEB_DASHBOARD.md)
+
+### 3. 현장에서 수동 출발하고 정지·저장
+
+같은 ROS 환경으로 설정한 별도 터미널에서 상태를 확인합니다. `waiting_reason`에 지도나 TF 준비 메시지가 남아 있으면 해결한 뒤, 현장 감시자가 출발을 확인했을 때 시작 서비스를 호출합니다.
+
+```bash
+ros2 topic echo /mission/status --once
+ros2 service call /mission/start std_srvs/srv/Trigger '{}'
+```
+
+3개 마커 촬영을 완료하거나 기본 제한인 600초에 도달하면 자동으로 정지하고 저장합니다. 주행을 중간에 끝내거나 현재 결과만 저장하려면 다음 명령을 각각 사용합니다.
+
+```bash
+ros2 service call /mission/stop std_srvs/srv/Trigger '{}'
+ros2 service call /mission/save std_srvs/srv/Trigger '{}'
+```
+
+`/mission/stop`은 임무를 종료하고 결과를 저장합니다. `/mission/save`는 현재 결과를 저장하며 임무는 계속됩니다. 정지를 확인한 뒤 실행 터미널에서 `Ctrl+C`로 스택을 내립니다. 결과 폴더는 시작 서비스 응답이나 상태 메시지의 `output_dir`에 표시되며, 지도와 마커 좌표 및 `captures/`의 RGB 사진을 확인할 수 있습니다.
 
 ## 테스트 및 검증 범위
 
@@ -289,6 +327,54 @@ python3 scripts/benchmark_sim.py --warmup 10 --seconds 20 --output /tmp/sim_perf
 ## 웹 모니터와 실데이터 기록
 
 [웹 대시보드 실행·기록·다운로드 안내](docs/WEB_DASHBOARD.md). `./scripts/run_dashboard.sh` 실행 후 http://127.0.0.1:8771 에서 지도·카메라·경로·마커를 확인한다. 원본 RGB-D는 rosbag2 옵션으로 저장한다.
+
+### Gazebo 실시간 텔레메트리
+
+아래 세 터미널을 같은 PC의 그래픽 데스크톱에서 열고, 각각 저장소의 `my_solution` 디렉터리로 이동합니다. Gazebo와 RViz 창을 녹화하므로 두 창을 켜 둡니다. Ubuntu 24.04의 ROS 2 Jazzy 환경에서 위 설치 항목에 더해 녹화 및 MP4 변환 도구가 필요합니다.
+
+```bash
+sudo apt install x11-utils gstreamer1.0-tools gstreamer1.0-plugins-base \
+  gstreamer1.0-plugins-good gstreamer1.0-x ffmpeg
+```
+
+**터미널 1 — 시뮬레이션 시작**
+
+```bash
+export ROS_DOMAIN_ID=68
+./scripts/run_mission.sh --random auto_start:=false wall_prior:=true \
+  drive_by_search:=true revisit_weight:=1.0 max_sim_speed:=true
+```
+
+`--random`은 장애물·마커가 배치된 스튜디오 월드를 생성합니다. 같은 배치를 재현하려면 `--random 2026111845`처럼 시드를 지정하고, 필요하면 [실험별 마커·시작 자세 시드](docs/reviews/ex054_coverage/README.md)도 맞춥니다. `max_sim_speed`는 Gazebo용 옵션입니다.
+
+**터미널 2 — RGB·RViz 녹화 및 임무 시작**
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source ros2_ws/install/setup.bash
+export ROS_DOMAIN_ID=68 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+python3 scripts/record_rgb_run.py --no-start &
+python3 scripts/record_full_run.py
+wait
+```
+
+두 터미널에서 같은 `ROS_DOMAIN_ID`를 사용합니다. `record_full_run.py`가 Gazebo·RViz 녹화와 Nav2 준비를 확인하고 임무를 시작합니다. 이 절차에서는 별도의 시작 명령이 필요 없습니다.
+
+**터미널 3 — 웹 서버 시작 및 접속**
+
+```bash
+python3 scripts/rollout_viewer.py results --latest --serve
+```
+
+같은 PC의 브라우저에서 [실시간 텔레메트리](http://127.0.0.1:8776/)를 엽니다. 새 실행의 첫 SLAM 지도가 들어오면 해당 실험으로 전환하고 1초마다 갱신합니다. 파란색은 실제 이동 경로, 초록색은 Nav2 계획 경로와 선택 목표, 빨간색은 재방문 비용, 노란색은 시뮬레이터의 정답 ArUco 위치입니다. 정답 위치는 벽 정합 전에는 출발 자세를 기준으로 표시합니다. 지도에서 과거 시점을 살펴본 뒤 **최신 위치**를 누르면 실시간 추적으로 돌아갑니다.
+
+다른 PC에서 볼 때는 그 PC에서 `ssh -N -L 8776:127.0.0.1:8776 사용자@시뮬레이션호스트`를 실행하고 같은 주소를 엽니다. 기본 주소의 포트가 이미 사용 중이면 서버 실행 명령에 `--port 8777`을 붙이고 브라우저 주소의 포트도 맞춥니다.
+
+임무는 마커 3개 촬영 또는 기본 제한 600초에 종료합니다. 터미널 2에서 두 녹화가 끝나면 터미널 1을 `Ctrl+C`로 내립니다. 결과는 터미널 2에 출력된 `results/exNNN_r` 폴더에 저장됩니다. 아래 명령의 `exNNN_r`을 실제 번호로 바꾸면 RGB·RViz MP4와 독립적으로 열 수 있는 `rollout_map.html`이 만들어집니다.
+
+```bash
+python3 scripts/finalize_dual_rollout.py results/exNNN_r --ffmpeg "$(command -v ffmpeg)"
+```
 
 ## 외벽 정합 후 내부 탐색
 
