@@ -97,8 +97,9 @@ class MarkerDetector(Node):
                     try:
                         record=json.loads(path.read_text());mid=int(record['id']);image=path.with_name(f'marker_{mid}_rgb.png')
                         if record.get('run_id')==self.run_id and image.is_file():
-                            self.captures[mid]={'id':mid,'image':str(image),'metadata':str(path),'stamp':record['image_stamp'],
-                                                'marker_map_xy':record['marker_map_xyz'][:2]}
+                            self.captures[mid]={'id':mid,'image':str(image),'metadata':str(path),'stamp':record['image_stamp']}
+                            if 'marker_map_xyz' in record:
+                                self.captures[mid]['marker_map_xy']=record['marker_map_xyz'][:2]
                             self.confirmed.add(mid)
                     except (OSError,ValueError,KeyError):continue
 
