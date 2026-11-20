@@ -99,6 +99,7 @@ Adapted here only:
 import copy
 import faulthandler
 import json
+from collections import deque
 import math
 import os
 import sys
@@ -145,6 +146,33 @@ NAV_KINDS = ("explore", "coverage", "structure_view")
 ROBOT_OFFLINE_S = 2.0   # no /odom for this long: the robot is not reporting, so goals and failures mean nothing
 EXEC_STALL_S = 0.5      # heartbeat gap that means this node's executor was busy, not that /odom stopped
 EXEC_STALL_EVENT_S = 1.0  # stalls at least this long are written to events.jsonl
+TRACK_GATE_M = 0.6      # Autopilot.observations drops a marker view this far from the track's median
+RESEED_VIEWS = 5        # consecutive dropped views that restart an unconfirmed track ...
+RESEED_SPREAD_M = 0.30  # ... when each lies within this distance of their median ...
+RESEED_WINDOW_S = 10.0  # ... and the oldest is no older than this
+
+
+def reseed_views(points, alt, xyz, stamp, views=RESEED_VIEWS, spread=RESEED_SPREAD_M, window=RESEED_WINDOW_S,
+                 gate=TRACK_GATE_M):
+    """True when the dropped views in `alt` (this one is appended) should replace a track's `points`.
+
+    A track started from far away or during a turn can sit more than the gate from the marker. The parent
+    then drops every later view for good: SIL W3d M720 rw_E_v2_s25 kept 5 views taken from 8 m at 35 s,
+    dropped the 549 sharp frames that followed (robot as close as 0.53 m) and never confirmed the marker.
+    Dropped views that keep agreeing with each other are the marker; the track is the outlier.
+    A view inside the gate empties `alt`, so the dropped views have to be consecutive.
+    """
+    xyz = np.asarray(xyz, dtype=float)
+    if not len(points) or np.linalg.norm(xyz - np.median(np.asarray(points), axis=0)) <= gate:
+        alt.clear()
+        return False
+    if alt and stamp <= alt[-1][0]:
+        return False
+    alt.append((stamp, xyz))
+    if len(alt) < views or stamp - alt[0][0] > window:
+        return False
+    cluster = np.asarray([p for _, p in alt])
+    return bool(np.linalg.norm(cluster - np.median(cluster, axis=0), axis=1).max() <= spread)
 
 
 def odom_stale(now, odom_wall, exec_beat, exec_resume, after=ROBOT_OFFLINE_S, stall=EXEC_STALL_S):
@@ -508,6 +536,8 @@ class DemoAutopilot(Autopilot):
         self.step_left, self.step_timer, self.step_sign = 0.0, None, 1.0
         self.create_subscription(String, "/demo/prior_room", self._on_prior_room, latch)
         self.pulls, self.pull_choice = PullLedger(), None
+        self.track_reseed = bool(self.declare_parameter("track_reseed", True).value)
+        self.track_alt, self.track_reseeds = {}, 0
         self.robot_offline_since = None
         self.exec_beat = self.exec_resume = -1.0
         self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -2058,6 +2088,35 @@ class DemoAutopilot(Autopilot):
             return np.asarray(xyz, dtype=float)
         return super().tf_point(xyz, source, target)
 
+    def _reseed_track(self, mid, xyz, stamp):
+        """Restart an unconfirmed track from recent views the parent's gate keeps dropping (reseed_views)."""
+        track = self.tracks.get(mid)
+        if not getattr(self, "track_reseed", False) or track is None or track["confirmed"]:
+            return False
+        alt = self.track_alt.setdefault(mid, deque(maxlen=RESEED_VIEWS))
+        if not reseed_views(track["points"], alt, xyz, stamp):
+            return False
+        old = np.median(np.asarray(track["points"]), axis=0)
+        cluster = [p for _, p in alt]
+        track["points"].clear()
+        track["points"].extend(cluster)
+        track["stamps"].clear()
+        track["stamps"].extend(t for t, _ in alt)
+        for key in ("quality_points", "quality_stamps", "normals", "sizes"):
+            track[key].clear()          # measured against the old position; confirmation starts over
+        try:
+            robot = np.asarray(self.robot(), dtype=float)
+            track["closest"] = float(min(np.linalg.norm(p[:2] - robot) for p in cluster))
+        except TransformException:
+            track["closest"] = float("inf")
+        track["quality_closest"] = float("inf")
+        new = np.median(np.asarray(cluster), axis=0)
+        alt.clear()
+        self.track_reseeds += 1
+        self.event("track_reseeded", id=int(mid), moved_m=round(float(np.linalg.norm(new - old)), 2),
+                   x=float(new[0]), y=float(new[1]), views=len(cluster))
+        return True
+
     def observations(self, msg):
         if self.finished or self.started is None:
             return
@@ -2075,6 +2134,7 @@ class DemoAutopilot(Autopilot):
             t, q = tr.translation, tr.rotation
             p = m.pose.position
             xyz = transform_point([p.x, p.y, p.z], [t.x, t.y, t.z], [q.x, q.y, q.z, q.w])
+            self._reseed_track(m.id, xyz, m.header.stamp.sec + m.header.stamp.nanosec * 1e-9)
             out = copy.deepcopy(m)
             out.pose.position.x, out.pose.position.y, out.pose.position.z = map(float, xyz)
             try:
@@ -2434,6 +2494,7 @@ class DemoAutopilot(Autopilot):
                        raised_cells=len(self.raised.cells) if self.raised is not None else None,
                        raised_skipped_views=self.raised_skipped_views,
                        too_high_skipped=sorted(int(m) for m in self.too_high_skip),
+                       track_reseed=self.track_reseed, track_reseeds=self.track_reseeds,
                        bump_walls=self.bump_walls.as_list() if self.bump_walls else [])
         super().finish(reason)
 
