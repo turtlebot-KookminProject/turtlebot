@@ -38,6 +38,14 @@ cp -r "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$WS/src/"
 rm -rf "$HOME/tb4_demo/demo"
 cp -r "$BUNDLE/demo" "$HOME/tb4_demo/demo"
 chmod +x "$HOME/tb4_demo/demo/demo.sh"
+for f in field.sh fastdds_wired_peers.xml; do if [ -f "$BUNDLE/$f" ]; then cp "$BUNDLE/$f" "$HOME/tb4_demo/$f"; fi; done
+# Robot SSH alias used by field.sh/session.bash (`ssh tb4`). Added only when this account has none.
+mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+if ! grep -qsE '^[[:space:]]*Host[[:space:]]+(.*[[:space:]])?tb4([[:space:]]|$)' "$HOME/.ssh/config"; then
+  printf '\n# TurtleBot4 robot (added by install_laptop.sh)\nHost tb4\n  HostName 192.168.185.3\n  User ubuntu\n' >> "$HOME/.ssh/config"
+  chmod 600 "$HOME/.ssh/config"
+  echo "Added SSH alias 'tb4' (ubuntu@192.168.185.3) to ~/.ssh/config."
+fi
 if [ -n "$WIRED" ]; then
   printf '%s\n' 'net.core.rmem_max = 4194304' 'net.core.rmem_default = 4194304' | sudo tee "$CONF" >/dev/null
   sudo sysctl -p "$CONF"
@@ -51,4 +59,5 @@ if [ -n "$WIRED" ]; then
 fi
 ( set +u; export TB4_WS="$WS"; source "$HOME/tb4_demo/demo/demo_env.bash"
   python3 -c 'import osp_tb4.core, autopilot_package.autopilot; print("workspace import OK")' )
-echo "Installed. Run:  ~/tb4_demo/demo/demo.sh preflight   (robot connected by LAN)"
+echo "Installed. With the LAN cable in: bash ~/tb4_demo/field.sh net, then ssh-copy-id tb4 once"
+echo "(robot password from the team), then bash ~/tb4_demo/field.sh link."

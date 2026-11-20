@@ -42,15 +42,35 @@
 - 지도에 찍은 마커 위치 오차는 중앙값 0.02 m, 최대 0.18 m다.
 - 표준 방에서 실패한 1회는 19 cm 마커가 제자리 회전 중에만 화면에 들어와 흐리게 찍힌 경우다.
 
-## 설치
+## 설치 (팀원 노트북, Ubuntu 24.04)
+
+필요한 것: Ubuntu 24.04, [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)(`/opt/ros/jazzy`), 로봇과 연결할 LAN 포트(USB LAN 가능), 로봇 `ubuntu` 계정 비밀번호(팀에 문의).
 
 ```bash
-cd woo_solution
-bash install_laptop.sh          # ROS 의존성이 이미 있으면 --no-apt, 유선 프로필까지 만들려면 --wired <NIC>
-cp field.sh fastdds_wired_peers.xml ~/tb4_demo/
+git clone https://github.com/turtlebot-KookminProject/turtlebot.git
+cd turtlebot/woo_solution
+ip -br link                                # 유선 NIC 이름 확인 (USB LAN은 보통 enx...로 시작)
+bash install_laptop.sh --wired <NIC>       # 예: --wired enx00e04c680001. ROS 패키지가 이미 있으면 --no-apt 추가
 ```
 
-`~/tb4_demo/demo`와 `~/tb4_demo_ws/src`의 두 패키지를 교체한다. team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다. 로봇 쪽 파일(`~/tb4_demo_wireless`)은 이미 이 버전과 같다(2026-11-20 해시 확인).
+GitHub 계정이 저장소에 초대되지 않았으면 clone 대신 팀원에게 `woo_solution` 폴더를 받아도 된다. 설치 스크립트가 하는 일:
+
+- ROS 의존 패키지 설치(`--no-apt`면 생략), `~/tb4_demo_ws`에 인식·탐색 패키지 2개 빌드
+- `~/tb4_demo/demo`에 실행 파일, `~/tb4_demo/`에 `field.sh`와 `fastdds_wired_peers.xml` 복사
+- `--wired <NIC>`: 그 NIC에 유선 프로필 `tb4-wired`(192.168.185.5/24) 생성, DDS 수신 버퍼 4 MiB 설정(sudo 필요)
+- `~/.ssh/config`에 로봇 별칭 `tb4`(ubuntu@192.168.185.3)가 없으면 추가
+
+설치 뒤 LAN 케이블을 로봇에 꽂고 한 번만 SSH 키를 등록한다. 이후 [실행](#실행) 순서를 그대로 따른다.
+
+```bash
+bash ~/tb4_demo/field.sh net     # 유선 프로필 올리기
+ssh-copy-id tb4                  # 로봇 비밀번호 입력 (처음 한 번)
+bash ~/tb4_demo/field.sh link    # ping과 SSH가 되면 준비 끝
+```
+
+`field.sh`는 `tb4-wired` 프로필에 묶인 NIC를 자동으로 쓴다. 다르게 쓰려면 `TB4_NIC=<NIC>`을 앞에 붙인다. 운영 VM(Parallels)에서는 설치 스크립트를 다시 돌리지 않는다. 그쪽 `~/tb4_demo/demo`는 [RUNBOOK_wired.md](RUNBOOK_wired.md)대로 복사해 갱신한다.
+
+설치 스크립트는 `~/tb4_demo/demo`와 `~/tb4_demo_ws/src`의 두 패키지를 교체한다. team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다. 로봇 쪽 파일(`~/tb4_demo_wireless`)은 이미 이 버전과 같다(2026-11-20 해시 확인).
 
 2026-11-20에 이 폴더만으로 새 계정(Ubuntu 24.04 + ROS 2 Jazzy)에 설치해서 확인했다.
 
@@ -93,7 +113,7 @@ bash ~/tb4_demo/field.sh stop
 - `start`, `start-real`은 대시보드(http://127.0.0.1:8770/)를 사용자 유닛 `tb4-field-dashboard`로 띄운다. `stop`이 함께 끈다. 따로는 `field.sh dash`/`dash-stop`.
 - `start`, `start-real`은 먼저 `clean`을 돌린다. VM에 남은 ROS CLI 호출·점검 도구·RViz(`demo/cleanup.bash`)와 로봇의 조이스틱·`diagnostics_updater`·ros2 daemon(`robot_demo.bash trim`)을 멈춘다. `clean --dry-run`은 목록만 보이고 `TB4_NO_CLEANUP=1`은 건너뛴다. 로봇의 `diagnostic_aggregator`는 종료되면 bringup 전체가 꺼지므로 대상이 아니다.
 - READY는 지도와 Nav2가 준비됐다는 뜻이다. 유리 보호 모드(`start`)도 정합을 기다리지 않고 바로 출발한다. 탐색 중 11월 6일 지도와 정합이 기준(일치율 0.70, 0.08 m, 400칸, 모호도 1.10)을 넘으면 그때부터 유리·거울을 벽으로 넣고, 끝까지 넘지 못하면 유리벽 없이 주행한다. 대시보드·`/demo/guard_state`의 `glass_wall`로 적용 여부를 본다. 정지 상태에서 정합이 되지 않으면 계속 대기한다.
-- `net`, `link`는 운영 VM의 NIC 이름 `enp0s5`를 쓴다. `link`, `cam`은 SSH 별칭 `tb4`를 쓴다. 다른 노트북에서는 맞게 바꾼다. SSH 키와 별칭은 Git에 없다.
+- `net`, `link`는 `tb4-wired` 프로필의 NIC를 쓴다(없으면 운영 VM의 `enp0s5`, `TB4_NIC`로 지정 가능). `net-off`는 Parallels의 `netplan-<NIC>`가 있으면 그쪽으로, 없으면 `tb4-wired`만 내린다. `link`, `cam`, `clean`은 SSH 별칭 `tb4`를 쓰며 `install_laptop.sh`가 없을 때 만든다. SSH 키는 Git에 없으니 `ssh-copy-id tb4`로 등록한다.
 
 ### 케이블을 로봇 부팅 뒤에 꽂았을 때
 
