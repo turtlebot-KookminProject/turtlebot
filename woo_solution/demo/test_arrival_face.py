@@ -30,6 +30,8 @@ class ArrivalTests(unittest.TestCase):
         def run(enabled):
             n=Mock(); n.action_kind='coverage'; n.now.return_value=2.; n.action_start=0.; n.action_timeout=10.; n.perimeter_goal=n.rec=n.goal_start_xy=n.goal_xy=n.batch=n.furniture_goal=None
             n.finished=n.cancel_requested=n.perimeter_scan=n.face_goal=n.prog_cancelled=False; n.arrival_enabled=enabled; n.sweep_queue=[]; n.scan_policy='sector'; n.event=Mock();n.need_scan=False
+            # obj below copies only explicitly set attributes, so set what result() reads: no marker pull in flight, no odom yet.
+            n.pulls=Mock(); n.pulls.finished.return_value=None; n.odom_wall=-1.0
             fut=Mock(); fut.result.return_value.status=4
             from demo_autopilot import Autopilot
             # Real base result; only bind it to the mock node for super().
