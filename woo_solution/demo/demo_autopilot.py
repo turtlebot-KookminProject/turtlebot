@@ -143,6 +143,21 @@ from prior_room import PriorRoom  # noqa: E402
 
 NAV_KINDS = ("explore", "coverage", "structure_view")
 ROBOT_OFFLINE_S = 2.0   # no /odom for this long: the robot is not reporting, so goals and failures mean nothing
+EXEC_STALL_S = 0.5      # heartbeat gap that means this node's executor was busy, not that /odom stopped
+EXEC_STALL_EVENT_S = 1.0  # stalls at least this long are written to events.jsonl
+
+
+def odom_stale(now, odom_wall, exec_beat, exec_resume, after=ROBOT_OFFLINE_S, stall=EXEC_STALL_S):
+    """(offline, exec_resume): /odom missing for `after` s of *responsive* executor time.
+
+    /odom is timestamped when its callback runs, so while one callback blocks the single-threaded
+    executor (field run 20261120_201857: viewpoint planning, 3.4 s) the age grows although the
+    messages keep arriving in the queue. When the heartbeat is older than `stall`, the executor has
+    just come back, so the clock restarts at `now` and queued /odom gets the chance to run first.
+    """
+    if exec_beat > 0 and now - exec_beat > stall:
+        exec_resume = now
+    return odom_wall > 0 and now - max(odom_wall, exec_resume) > after, exec_resume
 
 ISAAC_PLANNING_SPEED = 0.20  # speed assumed by v13's timeout formula
 
@@ -494,6 +509,8 @@ class DemoAutopilot(Autopilot):
         self.create_subscription(String, "/demo/prior_room", self._on_prior_room, latch)
         self.pulls, self.pull_choice = PullLedger(), None
         self.robot_offline_since = None
+        self.exec_beat = self.exec_resume = -1.0
+        self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.recovery_pub = self.create_publisher(TwistStamped, "/demo/recovery_cmd", 10)
         self.guard_radial = None
         self.create_subscription(String, "/demo/guard_state", self._on_guard, latch)
@@ -1683,8 +1700,21 @@ class DemoAutopilot(Autopilot):
 
     # --- camera blur -----------------------------------------------------------
     def _robot_offline(self, after=ROBOT_OFFLINE_S):
-        """True while no /odom has arrived for `after` s (robot computer down or link lost)."""
-        return self.odom_wall > 0 and time.monotonic() - self.odom_wall > after
+        """True while no /odom has arrived for `after` s of responsive executor time (robot down or
+        link lost); a stall in this node's own callbacks does not count (see odom_stale)."""
+        offline, self.exec_resume = odom_stale(
+            time.monotonic(), getattr(self, "odom_wall", -1.0), getattr(self, "exec_beat", -1.0),
+            getattr(self, "exec_resume", -1.0), after)
+        return offline
+
+    def _exec_heartbeat(self):
+        now = time.monotonic()
+        gap = now - self.exec_beat
+        if self.exec_beat > 0 and gap > EXEC_STALL_S:
+            self.exec_resume = now
+            if gap >= EXEC_STALL_EVENT_S and self.started is not None and not self.finished:
+                self.event("executor_stall", gap_s=round(gap, 2))
+        self.exec_beat = now
 
     def _on_odom(self, msg):
         twist = msg.twist.twist
