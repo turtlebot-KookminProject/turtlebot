@@ -12,7 +12,8 @@ planner and the safety stop see the wall, as they will at the demo. SLAM keeps
 the raw /scan: a wall drawn from the pose estimate cannot correct that estimate,
 and with a lagging transform it dragged SLAM off by 2.9-9.5 m in SIL (start D).
 The saved SLAM map therefore still shows the phantom space behind the mirror.
-Before the lock, or without the map->laser transform, scans pass unchanged.
+Before the lock, or without the map->laser transform, scans pass unchanged and
+/demo/scan_wall_active is false; the command guard blocks motion until it is true.
 The final demo never starts this node.
 """
 
@@ -27,7 +28,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 
@@ -77,6 +78,7 @@ class GlassScanWall(Node):
         self.tfl = TransformListener(self.tf, self)
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.pub = self.create_publisher(LaserScan, scan_out, qos_profile_sensor_data)
+        self.active_pub = self.create_publisher(Bool, "/demo/scan_wall_active", qos_profile_sensor_data)
         self.create_subscription(String, "/demo/prior_room", self.on_room, latch)
         self.create_subscription(LaserScan, scan_in, self.on_scan, qos_profile_sensor_data)
         self.create_timer(10.0, self.save)
@@ -128,6 +130,7 @@ class GlassScanWall(Node):
 
     def on_scan(self, msg):
         self.stats["scans"] += 1
+        active = False
         if self.walls is not None:
             try:
                 wl = self._laser_points(msg)
@@ -138,10 +141,12 @@ class GlassScanWall(Node):
                     if n:
                         self.stats["clipped_beams"] += n
                         msg.ranges = r.astype(np.float32).tolist()
-            except Exception as exc:  # noqa: BLE001 - never stop the scan stream; pass it through unchanged
+                    active = True
+            except Exception as exc:  # noqa: BLE001 - publish an inactive status on errors
                 self.stats["errors"] += 1
                 self.get_logger().warn(f"scan wall skipped: {exc}", throttle_duration_sec=10.0)
         self.pub.publish(msg)
+        self.active_pub.publish(Bool(data=active))
 
     def save(self):
         try:

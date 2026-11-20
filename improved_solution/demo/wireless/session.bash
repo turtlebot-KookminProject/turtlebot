@@ -2,12 +2,10 @@
 # Wireless demo session, run on the Ubuntu laptop/VM that has ROS 2 Jazzy (no Mac needed).
 #   session.bash up           SSH tunnels + robot bridges + laptop bridges + static TF + dashboard (no motion)
 #   session.bash check        sensor/camera/command-path check over Wi-Fi (no motion)
-#   session.bash mission [options]   defaults --speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600
-#                             reset odom origin on the robot at the start pose, start SLAM+Nav2+detector+explorer+RViz
-#                             (demo: 3 markers). Options given are appended, so they override only what they name.
-#   session.bash mission-improved-dev [options]   studio practice with improved two-stage search, glass guard and 0.15 m/s default
-#   session.bash mission-dev [options]   same, but --targets 1 by default (practice; whole room unless --room-scope zone)
-#                             explorer camera rules: field by default here, v13 in `mission`; override with --view-rules field|v13
+#   session.bash mission [options]   alias of mission-improved (shared profile, no glass protection)
+#                             prepares SLAM+Nav2+detector+explorer+RViz; a separate go starts motion.
+#   session.bash mission-improved | mission-improved-dev [options]  same improved profile; dev adds glass protection
+#   session.bash mission-dev [options]   alias of mission-improved-dev (the shared profile with glass protection)
 #                             DEVELOPMENT ONLY: mission with the mirror and glass treated as walls, as the people
 #                             standing there at the demo will be (11-06 map registration -> wall in the LiDAR scan)
 #   session.bash camera-360 | camera-720   switch RGB-D profile while stopped
@@ -172,8 +170,9 @@ case "${1:-help}" in
     exec python3 "$W/camera_check.py" "$@" ;;
   check)
     python3 "$W/wireless_check.py" ;;
-  mission)
-    # Markers to find (user 2026-11-17): demo 3, practice (mission-dev) 1.
+  mission) exec "${SELF[@]}" mission-improved "${@:2}" ;;
+  mission-internal)
+    # Internal launcher; shared profile options supplied by the improved presets override these defaults.
     TARGETS=3; [ "${TB4_DEV_GLASS_GUARD:-0}" = 1 ] && TARGETS=1
     # stepped scans: 0.9 rad turns + 0.8 s still. User options come last, so they override
     # only what they name (demo.sh takes the last value of a repeated option).
@@ -191,15 +190,18 @@ case "${1:-help}" in
     fi
     export TB4_WIRELESS_SPEED=1 TB4_ROBOT_ADDR
     "$DEMO/demo.sh" start --no-reset --camera compressed --cmd-topic /demo/cmd_vel_remote "${ARGS[@]}" ;;
-  mission-improved-dev)
-    # Matches field.sh studio practice: retain full-scan/glass rules while enabling T1.
-    # An explicit later --speed option may override the conservative wireless default.
-    export TB4_AUTOPILOT_PARAMS='{"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23}'
-    export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.35}"
+  mission-improved|mission-improved-dev)
+    mode=$1; shift
+    source "$DEMO/improved_profile.bash"
     echo "Checking live RGB-D transport for 15 seconds before preparation..."
     "${SELF[@]}" cam-check 15 || { echo "ERROR: camera transport check failed; mission was not prepared." >&2; exit 3; }
-    TB4_DEV_GLASS_GUARD=1 exec "${SELF[@]}" mission --speed 0.15 "${@:2}" ;;
-  mission-dev) TB4_DEV_GLASS_GUARD=1 exec "${SELF[@]}" mission "${@:2}" ;;
+    if [[ $mode == mission-improved-dev ]]; then
+      export TB4_DEV_GLASS_GUARD=1
+    else
+      unset TB4_DEV_GLASS_GUARD
+    fi
+    exec "${SELF[@]}" mission-internal "${TB4_IMPROVED_RUN[@]}" "$@" ;;
+  mission-dev) exec "${SELF[@]}" mission-improved-dev "${@:2}" ;;
   go)      "$DEMO/demo.sh" go ;;
   abort)   "$DEMO/demo.sh" abort ;;
   estop)   ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: true}" ;;

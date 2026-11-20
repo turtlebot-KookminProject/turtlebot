@@ -110,11 +110,14 @@ def setup(context):
                                   "view_rules": get("view_rules"), **extra_ap}],
                      remappings=camera_remaps + [("/cmd_vel", "/demo/mission_stop_twist")])
     scan_wall = bool(prior_dir) and get("scan_wall") == "true"
+    if get("prior_room") == "true" and get("scan_wall") == "true" and not prior_dir:
+        raise RuntimeError("glass protection requested but studio prior map is unavailable")
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                  arguments=[str(HERE / "demo_guard.py")], name="demo_guard", output="screen",
                  parameters=[{"full_speed": get("full_speed") == "true", "accept_no_cliff": get("accept_no_cliff") == "true",
                               "run_dir": out, "max_linear": speed, "max_angular": max_w,
-                              "require_mission": get("manual_arm") != "true"}],
+                              "require_mission": get("manual_arm") != "true",
+                              "require_glass_wall": scan_wall}],
                  remappings=[("/cmd_vel", get("cmd_topic"))] + ([("/scan", "/demo/scan_walled")] if scan_wall else []))
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]

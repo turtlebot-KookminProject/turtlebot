@@ -59,6 +59,7 @@ class DemoGuard(Node):
             "sensor_timeout": 0.5, "max_header_age": 0.6, "front_stop": 0.25,
             "front_stop_per_speed": 0.6, "front_half_width": 0.20,
             "turn_clearance": 0.19, "min_battery": 0.15, "require_mission": True,
+            "require_glass_wall": False,
             "hazard_hold": 2.0, "publish_rate": 20.0,
             "max_reverse": 0.08, "recovery_max_angular": 0.3, "rear_stop": 0.25,
             "rear_stop_per_speed": 0.6,
@@ -89,6 +90,10 @@ class DemoGuard(Node):
         self.create_subscription(TwistStamped, "/demo/recovery_cmd",
                                  lambda m: setattr(self, "recovery", (m, time.monotonic())), 10)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
+        if self.cfg["require_glass_wall"]:
+            self.create_subscription(Bool, "/demo/scan_wall_active",
+                                     lambda m: self.s.update(glass_wall=(m.data, time.monotonic())),
+                                     qos_profile_sensor_data)
         self.create_subscription(Odometry, "/odom", self.on_odom, qos_profile_sensor_data)
         self.create_subscription(Bool, "/mission/stop", lambda m: self.s.update(stop=m.data), latch)
         self.create_subscription(Bool, "/demo/estop", lambda m: self.s.update(estop=m.data), latch)
@@ -166,6 +171,10 @@ class DemoGuard(Node):
             return "mission not running"
         if not c["require_mission"] and not self.s["armed_manual"]:
             return "manual mode not armed"
+        if c["require_glass_wall"]:
+            active, received = self.s.get("glass_wall", (False, 0.0))
+            if not active or now - received > c["sensor_timeout"]:
+                return "glass wall not active or stale"
         cmd = self.recovery if source == "recovery" else self.cmd
         if cmd is None or now - cmd[1] > c["command_timeout"]:
             return "Nav2 command stale/absent" if source == "nav2" else "recovery command stale"

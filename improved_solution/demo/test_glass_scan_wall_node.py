@@ -19,7 +19,7 @@ import rclpy
 from geometry_msgs.msg import TransformStamped
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
 
 HERE = Path(__file__).resolve().parent
@@ -37,19 +37,20 @@ def main():
     latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     room_pub = node.create_publisher(String, "/demo/prior_room", latch)
     scan_pub = node.create_publisher(LaserScan, "/scan", qos_profile_sensor_data)
-    got = []
+    got, active = [], []
     node.create_subscription(LaserScan, "/demo/scan_walled", lambda m: got.append(m), qos_profile_sensor_data)
+    node.create_subscription(Bool, "/demo/scan_wall_active", lambda m: active.append(m.data), qos_profile_sensor_data)
     proc = subprocess.Popen([sys.executable, str(HERE / "glass_scan_wall.py"), "--ros-args", "-p", "output_dir:=/tmp"])
     n, inc = 720, 2 * math.pi / 720
     beams = -math.pi + inc * np.arange(n)
     i_wall = int(np.argmin(abs(beams - math.pi / 2)))      # laser +90 deg -> map -x
     i_free = int(np.argmin(abs(beams + math.pi / 2)))
 
-    def send_scans(seconds):
+    def send_scans(seconds, frame="laser_test"):
         end = time.time() + seconds
         while time.time() < end:
             m = LaserScan()
-            m.header.frame_id = "laser_test"
+            m.header.frame_id = frame
             m.header.stamp = node.get_clock().now().to_msg()
             m.angle_min, m.angle_max, m.angle_increment = -math.pi, math.pi - inc, inc
             m.range_min, m.range_max = 0.15, 12.0
@@ -65,25 +66,31 @@ def main():
         before = list(got)
         ok.append((f"unlocked: {len(before)} scans passed through unchanged",
                    len(before) > 5 and all(abs(s.ranges[i_wall] - 8.0) < 1e-6 for s in before)))
+        ok.append(("unlocked wall status is inactive", bool(active) and not any(active)))
         walls = [[-1.0, y] for y in np.arange(-3.0, 3.01, 0.05)]
         room_pub.publish(String(data=json.dumps(dict(locked=True, scope="glass", walls=walls))))
-        got.clear()
+        got.clear(); active.clear()
         send_scans(4.0)
         last = got[-1] if got else None
+        ok.append(("locked wall status is active", bool(active) and active[-1]))
         ok.append((f"locked: wall beam {None if last is None else round(last.ranges[i_wall], 3)} m (want 2.0)",
                    last is not None and abs(last.ranges[i_wall] - 2.0) < 0.03))
         ok.append(("locked: beam away from the wall unchanged", last is not None and abs(last.ranges[i_free] - 8.0) < 1e-6))
+        active.clear()
+        send_scans(2.0, frame="missing_tf")
+        ok.append(("missing TF makes wall status inactive", bool(active) and not active[-1]))
         room_pub.publish(String(data=json.dumps(dict(locked=False, scope="glass", walls=[]))))
-        got.clear()
+        got.clear(); active.clear()
         send_scans(3.0)
         ok.append(("unlocked again -> unchanged", bool(got) and abs(got[-1].ranges[i_wall] - 8.0) < 1e-6))
+        ok.append(("unlocked again -> inactive", bool(active) and not active[-1]))
     finally:
         proc.terminate()
         proc.wait(timeout=10)
         node.destroy_node()
         rclpy.try_shutdown()
     stats = json.loads(Path("/tmp/scan_wall.json").read_text()) if Path("/tmp/scan_wall.json").exists() else {}
-    ok.append((f"stats file {stats}", stats.get("walled_scans", 0) > 0 and stats.get("tf_failed", 1) == 0))
+    ok.append((f"stats file {stats}", stats.get("walled_scans", 0) > 0 and stats.get("tf_failed", 0) > 0))
     ok += composed_case()
     for name, c in ok:
         print(("PASS " if c else "FAIL ") + name)

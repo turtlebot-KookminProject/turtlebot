@@ -44,6 +44,16 @@ def main():
         cases.append((name, ok, why))
 
     check("nominal forward", False)
+    guard.cfg["require_glass_wall"] = True
+    now = fresh(guard)
+    cases.append(("glass: missing wall blocks motion", bool(guard.reason(0.1, 0., now)), ""))
+    guard.s["glass_wall"] = (False, now)
+    cases.append(("glass: inactive wall blocks motion", bool(guard.reason(0.1, 0., now)), ""))
+    guard.s["glass_wall"] = (True, now - 1.)
+    cases.append(("glass: stale wall blocks motion", bool(guard.reason(0.1, 0., now)), ""))
+    guard.s["glass_wall"] = (True, now)
+    cases.append(("glass: fresh active wall permits motion", not guard.reason(0.1, 0., now), ""))
+    guard.cfg["require_glass_wall"] = False
     check("mission not running", True, stop=True)
     check("estop latched", True, estop=True)
     check("battery low", True, battery=0.1)
@@ -89,6 +99,12 @@ def main():
     sent = []
     guard.out.publish = lambda m: sent.append((m.twist.linear.x, m.twist.angular.z))
     guard.count_publishers = lambda topic: 1
+    guard.cfg["require_glass_wall"] = True
+    now = fresh(guard)
+    guard.s["glass_wall"] = (False, now)
+    guard.tick()
+    cases.append(("tick: inactive glass blocks recovery too", sent[-1] == (0.0, 0.0), str(sent[-1])))
+    guard.cfg["require_glass_wall"] = False
     fresh(guard, radial=0.14, rear=1.0)
     guard.recovery = (twist(-0.06, 0.3), time.monotonic())
     guard.tick()

@@ -278,6 +278,7 @@ source() {
   case "$1" in
     /etc/turtlebot4/setup.bash) export RMW_IMPLEMENTATION=rmw_fastrtps_cpp ;;
     /opt/ros/jazzy/setup.bash|*/demo_env.bash) ;;
+    */improved_profile.bash|./improved_profile.bash) builtin source "$1" ;;
     *) return 1 ;;
   esac
 }
@@ -384,7 +385,10 @@ ros2() {
             self.assertIn(f"ssh TB4_IR_DOT=425 bash ~/tb4_demo_wireless/robot_demo.bash {action}", result.stdout)
             self.assertNotIn("tunnel", result.stdout)
 
-    def test_improved_practice_checks_camera_and_enables_two_stage_search(self):
+    def test_improved_modes_share_settings_and_require_camera(self):
+        import json
+        import shlex
+
         with tempfile.TemporaryDirectory() as directory:
             demo = Path(directory)
             wireless = demo / "wireless"
@@ -392,25 +396,70 @@ ros2() {
             session = wireless / "session.bash"
             session.write_text((HERE / "session.bash").read_text())
             (demo / "demo_env.bash").write_text("")
+            (demo / "improved_profile.bash").write_text((HERE.parent / "improved_profile.bash").read_text())
             runner = demo / "demo.sh"
             runner.write_text('#!/bin/bash\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
             runner.chmod(0o755)
             env = dict(self.env, TB4_SKIP_RESET="1")
-            result = subprocess.run(["bash", str(session), "mission-improved-dev"], env=env,
-                                    capture_output=True, text=True, timeout=5)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("python camera_check.py 15", result.stdout)
-            self.assertIn('"tiered_seen":true', result.stdout)
-            self.assertIn('"seen_size_m":0.05', result.stdout)
-            self.assertIn("INFLATION=0.35", result.stdout)
-            self.assertIn("--dev-glass-guard", result.stdout)
-            self.assertIn("--speed 0.15", result.stdout)
-            failed = subprocess.run(["bash", str(session), "mission-improved-dev"],
-                                    env={**env, "TEST_CAMERA_CHECK_RC": "2"},
-                                    capture_output=True, text=True, timeout=5)
-            self.assertEqual(failed.returncode, 3)
-            self.assertNotIn("ARGS=", failed.stdout)
-            self.assertIn("camera transport check failed", failed.stderr)
+            effective = []
+            for mode in ("mission-improved", "mission-improved-dev", "mission-dev", "mission"):
+                result = subprocess.run(["bash", str(session), mode], env=env,
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("python camera_check.py 15", result.stdout)
+                lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+                params = json.loads(lines["PARAMS"])
+                args = shlex.split(lines["ARGS"])
+                def last(flag):
+                    return args[max(i for i, value in enumerate(args) if value == flag) + 1]
+                effective.append((params, lines["INFLATION"], {f: last(f) for f in
+                                  ("--speed", "--max-w", "--scan-w", "--targets", "--time-limit", "--view-rules")}))
+                self.assertEqual("--dev-glass-guard" in args, mode in ("mission-improved-dev", "mission-dev"))
+                failed = subprocess.run(["bash", str(session), mode],
+                                        env={**env, "TEST_CAMERA_CHECK_RC": "2"},
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(failed.returncode, 3)
+                self.assertNotIn("ARGS=", failed.stdout)
+            self.assertEqual(effective[0], effective[1])
+            self.assertEqual(effective[0], effective[2])
+            self.assertEqual(effective[0], effective[3])
+            params, radius, args = effective[0]
+            self.assertTrue(params["tiered_seen"])
+            self.assertEqual(params["scan_policy"], "sector")
+            self.assertTrue(params["weave"])
+            self.assertTrue(params["furniture_end_looks"])
+            self.assertEqual(radius, "0.35")
+            self.assertEqual(args["--speed"], "0.30")
+            self.assertEqual(args["--targets"], "3")
+            self.assertEqual(args["--view-rules"], "v13")
+
+    def test_wired_modes_share_profile_except_glass(self):
+        import json
+        import shlex
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            demo = home / "tb4_demo" / "demo"
+            demo.mkdir(parents=True)
+            (demo / "improved_profile.bash").write_text((HERE.parent / "improved_profile.bash").read_text())
+            field = home / "field.sh"
+            field.write_text((HERE.parent.parent / "field.sh").read_text())
+            runner = demo / "demo.sh"
+            runner.write_text('#!/bin/bash\nif [[ $1 == preflight ]]; then echo READY; exit 0; fi\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
+            runner.chmod(0o755)
+            profiles = []
+            for mode in ("start-demo", "start"):
+                result = subprocess.run(["bash", str(field), mode], env={**self.env, "HOME": str(home)},
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                lines = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+                args = shlex.split(lines["ARGS"])
+                self.assertEqual("--dev-glass-guard" in args, mode == "start")
+                if "--dev-glass-guard" in args:
+                    args.remove("--dev-glass-guard")
+                profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
+            self.assertEqual(profiles[0], profiles[1])
+            self.assertEqual(profiles[0][1], "0.35")
 
     def test_cam_check_labels_only_known_ir(self):
         for env, expected in [
