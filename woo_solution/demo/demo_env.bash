@@ -35,4 +35,15 @@ unset ROS_DISCOVERY_SERVER FASTRTPS_DEFAULT_PROFILES_FILE FASTDDS_DEFAULT_PROFIL
 [ -n "${TB4_FASTDDS_PROFILE:-}" ] && export FASTRTPS_DEFAULT_PROFILES_FILE="$TB4_FASTDDS_PROFILE"   # cable plugged in after the robot booted: unicast discovery ports of robot participants 0-39
 export TB4_WS ROS_DOMAIN_ID="$TB4_DOMAIN" RMW_IMPLEMENTATION="$TB4_RMW" ROS2CLI_NO_DAEMON=1
 export ROS_AUTOMATIC_DISCOVERY_RANGE="$TB4_DISCOVERY_RANGE"
+if [ "$(uname -s)" = Darwin ]; then
+  # Fast DDS shared memory fails on macOS (open_and_lock_file), and loopback has no multicast, so a ~20-node
+  # stack on LOCALHOST discovery never found itself (no /map, Nav2 stuck; 2026-11-21). UDP only everywhere;
+  # on LOCALHOST also a profile that probes 64 participant ports on 127.0.0.1 and enlarges the socket buffers
+  # (the wired profile macos/fastdds_wired.xml does the same for the cable; field.sh selects it).
+  export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+  if [ -z "${FASTRTPS_DEFAULT_PROFILES_FILE:-}" ] && [ "$TB4_DISCOVERY_RANGE" = LOCALHOST ] \
+     && [ -f "$HOME/tb4_demo/macos/fastdds_localhost.xml" ]; then
+    export FASTRTPS_DEFAULT_PROFILES_FILE="$HOME/tb4_demo/macos/fastdds_localhost.xml"
+  fi
+fi
 export TB4_DEMO_PYTHON="${TB4_DEMO_PYTHON:-/usr/bin/python3}"

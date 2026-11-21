@@ -249,7 +249,7 @@ class LaptopTest(unittest.TestCase):
                        ('ethtool','-i','enp0s5'): 'driver: virtio_net',
                        ('systemd-detect-virt','--vm'): 'parallels'}
             def results():
-                return [ok for _, ok, _ in check.laptop_gates(root, lambda *a: replies.get(a, ''), env)]
+                return [ok for _, ok, _ in check.laptop_gates(root, lambda *a: replies.get(a, ''), env, 'Linux')]
             for key in ('rmem_default', 'rmem_max'):
                 (root / key).write_text('4194304')
             self.assertEqual(results(), [True]*8)
@@ -262,6 +262,67 @@ class LaptopTest(unittest.TestCase):
             self.assertTrue(results()[-1])
             replies.clear()
             self.assertFalse(any(results()))
+
+    def test_macos_gates_read_ifconfig_and_flag_a_bridged_running_vm(self):
+        profile = ('<dds><profiles><transport_descriptors><transport_descriptor><transport_id>udp</transport_id>'
+                   '<type>UDPv4</type><receiveBufferSize>4194304</receiveBufferSize></transport_descriptor>'
+                   '</transport_descriptors><participant profile_name="p" is_default_profile="true"><rtps>'
+                   '<userTransports><transport_id>udp</transport_id></userTransports>'
+                   '<useBuiltinTransports>false</useBuiltinTransports></rtps></participant></profiles></dds>')
+        ifconfig = ('lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n\tinet 127.0.0.1 netmask 0xff000000\n'
+                    'en11: flags=8963<UP,BROADCAST,SMART,RUNNING,PROMISC,SIMPLEX,MULTICAST> mtu 1500\n'
+                    '\tether 02:00:00:00:00:00\n\tinet 192.168.185.5 netmask 0xffffff00 broadcast 192.168.185.255\n'
+                    '\tmedia: autoselect (2500Base-T <full-duplex>)\n\tstatus: active\n')
+        ports = '\nHardware Port: USB 10/100/1G/2.5G LAN\nDevice: en11\nEthernet Address: 00:00:5e:00:53:01\n'
+        vm = ("ID: {1}\nName: ROS 2 Jazzy Desktop 24.04\nState: running\n"
+              "  net0 (+) type=bridged iface='USB 10/100/1G/2.5G LAN' mac=001C42000001 card=virtio\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'profile.xml'
+            path.write_text(profile)
+            env = {'RMW_IMPLEMENTATION': 'rmw_fastrtps_cpp', 'ROS_DOMAIN_ID': '0', 'FASTDDS_BUILTIN_TRANSPORTS': 'UDPv4',
+                   'FASTRTPS_DEFAULT_PROFILES_FILE': str(path)}
+            replies = {('sysctl', '-n', 'kern.ipc.maxsockbuf'): '8388608', ('ifconfig',): ifconfig,
+                       ('networksetup', '-listallhardwareports'): ports, ('prlctl', 'list', '-i'): ''}
+            def results():
+                return [ok for _, ok, _ in check.laptop_gates(command=lambda *a: replies.get(a, ''), env=env, system='Darwin')]
+            self.assertEqual(results(), [True] * 8)                      # no Parallels at all
+            replies[('prlctl', 'list', '-i')] = vm
+            self.assertEqual(results(), [True] * 7 + [False])            # the operator VM is running on the same adapter
+            replies[('prlctl', 'list', '-i')] = vm.replace('running', 'suspended')
+            self.assertEqual(results(), [True] * 8)
+            replies[('prlctl', 'list', '-i')] = vm.replace('type=bridged', 'type=shared')
+            self.assertEqual(results(), [True] * 8)
+            replies[('ifconfig',)] = ifconfig.replace('status: active', 'status: inactive')
+            self.assertEqual(results(), [True] * 6 + [False, True])      # cable unplugged
+            replies[('ifconfig',)] = ifconfig.replace('192.168.185.5', '192.0.2.34')
+            self.assertEqual(results(), [True] * 5 + [False] * 3)        # address not set: fail closed
+            replies[('ifconfig',)] = ifconfig + 'en7: flags=8863<UP>\n\tinet 192.168.185.5 netmask 0xffffff00\n\tstatus: active\n'
+            self.assertFalse(results()[5])                               # the address on two interfaces
+            replies[('ifconfig',)] = ifconfig
+            env.update(FASTDDS_BUILTIN_TRANSPORTS='SHM')
+            self.assertEqual(results(), [True, True, True, True, False, True, True, True])
+            env.update(FASTDDS_BUILTIN_TRANSPORTS='UDPv4')
+            # Receive buffer: too small, above the kernel limit, built-in transports still on, no profile.
+            path.write_text(profile.replace('4194304', '786896'))
+            self.assertFalse(results()[0])
+            path.write_text(profile)
+            replies[('sysctl', '-n', 'kern.ipc.maxsockbuf')] = '2097152'
+            self.assertFalse(results()[0])
+            replies[('sysctl', '-n', 'kern.ipc.maxsockbuf')] = '8388608'
+            path.write_text(profile.replace('<useBuiltinTransports>false</useBuiltinTransports>', ''))
+            self.assertFalse(results()[0])
+            del env['FASTRTPS_DEFAULT_PROFILES_FILE']
+            self.assertFalse(results()[0])
+            replies.clear()
+            self.assertFalse(any(results()[i] for i in (0, 5, 6, 7)))
+
+    def test_shipped_macos_profiles_ask_for_the_receive_buffer(self):
+        root = Path(__file__).resolve().parents[2]              # woo_solution/ in the repo, ~/tb4_demo/ when installed
+        if not (root / 'macos' / 'fastdds_wired.xml').exists():
+            self.skipTest('macOS profiles are installed by install_mac.sh only')
+        for name in ('fastdds_wired.xml', 'fastdds_localhost.xml'):
+            self.assertEqual(check.profile_receive_buffer(root / 'macos' / name), check.MIN_RECEIVE_BUFFER, name)
+        self.assertIsNone(check.profile_receive_buffer(root / 'fastdds_wired_peers.xml'))   # Ubuntu: rmem_default
 
     def test_dry_and_failed_preflight_never_probe_robot(self):
         for args, gates, status in [(['--dry-run'], [], 0), (['--long', '--dry-run'], [], 0),

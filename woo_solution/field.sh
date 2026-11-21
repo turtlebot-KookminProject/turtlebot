@@ -1,5 +1,5 @@
 #!/bin/bash
-# TurtleBot4 field helper on the operator VM (cable to the robot, laptop rides on the robot). Applied 2026-11-20.
+# TurtleBot4 field helper on the operator laptop: Ubuntu (VM or native) or macOS (cable to the robot). Applied 2026-11-20.
 #   bash ~/tb4_demo/field.sh net | link | topics | dock | undock | cam | camstat | pre | dash | dash-stop
 #                            clean [--dry-run] | start | start-real | go | status | abort | stop | estop | release | console | net-off
 # Camera: 640x360 raw RGB-D by default (720p MJPEG overloaded the robot while driving on 2026-11-20); TB4_RGB_RES=720 opts back in.
@@ -21,7 +21,11 @@ set -eo pipefail
 cd ~/tb4_demo/demo
 # demo_env.bash turns these into ROS_STATIC_PEERS and FASTRTPS_DEFAULT_PROFILES_FILE (robot nodes started before the cable
 # was plugged in answer only on unicast; the VM route 192.168.186.3 via 192.168.185.3 lives in the tb4-wired profile).
-export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$HOME/tb4_demo/fastdds_wired_peers.xml}"
+# macOS uses macos/fastdds_wired.xml: the same peer list, UDP only and a 4 MiB receive buffer (the macOS default of
+# 786896 bytes dropped camera frames on loopback).
+TB4_WIRED_PROFILE="$HOME/tb4_demo/fastdds_wired_peers.xml"
+[ "$(uname -s)" = Darwin ] && TB4_WIRED_PROFILE="$HOME/tb4_demo/macos/fastdds_wired.xml"
+export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$TB4_WIRED_PROFILE}"
 export TB4_RGB_RES="${TB4_RGB_RES:-360}"   # wired camera default; improved_profile.bash sizes the close stage from it
 source ./improved_profile.bash
 # Wired NIC: TB4_NIC, else the interface the tb4-wired profile is bound to, else the operator VM's enp0s5.
@@ -37,6 +41,17 @@ mac_net() {
   [ -n "$dev" ] && ifconfig "$dev" | grep -E "status|inet "
   echo "set once (sudo):  sudo networksetup -setmanual \"$svc\" 192.168.185.5 255.255.255.0"
   echo "multicast route:  sudo route -n add -net 224.0.0.0/4 -interface ${dev:-<device>}"
+  echo "robot route (cable plugged in after the robot booted):  sudo route -n add -host 192.168.186.3 192.168.185.3"
+  mac_vm_check "$svc"
+}
+# A running Parallels VM bridged to the same adapter keeps its own tb4-wired address on that wire. The operator VM uses
+# 192.168.185.5 as well, so the robot would see one address at two MAC addresses. Read only.
+mac_vm_check() {
+  command -v prlctl >/dev/null || return 0
+  prlctl list -i 2>/dev/null | awk -v p="iface='$1'" '/^Name: /{n=substr($0,7)} /^State: /{s=$2}
+    s=="running" && /type=bridged/ && index($0,p){print n}' | while IFS= read -r vm; do
+      echo "경고: 실행 중인 VM \"$vm\"이 이 어댑터에 브리지돼 있습니다 (VM도 192.168.185.5를 씁니다). 먼저: prlctl suspend \"$vm\""
+    done
 }
 pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, rc 4) stops the start
   [ "${TB4_NO_CLEANUP:-0}" = 1 ] && { echo "정리 생략(TB4_NO_CLEANUP=1)"; return 0; }
@@ -56,7 +71,10 @@ dash_up() {  # dashboard as a user unit so it outlives this shell; plain backgro
   if systemctl --user is-active --quiet "$unit" 2>/dev/null; then :
   elif systemd-run --user --unit="$unit" --collect bash -c "$cmd > \$HOME/tb4_demo/runs/dashboard.log 2>&1" >/dev/null 2>&1; then :
   else setsid nohup bash -c "$cmd" > ~/tb4_demo/runs/dashboard.log 2>&1 < /dev/null & fi
-  echo "대시보드: http://127.0.0.1:8770/ (Ubuntu 브라우저)"
+  if $MAC; then
+    echo "대시보드: http://127.0.0.1:8770/ (Mac 브라우저)"
+    [ "${TB4_NO_BROWSER:-0}" = 1 ] || { sleep 2; open "http://127.0.0.1:8770/"; }
+  else echo "대시보드: http://127.0.0.1:8770/ (Ubuntu 브라우저)"; fi
 }
 dash_down() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -69,6 +87,16 @@ gate() {  # read-only preflight, report only: NOT READY no longer refuses the st
   echo "출발 전 점검(읽기 전용, 약 10초, 참고용)..."
   ./demo.sh preflight | tail -2 || echo "출발 전 점검: NOT READY 항목이 있지만 시작합니다." >&2
 }
+# macOS: the wired profile binds Fast DDS to 192.168.185.5. Without that address no program on this Mac can talk, to the
+# robot or to each other, and the only symptom would be an empty topic list. TB4_FASTDDS_PROFILE=<other file> skips this.
+mac_addr_guard() {
+  $MAC || return 0
+  [ "$TB4_FASTDDS_PROFILE" = "$HOME/tb4_demo/macos/fastdds_wired.xml" ] || return 0
+  ifconfig | grep -q "inet 192.168.185.5 " && return 0
+  echo "유선 주소 192.168.185.5가 이 Mac에 없습니다. 케이블을 꽂고 주소를 잡은 뒤 다시 실행하세요: bash ~/tb4_demo/field.sh net" >&2
+  exit 3
+}
+case "${1:-help}" in topics|dock|undock|pre|dash|start|start-real|go|estop|release|console) mac_addr_guard ;; esac
 case "${1:-help}" in
   net)    $MAC && { mac_net; exit 0; }
           nmcli -t -f NAME con show --active | grep -qx tb4-wired || nmcli con up tb4-wired
@@ -76,7 +104,7 @@ case "${1:-help}" in
   net-off) $MAC && { echo "macOS: sudo networksetup -setdhcp \"${TB4_MAC_SERVICE:-USB 10/100/1G/2.5G LAN}\""; exit 0; }
            if nmcli -t -f NAME con show | grep -qx "netplan-$(nic)"; then nmcli con up "netplan-$(nic)"  # Parallels Shared DHCP
            else nmcli con down tb4-wired; fi ;;
-  link)   if $MAC; then mac_net | head -4; ping -c 3 -t 3 192.168.185.3 | tail -2
+  link)   if $MAC; then mac_net | head -4; mac_vm_check "${TB4_MAC_SERVICE:-USB 10/100/1G/2.5G LAN}"; ping -c 3 -t 3 192.168.185.3 | tail -2
           else ip -br addr show "$(nic)"; ip -4 route show dev "$(nic)"; ping -c 3 -W 1 192.168.185.3 | tail -2; fi
           ssh -o BatchMode=yes -o ConnectTimeout=5 -o HostName=192.168.185.3 tb4 'hostname; uptime | sed "s/.*up/up/"' ;;
   topics) source ./demo_env.bash; echo "domain=$ROS_DOMAIN_ID rmw=$RMW_IMPLEMENTATION range=$ROS_AUTOMATIC_DISCOVERY_RANGE peers=${ROS_STATIC_PEERS:-none}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the wired RGB-D, LiDAR and odometry streams from the operator VM.
+"""Check the wired RGB-D, LiDAR and odometry streams from the operator laptop (Ubuntu, or macOS with RoboStack).
 
 Run with the wired DDS environment: python3 wired_check.py SECONDS
 The ROS node only subscribes. The robot probe reads the clock, the camera
@@ -9,6 +9,7 @@ load marker in ~/tb4_demo_wireless/sessions, and the current kernel journal.
 import argparse
 import json
 import os
+import platform
 import re
 import select
 import shlex
@@ -19,6 +20,7 @@ import subprocess
 import time
 from typing import NamedTuple
 from uuid import UUID
+from xml.etree import ElementTree
 
 
 NS = 1_000_000_000
@@ -35,6 +37,10 @@ TOPICS = {
     SCAN: 'sensor_msgs/msg/LaserScan',
     ODOM: 'nav_msgs/msg/Odometry',
 }
+WIRED_ADDRESS = '192.168.185.5'
+# Receive buffer both laptops need (bytes). Ubuntu: rmem_default. macOS: a UDP socket starts at 786896 bytes, less than
+# one RGB-D pair, so the Fast DDS profile has to ask for the size (macos/fastdds_wired.xml).
+MIN_RECEIVE_BUFFER = 4194304
 ROBOT_LOAD = (
     'epoch=$(cat "$HOME/tb4_demo_wireless/sessions/camera_load_epoch") && '
     'boot=$(cat /proc/sys/kernel/random/boot_id)'
@@ -285,8 +291,84 @@ def local_output(*args):
         and result.stdout.strip() == 'none') else ''
 
 
-def laptop_gates(proc=Path('/proc/sys/net/core'), command=local_output, env=None):
+def profile_receive_buffer(path):
+    """Smallest receiveBufferSize of the transports a Fast DDS profile file really uses; None when it relies on the
+    built-in transports (OS default buffer) or cannot be read."""
+    try:
+        root = ElementTree.parse(path).getroot()
+    except (OSError, TypeError, ElementTree.ParseError):
+        return None
+
+    def name(node):
+        return node.tag.rsplit('}', 1)[-1]
+
+    sizes, used, builtin = {}, [], True
+    for node in root.iter():
+        if name(node) == 'transport_descriptor':
+            fields = {name(child): (child.text or '').strip() for child in node}
+            if fields.get('receiveBufferSize', '').isdigit():
+                sizes[fields.get('transport_id')] = int(fields['receiveBufferSize'])
+        elif name(node) == 'rtps':
+            for child in node:
+                if name(child) == 'userTransports':
+                    used += [(item.text or '').strip() for item in child]
+                elif name(child) == 'useBuiltinTransports':
+                    builtin = (child.text or '').strip().lower() != 'false'
+    if builtin or not used or any(item not in sizes for item in used):
+        return None
+    return min(sizes[item] for item in used)
+
+
+def mac_gates(command, env):
+    """macOS laptop (RoboStack): the same questions as on Linux, read with macOS tools. Changes nothing."""
+    gates = []
+    value = profile_receive_buffer(env.get('FASTRTPS_DEFAULT_PROFILES_FILE'))
+    limit = command('sysctl', '-n', 'kern.ipc.maxsockbuf')
+    gates.append(('수신 버퍼 Fast DDS receiveBufferSize',
+                  value is not None and value >= MIN_RECEIVE_BUFFER and limit.isdigit() and int(limit) >= value,
+                  value if value is not None else '프로필에 없음 (macos/fastdds_wired.xml 사용)'))
+    for name, expected in [('RMW_IMPLEMENTATION', 'rmw_fastrtps_cpp'), ('ROS_DOMAIN_ID', '0'),
+                           ('CYCLONEDDS_URI', None), ('FASTDDS_BUILTIN_TRANSPORTS', 'UDPv4')]:
+        gates.append((f'DDS 환경 {name}', env.get(name) == expected, env.get(name, '미설정')))
+    device = None
+    devices, active = [], {}
+    for line in command('ifconfig').splitlines():
+        if line[:1].strip():
+            device = line.split(':', 1)[0]
+            continue
+        fields = line.split()
+        if fields[:4] == ['inet', WIRED_ADDRESS, 'netmask', '0xffffff00']:
+            devices.append(device)
+        elif fields[:1] == ['status:']:
+            active[device] = fields[1:] == ['active']
+    iface = devices[0] if len(devices) == 1 else None
+    gates.append((f'유선 주소 {WIRED_ADDRESS}/24', bool(iface), iface or '없거나 중복'))
+    gates.append(('유선 링크', bool(iface) and active.get(iface, False),
+                  (iface + (' active' if active.get(iface) else ' 연결 안 됨')) if iface else '인터페이스 없음'))
+    # A running Parallels VM bridged to the same adapter keeps its own tb4-wired address on that wire. The operator VM
+    # uses 192.168.185.5 too, so the robot then sees one address at two MAC addresses.
+    port = None
+    rows = command('networksetup', '-listallhardwareports').splitlines()
+    for name, dev in zip(rows, rows[1:]):
+        if name.startswith('Hardware Port: ') and dev.split() == ['Device:', iface]:
+            port = name[len('Hardware Port: '):]
+    vms, name, state = [], None, None
+    for line in command('prlctl', 'list', '-i').splitlines():
+        if line.startswith('Name: '):
+            name, state = line[len('Name: '):].strip(), None
+        elif line.startswith('State: '):
+            state = line[len('State: '):].strip()
+        elif port and state == 'running' and 'type=bridged' in line and f"iface='{port}'" in line:
+            vms.append(name)
+    gates.append(('같은 어댑터에 브리지된 실행 중 VM 없음', bool(iface) and not vms,
+                  ', '.join(vms) if vms else ('없음' if iface else '인터페이스 없음')))
+    return gates
+
+
+def laptop_gates(proc=Path('/proc/sys/net/core'), command=local_output, env=None, system=None):
     env = os.environ if env is None else env
+    if (platform.system() if system is None else system) == 'Darwin':
+        return mac_gates(command, env)
     gates = []
     for key in ('rmem_default', 'rmem_max'):
         try:
@@ -299,9 +381,9 @@ def laptop_gates(proc=Path('/proc/sys/net/core'), command=local_output, env=None
         gates.append((f'DDS 환경 {name}', env.get(name) == expected, env.get(name, '미설정')))
     addresses = command('ip', '-o', '-4', 'addr', 'show', 'up').splitlines()
     devices = [r[1].split('@')[0] for line in addresses if len(r := line.split()) >= 4
-               and r[2:4] == ['inet', '192.168.185.5/24']]
+               and r[2:4] == ['inet', WIRED_ADDRESS + '/24']]
     iface = devices[0] if len(devices) == 1 else None
-    gates.append(('유선 주소 192.168.185.5/24', bool(iface), iface or '없거나 중복'))
+    gates.append((f'유선 주소 {WIRED_ADDRESS}/24', bool(iface), iface or '없거나 중복'))
     routes = command('ip', '-4', 'route', 'show', 'dev', iface).splitlines() if iface else []
     gates.append(('유선 멀티캐스트 경로 224.0.0.0/4', any(line.split()[:1] == ['224.0.0.0/4']
                   for line in routes), iface or '인터페이스 없음'))

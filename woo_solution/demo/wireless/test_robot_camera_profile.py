@@ -457,9 +457,16 @@ ros2() {
             runner = demo / "demo.sh"
             runner.write_text('#!/bin/bash\nif [[ $1 == preflight ]]; then echo READY; exit 0; fi\nprintf "PARAMS=%s\\nINFLATION=%s\\nARGS=%s\\n" "$TB4_AUTOPILOT_PARAMS" "$TB4_INFLATION_RADIUS" "$*"\n')
             runner.chmod(0o755)
+            # macOS: field.sh starts nothing that uses ROS unless the wired address is on an interface.
+            tools = home / "bin"
+            tools.mkdir()
+            ifconfig = tools / "ifconfig"
+            ifconfig.write_text("#!/bin/bash\nprintf '\\tinet 192.168.185.5 netmask 0xffffff00\\n'\n")
+            ifconfig.chmod(0o755)
+            wired = {**self.env, "HOME": str(home), "TB4_NO_DASH": "1", "PATH": f"{tools}:{self.env['PATH']}"}
             profiles = []
             for mode in ("start-real", "start"):
-                result = subprocess.run(["bash", str(field), mode], env={**self.env, "HOME": str(home), "TB4_NO_DASH": "1"},
+                result = subprocess.run(["bash", str(field), mode], env=wired,
                                         capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertLess(result.stdout.index("CLEANUP-LAPTOP"), result.stdout.index("robot_demo.bash trim"))
@@ -476,11 +483,20 @@ ros2() {
             # 640x360 (the wired default) needs the 0.10 m close-range size; 0.05 m leaves the close stage empty there.
             self.assertEqual((profiles[0][0]["seen_size_m"], profiles[0][0]["end_size_m"]), (0.10, 0.10))
             hd = subprocess.run(["bash", str(field), "start-real"],
-                                env={**self.env, "HOME": str(home), "TB4_NO_DASH": "1", "TB4_RGB_RES": "720"},
+                                env={**wired, "TB4_RGB_RES": "720"},
                                 capture_output=True, text=True, timeout=5)
             self.assertEqual(hd.returncode, 0, hd.stderr)
             params = json.loads(dict(line.split("=", 1) for line in hd.stdout.splitlines() if "=" in line)["PARAMS"])
             self.assertEqual((params["seen_size_m"], params["end_size_m"]), (0.05, 0.05))
+            if sys.platform == "darwin":
+                # Without the wired address the macOS profile leaves no usable interface: refuse instead of starting.
+                ifconfig.write_text("#!/bin/bash\nprintf '\\tinet 192.168.1.2 netmask 0xffffff00\\n'\n")
+                refused = subprocess.run(["bash", str(field), "start-real"], env=wired, capture_output=True, text=True, timeout=5)
+                self.assertEqual(refused.returncode, 3, refused.stderr)
+                self.assertNotIn("ARGS=", refused.stdout)
+                other = subprocess.run(["bash", str(field), "start-real"], env={**wired, "TB4_FASTDDS_PROFILE": str(home / "other.xml")},
+                                       capture_output=True, text=True, timeout=5)
+                self.assertEqual(other.returncode, 0, other.stderr)   # another profile: the guard does not apply
 
     def test_cam_check_labels_only_known_ir(self):
         for env, expected in [

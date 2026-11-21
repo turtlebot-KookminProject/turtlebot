@@ -39,6 +39,8 @@ if [[ ${1:-} == wired-check ]]; then
   [[ ${TB4_WIRED:-0} == 1 ]] || { echo 'usage: TB4_WIRED=1 session.bash wired-check [seconds|--long] [--dry-run] [--raw-360]' >&2; exit 2; }
   export TB4_DOMAIN=0 TB4_RMW=rmw_fastrtps_cpp TB4_DISCOVERY_RANGE=SUBNET
   unset CYCLONEDDS_URI TB4_CYCLONEDDS_URI
+  # macOS: UDP only and a 4 MiB receive buffer, the profile field.sh runs the mission with.
+  [ "$(uname -s)" = Darwin ] && export TB4_FASTDDS_PROFILE="${TB4_FASTDDS_PROFILE-$HOME/tb4_demo/macos/fastdds_wired.xml}"
   source "$DEMO/demo_env.bash"
   export ROS_STATIC_PEERS=192.168.185.3
   exec python3 "$W/wired_check.py" "${@:2}"
@@ -128,7 +130,9 @@ case "${1:-help}" in
     if "${RSSH[@]}" "systemctl --user is-active --quiet tb4-demo-cmd-filter || systemctl --user is-active --quiet tb4-monitor-bridge"; then
       echo "robot session or monitor is running: session.bash down / monitor-down first" >&2; exit 3
     fi
-    tar -C "$W" -cf - "${RFILES[@]}" | "${RSSH[@]}" "mkdir -p ~/tb4_demo_wireless && tar -C ~/tb4_demo_wireless -xf -"
+    # macOS tar adds extended-attribute headers that GNU tar on the robot reports for every file.
+    TAR=(tar); [ "$(uname -s)" = Darwin ] && TAR=(env COPYFILE_DISABLE=1 tar --no-xattrs)
+    "${TAR[@]}" -C "$W" -cf - "${RFILES[@]}" | "${RSSH[@]}" "mkdir -p ~/tb4_demo_wireless && tar -C ~/tb4_demo_wireless -xf -"
     want="$(cd "$W" && sha256sum "${RFILES[@]}")"
     got="$("${RSSH[@]}" "cd ~/tb4_demo_wireless && sha256sum ${RFILES[*]}")"
     if [ "$want" = "$got" ]; then echo "robot files: ${#RFILES[@]} identical"; else
