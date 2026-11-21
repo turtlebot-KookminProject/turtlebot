@@ -100,7 +100,7 @@ bash ~/tb4_demo/field.sh link    # ping과 SSH가 되면 준비 끝
 
 ## 설치 (macOS, Apple silicon)
 
-> **상태 (2026-11-20): 실험용, 실주행에는 쓰지 않는다.** 설치와 단위 시험은 되지만, SIL에서 Nav2 lifecycle이 `controller_server`를 90 s 동안 기다리다 실패했다(FastDDS SHM 전송 오류). 실물 로봇 연결도 끊겼다. 실주행은 Ubuntu 노트북이나 VM으로 한다. [오늘 정리](field_runs/2026-11-20_SUMMARY.md) 참고.
+> **상태 (2026-11-21): 로봇 없이 확인한 데까지. 실주행은 아직 Ubuntu 노트북이나 VM으로 한다.** Mac에서 단위 시험은 모두 통과하고 가상 로봇 임무도 끝까지 돈다. 다만 같은 가상 로봇 조건에서 주행 목표가 중간에 실패하는 횟수가 Ubuntu 서버보다 많고(아래 표), 실물 로봇과는 아직 연결해 보지 못했다. 11월 20일에는 Mac을 로봇에 연결했을 때 연결이 끊겼다. [그날 정리](field_runs/2026-11-20_SUMMARY.md) 참고.
 
 VM 없이 Mac에서 바로 돌릴 때. ROS 2 Jazzy는 [RoboStack](https://robostack.github.io/)(conda-forge 빌드)을 pixi로 받는다. 환경 정의는 `macos/pixi.toml`, 버전 고정은 `macos/pixi.lock`이다.
 
@@ -109,18 +109,64 @@ cd turtlebot/woo_solution
 bash install_mac.sh       # pixi가 없으면 Homebrew로 설치. ROS 환경 약 3 GB를 ~/tb4_demo/macos에 받는다
 ```
 
-`~/tb4_demo/demo`, `~/tb4_demo_ws`, `~/tb4_demo/field.sh`를 Ubuntu와 같은 위치에 만든다. 이후 명령은 [실행](#실행)과 같다. Ubuntu와 다른 점:
+`~/tb4_demo/demo`, `~/tb4_demo_ws`, `~/tb4_demo/field.sh`, `~/tb4_demo/sim_mac.sh`를 만든다. 이후 명령은 [실행](#실행)과 같다. Ubuntu와 다른 점:
 
-- USB LAN 어댑터가 Parallels VM에 연결돼 있으면 Mac에서 보이지 않는다. VM과 Mac 중 한쪽만 로봇에 연결할 수 있다. Parallels에서 어댑터를 VM에서 빼면 VM 쪽 연결은 끊긴다.
+- **터미널 앱에서 실행한다.** 에이전트나 백그라운드 도구가 띄운 프로세스는 macOS가 낮은 우선순위(QoS utility)로 돌린다. 그 자식 프로세스도 같다. 같은 가상 로봇 임무에서 "제어 주기 20 Hz를 놓쳤다"는 경고가 그렇게 띄웠을 때 1585번, 터미널 앱에서 띄웠을 때 1~9번 나왔다.
+- **운영 VM을 먼저 멈춘다.** VM이 같은 USB LAN 어댑터에 브리지로 붙어 있으면 VM도 192.168.185.5를 쓴다. 로봇에게는 한 주소가 두 장치로 보인다. `prlctl suspend "ROS 2 Jazzy Desktop 24.04"` 뒤에 연결한다. `field.sh net`과 `field.sh link`가 이 상태를 경고로 알려 준다. 어댑터를 VM에 USB로 넘긴 구성이면 Mac에서는 어댑터가 보이지 않는다.
 - 유선 주소는 직접 설정한다(Mac 네트워크 설정이라 스크립트가 바꾸지 않는다). `field.sh net`이 현재 상태와 명령을 보여 준다.
 
   ```bash
   sudo networksetup -setmanual "USB 10/100/1G/2.5G LAN" 192.168.185.5 255.255.255.0
   ```
   어댑터 이름이 다르면 `TB4_MAC_SERVICE="<서비스 이름>"`을 앞에 붙인다(`networksetup -listallnetworkservices`로 확인). DHCP로 돌리기는 `field.sh net-off`가 알려 준다.
+- **Fast DDS 설정이 다르다.** 공유 메모리 전송이 macOS에서 실패해서 UDP만 쓴다. 설정 파일은 유선용 `macos/fastdds_wired.xml`과 Mac 안에서만 돌릴 때 쓰는 `macos/fastdds_localhost.xml`이다. `field.sh`와 `demo_env.bash`가 고른다. 가상 로봇 카메라(640×360 원본, 한 쌍 691 kB + 461 kB, 초당 6쌍)를 같은 Mac에서 받아 보고 정한 값이다.
+
+  | 설정 | 받은 RGB | 받은 깊이 |
+  |---|---|---|
+  | 수신 버퍼 기본값(786,896바이트), 주소 1개 | 초당 2.0장, 최대 4.4초 끊김 | 초당 2.0장 |
+  | 송신 1 MiB·수신 4 MiB, 주소 1개 (현재 설정) | 초당 5.7장 | 초당 5.7장 |
+  | 송신 1 MiB·수신 4 MiB, 주소 2개 이상(제한 없음, 또는 127.0.0.1 + 유선 주소) | 15초에 0~2장 | 초당 4.7~4.9장 |
+
+  그래서 유선 설정은 192.168.185.5 하나에만 묶는다. 노트북 안의 프로그램끼리도 이 주소로 통신하므로 케이블을 꽂고 주소를 잡은 뒤에 시작한다. 주소가 없으면 `field.sh`가 ROS를 쓰는 명령을 시작하지 않고 알려 준다. 이 설정으로 로봇 토픽이 보이지 않으면 `TB4_FASTDDS_PROFILE=~/tb4_demo/fastdds_wired_peers.xml`을 앞에 붙여 Ubuntu용 설정과 비교한다.
+- 유선 수신 점검(`session.bash wired-check`)이 Mac에서도 돈다. 점검 항목은 설정 파일의 수신 버퍼, DDS 환경, 유선 주소가 한 인터페이스에만 있는지, 링크 상태, 같은 어댑터에 브리지된 실행 중 VM이다.
 - `setsid`가 macOS에 없어서 `demo/macos_bin/setsid`(같은 동작)를 쓴다. `demo_env.bash`가 macOS면 pixi 환경과 이 경로를 자동으로 잡는다.
 - conda의 setuptools에서 `colcon --symlink-install`이 실패해서 macOS는 일반 빌드다. `ws_src`를 고치면 `install_mac.sh`를 다시 돌린다.
-- pixi의 pytest는 ROS `launch_testing` 플러그인과 맞지 않는다. 시험은 파일별로 `python test_x.py`로 돌린다(2026-11-20: 33개 중 31개 통과. `test_arrival_face.py`는 Ubuntu VM에서도 실패하는 기존 문제). team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다. 로봇 쪽 파일(`~/tb4_demo_wireless`)은 이미 이 버전과 같다(2026-11-20 해시 확인).
+- pixi의 pytest는 ROS `launch_testing` 플러그인과 맞지 않는다. 시험은 파일별로 `python test_x.py`로 돌린다. team_solution을 설치해 둔 노트북이면 그 설치가 이 버전으로 바뀐다.
+
+Mac에서 확인한 것(2026-11-21, 로봇 없음):
+
+| 확인 | 결과 |
+|---|---|
+| 단위 시험 (파일별 실행) | 39개 파일 모두 통과 |
+| 가상 로봇 임무, `field.sh start-real`과 같은 설정, 640×360 (`pd_p1_A_v1`) | 351.8초에 3개 모두 찾음. 접촉 0, 잘못된 ID 0, 지도·`markers.csv`·rosbag 저장 |
+| 같은 임무에서 중간에 실패한 주행 목표 | Mac에서 4번 돌려 4개(끝까지 돈 실행, 목표 23개 중), 3개(172초까지), 9개(250초까지), 3개(106초까지). 뒤의 세 번은 도중에 멈춘 실행이다. 같은 조건의 Ubuntu 서버 3회 실행은 0개 |
+| 실패 원인 | 경로 계획 요청의 응답이 제때 오지 않거나(`Timed out while waiting for action server to acknowledge goal request`) 진행 방향에 장애물이 있다고 판단해 멈춘 경우다. 응답 대기를 20 ms에서 200 ms로 늘려도 줄지 않았다. 원인은 찾지 못했다 |
+| 실물 로봇 연결 | 안 함 |
+
+가상 로봇으로 탐색을 보려면 터미널 앱에서:
+
+```bash
+bash ~/tb4_demo/sim_mac.sh start-real    # field.sh start-real과 같은 탐색 설정, 카메라 640×360. 대시보드 http://127.0.0.1:8771/
+bash ~/tb4_demo/sim_mac.sh go
+bash ~/tb4_demo/sim_mac.sh stop
+```
+
+`start`는 탐색 설정을 넣지 않은 기본 동작이다. `TB4_RGB_RES=720`을 앞에 붙이면 RGB 1280×720 MJPEG + 깊이 640×360으로 돈다.
+
+Mac을 로봇에 연결할 때의 순서(아직 로봇에서 확인하지 않음):
+
+```bash
+prlctl suspend "ROS 2 Jazzy Desktop 24.04"       # 운영 VM이 같은 어댑터를 쓰고 있을 때
+sudo networksetup -setmanual "USB 10/100/1G/2.5G LAN" 192.168.185.5 255.255.255.0
+bash ~/tb4_demo/field.sh net                      # 주소, 링크, VM 경고
+bash ~/tb4_demo/field.sh link                     # ping, SSH
+bash ~/tb4_demo/field.sh topics                   # 로봇 토픽이 보이는지
+bash ~/tb4_demo/field.sh cam                      # 로봇 카메라 프로필 (정지 상태)
+TB4_WIRED=1 bash ~/tb4_demo/demo/wireless/session.bash wired-check 300 --raw-360   # 5분 수신 점검. 720 프로필이면 --raw-360을 뺀다
+bash ~/tb4_demo/field.sh start-real               # 여기부터는 [실행](#실행)과 같다
+```
+
+끝나면 `sudo networksetup -setdhcp "USB 10/100/1G/2.5G LAN"`으로 되돌리고 VM은 `prlctl resume`으로 깨운다.
 
 2026-11-20에 이 폴더만으로 새 계정(Ubuntu 24.04 + ROS 2 Jazzy)에 설치해서 확인했다.
 
@@ -219,5 +265,6 @@ ping과 SSH는 되는데 노트북에서 로봇 노드가 4개만 보이고 `/sc
 | `ws_src/` | ROS 패키지 `osp_tb4`, `autopilot_package` |
 | `install_laptop.sh` | 노트북 설치 스크립트 |
 | `field.sh`, `fastdds_wired_peers.xml` | 현장 실행 도우미, 유선 탐색 설정 |
+| `install_mac.sh`, `sim_mac.sh`, `macos/` | macOS 설치, Mac 안에서 도는 가상 로봇 실행 도우미, pixi 환경과 Fast DDS 설정 |
 | `README_ko.md` | 상세 실행 문서. 11월 19일 기준이라 기본 속도(0.25 m/s) 같은 일부 수치가 옛 값이고 두 단계 탐색 설명이 없다. 다르면 이 README가 맞다 |
 | `source_manifest.json` | 파일별 SHA-256과 출처 |
