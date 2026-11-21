@@ -9,7 +9,7 @@ import numpy as np
 
 
 def audit(run):
-    scene = json.loads(next((run / 'scenario').glob('random_studio*.json')).read_text())
+    scene = json.loads(next((run / 'scenario').glob('*.json')).read_text())
     prior = json.loads((run / 'prior_application/first_application.json').read_text())
     transform = prior['registration']
     rotation, translation = np.asarray(transform['R']), np.asarray(transform['t'])

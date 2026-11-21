@@ -29,6 +29,7 @@ small{color:#a5b9c8} #goal{font-variant-numeric:tabular-nums}
 <button id="latest">최신 위치</button> <button id="fit">지도 맞춤</button>
 <h2>지도 레이어</h2>
 <label><input type="checkbox" id="truth" checked> 🟨 ArUco 정답 위치 <small id="reference"></small></label>
+<label><input type="checkbox" id="confirmed" checked> 🟩 로봇이 확정한 ArUco</label>
 <label><input type="checkbox" id="trail" checked> 🟦 실제 이동 경로</label>
 <label><input type="checkbox" id="samples"> ⚪ 이동 경로 5m 표본</label>
 <label><input type="checkbox" id="plan" checked> 🟩 Nav2 계획 경로</label>
@@ -182,6 +183,14 @@ function draw() {
     ctx.fillStyle='#172631';ctx.font='bold 13px system-ui';ctx.strokeStyle='#fff';ctx.lineWidth=3;
     ctx.strokeText(String(target.id),x+10,y-4);ctx.fillText(String(target.id),x+10,y-4);
   }
+  if($('confirmed').checked)for(const marker of data.confirmed_markers||[]){
+    if(marker.time>t)continue;
+    const [x,y]=point(...marker.xy);
+    dot(x,y,'#1bb88c',5);
+    ctx.font='bold 13px system-ui';
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeText('확정 '+marker.id,x+9,y-18);
+    ctx.fillStyle='#005546';ctx.fillText('확정 '+marker.id,x+9,y-18);
+  }
   if(goal){
     const [x,y]=point(goal.x,goal.y);dot(x,y,result?'#91a3af':'#16c193',6);
     $('goal').replaceChildren();
@@ -230,7 +239,7 @@ raster.onload=draw;
 $('time').oninput=()=>{follow=false;draw()};
 $('latest').onclick=()=>{follow=true;update(data)};
 $('fit').onclick=()=>{fit();draw()};
-for(const id of ['truth','trail','samples','plan','heat','captureHeat'])$(id).onchange=draw;
+for(const id of ['truth','confirmed','trail','samples','plan','heat','captureHeat'])$(id).onchange=draw;
 canvas.addEventListener('wheel',event=>{
   event.preventDefault();
   const next=Math.max(.2,Math.min(30,view.scale*Math.exp(-event.deltaY*.001)));

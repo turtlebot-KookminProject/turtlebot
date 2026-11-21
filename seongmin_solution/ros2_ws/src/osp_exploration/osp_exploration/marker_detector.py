@@ -16,7 +16,7 @@ from cv_bridge import CvBridge,CvBridgeError
 from message_filters import Subscriber,ApproximateTimeSynchronizer
 from tf2_ros import Buffer,TransformListener,TransformException
 from .core import depth_point,LandmarkTrack,rotation
-from .inspection import surface_normal,capture_quality,save_capture
+from .inspection import surface_normal,save_capture
 from .ros_utils import apply_tf,main_node
 
 
@@ -43,7 +43,7 @@ class MarkerDetector(Node):
         cv2.setNumThreads(1)
         defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
                   'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
-                  'rectify_registered_rgbd':False,'min_marker_side_px':14.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+                  'rectify_registered_rgbd':False,'min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
         self.rectification_cache=None
@@ -113,39 +113,47 @@ class MarkerDetector(Node):
             if self.stationary_since is None:self.stationary_since=t
         else:self.stationary_since=None
 
-    def maybe_capture(self,mid,image,rgb,polygon,point,normal,tf,K):
-        request=self.inspection
-        if (self.output is None or normal is None or self.odom is None or mid in self.captures
-            or request.get('run_id')!=self.run_id or request.get('id')!=mid or request.get('stage')!='capture'
-            or time.monotonic()-self.request_received>1.5 or mid not in self.confirmed):return
-        stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
-        odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
-        if abs(odom_stamp-stamp)>.3 or stamp<request.get('not_before',0.):return
-        v=self.odom.twist.twist
-        okay,quality=capture_quality(polygon,rgb.width,rgb.height,point,normal,np.hypot(v.linear.x,v.linear.y),v.angular.z,0. if self.stationary_since is None else stamp-self.stationary_since)
-        try:
-            base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
-            q=base.rotation;yaw=float(np.arctan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
-            feedback={'run_id':self.run_id,'id':mid,'stamp':stamp,'okay':okay,'quality':quality,
-                      'yaw_correction':-float(np.arctan2(point[0],point[2])),
-                      'robot_pose':[base.translation.x,base.translation.y,yaw]}
-            self.capture_feedback_pub.publish(String(data=json.dumps(feedback)))
-            if self.output and stamp-self.feedback_last.get(mid,-1e9)>=.2:
-                with (self.output/'capture_quality_events.jsonl').open('a') as f:f.write(json.dumps(feedback)+'\n')
-                self.feedback_last[mid]=stamp
-        except (TransformException,OSError) as exc:self.warn_once('capture_feedback',str(exc))
-        if not okay:return
+    def maybe_capture(self, mid, image, rgb, polygon, point, normal, K):
+        if self.output is None or mid not in self.confirmed or mid in self.captures:
+            return
+        corners = np.asarray(polygon).reshape(4, 2)
+        if (not np.isfinite(corners).all() or np.any(corners < 0) or
+                np.any(corners >= [rgb.width, rgb.height])):
+            return
+
+        stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
+        quality = {'distance_m': float(np.linalg.norm(point)),
+                   'center_fraction': (corners.mean(axis=0)/[rgb.width,rgb.height]).tolist()}
+        if normal is not None:
+            angle = np.arccos(np.clip(-np.dot(normal, point)/max(quality['distance_m'],1e-6),-1,1))
+            quality['frontal_angle_deg'] = float(np.degrees(angle))
+        if self.odom is not None:
+            odom_stamp = self.odom.header.stamp.sec + self.odom.header.stamp.nanosec/1e9
+            if abs(odom_stamp-stamp)<=.3:
+                twist=self.odom.twist.twist
+                quality.update(linear_speed_mps=float(np.hypot(twist.linear.x,twist.linear.y)),
+                               angular_speed_radps=float(twist.angular.z))
+                if self.stationary_since is not None:
+                    quality['stationary_seconds'] = max(0.,stamp-self.stationary_since)
+        metadata = {'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,
+                    'camera_frame':self.info.header.frame_id,'capture_policy':'first_confirmed_rgb',
+                    'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':corners.tolist(),
+                    'camera_K':K.ravel().tolist(),'quality':quality}
         try:
             pose=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
-            metadata={'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,'camera_frame':self.info.header.frame_id,
-                      'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':np.asarray(polygon).reshape(4,2).tolist(),
-                      'robot_pose_map':{'x':pose.translation.x,'y':pose.translation.y,'q':[pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w]},
-                      'camera_K':K.ravel().tolist(),'quality':quality,'navigation_goal':request.get('goal')}
+            q=pose.rotation
+            metadata['robot_pose_map']={'x':pose.translation.x,'y':pose.translation.y,
+                                        'q':[q.x,q.y,q.z,q.w]}
+        except TransformException:
+            pass  # 지도상의 마커 위치는 영상 시각의 카메라 좌표 변환으로 이미 구했다.
+        try:
             self.captures[mid]=save_capture(self.output,mid,image,metadata)
-            self.captures[mid]['marker_map_xy']=metadata['marker_map_xyz'][:2]
-            self.get_logger().info(f'Stationary frontal RGB captured for marker {mid}: {self.captures[mid]["image"]}')
-            self.publish()
-        except (OSError,TransformException) as exc:self.get_logger().warning(f'Capture pending: {exc}')
+        except OSError as exc:
+            self.get_logger().warning(f'Capture pending: {exc}')
+            return
+        self.captures[mid]['marker_map_xy']=metadata['marker_map_xyz'][:2]
+        self.get_logger().info(f'RGB captured for confirmed marker {mid}: {self.captures[mid]["image"]}')
+        self.publish()
 
     def on_images(self,rgb,depth):
         if not self.running or self.info is None:return
@@ -234,7 +242,7 @@ class MarkerDetector(Node):
         hint = {'id':mid,'origin':[camera.x,camera.y],'direction':direction.tolist(),
                 'observations':count,'last_seen':stamp,'short_edge_px':float(edge)}
         self.small_tracks[mid] = hint
-        if count == 3 and self.output:
+        if count == 2 and self.output:
             try:
                 with (self.output/'small_marker_hints.jsonl').open('a') as stream:
                     stream.write(json.dumps(hint)+'\n')
@@ -278,6 +286,16 @@ class MarkerDetector(Node):
             hint = {'id':key,'point':point.tolist(),'origin':origin.tolist(),
                     'direction':(direction/norm).tolist(),'observations':count,
                     'last_seen':stamp,'short_edge_px':min(w,h),'unread':True}
+            # 작은 표식 주변의 벽면으로 법선을 추정해 비스듬한 접근을 피한다.
+            bounds=np.array([[x-w,y-h],[x+2*w,y-h],[x+2*w,y+2*h],[x-w,y+2*h]])
+            bounds=np.clip(bounds,[0,0],[gray.shape[1]-1,gray.shape[0]-1])
+            camera_normal=surface_normal(depth,bounds,K)
+            if camera_normal is not None:
+                q=tf.transform.rotation
+                world_normal=(rotation((q.x,q.y,q.z,q.w))@camera_normal)[:2]
+                length=np.linalg.norm(world_normal)
+                if length>.5 and np.dot(world_normal,-direction)>0.:
+                    hint['surface_normal']=(world_normal/length).tolist()
             self.unread_tracks[key] = hint
             if count==3 and self.output:
                 try:
@@ -338,7 +356,11 @@ class MarkerDetector(Node):
                 distance=float(np.linalg.norm(point))
                 accepted=history.observe(mapped,distance,stamp)
                 self.record_observation(mid,point,distance,stamp,tf,accepted,history)
-                if not accepted:continue
+                if not accepted:
+                    # 지도 좌표 융합에서 제외한 관측도 기존 위치와 일치하면 촬영에 사용할 수 있다.
+                    if mid in self.confirmed and np.linalg.norm(mapped-history.point)<=.15:
+                        self.maybe_capture(mid,image,rgb,polygon,point,normal,K)
+                    continue
                 if history.last_reset:
                     self.confirmed.discard(mid);self.approached.discard(mid)
                 if normal is not None:
@@ -356,7 +378,9 @@ class MarkerDetector(Node):
                         'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z)}
                 except TransformException:pass
                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
-                self.maybe_capture(mid,image,rgb,polygon,point,normal,tf,K)
+                if len(history)>=self.p('min_observations') and mid in self.approached:
+                    self.confirmed.add(mid)
+                self.maybe_capture(mid,image,rgb,polygon,point,normal,K)
             if self.debug.get_subscription_count():
                 cv2.aruco.drawDetectedMarkers(image,corners,ids);out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
         except TransformException:
@@ -376,7 +400,7 @@ class MarkerDetector(Node):
                             **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
         now = self.get_clock().now().nanoseconds/1e9
         hints = [h for h in self.small_tracks.values()
-                 if h['observations'] >= 3 and 0. <= now-h['last_seen'] < 3.]
+                 if h['observations'] >= 2 and 0. <= now-h['last_seen'] < 3.]
         hints.extend(h for h in self.unread_tracks.values()
                      if h['observations'] >= 3 and 0. <= now-h['last_seen'] < 3.)
         self.pub.publish(String(data=json.dumps({'small_hints':hints,'run_id':self.run_id,'frame_id':self.p('map_frame'),'markers':entries,'frame_pipeline':dict(self.frame_pipeline)})))

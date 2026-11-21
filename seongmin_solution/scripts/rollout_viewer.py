@@ -43,7 +43,7 @@ def load_run(run):
                        'image': base64.b64encode(encoded).decode()}
     targets = []
     prior = document(run / 'prior_application' / 'first_application.json').get('registration')
-    manifests = sorted((run / 'scenario').glob('random_studio*.json'))
+    manifests = sorted((run / 'scenario').glob('*.json'))
     scene = document(manifests[0]) if manifests else {}
     spawn = scene.get('spawn_world_xy_yaw')
     target_reference = '미정합'
@@ -70,6 +70,7 @@ def load_run(run):
         track.append([frame['mission_elapsed_s'], x-c*dx+s*dy, y-s*dx-c*dy, angle])
     goals = []
     outcomes = []
+    confirmation_times = {}
     for event in records(run / 'planning_decisions.jsonl'):
         goal = event['goal']
         if event['event'] == 'selected':
@@ -77,6 +78,14 @@ def load_run(run):
         elif event['event'] == 'result':
             outcomes.append({'time': event['elapsed_wall'], 'id': goal['goal_id'],
                              'success': goal['succeeded']})
+        elif event['event'] == 'capture_cost_updated':
+            for marker_id in goal['marker_ids']:
+                confirmation_times.setdefault(marker_id, event['elapsed_wall'])
+    confirmed_markers = [
+        {'id': marker['id'], 'xy': [marker['x'], marker['y']],
+         'time': confirmation_times.get(marker['id'], mission.get('elapsed_seconds', 0.))}
+        for marker in document(run / 'markers.json').get('markers', [])
+    ]
     weights = list(records(run / 'travel_weights.jsonl'))
     if not weights:
         weight = document(run / 'runtime_parameters_verified.json').get('explorer', {}).get('revisit_weight')
@@ -103,7 +112,7 @@ def load_run(run):
                                 'visits': [[x, y, min(count, 3)] for (x, y), count in counts.items()]})
     return {'run': run.name, **display_map, 'mission': mission,
             'track': track, 'goals': goals, 'outcomes': outcomes, 'targets': targets,
-            'target_reference': target_reference,
+            'target_reference': target_reference, 'confirmed_markers': confirmed_markers,
             'weights': weights,
             'paths': list(records(run / 'navigation_paths.jsonl'))}
 

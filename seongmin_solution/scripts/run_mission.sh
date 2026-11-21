@@ -38,6 +38,13 @@ if [[ "${1:-}" == "--practice" ]]; then
   spawn_x=1.0
   spawn_y=1.0
   shift
+elif [[ "${1:-}" == "--desk-legs" ]]; then
+  shift
+  desktop_world_dir="$PROJECT_ROOT/results/desk_leg_world"
+  python3 "$PROJECT_ROOT/kookmin_gazebo/scripts/generate_desk_leg_world.py" --output-dir "$desktop_world_dir"
+  world_path="$desktop_world_dir/studio_desk_legs.sdf"
+  scenario_manifest="${world_path%.sdf}.json"
+  scene_name="실측 책상 배치 + 의자 없음 + 책상 다리 ArUco 3개"
 elif [[ "${1:-}" == "--random" ]]; then
   shift
   if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
@@ -49,7 +56,9 @@ elif [[ "${1:-}" == "--random" ]]; then
   marker_args=()
   if [[ -n "${SPAWN_SEED:-}" ]]; then marker_args+=(--spawn-seed "$SPAWN_SEED"); fi
   if [[ -n "${MARKER_SEED:-}" ]]; then marker_args+=(--marker-seed "$MARKER_SEED"); fi
-  if [[ -n "${MARKER_SCALE_MIN:-}" ]]; then marker_args+=(--marker-scale-min "$MARKER_SCALE_MIN" --marker-scale-max "${MARKER_SCALE_MAX:-1}"); fi
+  if [[ -n "${MARKER_SIZE_M:-}" ]]; then
+    marker_args+=(--marker-size-m "$MARKER_SIZE_M")
+  elif [[ -n "${MARKER_SCALE_MIN:-}" ]]; then marker_args+=(--marker-scale-min "$MARKER_SCALE_MIN" --marker-scale-max "${MARKER_SCALE_MAX:-1}"); fi
   python3 "$PROJECT_ROOT/kookmin_gazebo/scripts/generate_random_world.py" --seed "$random_seed" "${marker_args[@]}"
   world_path="$PROJECT_ROOT/kookmin_gazebo/worlds/random_studio_seed_${random_seed}.sdf"
   scenario_manifest="${world_path%.sdf}.json"

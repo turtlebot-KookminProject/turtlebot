@@ -175,22 +175,51 @@ def search_view_goals(grid,resolution,origin,robot_xy,observed,radius=.32,blocke
     return sorted(result,key=lambda p:p['score'],reverse=True)
 
 
+def spatial_coverage_stops(safe, resolution, origin, distances, trail, limit, focus_xy=None):
+    """도달 가능한 자유 공간 중 실제 궤적에서 먼 곳에 관측점을 배정한다."""
+    from scipy.spatial import cKDTree
+
+    if not trail or limit<=0:
+        return []
+    stride=max(1,round(.9/resolution))
+    cells=np.argwhere(safe & np.isfinite(distances))
+    cells=cells[(cells[:,0]%stride==0)&(cells[:,1]%stride==0)]
+    if not len(cells):
+        return []
+    points=np.array([cell_to_world(*cell,origin,resolution) for cell in cells])
+    gaps=cKDTree(trail).query(points)[0]
+    if focus_xy is not None:
+        gaps[np.linalg.norm(points-focus_xy,axis=1)>4.]=0.
+    travel=distances[tuple(cells.T)]
+    stops=[]
+    for _ in range(limit):
+        index=int(np.argmax(gaps/(1.+.04*travel)))
+        if gaps[index]<1.6:
+            break
+        x,y=points[index]
+        stops.append({'x':float(x),'y':float(y),'yaw':0.,'distance':float(travel[index]),
+                      'surface_keys':set(),'sector':sector_key(x,y),
+                      'space_probe':True,'trail_gap_m':float(gaps[index])})
+        gaps=np.minimum(gaps,np.linalg.norm(points-points[index],axis=1))
+    return stops
+
+
 def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_cell,
-                   max_stops=12, dispersion_weight=.18, multipliers=None, **view_options):
+                   max_stops=12, dispersion_weight=.18, multipliers=None, region_visits=None, focus_xy=None, regional_travel=None, trail=(), **view_options):
     """도달 가능한 카메라 관측점으로 출발점에 돌아오지 않는 순회를 근사한다."""
     from .core import grid_travel_distances
 
     candidates = search_view_goals(grid, resolution, origin, robot_xy, observed,
                                    local_surfaces=True, whole_map=True, **view_options)
-    if multipliers is not None:
+    if multipliers is not None or trail:
         travel = grid_travel_distances(safe, start_cell, resolution, multipliers=multipliers)
         for candidate in candidates:
             cell = world_to_cell(candidate['x'], candidate['y'], origin, resolution)
             candidate['travel_cost'] = float(travel[cell])
-            candidate['local_revisit_cost'] = float(multipliers[cell]-1.)
+            candidate['local_revisit_cost'] = float(multipliers[cell]-1.) if multipliers is not None else 0.
     remaining = set().union(*(p['surface_keys'] for p in candidates))
     total = len(remaining)
-    stops = []
+    stops = spatial_coverage_stops(safe,resolution,origin,travel,trail,min(4,max_stops//3),focus_xy) if trail else []
     if candidates:
         from scipy.sparse import csr_matrix
 
@@ -204,17 +233,34 @@ def coverage_route(grid, resolution, origin, robot_xy, observed, *, safe, start_
         uncovered = np.ones(total, dtype=np.int16)
         positions = np.array([(view['x'], view['y']) for view in candidates])
         cost = 1. + .08 * np.array([view.get('travel_cost',view['distance']) for view in candidates])
-        cost += np.array([view.get('local_revisit_cost',0.) for view in candidates])
-        for _ in range(max_stops):
+        visits = region_visits or {}
+        cost += np.array([view.get('local_revisit_cost',0.) + .5*visits.get(tuple(view['sector']),0)
+                          for view in candidates])
+        nearby = np.linalg.norm(positions-focus_xy,axis=1)<=4. if focus_xy is not None else None
+        region_cells = (np.array([regional_travel.get(tuple(v['sector']),0) for v in candidates])
+                        if regional_travel is not None else None)
+        probe_index = 2 if focus_xy is not None else 0
+        for i in range(max_stops-len(stops)):
             gains = incidence @ uncovered
-            index = int(np.argmax(gains / cost))
+            eligible = (nearby & (gains>0)) if nearby is not None and i<2 else None
+            utility=gains/cost
+            if eligible is not None and np.any(eligible):
+                utility=np.where(eligible,utility,-np.inf)
+            regional_probe=False
+            if region_cells is not None and i==probe_index:
+                eligible=(gains>=3)&np.isfinite(cost)
+                if np.any(eligible):
+                    least=region_cells[eligible].min()
+                    utility=np.where(eligible & (region_cells==least),utility,-np.inf)
+                    regional_probe=True
+            index = int(np.argmax(utility))
             gain = int(gains[index])
             if not gain:
                 break
             best = candidates[index]
             uncovered[incidence.indices[incidence.indptr[index]:incidence.indptr[index+1]]] = 0
             remaining.difference_update(best['surface_keys'])
-            stops.append(dict(best, planned_gain=gain))
+            stops.append(dict(best, planned_gain=gain, **({'regional_probe': True} if regional_probe else {})))
             separation = np.linalg.norm(positions-positions[index], axis=1)
             cost += dispersion_weight * np.exp(-.5 * (separation/1.15)**2)
     if not stops:

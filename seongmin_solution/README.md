@@ -1,5 +1,7 @@
 # OSP Final Project: 미지 공간 탐색과 ArUco 목표물 찾기
 
+[최신 SOTA 정책과 시뮬레이션·실기 실행 안내](SOTA.md)
+
 `OSP_final_project.pdf`의 2~4, 8쪽에 맞춘 ROS 2 Jazzy / Gazebo Harmonic 실험 프로젝트입니다. TurtleBot4 Standard 모델로 지도를 만들며 이동하고, 미공개 ID·크기의 ArUco 목표물 3개를 RGB-D 영상으로 찾아 지도에 표시하고 저장합니다. 제한시간 기본값은 **실제 경과시간 600초**입니다.
 
 2026-11-10 책상·의자 기준 배치: 미관측 구역 우선 탐색과 TF 시각 보완 후 **6분 47초에 마커 3개 정면 RGB 저장 완료**. [기준 배치 롤아웃·MP4·검증 결과](results/rollouts/20261110_coverage_final/README.md).

@@ -30,6 +30,12 @@ class Explorer(Node):
         self.declare_parameter('captured_marker_radius_m', 3.)
         self.declare_parameter('captured_marker_weight', .25)
         self.capture_positions = {}
+        self.capture_repositioned = False
+        self.frontier_arrivals = []
+        self.frontier_focus = None
+        self.frontier_focus_remaining = 0
+        self.coverage_legs_since_frontier = 0
+        self.coverage_sector_visits = {}
         self.completed_transits = []
         self.small_hints = []
         self.small_retry = {}
@@ -68,6 +74,11 @@ class Explorer(Node):
             self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.capture_positions.clear()
+            self.frontier_arrivals.clear()
+            self.frontier_focus = None
+            self.frontier_focus_remaining = 0
+            self.coverage_legs_since_frontier = 0
+            self.coverage_sector_visits.clear()
             self.completed_transits.clear()
             self.small_hints.clear()
             self.small_retry.clear()
@@ -220,6 +231,12 @@ class Explorer(Node):
         if self.running and self.kind=='navigate' and self.active_goal:
             p=self.active_goal
             self.visits.append((p['x'],p['y'],self.now()))
+            if p['reason'] in ('frontier','search_frontier'):
+                self.coverage_legs_since_frontier = 0
+            elif p['reason'] in ('surface_transit','surface_coverage'):
+                self.coverage_legs_since_frontier += 1
+                sector = tuple(p['sector'])
+                self.coverage_sector_visits[sector] = self.coverage_sector_visits.get(sector,0)+1
         if not self.running:self.goal_handle.cancel_goal_async()
         self.goal_handle.get_result_async().add_done_callback(self.finished)
 
@@ -232,6 +249,13 @@ class Explorer(Node):
         if self.kind=='navigate' and self.active_goal:
             p=self.active_goal
             if not succeeded:self.surface_route.clear()
+            if succeeded and p.get('reason')=='search_frontier':
+                self.frontier_arrivals.append((p['x'],p['y'],p['gain']))
+                self.frontier_focus=(p['x'],p['y'])
+                self.frontier_focus_remaining=2
+                self.surface_route.clear()
+            elif succeeded and self.frontier_focus_remaining and p.get('reason') in ('surface_transit','surface_coverage'):
+                self.frontier_focus_remaining-=1
             if p.get('reason')=='surface_transit' and self.transit_observation:
                 original, unseen = self.transit_observation
                 observed = len(unseen & self.observed_surfaces)
@@ -298,12 +322,18 @@ class Explorer(Node):
                         any(math.hypot(x-px,y-py)<.6 for px,py in self.unread_checked)):
                     continue
                 dx,dy = hint['direction']
-                proxy = {'x':x,'y':y,'normal_x':-dx,'normal_y':-dy,'desired_camera_distance':.60}
-                goal = marker_view_goal(grid,resolution,origin,robot_xy,proxy,
-                                        self.get_parameter('clearance_radius').value)
-                if goal and goal['distance'] >= .2:
-                    return dict(goal,reason='small_marker_reobserve',marker_id=mid,
-                                unread_point=hint['point'],short_edge_px=hint['short_edge_px'])
+                bearing_normal = (-dx,-dy)
+                surface = hint.get('surface_normal')
+                directions = [surface,bearing_normal] if surface is not None else [bearing_normal]
+                for normal in directions:
+                    proxy = {'x':x,'y':y,'normal_x':normal[0],'normal_y':normal[1],
+                             'desired_camera_distance':.60}
+                    goal = marker_view_goal(grid,resolution,origin,robot_xy,proxy,
+                                            self.get_parameter('clearance_radius').value)
+                    if goal and goal['distance'] >= .2:
+                        return dict(goal,reason='small_marker_reobserve',marker_id=mid,
+                                    unread_point=hint['point'],short_edge_px=hint['short_edge_px'],
+                                    uses_surface_normal=normal is surface)
                 continue
             dx,dy = hint['direction']
             x,y = hint['origin']
@@ -350,6 +380,23 @@ class Explorer(Node):
         if self.now()<self.view_hold_until:return
         if self.inspection_stage=='capture':
             f=self.capture_feedback
+            if (self.inspection_target not in self.captured and not self.capture_repositioned and
+                    self.map is not None and f and f.get('id')==self.inspection_target and
+                    0<=self.now()-f['stamp']<.75 and 'view_geometry' in f and
+                    f['quality']['stationary_seconds']>=.75 and
+                    abs(f['quality']['center_fraction'][0]-.5)<=.1 and
+                    f['quality']['frontal_angle_deg']>15.):
+                m=self.map;o=m.info.origin
+                grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
+                p=marker_view_goal(grid,m.info.resolution,
+                    (o.position.x,o.position.y,yaw_of(o.orientation)),f['robot_pose'][:2],
+                    f['view_geometry'],self.get_parameter('clearance_radius').value)
+                self.capture_repositioned=True
+                if p is not None and p['distance']>=.10:
+                    p.update(reason='frontal_reposition',marker_id=self.inspection_target)
+                    self.inspection_stage='approach';self.inspection_goal=p
+                    self.inspection_status('approach')
+                    self.planning_event('frontal_reposition',p);self.navigate(p);return
             if (self.inspection_target not in self.captured and f and f.get('id')==self.inspection_target and 0<=self.now()-f['stamp']<.75
                 and self.alignment_attempts<2 and self.now()-self.inspection_started>.5 and self.now()-self.capture_arrived<10.
                 and abs(f['quality']['center_fraction'][0]-.5)>.06 and .025<abs(f['yaw_correction'])<.4):
@@ -424,7 +471,7 @@ class Explorer(Node):
         for cue in available:
             p=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
             if p is not None:
-                self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p;self.alignment_attempts=0;self.capture_arrived=0.
+                self.capture_repositioned=False;self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p;self.alignment_attempts=0;self.capture_arrived=0.
                 self.need_spin=False;self.inspection_status('approach')
                 self.inspected.append((p['x'],p['y']))
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
@@ -483,9 +530,16 @@ class Explorer(Node):
                 if .6<d<1.4 and view['distance']>.3 and not any(math.hypot(view['x']-x,view['y']-y)<.6 for x,y,_ in self.visits):
                     candidate=dict(view);candidate['yaw']=math.atan2(cue['y']-view['y'],cue['x']-view['x']);cue_goals.append(candidate)
         frontier_fallback=options
+        if self.phase=='SEARCHING':
+            # 경계 위치가 조금 달라져도 새로 볼 경계가 두 배가 되기 전에는 다시 가지 않는다.
+            frontier_fallback=[p for p in options if not any(
+                math.hypot(p['x']-x,p['y']-y)<1.5 and p['gain']<2*gain
+                for x,y,gain in self.frontier_arrivals)]
         if self.phase=='SEARCHING':options=[]
         self.scan_after_goal=bool(cue_goals) and not self.drive_by_search
         if cue_goals:options=sorted(cue_goals,key=lambda p:p['distance'])
+        elif self.phase=='SEARCHING' and frontier_fallback and self.coverage_legs_since_frontier>=4:
+            options=[dict(frontier_fallback[0],reason='search_frontier')]
         if not options and self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
             self.need_spin=now-self.last_spin>=idle_scan_interval
             return  # 제외된 후보는 재시도 대기 시간이 지나면 다시 평가한다.
@@ -507,17 +561,31 @@ class Explorer(Node):
                 ):
                     return False
                 return (0<=r<grid.shape[0] and 0<=c<grid.shape[1]
-                        and reachable[r,c]==reachable[cell] and bool(view['surface_keys']-self.observed_surfaces))
+                        and reachable[r,c]==reachable[cell] and
+                        (view.get('space_probe') or bool(view['surface_keys']-self.observed_surfaces)))
 
             while self.surface_route and not usable(self.surface_route[0]):
                 self.surface_route.pop(0)
             if not self.surface_route:
                 camera=self.last_camera_evidence or {}
+                regional_travel={}
+                trail=[]
+                if self.drive_by_search:
+                    spacing=self.travel_history.spacing
+                    sector_size=self.get_parameter('search_sector_size').value
+                    for col,row in self.travel_history.counts:
+                        point=((col+.5)*spacing,(row+.5)*spacing)
+                        trail.append(point)
+                        sector=sector_key(*point,sector_size)
+                        regional_travel[sector]=regional_travel.get(sector,0)+1
                 self.surface_route, metrics=coverage_route(
                     grid,m.info.resolution,origin,(t.x,t.y),self.observed_surfaces,
                     safe=safe,start_cell=cell,multipliers=multipliers,dispersion_weight=self.get_parameter('coverage_dispersion_weight').value,radius=self.get_parameter('clearance_radius').value,
                     blocked=[v[:3] for v in self.failed_views],completed=self.completed_views,
-                    excluded_xy=self.completed_transits,
+                    excluded_xy=self.completed_transits,region_visits=self.coverage_sector_visits,
+                    regional_travel=regional_travel if self.drive_by_search and not trail else None,
+                    trail=trail,
+                    focus_xy=self.frontier_focus if self.frontier_focus_remaining else None,
                     view_range=self.get_parameter('camera_view_range').value,
                     face_bins=self.get_parameter('camera_face_bins').value,spacing=.45,
                     camera_offset=camera.get('camera_offset_xy',(0.,0.)),
@@ -528,7 +596,8 @@ class Explorer(Node):
             while self.surface_route and not usable(self.surface_route[0]):
                 self.surface_route.pop(0)
             if self.surface_route:
-                if self.drive_by_search and multipliers is not None:
+                if (self.drive_by_search and multipliers is not None and
+                        not any(v.get('space_probe') for v in self.surface_route)):
                     self.surface_route = [view for view in self.surface_route if usable(view)]
                     distance_grid = grid_travel_distances(
                         safe,cell,m.info.resolution,multipliers=multipliers)
@@ -538,10 +607,20 @@ class Explorer(Node):
                         local_cost=float(multipliers[dest]-1.)
                         gain=len(view['surface_keys']-self.observed_surfaces)
                         # 이동이 짧아도 이미 밟은 경로 옆이라면 다음 후보 점수를 낮춘다.
+                        visits=self.coverage_sector_visits.get(tuple(view['sector']),0)
                         view.update(travel_cost=travel_cost, local_revisit_cost=local_cost,
-                                    score=gain/(1.+.08*travel_cost+local_cost))
-                    self.surface_route.sort(key=lambda view:view['score'],reverse=True)
-                stop=self.surface_route.pop(0)
+                                    coverage_sector_visits=visits,
+                                    score=gain/(1.+.08*travel_cost+local_cost+.5*visits))
+                    self.surface_route.sort(key=lambda view:(view.get('regional_probe',False),view['score']),reverse=True)
+                index=0
+                if self.frontier_focus_remaining:
+                    fx,fy=self.frontier_focus
+                    index=next((i for i,v in enumerate(self.surface_route)
+                                if usable(v) and math.hypot(v['x']-fx,v['y']-fy)<=4.),None)
+                    if index is None:
+                        self.frontier_focus_remaining=0
+                        index=0
+                stop=self.surface_route.pop(index)
                 options=[{key:value for key,value in stop.items() if key!='surface_keys'}]
                 camera=self.last_camera_evidence or {}
                 unseen=stop['surface_keys']-self.observed_surfaces

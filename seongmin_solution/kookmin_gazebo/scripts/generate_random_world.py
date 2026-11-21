@@ -83,7 +83,7 @@ def attach_marker(world,mid,point,height,yaw,size,assets):
                 [.0025,(int(col)-3)*size/7,(3-int(row))*size/7,0,0,0],'0 0 0 1',False)
 
 
-def build(seed,output_dir=None,config_path=None,scale_range=None,marker_seed=None,spawn_seed=None):
+def build(seed,output_dir=None,config_path=None,scale_range=None,marker_seed=None,spawn_seed=None,marker_size_m=None):
     config=json.loads(Path(config_path or ROOT/'config/random_studio.json').read_text())
     base=ROOT/'worlds/studio_measured_20261106.sdf';tree=E.parse(base);world=tree.getroot().find('world')
     world.set('name',f'random_studio_seed_{seed}')
@@ -112,6 +112,12 @@ def build(seed,output_dir=None,config_path=None,scale_range=None,marker_seed=Non
     dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
     ids=rng.sample(range(len(dictionary.bytesList)),count);sizes=[rng.uniform(*band) for band in config['marker_size_bands_m']];rng.shuffle(sizes)
     bases=list(sizes);scales=[1.]*count
+    if marker_size_m is not None:
+        if not math.isfinite(marker_size_m) or marker_size_m<=0 or scale_range is not None:
+            raise ValueError('Set a positive fixed marker size or a scale range, not both')
+        sizes=[marker_size_m]*count
+        scales=[marker_size_m/base for base in bases]
+        config['fixed_marker_size_m']=marker_size_m
     if scale_range is not None:
         low,high=scale_range
         if not 0.<low<=high<=1.:raise ValueError('Marker linear scale must satisfy 0 < min <= max <= 1')
@@ -178,6 +184,6 @@ def build(seed,output_dir=None,config_path=None,scale_range=None,marker_seed=Non
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,required=True);parser.add_argument('--output-dir',type=Path);parser.add_argument('--marker-seed',type=int);parser.add_argument('--spawn-seed',type=int);parser.add_argument('--marker-scale-min',type=float);parser.add_argument('--marker-scale-max',type=float,default=1.);args=parser.parse_args()
-    path,manifest,report=build(args.seed,args.output_dir,scale_range=(args.marker_scale_min,args.marker_scale_max) if args.marker_scale_min is not None else None,marker_seed=args.marker_seed,spawn_seed=args.spawn_seed)
+    parser=argparse.ArgumentParser();parser.add_argument('--seed',type=int,required=True);parser.add_argument('--output-dir',type=Path);parser.add_argument('--marker-seed',type=int);parser.add_argument('--spawn-seed',type=int);parser.add_argument('--marker-scale-min',type=float);parser.add_argument('--marker-scale-max',type=float,default=1.);parser.add_argument('--marker-size-m',type=float);args=parser.parse_args()
+    path,manifest,report=build(args.seed,args.output_dir,scale_range=(args.marker_scale_min,args.marker_scale_max) if args.marker_scale_min is not None else None,marker_seed=args.marker_seed,spawn_seed=args.spawn_seed,marker_size_m=args.marker_size_m)
     print(json.dumps({'world':str(path),'manifest':str(manifest),'seed':args.seed,'obstacles':len(report['obstacles']),'targets':len(report['targets'])},ensure_ascii=False))
