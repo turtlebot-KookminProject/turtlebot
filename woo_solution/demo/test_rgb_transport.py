@@ -97,6 +97,27 @@ class DetectorTest(unittest.TestCase):
         self.assertFalse(node.pairs.rgb)
         self.assertEqual(len(node.pairs.depth), 1)
 
+    def test_outline_heartbeat_requires_an_exact_pair_and_valid_depth(self):
+        self.assertIsNone(self.detector().corner_pair_pub)
+        self.params['box_corner_probe'] = True
+        with patch.dict(sys.modules, {'std_msgs.msg': SimpleNamespace(Header=type('Header', (), {}))}):
+            node = self.detector()
+        node.info(SimpleNamespace(k=[1000., 0., 640., 0., 1000., 360., 0., 0., 1.]))
+        jpeg = cv2.imencode('.jpg', np.full((720, 1280, 3), 255, np.uint8))[1].tobytes()
+        depth = SimpleNamespace(header=header(), height=360, width=640, encoding='16UC1')
+        node.bridge.imgmsg_to_cv2.return_value = np.zeros((360, 640), np.uint16)
+        node.rgb(SimpleNamespace(header=header(), data=jpeg))
+        node.depth(depth)
+        node.corner_pair_pub.publish.assert_not_called()
+        node.bridge.imgmsg_to_cv2.return_value.fill(1000)
+        rgb = SimpleNamespace(header=header(ns=123), data=jpeg)
+        node.rgb(rgb)
+        node.depth(depth)
+        node.corner_pair_pub.publish.assert_not_called()
+        depth.header = header(ns=123)
+        node.depth(depth)
+        node.corner_pair_pub.publish.assert_called_once_with(rgb.header)
+
     def test_detection_uses_acquisition_stamp_for_tf_and_debug_image(self):
         node = self.detector()
         white = np.full((360, 640), 255, np.uint8)

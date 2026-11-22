@@ -1,0 +1,400 @@
+"""Bounded face inspection from current LiDAR, global costs and camera calibration."""
+import math
+from collections import Counter
+from dataclasses import dataclass
+
+import cv2
+import numpy as np
+
+from camera_framing import CAM_BACK, CAM_Z, GOAL_MARGIN
+from corner_probe import Probe, _distances, _path, cell, interior, world
+from corner_route import CornerRoute, MAX_LEG, RESERVE, seconds
+from surface_route import View
+
+
+MAX_PATH = 3.5
+SENSE_RADIUS = 6.
+QUEUE_CAP = 32
+QUEUE_AGE = 120.
+DWELL_CAP = 3.5
+SHORTLIST = 12
+RANGES = (.53, .79, 1.08, 1.32)
+ANGLES = (0, -32, 32)
+
+
+def camera_model(node):
+    k, w, h = node.camera_k, node.camera_width_px, node.camera_height_px
+    if k is None or not w or not h:
+        return None
+    fx, fy, cx, cy = k[0, 0], k[1, 1], k[0, 2], k[1, 2]
+    if all(map(math.isfinite, (fx, fy, cx, cy))) and min(fx, fy) > 0 and 6 < cx < w-6 and 6 < cy < h-6:
+        return (fx, fy, cx, cy, w, h)
+    return None
+
+
+def framed(model, optical, incidence, offset=0., margin=GOAL_MARGIN):
+    """Level camera; both a 25 cm square in-frame and a 5 cm edge >=22 pixels."""
+    if model is None or not .4 <= incidence <= 1.000001:
+        return False
+    fx, fy, cx, cy, w, h = model
+    # Allow depth variation across a slanted square and positioning tolerance.
+    near = optical - margin - .125 * math.sqrt(max(0., 1.-incidence**2))
+    far = optical + margin + .025
+    if near <= .2 or far > 1.6:
+        return False
+    return (min(fx*incidence, fy)*.05/far >= 22.
+            and fy*.125/near + 6 <= min(cy, h-cy)
+            and fx*(abs(offset)+.125)/near + 6 <= min(cx, w-cx))
+
+
+def tier_clear(node, robot, goals):
+    """Hard geometric stage of Tiers.safe_hops, without changing tier scheduling."""
+    allowed = np.ones(len(goals), bool)
+    tiers = node.tiers
+    if not len(goals) or tiers is None or not tiers.clearance or (tiers.tier != 1 and not tiers.all_tiers):
+        return allowed
+    layer = node.raised
+    if layer is None:
+        return ~allowed
+    radius = tiers.clearance + layer.cell/math.sqrt(2)
+    delta = np.asarray(tiers._obstacles(layer), float).reshape(-1, 2) - robot
+    if not np.isfinite(delta).all() or not math.isfinite(radius):
+        return ~allowed
+    vectors = np.asarray(goals, float) - robot
+    reach = np.linalg.norm(vectors, axis=1).max() + radius
+    delta = delta[(np.abs(delta) <= reach).all(axis=1)]
+    for i, v in enumerate(vectors):
+        vv = v @ v
+        t = np.clip((delta @ v) / vv, 0., 1.) if vv else np.zeros(len(delta))
+        gaps = delta - t[:, None]*v
+        allowed[i] = not np.any(np.einsum('ij,ij->i', gaps, gaps) <= radius**2)
+    return allowed
+
+
+@dataclass
+class Face:
+    target: tuple
+    center: tuple
+    normal: float
+    first: float
+    last: float
+
+
+def crop_at(grid, start, radius):
+    lo = np.maximum(0, start-radius)
+    hi = np.minimum(grid.shape, start+radius+1)
+    region = tuple(slice(a, b) for a, b in zip(lo, hi))
+    return grid[region], lo, region
+
+
+def outlines(raw, lo, res, origin, robot):
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((raw >= 65).astype('uint8'), connectivity=4)
+    eligible = []
+    for label in range(1, n):
+        x, y, w, h, area = stats[label]
+        if area < 6 or min(w,h)*res < .12 or max(w,h)*res > 1.85:
+            continue
+        if min(x,y) == 0 or x+w == raw.shape[1] or y+h == raw.shape[0]:
+            continue
+        center = tuple(world(lo + [y+(h-1)/2, x+(w-1)/2], res, origin))
+        dist = math.dist(robot, center)
+        if dist <= SENSE_RADIUS:
+            eligible.append((dist, label, center))
+    faces = []
+    for _, label, center in sorted(eligible)[:8]:
+        x, y, w, h, _ = stats[label]
+        blob = (labels[y:y+h, x:x+w] == label).astype('uint8')
+        contours, _ = cv2.findContours(blob, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        contour = max(contours, key=cv2.contourArea)
+        if (min(cv2.minAreaRect(contour)[1])+1)*res < .12:
+            continue
+        poly = cv2.approxPolyDP(contour, max(1., .045/res), True)[:, 0, :]
+        points = world(poly[:, ::-1] + lo + [y,x], res, origin)
+        # Open/U-shaped and concave boundaries retain measured edges, never a fitted box.
+        for a,b in zip(points, np.roll(points, -1, axis=0)):
+            tangent = b-a
+            length = np.linalg.norm(tangent)
+            if length < .14:
+                continue
+            angle = math.atan2(tangent[1], tangent[0]) + math.pi/2
+            for frac in ((.28, .72) if length > .65 else (.5,)):
+                target = tuple(a + frac*tangent)
+                for normal in (angle, angle+math.pi):
+                    # A concave contour can have occupied space on either side.
+                    unit = np.array([math.cos(normal), math.sin(normal)])
+                    test = cell(np.asarray(target) + unit*max(.11, 2.1*res), res, origin)-lo
+                    if np.all(test>=0) and np.all(test<raw.shape) and 0 <= raw[tuple(test)] < 25:
+                        faces.append((target, center, math.remainder(normal, 2*math.pi), label))
+    return labels, faces, {label:center for _,label,center in eligible}
+
+
+def first_hit(grid, go, target):
+    """First non-free sample towards the measured face, including unknown."""
+    if np.any(go < 0) or np.any(target < 0) or np.any(go >= grid.shape) or np.any(target >= grid.shape):
+        return None
+    r,c = map(int,go)
+    tr,tc = map(int,target)
+    dr,dc = abs(tr-r),abs(tc-c)
+    sr,sc = int(np.sign(tr-r)),int(np.sign(tc-c))
+    nr = nc = 1
+    while True:
+        if not 0 <= grid[r,c] < 25:
+            return np.array([r,c])
+        if (r,c)==(tr,tc):
+            return None
+        cross_r,cross_c = nr*dc,nc*dr
+        if cross_r==cross_c:
+            # A ray crossing a grid vertex has to clear both adjacent cells.
+            if not (0 <= grid[r+sr,c] < 25 and 0 <= grid[r,c+sc] < 25):
+                return None
+        if cross_r<=cross_c:
+            r += sr
+            nr += 2
+        if cross_c<=cross_r:
+            c += sc
+            nc += 2
+
+
+class OutlineInspection(CornerRoute):
+    def __init__(self, radius):
+        super().__init__(radius)
+        self.queue = []
+        self.directions = []
+        self.frame_model = None
+        self.until = self.prior_hold = -math.inf
+
+    def _refresh(self, faces, now):
+        # Persist sides (each represents 12 candidate placements), never cached paths.
+        # Old coordinates can only be used after matching a presently supported side.
+        self.queue = [f for f in self.queue if 0 <= now-f.last <= QUEUE_AGE]
+        live = []
+        for target, center, normal, label in faces:
+            matched = next((f for f in self.queue if math.dist(target, f.target) < .115
+                            and math.dist(center, f.center) < .26 and math.cos(normal-f.normal) > .93), None)
+            if matched is None:
+                matched = Face(target, center, normal, now, now)
+                self.queue.append(matched)
+            else:
+                matched.target, matched.center, matched.normal, matched.last = target, center, normal, now
+            if not any(f is matched for f, _ in live):
+                live.append((matched, label))
+        # Prioritize repeatedly observed sides, then fresh sides. Prefer nearby on ties.
+        self.queue.sort(key=lambda f: (f.last, f.last-f.first), reverse=True)
+        del self.queue[QUEUE_CAP:]
+        kept = {id(f) for f in self.queue}
+        return [(f, label) for f, label in live if id(f) in kept]
+
+    def rank(self, node, grid, res, origin, robot, yaw, remaining):
+        self.plans = {}
+        self.ranked_map = node.map_msg
+        counts = Counter()
+        diag = dict(counts=counts, pose=[*map(float,robot),float(yaw)])
+        self.stats = dict(survey_mode='outline_inspection', corner_diag=diag)
+        safe = self._live_mask(node,grid,res,origin,diag)
+        self.frame_model = camera_model(node)
+        if safe is None or self.frame_model is None or not .025 <= res <= .15:
+            return []
+        robot = np.asarray(robot, float)
+        start = cell(robot,res,origin)
+        if np.any(start<0) or np.any(start>=grid.shape):
+            return []
+        raw, lo, region = crop_at(grid, start, math.ceil((SENSE_RADIUS+1.)/res))
+        labels, faces, centers = outlines(raw,lo,res,origin,robot)
+        now = node.now()
+        live = self._refresh(faces,now)
+        # If a map update splits a polygon edge and its midpoint shifts, keep a
+        # queued face only when three old tangent samples still hit the same live
+        # compact component, near its previous center. Reprice every endpoint.
+        fresh = {id(f) for f, _ in live}
+        for face in self.queue:
+            if id(face) in fresh:
+                continue
+            tangent = np.array([-math.sin(face.normal), math.cos(face.normal)])
+            section = cell(np.asarray(face.target)+np.array([[-.07],[0.],[.07]])*tangent,res,origin)-lo
+            if np.any(section < 0) or np.any(section >= raw.shape):
+                continue
+            ids = labels[tuple(section.T)]
+            label = int(ids[0])
+            if label in centers and np.all(ids==label) and math.dist(centers[label],face.center)<.26:
+                live.append((face,label))
+                counts['retained_sides_revalidated'] += 1
+        counts.update(current_sides=len(live), queued_sides=len(self.queue))
+        if not live:
+            return []
+        walk, wlo, ws = crop_at(grid,start, math.ceil((MAX_PATH+.6)/res))
+        traversable = safe[ws] & interior((walk>=0)&(walk<25),res,self.clearance)
+        steps = int(MAX_PATH/res)
+        cells = np.argwhere(traversable)
+        nearby = cells[np.abs(cells-(start-wlo)).sum(axis=1) <= steps]
+        if len(nearby):
+            traversable[tuple(nearby.T)] &= self._path_allowed(node,world(nearby+wlo,res,origin),grid,res,origin)
+        d = _distances(traversable,tuple(start-wlo),steps)
+        if d.max() < 1:
+            counts['no_safe_travel'] += 1
+            return []
+        options = []
+        for face,label in live:
+            target = np.asarray(face.target)
+            target_rc = cell(target,res,origin)-lo
+            # The approximation's anchor must actually lie on this measured component.
+            r,c = target_rc
+            ring = labels[max(0,r-1):r+2,max(0,c-1):c+2]
+            support = np.argwhere(ring==label) + [max(0,r-1),max(0,c-1)]
+            if not len(support):
+                continue
+            target_rc = min(support,key=lambda p: np.linalg.norm(p-target_rc))
+            target = world(target_rc+lo,res,origin)
+            for angle in ANGLES:
+                direction = face.normal + math.radians(angle)
+                unit = np.array([math.cos(direction), math.sin(direction)])
+                for band,dist in enumerate(RANGES):
+                    counts['placements'] += 1
+                    end = cell(target + dist*unit,res,origin)
+                    go = end-wlo
+                    if np.any(go<0) or np.any(go>=d.shape) or d[tuple(go)] <= 0:
+                        counts['unreachable'] += 1
+                        continue
+                    xy = world(end,res,origin)
+                    delta = xy-target
+                    normal = math.atan2(delta[1],delta[0])
+                    stand = np.linalg.norm(delta)
+                    if not framed(self.frame_model,stand+CAM_BACK,math.cos(normal-face.normal)):
+                        counts['framing'] += 1
+                        continue
+                    hit = first_hit(raw,end-lo,target_rc)
+                    if hit is None or labels[tuple(hit)]!=label or np.linalg.norm(hit-target_rc)*res > .09:
+                        counts['occluded'] += 1
+                        continue
+                    if not np.array_equal(first_hit(raw,end-lo,hit),hit):
+                        counts['occluded'] += 1
+                        continue
+                    actual = tuple(world(hit+lo,res,origin))
+                    gap = np.linalg.norm(xy-actual)
+                    normal = math.atan2(xy[1]-actual[1],xy[0]-actual[0])
+                    if not framed(self.frame_model,gap+CAM_BACK,math.cos(normal-face.normal)):
+                        continue
+                    if any(math.dist(actual,t)<.28 and math.cos(normal-a)>.78 for t,a in self.directions):
+                        counts['tried_direction'] += 1
+                        continue
+                    intended_yaw = math.remainder(normal+math.pi, 2*math.pi)
+                    path_m = float(d[tuple(go)]*res)
+                    seconds_needed = (1.2*path_m/max(.03,node.travel_speed) +
+                                      abs(math.remainder(intended_yaw-yaw,2*math.pi))/max(.1,node.max_w)+2.+DWELL_CAP)
+                    if seconds_needed > MAX_LEG or seconds_needed+6.+RESERVE > remaining:
+                        counts['time'] += 1
+                        continue
+                    side = round((intended_yaw+math.pi)/(math.pi/4))%8
+                    tile = tuple(np.floor(np.asarray(actual)/.15).astype(int))
+                    recalled = face.first < now-2.
+                    # Reward a new physical side and repeat availability after ordinary travel.
+                    from_side = math.atan2(robot[1]-actual[1],robot[0]-actual[0])
+                    score = (1.-math.cos(normal-from_side) + .85*recalled
+                             - .16*path_m - .25*abs(gap-.79) - 1.5*((*tile,side) in self.seen))
+                    options.append((float(score),tuple(xy),actual,face,normal,band,tuple(go),path_m,seconds_needed))
+        allowed = tier_clear(node,robot,[p[1] for p in options])
+        counts.update(before_tier=len(options), tier_removed_generation=int((~allowed).sum()))
+        ranked = sorted((p for p,ok in zip(options,allowed) if ok),key=lambda p:-p[0])
+        # Round-robin physical sides before spending spare slots on different ranges.
+        groups = {}
+        for p in ranked:
+            groups.setdefault((p[3].center,round(p[4]/(math.pi/4))%8),[]).append(p)
+        views = []
+        while groups and len(views)<SHORTLIST:
+            for key,group in list(groups.items()):
+                while group:
+                    score,xy,target,face,normal,band,go,length,eta = group.pop(0)
+                    if any(math.dist(xy,v.xy)<.23 for v in views):
+                        continue
+                    heading = math.remainder(normal+math.pi,2*math.pi)
+                    view = View(xy,heading,target,face.normal,band,face.center,length,eta,score)
+                    path = tuple(map(tuple,world(np.array(_path(d,go))+wlo,res,origin)))
+                    self.plans[xy] = Probe(xy,target,face.center,heading,path,length,False,score)
+                    views.append(view)
+                    counts['recalled_views'] += int(face.first < now-2.)
+                    break
+                if not group:
+                    del groups[key]
+                if len(views)>=SHORTLIST:
+                    break
+        return views
+
+    def valid(self,node,view):
+        if not super().valid(node,view):
+            return False
+        robot = np.asarray(node.robot(),float)
+        if not tier_clear(node,robot,[view.xy])[0]:
+            return False
+        grid,res,origin = node.grid_info()
+        go, target = cell([view.xy,view.target],res,origin)
+        if node.map_msg is not self.ranked_map:
+            raw,lo,_ = crop_at(grid,cell(robot,res,origin),math.ceil((SENSE_RADIUS+1.)/res))
+            labels,_,centers = outlines(raw,lo,res,origin,robot)
+            rc = target-lo
+            if np.any(rc<0) or np.any(rc>=raw.shape):
+                return False
+            center = centers.get(int(labels[tuple(rc)]))
+            if center is None or math.dist(center,view.region)>.26:
+                return False
+        hit = first_hit(grid,go,target)
+        return (hit is not None and np.array_equal(hit,target) and grid[tuple(hit)]>=65
+                and framed(camera_model(node), math.dist(view.xy,view.target)+CAM_BACK,
+                           math.cos(view.yaw+math.pi-view.normal)))
+
+    def dispatch(self,view,now):
+        super().dispatch(view,now)
+        self.directions.append((view.target,view.yaw+math.pi))
+
+    def result(self,node,view,status,cancelled):
+        self.waiting = view if status==4 and not cancelled and not node.finished and node.rec is None else None
+        self.arrived = node.now()
+        self.hits.clear()
+        if self.waiting:
+            self.until = min(self.arrived+DWELL_CAP, node.started+node.limit)
+            self.prior_hold = max(node.observe_until,self.arrived+1.4)
+            node.observe_until = max(node.observe_until,self.until)
+            node.event('outline_dwell_start',goal=view.xy,target=view.target,until=self.until)
+
+    def tick_dwell(self,node):
+        if self.waiting and node.now() >= self.until:
+            node.event('outline_dwell_end', verified=False, matched_frames=len(self.hits),reason='cap')
+            self.waiting = None
+
+    def _expire(self,node):
+        self.tick_dwell(node)
+        for cache in (self.rgb,self.depth,self.samples):
+            for k in list(cache):
+                if not 0 <= node.now()-seconds(k) <= 1.:
+                    del cache[k]
+
+    def measured(self,node,header,points,camera,yaw,half_fov):
+        if camera is None or yaw is None:
+            return
+        p = np.asarray(points)
+        if p.ndim != 2 or p.shape[1] != 3:
+            return
+        p = p[np.abs(p[:,2]-CAM_Z)<=.075]
+        if self.waiting:
+            view = self.waiting
+            delta = np.asarray(view.target)-camera
+            ahead = delta @ [math.cos(yaw), math.sin(yaw)]
+            offset = delta @ [-math.sin(yaw), math.cos(yaw)]
+            bearing = math.atan2(delta[1],delta[0])
+            if not framed(self.frame_model,ahead,math.cos(bearing+math.pi-view.normal),offset,margin=0.):
+                return
+        super().measured(node,header,p,camera,yaw,half_fov)
+
+    def _match(self,node,k):
+        # Two exact registered RGB/depth acquisitions with stationary target support.
+        if k in self.rgb:
+            for key in self.samples.pop(k,()):
+                self.seen[key] = True
+            while len(self.seen)>8192:
+                self.seen.pop(next(iter(self.seen)))
+        if not (self.waiting and self.arrived<seconds(k)<=node.now()<self.until and k in self.rgb and k in self.depth):
+            return
+        self.hits.add(k[:2])
+        if len(self.hits)>=2:
+            self.waiting = None
+            if node.observe_until == self.until:
+                node.observe_until = max(node.now(),self.prior_hold)
+            node.event('outline_dwell_end',verified=True,matched_frames=len(self.hits),reason='two_pairs')

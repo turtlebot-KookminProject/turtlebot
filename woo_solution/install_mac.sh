@@ -20,6 +20,7 @@ cp -R "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$BUNDLE/demo/
 ( cd "$WS" && pixi run --manifest-path "$ENVDIR/pixi.toml" colcon build )   # conda setuptools has no develop --editable
 rm -rf "$HOME/tb4_demo/demo"
 cp -R "$BUNDLE/demo" "$HOME/tb4_demo/demo"
+bash "$BUNDLE/demo/stage_route_fixture.bash" "$BUNDLE" "$HOME/tb4_demo/demo"
 chmod +x "$HOME/tb4_demo/demo/demo.sh" "$HOME/tb4_demo/demo/macos_bin/setsid"
 for f in field.sh sim_mac.sh fastdds_wired_peers.xml; do if [ -f "$BUNDLE/$f" ]; then cp "$BUNDLE/$f" "$HOME/tb4_demo/$f"; fi; done
 mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"

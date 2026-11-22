@@ -24,6 +24,7 @@ _tb4_load_profile() {
     R720Raised)         arm=$raised ;;
     R720Structure)      arm='"structure_survey":true,'"$track" ;;
     R720FaceRaised)     arm="$face,$raised" ;;
+    R720Outline)        arm="$face,$raised"',"outline_inspection":true' ;;
     *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
   esac
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then

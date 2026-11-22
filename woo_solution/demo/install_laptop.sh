@@ -37,6 +37,7 @@ cp -r "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$BUNDLE/demo/
 ( set +u; source /opt/ros/jazzy/setup.bash; cd "$WS" && colcon build --symlink-install )
 rm -rf "$HOME/tb4_demo/demo"
 cp -r "$BUNDLE/demo" "$HOME/tb4_demo/demo"
+bash "$BUNDLE/demo/stage_route_fixture.bash" "$BUNDLE" "$HOME/tb4_demo/demo"
 chmod +x "$HOME/tb4_demo/demo/demo.sh"
 for f in field.sh fastdds_wired_peers.xml; do if [ -f "$BUNDLE/$f" ]; then cp "$BUNDLE/$f" "$HOME/tb4_demo/$f"; fi; done
 # Robot SSH alias used by field.sh/session.bash (`ssh tb4`). Added only when this account has none.

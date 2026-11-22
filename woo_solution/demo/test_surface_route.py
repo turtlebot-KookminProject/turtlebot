@@ -41,6 +41,8 @@ def room():
 
 def recorded_map():
     folder = Path(__file__).resolve().parents[1]/'field_runs'/'20261120_201857'
+    if not (folder/'map.yaml').is_file():
+        folder = Path(__file__).resolve().parent/'testdata'/'20261120_201857'
     meta = yaml.safe_load((folder/'map.yaml').read_text())
     pixels = cv2.imread(str(folder/meta['image']), cv2.IMREAD_GRAYSCALE)[::-1]
     grid = np.select([pixels == 0, pixels == 254], [100, 0], default=-1).astype(np.int8)

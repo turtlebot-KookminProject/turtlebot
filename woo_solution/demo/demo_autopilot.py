@@ -247,7 +247,22 @@ class DemoAutopilot(Autopilot):
         interleaved = self.declare_parameter('surface_route_interleaved', False).value
         survey = self.declare_parameter('structure_survey', False).value
         surface_route = self.declare_parameter('surface_route', False).value
-        if survey:
+        self.corner_route = None
+        legacy_corner = self.declare_parameter('box_corner_probe', False).value
+        outline = self.declare_parameter('outline_inspection', False).value
+        self.outline_route = None
+        if legacy_corner or outline:
+            radius = self.declare_parameter('corner_footprint_radius', 0.).value
+            if outline:
+                from outline_inspection import OutlineInspection
+                self.outline_route = self.corner_route = OutlineInspection(radius)
+            else:
+                from corner_route import CornerRoute
+                self.corner_route = CornerRoute(radius)
+            self.surface_route = self.corner_route
+            self.create_subscription(Header, '/demo/corner_rgbd_pair',
+                                     lambda h: self.corner_route.paired(self,h), qos_profile_sensor_data)
+        elif survey:
             from structure_survey import StructureSurvey
             self.surface_route = StructureSurvey()
         elif surface_route or interleaved:
@@ -356,7 +371,10 @@ class DemoAutopilot(Autopilot):
                 if self.transit is not None and self._transit_stamp is not None:
                     self.transit.observe(points, self._seen_cam_xy, self._camera_yaw,
                                          self._transit_stamp, self._transit_still)
-                if self.surface_route is not None and self._route_depth_still:
+                if self.corner_route is not None and self._route_depth_still:
+                    self.corner_route.measured(self,self._corner_depth_header,points,self._seen_cam_xy,
+                                               self._camera_yaw,min(self.scan_half_fov(),math.radians(20)))
+                elif self.surface_route is not None and self._route_depth_still:
                     self.surface_route.observe(points, self._seen_cam_xy, self._camera_yaw,
                                                min(self.scan_half_fov(), math.radians(23)))
                 if (self.face_views or self.size_agnostic or self.seen_size_m) and self._seen_cam_xy is None:
@@ -605,6 +623,8 @@ class DemoAutopilot(Autopilot):
             args["surface_route"] = self.surface_route is not None
             args["surface_route_interleaved"] = bool(interleaved or survey)
             args["structure_survey"] = bool(survey)
+            if legacy_corner or outline:
+                args["outline_inspection" if outline else "box_corner_probe"] = True
             args["marker_reacquire"] = bool(getattr(self, "marker_reacquire", False))
             args['weak_visual_cue'] = self.weak_holder is not None
             args['transit_surface_glance'] = self.transit is not None
@@ -632,7 +652,7 @@ class DemoAutopilot(Autopilot):
         self.plan_pub = self.create_publisher(String, '/demo/explore_plan', latch)
         self.plan = dict(goal=None, waypoints=[], scan_sectors=[], scan_skipped=False)
         self.sweep_cost = None
-        if self.weave or self.abeam_glance or self.transit is not None or self.weak_holder is not None:
+        if self.weave or self.abeam_glance or self.transit is not None or self.weak_holder is not None or self.corner_route is not None:
             self.create_subscription(OccupancyGrid, '/global_costmap/costmap',
                                      lambda m: setattr(self, 'sweep_cost', m), latch)
         self.blocked_pub = self.create_publisher(String, "/demo/blocked_zones", latch)
@@ -943,6 +963,8 @@ class DemoAutopilot(Autopilot):
                     views = self.measured("surface_route_planning", lambda: self.surface_route.rank(
                         self, grid, res, origin, robot, yaw, remaining))
                     allowed = self.tiers.safe_hops(self, robot, views, key=lambda v: v.xy) if self.tiers else views
+                    if getattr(self, 'corner_route', None) is not None:
+                        self.corner_route.record_selection(views,allowed,res,origin)
                     self.event("surface_route_plan", **self.surface_route.stats, shortlist=len(views),
                                accepted=[(v.target, v.band) for v in allowed],
                                tier_rejected=[v.target for v in views if v not in allowed])
@@ -1462,6 +1484,14 @@ class DemoAutopilot(Autopilot):
             view, route.choice = route.choice, None
             if kind == "explore" and view is not None and self.goal_xy == view.xy:
                 self._undo_visited()
+                if getattr(self, 'corner_route', None) is not None:
+                    try:
+                        valid = route.valid(self,view)
+                    except TransformException:
+                        valid = False
+                    if not valid:
+                        self.event('corner_probe_skipped', reason='dispatch_recheck')
+                        return
                 self.sweep_queue.clear()
                 self.face_goal = False
                 route.dispatch(view, self.now())
@@ -1919,6 +1949,8 @@ class DemoAutopilot(Autopilot):
             self._observe_raised(msg)
         except Exception as exc:  # noqa: BLE001 - the raised layer must never stop the depth/seen path
             self.get_logger().warn(f"raised layer skipped: {exc}", throttle_duration_sec=10.0)
+        if getattr(self, 'corner_route', None) is not None:
+            self._corner_depth_header = msg.header
         if self.surface_route is not None:
             stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
             self._route_depth_still = (fresh and abs(self.odom_w) < .12 and self.odom_v < .035
@@ -2115,6 +2147,8 @@ class DemoAutopilot(Autopilot):
         if route is None or route.active is None:
             return False
         view, route.active = route.active, None
+        if getattr(self, 'corner_route', None) is not None:
+            route.result(self,view,status,cancelled)
         self.event("surface_route_result", target=view.target, goal=view.xy, band=view.band,
                    status=status, cancelled=cancelled)
         return True
@@ -2300,6 +2334,8 @@ class DemoAutopilot(Autopilot):
         )
 
     def tick(self):
+        if getattr(self, "outline_route", None) is not None:
+            self.outline_route.tick_dwell(self)
         # Hang watchdog: if the executor stops calling tick() for `hang_dump_after` s, write every
         # thread's stack to hang_traceback.txt in the run dir (C-level timer, no effect otherwise).
         if self.hang_after > 0:

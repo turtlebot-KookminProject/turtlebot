@@ -44,6 +44,10 @@ class ArucoDepth(Node):
         # The shared factory handles OpenCV 4.6's required factory constructor.
         self.dictionary, self.params, self.detector = aruco_components()
         self.pub = self.create_publisher(MarkerArray, '/aruco/observations', 10)
+        self.corner_pair_pub = None
+        if self.declare_parameter('box_corner_probe', False).value:
+            from std_msgs.msg import Header
+            self.corner_pair_pub = self.create_publisher(Header, '/demo/corner_rgbd_pair', qos_profile_sensor_data)
         self.weak_cue_pub = None
         if self.declare_parameter('weak_visual_cue', False).value:
             from geometry_msgs.msg import Vector3Stamped
@@ -138,6 +142,11 @@ class ArucoDepth(Node):
         except ValueError:
             return
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        if getattr(self, 'corner_pair_pub', None) is not None:
+            h, w = depth.shape
+            central = depth[h//4:3*h//4:8, w//4:3*w//4:8]
+            if np.count_nonzero(np.isfinite(central) & (central>.2) & (central<4.)) >= 4:
+                self.corner_pair_pub.publish(header)
         corners, ids, rejected = (self.detector.detectMarkers(gray) if self.detector else
                           cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.params))
         if ids is None:

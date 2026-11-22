@@ -29,7 +29,12 @@ export TB4_WIRED=1 TB4_STATIC_PEERS="${TB4_STATIC_PEERS-192.168.185.3}" TB4_FAST
 export TB4_RGB_RES="${TB4_RGB_RES:-360}"   # wired camera default; improved_profile.bash sizes the close stage from it
 # Validate mission settings before startup work. Operator controls do not use this profile.
 case "${1:-}" in
-  start|start-real) source ./improved_profile.bash ;;
+  start|start-real)
+    source ./improved_profile.bash
+    if [[ $1 == start && ${TB4_RESEARCH_PROFILE:-} == R720Outline ]]; then
+      echo "R720Outline requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
+      exit 2
+    fi ;;
 esac
 # Wired NIC: TB4_NIC, else the interface the tb4-wired profile is bound to, else the operator VM's enp0s5.
 nic() { local n="${TB4_NIC:-$(nmcli -g connection.interface-name con show tb4-wired 2>/dev/null || true)}"; echo "${n:-enp0s5}"; }

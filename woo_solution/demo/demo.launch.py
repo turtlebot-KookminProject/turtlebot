@@ -53,6 +53,16 @@ def setup(context):
     weak_visual_cue = extra_ap.get("weak_visual_cue", False)
     if type(weak_visual_cue) is not bool:
         raise ValueError("weak_visual_cue must be a JSON boolean")
+    corner = extra_ap.get('box_corner_probe', False)
+    if type(corner) is not bool:
+        raise ValueError('box_corner_probe must be a JSON boolean')
+    outline = extra_ap.get('outline_inspection', False)
+    if type(outline) is not bool:
+        raise ValueError('outline_inspection must be a JSON boolean')
+    if outline and (corner or get('prior_room') == 'true' or extra_ap.get('prior_dir')):
+        raise ValueError('outline_inspection requires prior_room false and box_corner_probe false')
+    if corner or outline:
+        extra_ap['corner_footprint_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
     if extra_ap.get('raised_costmap', False):
         radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .175
         extra_ap['raised_exclusion_radius'] = float(radius)+.02
@@ -103,7 +113,7 @@ def setup(context):
     detector = Node(package="osp_tb4", executable="aruco_depth", name="aruco_depth", output="screen",
                     parameters=[{"use_sim_time": False, "output_dir": out,
                                  "phone_gate": extra_ap.get("phone_gate", False),
-                                 "weak_visual_cue": weak_visual_cue,
+                                 "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
                                  "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
     autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                      arguments=[str(HERE / "demo_autopilot.py")], name="autopilot", output="screen",

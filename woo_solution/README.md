@@ -84,6 +84,18 @@ TB4_RGB_RES=720 bash ~/tb4_demo/field.sh start                            # 통�
 TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised bash ~/tb4_demo/field.sh start
 ```
 
+### 상자 옆면을 확인하는 R720Outline 실험 설정
+
+`R720Outline`은 현재 지도에서 상자처럼 보이는 물체의 옆면을 확인할 수 있는 위치를 고른다. 이동 전에는 비용 지도에서 안전 여유를 다시 확인한다. 도착하면 최대 3.5초 동안 정지하고, 서로 다른 시각에 획득한 RGB·깊이 영상 두 쌍으로 해당 면을 관측했는지 검사한다. 임무당 이런 이동을 최대 세 번 수행한다.
+
+600초 시뮬레이션에서 개발 배치의 무충돌 만점은 기존 `R720FaceRaised` 3/8, `R720Outline` 4/8이었다. 새 상자 배치에서는 두 설정 모두 3/8이었다. 15~25cm 마커를 배치한 기존 24조건에서 `R720Outline`이 24회 모두 접근·ID·지도 위치 점수 75점을 받았고, 접촉 2회를 제외한 무충돌 만점은 22/24였다. 별도의 새 12조건에서는 기존 설정이 10/12, 옆면 설정이 9/12였다. 실물 점수와 현장 시간 순위는 미검증이다.
+
+이 실험 설정은 사전 지도를 사용하지 않는다. 위의 720p 카메라 적용·수신 점검을 마친 뒤 프로필 이름으로 선택할 수 있다.
+
+```bash
+TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720Outline bash ~/tb4_demo/field.sh start
+```
+
 ## 설치 (팀원 노트북, Ubuntu 24.04)
 
 필요한 것: Ubuntu 24.04, [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)(`/opt/ros/jazzy`), 로봇과 연결할 LAN 포트(USB LAN 가능), 로봇 `ubuntu` 계정 비밀번호(팀에 문의).
