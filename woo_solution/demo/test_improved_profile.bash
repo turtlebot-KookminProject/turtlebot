@@ -25,6 +25,7 @@ arms = {
     'R720SweepTrack': dict(track, surface_route_interleaved=True),
     'R720Structure': dict(track, structure_survey=True),
     'R720Outline': dict(face, **raised, outline_inspection=True),
+    'R720OutlineBounded': dict(face, **raised, outline_inspection=True, structure_pair_retire=True),
 }
 def load(name=None, res=None):
     env = {k:v for k,v in os.environ.items() if not k.startswith(('TB4_', 'BASH_ENV'))}
@@ -47,7 +48,8 @@ for name, changes in [(None, {}), *arms.items()]:
             expected.update(seen_size_m=.10, end_size_m=.10)
         assert json.dumps(json.loads(params),sort_keys=True) == json.dumps(expected,sort_keys=True), name
         assert camera == (res or 'unset') and radius == '0.175'
-for name, res in [('typo','720'), ('R720FaceRaised',None), ('R720FaceRaised','360'), ('R720','1080'), ('R720Outline',None), ('R720Outline','360')]:
+for name, res in [('typo','720'), ('R720FaceRaised',None), ('R720FaceRaised','360'), ('R720','1080'), ('R720Outline',None), ('R720Outline','360'),
+                  ('R720OutlineBounded',None), ('R720OutlineBounded','360'), ('R720OutlineBounded','1080')]:
     r = load(name, res)
     assert r.returncode == 2 and name in r.stderr and not r.stdout
 PY
@@ -111,7 +113,7 @@ wrapper_start() (
 for wrapper in field.sh sim_mac.sh; do
   # Ubuntu field installs ship field.sh only; Mac and the portable source bundle ship both.
   if [[ $wrapper == sim_mac.sh && ! -f $wrappers/macos/pixi.toml && ! -f $wrappers/sim_mac.sh ]]; then continue; fi
-  for pair in default R720FaceRaised R720Outline; do
+  for pair in default R720FaceRaised R720Outline R720OutlineBounded; do
     if [[ $pair == default ]]; then res=''; name=''; else res=720; name=$pair; fi
     captured=$(wrapper_start "$wrapper" start-real "$res" "$name")
     [[ $captured == *"captured $wrapper"* ]]
@@ -145,11 +147,13 @@ field_dispatch() (
 )
 
 # A valid Outline selection must also fail before cleanup, preflight or dashboard in glass practice.
-if field_dispatch start R720Outline 720 3>"$scratch/dispatch" >"$scratch/stdout" 2>"$scratch/stderr"; then
-  exit 1
-else
-  [[ $? == 2 && $(<"$scratch/dispatch") == profile && $(<"$scratch/stderr") == *"requires no prior"* ]]
-fi
+for name in R720Outline R720OutlineBounded; do
+  if field_dispatch start "$name" 720 3>"$scratch/dispatch" >"$scratch/stdout" 2>"$scratch/stderr"; then
+    exit 1
+  else
+    [[ $? == 2 && $(<"$scratch/dispatch") == profile && $(<"$scratch/stderr") == *"requires no prior"* ]]
+  fi
+done
 
 for name in typo R720FaceRaised; do
   res=720

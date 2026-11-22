@@ -618,13 +618,14 @@ class DemoAutopilot(Autopilot):
         args_file = self.out / 'run_args.json'
         configured_run = (str(self.out) != "/tmp/osp_results"
                           or "output_dir" in getattr(self, "_parameter_overrides", {}))
-        if configured_run and (args_file.is_file() or self.perimeter is not None):
+        if configured_run and (args_file.is_file() or self.perimeter is not None or self.structure_pair_retire):
             args = json.loads(args_file.read_text()) if args_file.is_file() else {}
             args["surface_route"] = self.surface_route is not None
             args["surface_route_interleaved"] = bool(interleaved or survey)
             args["structure_survey"] = bool(survey)
             if legacy_corner or outline:
                 args["outline_inspection" if outline else "box_corner_probe"] = True
+            args["structure_pair_retire"] = self.structure_pair_retire
             args["marker_reacquire"] = bool(getattr(self, "marker_reacquire", False))
             args['weak_visual_cue'] = self.weak_holder is not None
             args['transit_surface_glance'] = self.transit is not None
@@ -2448,7 +2449,8 @@ class DemoAutopilot(Autopilot):
             elif now < self.observe_until:
                 return
             else:
-                kind, p = self.sweep_queue.pop(0)
+                leg = self.sweep_queue.pop(0)
+                kind, p = leg[:2]
                 try:
                     x,y,h = self._pose()
                 except TransformException:
@@ -2462,7 +2464,10 @@ class DemoAutopilot(Autopilot):
                         self.goal_start_xy, self.goal_xy = (x,y), p[:2]
                         self.prog_best, self.prog_t, self.prog_cancelled = None,None,False
                         self.last_nav = now
-                        super().navigate(p[:2],p[2],kind)
+                        if len(leg) == 3:
+                            self._dispatch_structure_pair(super().navigate, p[:2], p[2], leg[2])
+                        else:
+                            super().navigate(p[:2],p[2],kind)
                         return
                     self.sweep_queue.clear()
         # Let normal marker inspection and navigation timeouts preempt the leg first.

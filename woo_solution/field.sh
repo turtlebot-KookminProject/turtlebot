@@ -31,8 +31,8 @@ export TB4_RGB_RES="${TB4_RGB_RES:-360}"   # wired camera default; improved_prof
 case "${1:-}" in
   start|start-real)
     source ./improved_profile.bash
-    if [[ $1 == start && ${TB4_RESEARCH_PROFILE:-} == R720Outline ]]; then
-      echo "R720Outline requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
+    if [[ $1 == start && ( ${TB4_RESEARCH_PROFILE:-} == R720Outline || ${TB4_RESEARCH_PROFILE:-} == R720OutlineBounded ) ]]; then
+      echo "$TB4_RESEARCH_PROFILE requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
       exit 2
     fi ;;
 esac

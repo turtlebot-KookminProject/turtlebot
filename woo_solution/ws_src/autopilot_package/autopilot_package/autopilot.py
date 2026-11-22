@@ -9,6 +9,7 @@ import json
 import math
 import time
 from collections import deque
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
@@ -76,6 +77,14 @@ def reacquire_view(grid, resolution, origin, robot, target, normal, preferred, s
     return None
 
 
+@dataclass
+class _StructureAction:
+    future: object
+    pair: tuple           # (confirmed source ID, unique queued sibling)
+    continuation: object  # exact next weave queue entry, or None at the actual endpoint
+    handle: object = None
+
+
 class Autopilot(Node):
     def __init__(self):
         super().__init__('autopilot')
@@ -90,6 +99,11 @@ class Autopilot(Node):
         self.requested = self.get_parameter('autostart').value
         self.adaptive = self.get_parameter('mission_mode').value == 'adaptive'
         self.marker_reacquire = self.declare_parameter('marker_reacquire', False).value
+        self.structure_pair_retire = self.declare_parameter('structure_pair_retire', False).value
+        if type(self.structure_pair_retire) is not bool:
+            raise ValueError('structure_pair_retire must be a boolean')
+        self._dispatch_pair = None
+        self._structure_action = None
         self.capture_ranges = {}
         self.reacquire_height_px = None
         self.visibility = VisibilityPlanner()
@@ -472,11 +486,49 @@ class Autopilot(Node):
         if self.goal:
             self.goal.cancel_goal_async()
 
+    def _dispatch_structure_pair(self, navigate, xy, yaw, pair):
+        # The demo can veto the goal, substitute coverage, or split it into weave legs.
+        # Only a native structure-view send within this call can acquire the pair.
+        self._dispatch_pair = pair
+        try:
+            navigate(xy, yaw, 'structure_view')
+        finally:
+            self._dispatch_pair = None
+
+    def _structure_completion(self, future, status):
+        action = self._structure_action
+        if action.future is not future:
+            return
+        self._structure_action = None
+        if (action.handle is not self.goal or self.action_kind != 'structure_view'
+                or status != 4 or self.cancel_requested or self.finished
+                or self.started is None or self.now() >= self.started + self.limit):
+            return
+        if action.continuation is not None:
+            # Transfer eligibility one successful native segment at a time. Clearing
+            # or replacing the sweep for a recovery/inspection invalidates the chain.
+            if self.sweep_queue and self.sweep_queue[0] is action.continuation:
+                self.sweep_queue[0] = (*action.continuation, action.pair)
+            return
+        mid, sibling = action.pair
+        for index, entry in enumerate(self.local_views):
+            if entry is sibling:
+                del self.local_views[index]
+                self.event('structure_sibling_retired', source_id=mid,
+                           x=float(sibling[0][0]), y=float(sibling[0][1]))
+                break
+
     def send(self, client, goal, kind, timeout=45.):
         self.pending, self.action_kind = True, kind
         self.action_start, self.cancel_requested = self.now(), False
         self.action_timeout = timeout
-        client.send_goal_async(goal).add_done_callback(self.accepted)
+        request = client.send_goal_async(goal)
+        if getattr(self, 'structure_pair_retire', False):
+            self._structure_action = None
+            if kind == 'structure_view' and client is self.nav and self._dispatch_pair is not None:
+                sweep = getattr(self, 'sweep_queue', ())
+                self._structure_action = _StructureAction(request, self._dispatch_pair, sweep[0] if sweep else None)
+        request.add_done_callback(self.accepted)
 
     def accepted(self, future):
         try:
@@ -491,7 +543,11 @@ class Autopilot(Node):
             self.goal = None
             return
         self.goal = handle
-        handle.get_result_async().add_done_callback(self.result)
+        result = handle.get_result_async()
+        action = getattr(self, '_structure_action', None)
+        if action is not None and action.future is future:
+            action.future, action.handle = result, handle
+        result.add_done_callback(self.result)
         if self.finished or self.cancel_requested:
             handle.cancel_goal_async()
 
@@ -502,6 +558,8 @@ class Autopilot(Node):
         except Exception:
             status = -1
         self.event('action_result', kind=kind, status=status)
+        if getattr(self, '_structure_action', None) is not None:
+            self._structure_completion(future, status)
         self.goal, self.pending = None, False
         if kind in ('explore','coverage'):
             self.need_scan = True
@@ -752,12 +810,22 @@ class Autopilot(Node):
             if centre is None or any(np.linalg.norm(centre-old)<.6 for old in self.inspected_structures):
                 continue
             self.inspected_structures.append(centre)
+            if getattr(self, 'structure_pair_retire', False) and len(views) == 2:
+                # A fresh slot identifies this batch even when two sources share coordinates.
+                xy, face = views[1]
+                sibling = (xy, face)
+                views = [(*views[0], (mid, sibling)), sibling]
             self.local_views.extendleft(reversed(views))
             if views:self.event('structure_views',source_id=mid,count=len(views),centre=centre.tolist())
         if self.local_views:
-            xy,face=self.local_views.popleft()
+            entry = self.local_views.popleft()
+            xy, face = entry[:2]
             self.visited.append(xy)
-            self.navigate(xy,math.atan2(face[1]-xy[1],face[0]-xy[0]),'structure_view')
+            yaw = math.atan2(face[1]-xy[1], face[0]-xy[0])
+            if len(entry) == 3:
+                self._dispatch_structure_pair(self.navigate, xy, yaw, entry[2])
+            else:
+                self.navigate(xy, yaw, 'structure_view')
             return
         points = frontier_goals(grid, res, origin, robot, self.visited)
         if not points:

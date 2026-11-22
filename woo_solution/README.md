@@ -96,6 +96,8 @@ TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised bash ~/tb4_demo/field.sh sta
 TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720Outline bash ~/tb4_demo/field.sh start-real
 ```
 
+`R720OutlineBounded`는 마커를 확정한 뒤 같은 구조물의 관측 위치가 정확히 두 곳 잡혔을 때, 첫 위치에 성공적으로 도달하면 남은 한 곳을 건너뛴다. 첫 이동이 실패하거나 관측 위치가 세 곳인 경우에는 기존 순서를 따른다. 사물함 접촉 사례 4개와 비교 사례 4개를 다시 주행했을 때 무충돌 만점은 이 설정이 8/8, 같은 시기 `R720Outline`이 6/8이었다. 이 8개 배치는 후보를 개발하는 데 사용했다. 같은 720p·사전 지도 없는 환경에서 `TB4_RESEARCH_PROFILE=R720OutlineBounded`로 선택할 수 있다.
+
 ## 설치 (팀원 노트북, Ubuntu 24.04)
 
 필요한 것: Ubuntu 24.04, [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)(`/opt/ros/jazzy`), 로봇과 연결할 LAN 포트(USB LAN 가능), 로봇 `ubuntu` 계정 비밀번호(팀에 문의).
