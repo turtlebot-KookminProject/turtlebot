@@ -90,10 +90,10 @@ TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised bash ~/tb4_demo/field.sh sta
 
 600초 시뮬레이션에서 개발 배치의 무충돌 만점은 기존 `R720FaceRaised` 3/8, `R720Outline` 4/8이었다. 새 상자 배치에서는 두 설정 모두 3/8이었다. 15~25cm 마커를 배치한 기존 24조건에서 `R720Outline`이 24회 모두 접근·ID·지도 위치 점수 75점을 받았고, 접촉 2회를 제외한 무충돌 만점은 22/24였다. 별도의 새 12조건에서는 기존 설정이 10/12, 옆면 설정이 9/12였다. 실물 점수와 현장 시간 순위는 미검증이다.
 
-이 실험 설정은 사전 지도를 사용하지 않는다. 위의 720p 카메라 적용·수신 점검을 마친 뒤 프로필 이름으로 선택할 수 있다.
+이 실험 설정은 사전 지도 없이 동작하는 `start-real` 전용이다. 스튜디오 유리 보호가 필요한 연습에는 기존 `start` 프로필을 사용한다. 위의 720p 카메라 적용·수신 점검을 마친 뒤 프로필 이름으로 선택할 수 있다.
 
 ```bash
-TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720Outline bash ~/tb4_demo/field.sh start
+TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720Outline bash ~/tb4_demo/field.sh start-real
 ```
 
 ## 설치 (팀원 노트북, Ubuntu 24.04)
