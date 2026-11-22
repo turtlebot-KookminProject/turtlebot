@@ -68,6 +68,22 @@ TB4_WIRED=1 bash ~/tb4_demo/demo/wireless/session.bash wired-check 300    # 5분
 TB4_RGB_RES=720 bash ~/tb4_demo/field.sh start                            # 통과하면 연습모드. 360p로 되돌리기는 field.sh cam
 ```
 
+## 도착 정렬과 사물함 회피를 함께 시험하는 720p 설정
+
+`R720FaceRaised`는 탐색 지점에 도착하면 1.9 m 안의 미관측 면 쪽으로 최대 3초간 방향을 맞춘다. 동시에 깊이 영상에서 바닥 위 0.30 m부터 확인한 장애물을 Nav2의 로컬·글로벌 비용 지도에 반영한다. 이 버전의 설치 스크립트는 필요한 `tb4_raised_snapshot` 플러그인도 빌드한다.
+
+같은 출발 위치와 시드로 비교한 기존 8조건에서 비교 기준인 R720은 2회, 이 설정은 6회 무충돌 75점을 기록했다. 이 설정의 6회 완료시간은 133.4~522.8초였고 8회 모두 접촉과 오확정은 0건이었다. 서버에서 RGB 720p·깊이 360p를 3 Hz로 받은 결과다. 실제 유선 주행 성능은 현장에서 확인해야 한다.
+
+15~25 cm 마커를 쓴 규정형 벽·구조물 24조건을 같은 설정과 시드로 두 번 돌렸다. 무충돌 75점은 1차 23/24회, 2차 22/24회로 총 45/48회였다. 성공 시간은 중앙값 272.4초, 최장 560.2초였다. 48회에서 잘못 확정한 ID는 없었고 한 주행에서 접촉이 있었다.
+
+설정을 고른 뒤 5.7~23.3 cm 마커를 새로 배치한 8조건에서는 challenge와 MART 각 서버에서 3회씩 무충돌 75점을 기록했다. challenge에서는 기준 R720이 4회를 통과했다. MART에서는 이 설정이 한 배치에서 같은 기둥에 후진 접촉을 반복했다. 현장에서는 이 프로필을 연습용 선택지로 사용할 수 있다.
+
+위의 720p 카메라 적용과 유선 수신 확인을 마친 뒤 아래 명령으로 연습모드를 준비한다. `start-real`에도 같은 환경변수를 적용할 수 있다. 목표는 3개, 제한은 600초다.
+
+```bash
+TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised bash ~/tb4_demo/field.sh start
+```
+
 ## 설치 (팀원 노트북, Ubuntu 24.04)
 
 필요한 것: Ubuntu 24.04, [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)(`/opt/ros/jazzy`), 로봇과 연결할 LAN 포트(USB LAN 가능), 로봇 `ubuntu` 계정 비밀번호(팀에 문의).

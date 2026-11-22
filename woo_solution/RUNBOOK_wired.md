@@ -54,6 +54,7 @@ bash ~/tb4_demo/field.sh stop
 ```
 
 - 로봇이 움직이는 명령은 `undock`과 `go`뿐이다.
+- 720p에서 도착 정렬과 사물함 회피를 함께 시험할 때는 카메라를 먼저 적용하고 `start` 또는 `start-real`에 `TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised`를 지정한다. [720p 설정과 시험 기록](README.md#도착-정렬과-사물함-회피를-함께-시험하는-720p-설정)
 - `net`이 "Not authorized"로 실패하면 VM 데스크톱 터미널에서 직접 실행한다. 원격으로는 `prlctl exec "<VM>" nmcli con up tb4-wired`(root)가 된다.
 - 세팅만 할 때는 `cam`, `clean`, `pre`까지만 실행한다. `pre`는 읽기 전용이다.
 - 5분 정지 수신 점검(`check`)은 2026-11-20에 실행 순서와 `field.sh`에서 뺐다.
