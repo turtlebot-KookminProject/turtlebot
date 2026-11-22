@@ -11,7 +11,7 @@
 | 확인한 범위 | SIL 서버 시험, 운영 VM 시험, 실기 정지 상태 점검 |
 | 다음 실기 | [유선 실기 실행 순서](RUNBOOK_wired.md): Mac + Parallels VM 구성, 순서, 증상별 대응 |
 
-맥북에서 상자의 다른 면을 바라볼 위치를 추정하고 RViz에 표시하는 선택 도구도 있다. 설치된 ROS 2 환경에서 실행하며 지도 좌표·방향·유효 시간을 발행한다. [맥북 관측 위치 도구](macos/view_advisor/README.md)
+맥북에서 상자의 다른 면을 바라볼 위치를 추정하고 RViz에 표시하는 선택 도구도 있다. 설치된 ROS 2 환경에서 실행하며 지도 좌표·방향·유효 시간을 발행한다. [맥북 관측 위치 도구](macos/view_advisor/README.md) · [제안에 쓰인 센서와 경로 기록](macos/view_capture/README.md)
 
 600초 짝비교를 통과한 R720OpticalAlignment를 별도 트리로 구성할 수 있다. 규정 크기 무접촉 만점은 기준판 10/12회, 후보 11/12회였다. [선택형 감속 프로필과 검증 범위](research_profiles/optical_alignment/README.md)
 
