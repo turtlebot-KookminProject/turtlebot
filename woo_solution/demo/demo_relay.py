@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Command relay: Nav2 and the explorer's recovery commands go straight to the robot.
+"""Command relay: by default Nav2 and explorer recovery commands go straight to the robot.
 
 Replaces demo_guard.py and the Nav2 collision monitor (removed 2026-11-20 at the operator's request: on the
 360p wired run Nav2 commands never reached the guard and the robot stayed in place). No safety-value checks
@@ -21,6 +21,9 @@ radial (nearest LiDAR return from the robot centre) and front (nearest return ah
 here as demo_guard.py did, for reporting only: they never stop a command. The autopilot uses radial to tell
 tight from roomy space in its recovery (straight reverse vs. trail reverse) and for abeam glances (>= 0.32 m);
 without it both were off after the guard was removed. Older than 1 s -> null, so stale values are never used.
+
+The run-local reverse_scan_guard option requires fresh raw scan evidence
+before passing a slow reverse and sends zero if evidence expires during it.
 """
 import json
 import math
@@ -68,6 +71,13 @@ def _metres(v):
 class Relay(Node):
     def __init__(self):
         super().__init__("demo_relay")
+        self.reverse_scan_guard = self.declare_parameter("reverse_scan_guard", False).value
+        if self.reverse_scan_guard:
+            import reverse_scan
+            self.reverse_scan = reverse_scan
+            self.reverse_evidence = ("no_scan", -math.inf)
+            self.last_reverse_stamp_ns = 0
+            self.reverse_blocked = ""
         latch = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
         self.out = self.create_publisher(TwistStamped, "/cmd_vel", 10)
         self.state_pub = self.create_publisher(String, "/demo/guard_state", latch)
@@ -88,6 +98,9 @@ class Relay(Node):
         self.last_recovery = 0.0
         self.command, self.source, self.forwarded = [0.0, 0.0], None, 0
         self.create_timer(0.5, self.publish_state)
+        if self.reverse_scan_guard:
+            self.create_timer(0.05, self.check_reverse)
+            self.log_event("reverse_scan_guard_enabled")
 
     def forward(self, msg, source):
         now = time.monotonic()
@@ -97,6 +110,16 @@ class Relay(Node):
             return
         if self.estop:
             return
+        if self.reverse_scan_guard:
+            reason = self.reverse_reason(msg, now)
+            if reason != self.reverse_blocked:
+                self.log_event("reverse_scan_hold" if reason else "reverse_scan_hold_end",
+                               reason=reason, input_source=source, requested_v=msg.twist.linear.x)
+                self.reverse_blocked = reason
+            if reason:
+                self.source = source
+                self.stop()
+                return
         msg.header.stamp = self.get_clock().now().to_msg()
         self.out.publish(msg)
         self.command, self.source = [msg.twist.linear.x, msg.twist.angular.z], source
@@ -106,12 +129,59 @@ class Relay(Node):
         try:
             tr = self.tf.lookup_transform("base_link", msg.header.frame_id, Time()).transform
         except Exception:
+            if self.reverse_scan_guard:
+                self.reverse_evidence = ("scan_tf", -math.inf)
+                self.check_reverse()
             return
+        if self.reverse_scan_guard:
+            # scan->base_link is the rigid sensor mount. Do not refresh an
+            # old acquisition by treating its DDS delivery time as its stamp.
+            stamp = msg.header.stamp
+            stamp_ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+            age = (self.get_clock().now().nanoseconds - stamp_ns) * 1e-9
+            if stamp_ns <= 0 or not 0 <= age < self.reverse_scan.SCAN_TTL:
+                self.reverse_evidence = ("scan_age", -math.inf)
+            elif stamp_ns <= self.last_reverse_stamp_ns:
+                # Never re-authorize on a duplicate or out-of-order clear scan.
+                self.reverse_evidence = ("scan_order", -math.inf)
+            else:
+                self.last_reverse_stamp_ns = stamp_ns
+                until = time.monotonic() + self.reverse_scan.SCAN_TTL - age
+                self.reverse_evidence = (self.reverse_scan.rear_scan_reason(msg, tr), until)
+            self.check_reverse()
+            if not all(math.isfinite(x) for x in (msg.angle_min, msg.angle_increment)):
+                return
         q = tr.rotation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         front, radial = scan_clearance(msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min,
                                        msg.range_max, tr.translation.x, tr.translation.y, yaw)
         self.clearance = (front, radial, time.monotonic())
+
+    def reverse_reason(self, msg, now):
+        v, w = msg.twist.linear, msg.twist.angular
+        if v.x >= 0:
+            return ""
+        if (msg.header.frame_id != "base_link" or not -self.reverse_scan.MAX_REVERSE <= v.x < 0
+                or not abs(w.z) <= self.reverse_scan.MAX_TURN or any((v.y, v.z, w.x, w.y))):
+            return "unsupported_reverse"
+        reason, until = self.reverse_evidence
+        return reason or ("scan_age" if now >= until else "")
+
+    def check_reverse(self):
+        if self.command[0] < 0:
+            reason, until = self.reverse_evidence
+            if reason or time.monotonic() >= until:
+                self.reverse_blocked = reason or "scan_age"
+                self.log_event("reverse_scan_hold", reason=self.reverse_blocked,
+                               input_source=self.source, requested_v=self.command[0])
+                self.stop()
+
+    def stop(self):
+        stop = TwistStamped()
+        stop.header.stamp = self.get_clock().now().to_msg()
+        stop.header.frame_id = "base_link"
+        self.out.publish(stop)
+        self.command = [0.0, 0.0]
 
     def log_event(self, event, **fields):
         if self.events is None:
@@ -129,11 +199,7 @@ class Relay(Node):
             self.get_logger().warning("ESTOP ON" if msg.data else "ESTOP released")
         self.estop = msg.data
         if self.estop:
-            stop = TwistStamped()
-            stop.header.stamp = self.get_clock().now().to_msg()
-            stop.header.frame_id = "base_link"
-            self.out.publish(stop)
-            self.command = [0.0, 0.0]
+            self.stop()
         self.publish_state()
 
     def publish_state(self):
@@ -142,9 +208,10 @@ class Relay(Node):
         if time.monotonic() - at > SCAN_FRESH_S:
             front = radial = None
         self.state_pub.publish(String(data=json.dumps({
-            "utc": time.time(), "active": not self.estop, "blocked": "estop" if self.estop else "",
+            "utc": time.time(), "active": not self.estop,
+            "blocked": "estop" if self.estop else (self.reverse_blocked if self.reverse_scan_guard else ""),
             "estop": self.estop, "command": self.command, "source": self.source,
-            "published_nonzero": self.forwarded, "guard": "none (relay only)",
+            "published_nonzero": self.forwarded, "guard": "reverse_scan" if self.reverse_scan_guard else "none (relay only)",
             "glass_wall": bool(active and time.monotonic() - received <= GLASS_WALL_FRESH_S),
             "front": _metres(front), "radial": _metres(radial)})))
 

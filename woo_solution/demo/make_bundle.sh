@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build a portable bundle for another Ubuntu 24.04 + Jazzy laptop (run on the Mac or Linux).
-# Output: physical_robot/dist/tb4_demo_bundle_<date>.tar.gz  (+ .sha256)
+# Output: woo_solution/dist/tb4_demo_bundle_<date>.tar.gz  (+ .sha256)
 set -eo pipefail
 DEMO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd -- "$DEMO/../.." && pwd)"
-SRC="$ROOT/outputs/tb4_isaac_exploration/src"
+ROOT="$(cd -- "$DEMO/.." && pwd)"
+SRC="$ROOT/ws_src"
 OUT="$DEMO/../dist"
 NAME="tb4_demo_bundle_$(date +%Y%m%d_%H%M)"
 STAGE="$(mktemp -d)"
@@ -20,7 +20,7 @@ for f in wireless/evidence_20261116_run{1,2,3,4}/map.yaml wireless/evidence_2026
   mkdir -p "$(dirname "$STAGE/$NAME/demo/$f")"; cp "$DEMO/$f" "$STAGE/$NAME/demo/$f"
 done
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$SRC/osp_tb4" "$SRC/autopilot_package" "$STAGE/$NAME/ws_src/"
-cp "$DEMO/install_laptop.sh" "$STAGE/$NAME/install_laptop.sh"
+cp "$ROOT/install_laptop.sh" "$ROOT/field.sh" "$ROOT/fastdds_wired_peers.xml" "$STAGE/$NAME/"
 cp "$DEMO/README_ko.md" "$STAGE/$NAME/README_ko.md"
 ( cd "$STAGE" && COPYFILE_DISABLE=1 tar --no-xattrs -czf "$OUT/$NAME.tar.gz" "$NAME" 2>/dev/null \
   || COPYFILE_DISABLE=1 tar -czf "$OUT/$NAME.tar.gz" "$NAME" )

@@ -30,8 +30,50 @@ from tf2_ros import Buffer, TransformListener, TransformException
 from visualization_msgs.msg import Marker, MarkerArray
 from osp_tb4.core import (frontier_goals, approach_goal, occupancy_to_pgm, transform_point,
                           coverage_goals, VisibilityPlanner, safe_grid, geodesic_field, world_to_cell,
+                          cells_to_world, line_of_sight,
                           MIN_CONFIRM_EDGE_PX, observation_standoff, needs_inspection,structure_viewpoints)
 from osp_tb4.readiness import LifecycleReadiness
+
+
+def reacquire_view(grid, resolution, origin, robot, target, normal, preferred, size,
+                   intrinsics, height_px, previous, eligible, path_budget):
+    """Choose a known, reachable front-side cell with a readable range and a clear ray."""
+    if intrinsics is None or normal is None or not size > 0 or path_budget < 0:
+        return None
+    fx, fy, cy = intrinsics[0, 0], intrinsics[1, 1], intrinsics[1, 2]
+    if not (fx > 0 and fy > 0 and height_px and 6 < cy < height_px - 6):
+        return None
+    # OAK-D optical centre and goal tolerance used by the demo framing model.
+    above = target[2] + .55 * size - .24353
+    below = .24353 - (target[2] - .55 * size)
+    near = max(.65, max(above / (cy - 6), below / (height_px - cy - 6)) * fy - .0596 + .10)
+    reachable = safe_grid(grid, resolution, robot, origin)
+    rows, cols = np.nonzero(reachable)
+    xy = cells_to_world(rows, cols, resolution, origin)
+    delta = xy - target[:2]
+    distance = np.linalg.norm(delta, axis=1)
+    incidence = (delta[:, 0] * normal[0] + delta[:, 1] * normal[1]) / np.maximum(distance, 1e-8)
+    predicted_edge = fx * size * incidence / (distance + .0596 + .10)
+    keep = ((distance >= near) & (distance <= 1.75) & (incidence > .7)
+            & (predicted_edge >= MIN_CONFIRM_EDGE_PX + 1))
+    for old in previous:
+        keep &= np.linalg.norm(xy - old, axis=1) >= .35
+    xy, rows, cols = xy[keep], rows[keep], cols[keep]
+    if not len(xy):
+        return None
+    allowed = eligible(xy)
+    xy, rows, cols = xy[allowed], rows[allowed], cols[allowed]
+    if not len(xy):
+        return None
+    path = geodesic_field(reachable, resolution, origin, robot)[rows, cols]
+    # Prefer the short path while penalizing grazing views and framing extremes.
+    score = path + .55 * abs(distance[keep][allowed] - preferred) + .6 * (1 - incidence[keep][allowed])
+    for i in np.argsort(np.where(path <= path_budget, score, np.inf), kind='stable'):
+        if not np.isfinite(path[i]) or path[i] > path_budget:
+            break
+        if line_of_sight(grid, resolution, origin, xy[i], target[:2]):
+            return xy[i], float(path[i])
+    return None
 
 
 class Autopilot(Node):
@@ -47,6 +89,9 @@ class Autopilot(Node):
         self.target_count = self.get_parameter('target_count').value
         self.requested = self.get_parameter('autostart').value
         self.adaptive = self.get_parameter('mission_mode').value == 'adaptive'
+        self.marker_reacquire = self.declare_parameter('marker_reacquire', False).value
+        self.capture_ranges = {}
+        self.reacquire_height_px = None
         self.visibility = VisibilityPlanner()
         self.bridge = CvBridge()
         self.camera_k = None
@@ -93,9 +138,11 @@ class Autopilot(Node):
         self.markers = self.create_publisher(MarkerArray, '/aruco_average_positions', latch)
         self.velocity = self.create_publisher(Twist, '/cmd_vel', 10)
         self.create_subscription(OccupancyGrid, '/map', self.on_map, latch)
-        self.create_subscription(MarkerArray, '/aruco/observations', self.observations, 10)
-        if self.adaptive:
+        callback = self._capture_observations if self.marker_reacquire else self.observations
+        self.create_subscription(MarkerArray, '/aruco/observations', callback, 10)
+        if self.adaptive or self.marker_reacquire:
             self.create_subscription(CameraInfo, '/oakd/rgb/camera_info', self.camera_info, qos_profile_sensor_data)
+        if self.adaptive:
             self.create_subscription(Image, '/oakd/stereo/image_raw', self.observe_depth, qos_profile_sensor_data)
         self.create_service(Trigger, '/mission/start', self.start_service)
         self.create_service(Trigger, '/mission/abort', self.abort_service)
@@ -117,6 +164,7 @@ class Autopilot(Node):
 
     def camera_info(self, msg):
         self.camera_k = np.asarray(msg.k).reshape(3, 3)
+        self.reacquire_height_px = msg.height
 
     def observe_depth(self, msg):
         ts = msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
@@ -208,6 +256,36 @@ class Autopilot(Node):
         return (np.array(m.data, dtype=np.int16).reshape(m.info.height, m.info.width),
                 m.info.resolution, [m.info.origin.position.x, m.info.origin.position.y, yaw])
 
+    def _capture_observations(self, msg):
+        """Measure range in original detector odom before the demo converts tracks to map."""
+        if self.finished or self.started is None or self.now() >= self.started + self.limit:
+            return
+        origins = {}
+        live = MarkerArray()
+        try:
+            for m in msg.markers:
+                stamp = m.header.stamp
+                key = (stamp.sec, stamp.nanosec)
+                ts = stamp.sec + stamp.nanosec * 1e-9
+                if (m.header.frame_id != 'odom' or key == (0, 0)
+                        or not self.started <= ts < self.started + self.limit):
+                    continue
+                live.markers.append(m)
+                if key not in origins:
+                    try:
+                        tr = self.tf.lookup_transform('odom', 'base_link', rclpy.time.Time.from_msg(stamp))
+                        origins[key] = tr.transform.translation
+                    except TransformException:
+                        origins[key] = None
+                if origins[key] is not None:
+                    p, base = m.pose.position, origins[key]
+                    distance = math.hypot(p.x - base.x, p.y - base.y)
+                    self.capture_ranges[m.id, key] = max(distance, self.capture_ranges.get((m.id, key), 0.))
+            if live.markers:
+                self.observations(live)
+        finally:
+            self.capture_ranges.clear()
+
     def observations(self, msg):
         if self.finished or self.started is None:
             return
@@ -244,9 +322,20 @@ class Autopilot(Node):
                 edge=metadata.get('minimum_edge_px',0.)
                 if (isinstance(edge,(int,float)) and math.isfinite(edge) and edge>=MIN_CONFIRM_EDGE_PX
                         and metadata.get('quiet_zone_passed',False)):
+                    if self.marker_reacquire and not tr['quality_stamps']:
+                        # The demo may have reseeded this ID at a different measured position.
+                        for key in ('reacquire_views', 'reacquire_after', 'reacquire_turned',
+                                    'near_quality_stamp', 'last_reacquire_hold'):
+                            tr.pop(key, None)
                     tr['quality_points'].append(xyz)
                     tr['quality_stamps'].append(ts)
-                    tr['quality_closest']=min(tr['quality_closest'],float(np.linalg.norm(xyz[:2]-robot_odom[:2])))
+                    distance = float(np.linalg.norm(xyz[:2]-robot_odom[:2]))
+                    if self.marker_reacquire:
+                        key = (m.header.stamp.sec, m.header.stamp.nanosec)
+                        distance = max(distance, self.capture_ranges.get((m.id, key), math.inf))
+                        if distance <= 1.9:
+                            tr['near_quality_stamp'] = ts
+                    tr['quality_closest'] = min(tr['quality_closest'], distance)
             if len(tr['quality_points']) >= 5 and tr['quality_stamps'][-1]-tr['quality_stamps'][0] >= .8:
                 points = np.asarray(tr['quality_points'])
                 spread = float(np.median(np.linalg.norm(points-np.median(points, axis=0), axis=1)))
@@ -261,6 +350,122 @@ class Autopilot(Node):
                         self.force_scan=True
                     if self.action_kind in ('explore','coverage','structure_view') and (self.goal or self.pending):
                         self.cancel()
+
+    def _reacquire_tracks(self):
+        tracks = []
+        for mid, track in self.tracks.items():
+            stamps = track['quality_stamps']
+            if track['confirmed'] or not stamps:
+                continue
+            points = np.asarray(track['quality_points'])
+            if np.median(np.linalg.norm(points - np.median(points, axis=0), axis=1)) <= .15:
+                tracks.append(mid)
+        return sorted(tracks, key=lambda mid: (-self.tracks[mid]['quality_stamps'][-1], mid))
+
+    def _approach_needs_turn(self, mid, target, robot, now):
+        track = self.tracks[mid]
+        if (mid != self.targeting or track.get('reacquire_turned') or not self.goal
+                or now - self.action_start < 1. or now - track['quality_stamps'][-1] < 1.
+                or np.linalg.norm(target[:2] - robot) > 1.75
+                or np.linalg.norm(self.approach_endpoint - robot) < .4):
+            return False
+        rotation = self.tf.lookup_transform('map', 'base_link', rclpy.time.Time()).transform.rotation
+        heading = math.atan2(2 * (rotation.w * rotation.z + rotation.x * rotation.y),
+                             1 - 2 * (rotation.y**2 + rotation.z**2))
+        bearing = math.atan2(target[1] - robot[1], target[0] - robot[0])
+        return abs(math.remainder(bearing - heading, 2 * math.pi)) > .45
+
+    def _reacquire_tick(self, ids, now, robot):
+        busy = self.goal or self.pending
+        if busy and (self.cancel_requested or now - self.action_start > self.action_timeout):
+            return False
+        if busy and self.action_kind == 'approach' and self.targeting is not None:
+            if self.tracks[self.targeting]['confirmed']:
+                self.cancel()
+                return True
+        interruptible = self.action_kind in ('explore', 'coverage', 'structure_view', 'scan')
+        if busy and (not interruptible and self.action_kind != 'approach'
+                     or self.action_kind == 'scan' and not self.goal):
+            return False
+        if now < self.observe_until:
+            return False
+
+        for mid in ids:
+            track = self.tracks[mid]
+            stamp = track.get('near_quality_stamp', -math.inf)
+            if (stamp == track['quality_stamps'][-1] and 0 <= now - stamp <= .75
+                    and now - track.get('last_reacquire_hold', -math.inf) >= 6.):
+                # A newly decoded near frame can be lost to another step or turn.
+                track['last_reacquire_hold'] = now
+                self.observe_until = min(now + 1.7, self.started + self.limit)
+                if busy:
+                    self.cancel()
+                self.event('marker_reacquire_hold', id=mid, stamp=stamp, until=self.observe_until)
+                return True
+        remaining = self.started + self.limit - now
+        speed = getattr(self, 'travel_speed', .20)
+        if speed <= 0 or remaining <= 1.7:
+            return False
+        for mid in ids:
+            track = self.tracks[mid]
+            previous = track.setdefault('reacquire_views', [])
+            stale_glimpse = len(track['quality_stamps']) < 5 and now - track['quality_stamps'][-1] > 12.
+            if (len(previous) >= (1 if stale_glimpse else 3)
+                    or now < track.get('reacquire_after', -math.inf)):
+                continue
+            try:
+                _, normal, standoff, _ = self.target_view(track)
+                target = self.tf_point(np.median(track['quality_points'], axis=0))
+                if busy and not interruptible and not self._approach_needs_turn(mid, target, robot, now):
+                    continue
+            except TransformException:
+                continue
+            # Avoid rescanning a blocked or not-yet-mapped area at the tick frequency.
+            track['reacquire_after'] = now + 2.
+            grid = self.grid_info()
+            scene, res, origin = grid
+            if getattr(self, 'raised', None) is not None:
+                scene = self.raised.augment(scene, res, origin, key=self.map_version)
+            size = float(np.median(track['sizes'])) if track['sizes'] else 0.
+
+            def eligible(pts):
+                if hasattr(self, '_goal_mask'):
+                    return self._goal_mask(pts, *grid, self.scan_clearance, self.virtual_clearance, soft=True)
+                return np.ones(len(pts), dtype=bool)
+
+            view = self.measured('marker_reacquire', lambda: reacquire_view(
+                scene, res, origin, robot, target, normal, standoff, size, self.camera_k, self.reacquire_height_px,
+                previous, eligible, min(remaining - 1.7, 45.) * speed))
+            if view is None:
+                continue
+            xy, path = view
+            if busy:
+                if not interruptible:
+                    # Nav2 normally rotates at the endpoint. When the camera has lost the
+                    # ID en route, turn here only if this very spot passes the view filters.
+                    if path > .12:
+                        continue
+                    track['reacquire_turned'] = True
+                    self.event('marker_reacquire_reaim', id=mid)
+                self.cancel()
+                self.need_scan = False
+                # Recheck the live map and filters when the cancellation completes.
+                track['reacquire_after'] = now
+                return True
+            yaw = math.atan2(target[1] - xy[1], target[0] - xy[0])
+            self.targeting = mid
+            self.navigate(xy, yaw, 'approach')
+            if self.pending or self.goal:
+                previous.append(xy.copy())
+                self.attempts[mid] = now
+                track['attempt_count'] += 1
+                self.action_timeout = min(self.action_timeout, max(5., path / speed * 1.6 + 8.), remaining)
+                self.event('marker_reacquire_view', id=mid, attempt=len(previous), x=float(xy[0]),
+                           y=float(xy[1]), yaw=yaw, path_m=path, timeout_s=self.action_timeout,
+                           quality_stamp=track['quality_stamps'][-1])
+                return True
+            self.targeting = None
+        return False
 
     def cancel(self):
         self.cancel_requested = True
@@ -313,6 +518,18 @@ class Autopilot(Node):
                 except TransformException:pass
 
     def navigate(self, xy, yaw, kind):
+        if self.marker_reacquire and kind == 'approach':
+            self.approach_endpoint = np.asarray(xy).copy()
+        # Demo's legacy marker pull is dispatched as coverage with the travel heading.
+        # Keep its filtered destination and action accounting; centre the measured ID.
+        if self.marker_reacquire and kind == 'coverage':
+            pull = getattr(getattr(self, 'pulls', None), 'active', None)
+            if pull and tuple(xy) == pull[1] and pull[0] in self._reacquire_tracks():
+                try:
+                    target = self.tf_point(np.median(self.tracks[pull[0]]['quality_points'], axis=0))
+                    yaw = math.atan2(target[1] - xy[1], target[0] - xy[0])
+                except TransformException:
+                    pass
         goal = NavigateToPose.Goal()
         goal.pose = PoseStamped()
         goal.pose.header.frame_id = 'map'
@@ -452,7 +669,12 @@ class Autopilot(Node):
         if now-self.last_status > 2:
             self.report()
             self.last_status = now
-        candidates = [mid for mid, t in self.tracks.items() if not t['confirmed'] and needs_inspection(
+        qualified = self._reacquire_tracks() if self.marker_reacquire else ()
+        if self.marker_reacquire and self._reacquire_tick(qualified, now, robot):
+            return
+        planned_ids = {mid for mid in qualified if self.camera_k is not None
+                       and self.tracks[mid]['normals'] and self.tracks[mid]['sizes']}
+        candidates = [mid for mid, t in self.tracks.items() if mid not in planned_ids and not t['confirmed'] and needs_inspection(
             len(t['points']),len(t['quality_points']),t['stamps'][-1],self.attempts.get(mid,-100.),now)
             and (t['attempt_count']<3 or t['stamps'][-1]>self.attempts.get(mid,-100.))]
         if self.goal or self.pending:
@@ -489,6 +711,8 @@ class Autopilot(Node):
                 self.tracks[mid]['attempt_count']+=1
                 self.event('inspection',id=mid,attempt=self.tracks[mid]['attempt_count'],
                     view_bearing=bearing,quality_observations=len(self.tracks[mid]['quality_points']))
+                if self.marker_reacquire:
+                    self.targeting = mid
                 self.navigate(xy, math.atan2(p[1]-xy[1], p[0]-xy[0]), 'approach')
                 return
         if self.need_scan:

@@ -148,11 +148,15 @@ from make_params import exploration_params
 args = json.load(sys.stdin)
 over=json.loads(os.environ["TB4_AUTOPILOT_PARAMS"])
 args.update({k:over.get(k,v) for k,v in dict(phone_gate=False,size_agnostic=False,marker_size_min=.15,marker_size_max=.25,raised_costmap=False,raised_min_z=.30).items()})
-args.update(exploration_params(json.loads(os.environ["TB4_AUTOPILOT_PARAMS"])))
+if "reverse_scan_guard" in over:
+    if type(over["reverse_scan_guard"]) is not bool:
+        raise SystemExit("reverse_scan_guard must be a boolean")
+    args["reverse_scan_guard"] = over["reverse_scan_guard"]
+args.update(exploration_params(over))
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."
     # The Python glob includes perimeter.py and furniture_ends.py on every run.
-    ( cd "$DEMO" && sha256sum sil/render.py ../ws/osp_tb4/*.py *.py *.bash *.sh *.xml *.rviz base/* wireless/* 2>/dev/null > "$RUN/source_sha256.txt" ) || true
+    ( cd "$DEMO" && sha256sum sil/render.py ../ws/osp_tb4/*.py ../ws/autopilot_package/*.py *.py *.bash *.sh *.xml *.rviz base/* wireless/* 2>/dev/null > "$RUN/source_sha256.txt" ) || true
     setsid ros2 launch "$DEMO/demo.launch.py" run_dir:="$RUN" full_speed:="$FULL" accept_no_cliff:="$ACCEPT" speed:="$SPEED" max_angular:="$MAXW" \
       time_limit:="$LIMIT" camera_transport:="$CAMERA" rgb_topic:="$RGB" depth_topic:="$DEPTH" \
       camera_info_topic:="$INFO" rviz:="$RVIZ" record:="$RECORD" manual_arm:="$MANUAL" \

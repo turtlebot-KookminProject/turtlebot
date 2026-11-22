@@ -26,14 +26,14 @@ if $APT; then
   sudo apt-get install -y ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox \
     ros-jazzy-turtlebot4-desktop ros-jazzy-irobot-create-msgs ros-jazzy-rmw-fastrtps-cpp \
     ros-jazzy-image-transport-plugins ros-jazzy-cv-bridge ros-jazzy-rviz2 \
-    ethtool python3-opencv python3-yaml python3-colcon-common-extensions
+    build-essential cmake ethtool python3-opencv python3-yaml python3-colcon-common-extensions
 fi
 python3 -c 'import cv2; cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)' \
   || { echo "OpenCV without the aruco module; install python3-opencv from Ubuntu 24.04." >&2; exit 2; }
 WS="$HOME/tb4_demo_ws"
 mkdir -p "$WS/src" "$HOME/tb4_demo"
-rm -rf "$WS/src/osp_tb4" "$WS/src/autopilot_package"
-cp -r "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$WS/src/"
+rm -rf "$WS/src/osp_tb4" "$WS/src/autopilot_package" "$WS/src/raised_snapshot_layer"
+cp -r "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$BUNDLE/demo/raised_snapshot_layer" "$WS/src/"
 ( set +u; source /opt/ros/jazzy/setup.bash; cd "$WS" && colcon build --symlink-install )
 rm -rf "$HOME/tb4_demo/demo"
 cp -r "$BUNDLE/demo" "$HOME/tb4_demo/demo"

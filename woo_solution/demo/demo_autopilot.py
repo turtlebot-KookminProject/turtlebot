@@ -228,8 +228,31 @@ class DemoAutopilot(Autopilot):
         self.batch = Batch() if self.declare_parameter("end_batch", False).value else None
         self.end_batch_budget = float(self.declare_parameter("end_batch_budget_s", 60.).value)  # seconds per batch (60 = original)
         self.furniture_end_looks |= self.batch is not None
+        self.transit = None
+        if self.declare_parameter('transit_surface_glance', False).value:
+            from transit_glance import TransitGlance
+            self.transit = TransitGlance()
+            self._transit_stamp = None
+            self._transit_still = False
+        self.weak_holder = None
+        if self.declare_parameter('weak_visual_cue', False).value:
+            from transit_glance import WeakCueHolder
+            self.weak_holder = WeakCueHolder(self)
+            self._transit_stamp = None
+            self._transit_still = False
         self.abeam_glance = bool(self.declare_parameter('abeam_glance', False).value)
         self.face_coverage = bool(self.declare_parameter('face_coverage', False).value)
+        self.surface_route = None
+        self._route_depth_still = False
+        interleaved = self.declare_parameter('surface_route_interleaved', False).value
+        survey = self.declare_parameter('structure_survey', False).value
+        surface_route = self.declare_parameter('surface_route', False).value
+        if survey:
+            from structure_survey import StructureSurvey
+            self.surface_route = StructureSurvey()
+        elif surface_route or interleaved:
+            from surface_route import InterleavedRoute, SurfaceRoute
+            self.surface_route = InterleavedRoute() if interleaved else SurfaceRoute()
         self.arrival_enabled = self.declare_parameter('arrival_face_yaw', False).value
         self.arrival_budget = self.declare_parameter('arrival_face_max_turn_s', 4.).value
         self.arrival_range = self.declare_parameter('arrival_face_range_m', 0.).value
@@ -328,6 +351,14 @@ class DemoAutopilot(Autopilot):
 
             def observe_readable(points):
                 points = np.asarray(points)
+                if self.weak_holder is not None and len(points):
+                    self.weak_holder.observe(self._transit_stamp, self._transit_still)
+                if self.transit is not None and self._transit_stamp is not None:
+                    self.transit.observe(points, self._seen_cam_xy, self._camera_yaw,
+                                         self._transit_stamp, self._transit_still)
+                if self.surface_route is not None and self._route_depth_still:
+                    self.surface_route.observe(points, self._seen_cam_xy, self._camera_yaw,
+                                               min(self.scan_half_fov(), math.radians(23)))
                 if (self.face_views or self.size_agnostic or self.seen_size_m) and self._seen_cam_xy is None:
                     return
                 if self.seen_size_m and len(points):
@@ -567,8 +598,16 @@ class DemoAutopilot(Autopilot):
             from tiered_seen import Tiers
             self.tiers = Tiers(self, switch_s, clearance, clearance_all, path_check, starve_s, max_z, soft)
         args_file = self.out / 'run_args.json'
-        if args_file.is_file() or self.perimeter is not None:
+        configured_run = (str(self.out) != "/tmp/osp_results"
+                          or "output_dir" in getattr(self, "_parameter_overrides", {}))
+        if configured_run and (args_file.is_file() or self.perimeter is not None):
             args = json.loads(args_file.read_text()) if args_file.is_file() else {}
+            args["surface_route"] = self.surface_route is not None
+            args["surface_route_interleaved"] = bool(interleaved or survey)
+            args["structure_survey"] = bool(survey)
+            args["marker_reacquire"] = bool(getattr(self, "marker_reacquire", False))
+            args['weak_visual_cue'] = self.weak_holder is not None
+            args['transit_surface_glance'] = self.transit is not None
             if self.end_census: args["furniture_end_census"] = True
             if panel_edges: args["furniture_end_panel_edges"] = True
             if self.arrival_enabled:
@@ -593,7 +632,7 @@ class DemoAutopilot(Autopilot):
         self.plan_pub = self.create_publisher(String, '/demo/explore_plan', latch)
         self.plan = dict(goal=None, waypoints=[], scan_sectors=[], scan_skipped=False)
         self.sweep_cost = None
-        if self.weave or self.abeam_glance:
+        if self.weave or self.abeam_glance or self.transit is not None or self.weak_holder is not None:
             self.create_subscription(OccupancyGrid, '/global_costmap/costmap',
                                      lambda m: setattr(self, 'sweep_cost', m), latch)
         self.blocked_pub = self.create_publisher(String, "/demo/blocked_zones", latch)
@@ -869,6 +908,8 @@ class DemoAutopilot(Autopilot):
     # --- nearby camera viewpoints before the next frontier -------------------
     def _frontier_then_local(self, grid, res, origin, robot, visited=()):
         self.local_choice = self.pull_choice = self.global_choice = self.furniture_choice = None
+        if self.surface_route is not None:
+            self.surface_route.choice = None
         self.perimeter_choice = None
         pull = self._marker_pull(grid, res, origin, robot)
         if pull is None and self.perimeter is not None and self.perimeter.active:
@@ -889,6 +930,25 @@ class DemoAutopilot(Autopilot):
                 scene=self.raised.augment(grid,res,origin,key=self.map_version)
                 if furniture_route_costs(scene,res,origin,robot,dest,max(.32,self.scan_clearance)) is not None:
                     return [np.asarray(dest)] + list(points)
+        if self.surface_route is not None and self.started is not None:
+            now = self.now()
+            remaining = self.limit - (now - self.started)
+            missing = self.target_count - sum(t["confirmed"] for t in self.tracks.values())
+            if self.surface_route.due(now, remaining, missing, bool(len(points))):
+                try:
+                    yaw = self._pose()[2]
+                except TransformException:
+                    self.event("surface_route_skipped", reason="no_pose_tf")
+                else:
+                    views = self.measured("surface_route_planning", lambda: self.surface_route.rank(
+                        self, grid, res, origin, robot, yaw, remaining))
+                    allowed = self.tiers.safe_hops(self, robot, views, key=lambda v: v.xy) if self.tiers else views
+                    self.event("surface_route_plan", **self.surface_route.stats, shortlist=len(views),
+                               accepted=[(v.target, v.band) for v in allowed],
+                               tier_rejected=[v.target for v in views if v not in allowed])
+                    if allowed:
+                        self.surface_route.choice = allowed[0]
+                        return [np.asarray(allowed[0].xy)]
         normal = self._frontier_views(grid, res, origin, robot, visited, points)
         if self.furniture_ends is not None:
             self.furniture_choice = self._furniture_look(
@@ -1377,6 +1437,9 @@ class DemoAutopilot(Autopilot):
         return xy
 
     def navigate(self, xy, yaw, kind):
+        transit = getattr(self, 'transit', None)
+        if transit is not None:
+            transit.plain_leg = False
         if self._strike_at is not None:
             self._evaluate_strikes()          # robot is still at the pose of the last scan
         if (self.fast_escape and not self._allowed(xy)[0]) or (kind == "structure_view" and self.blocked.blocks(xy)) or \
@@ -1394,6 +1457,22 @@ class DemoAutopilot(Autopilot):
         except TransformException:
             self.goal_start_xy = None
         leg, self.perimeter_choice = self.perimeter_choice, None
+        route = self.surface_route
+        if route is not None:
+            view, route.choice = route.choice, None
+            if kind == "explore" and view is not None and self.goal_xy == view.xy:
+                self._undo_visited()
+                self.sweep_queue.clear()
+                self.face_goal = False
+                route.dispatch(view, self.now())
+                self.plan.update(goal=dict(x=view.xy[0], y=view.xy[1], yaw=view.yaw, kind="surface_route"),
+                                 waypoints=[(*view.xy, view.yaw)], scan_sectors=[], scan_skipped=False)
+                self._publish_plan()
+                self.event("surface_route_goal", x=view.xy[0], y=view.xy[1], yaw=view.yaw,
+                           target=view.target, normal=view.normal, band=view.band, region=view.region,
+                           path_m=view.path_m, predicted_s=view.seconds, score=view.score)
+                super().navigate(view.xy, view.yaw, "coverage")
+                return
         if kind == "explore" and leg is not None and self.goal_xy == leg.xy:
             self._undo_visited()
             self.perimeter_goal = leg
@@ -1485,6 +1564,8 @@ class DemoAutopilot(Autopilot):
             xy, yaw = route[0][:2], route[0][2]
             self.goal_xy = xy
             self.event('weave_leg', stops=stops)
+        if transit is not None:
+            transit.plain_leg = kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
         super().navigate(xy, yaw, kind)
 
     def _band(self, cosine):
@@ -1749,7 +1830,7 @@ class DemoAutopilot(Autopilot):
     def _on_odom(self, msg):
         twist = msg.twist.twist
         self.odom_w, self.odom_wall = float(twist.angular.z), time.monotonic()
-        if self.furniture_end_looks or self.abeam_glance:
+        if getattr(self, 'weak_holder', None) is not None or getattr(self, 'transit', None) is not None or self.furniture_end_looks or self.abeam_glance or self.surface_route is not None:
             self.odom_v = math.hypot(twist.linear.x, twist.linear.y)
             if self.batch is not None and self.odom_v > .035:
                 self.batch.speeds.append(self.odom_v)
@@ -1838,7 +1919,18 @@ class DemoAutopilot(Autopilot):
             self._observe_raised(msg)
         except Exception as exc:  # noqa: BLE001 - the raised layer must never stop the depth/seen path
             self.get_logger().warn(f"raised layer skipped: {exc}", throttle_duration_sec=10.0)
-        if self.incidence.min_edge_px > 0 or self._faces is not None:
+        if self.surface_route is not None:
+            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+            self._route_depth_still = (fresh and abs(self.odom_w) < .12 and self.odom_v < .035
+                                       and stamp > self.furniture_motion_stamp + .15)
+        transit = getattr(self, 'transit', None)
+        monitor_depth = transit is not None or getattr(self, 'weak_holder', None) is not None
+        if monitor_depth:
+            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+            self._transit_stamp = stamp if fresh and 0 <= self.now() - stamp <= .5 else None
+            self._transit_still = (abs(self.odom_w) < .12 and self.odom_v < .035
+                                   and stamp > self.furniture_motion_stamp + .15)
+        if transit is not None or self.incidence.min_edge_px > 0 or self._faces is not None or self.surface_route is not None:
             self._seen_cam_xy = None
             if self.camera_k is not None:
                 self.incidence.set_fx(float(self.camera_k[0, 0]))
@@ -1846,7 +1938,7 @@ class DemoAutopilot(Autopilot):
                 tr = self.tf.lookup_transform("map", msg.header.frame_id,
                                               rclpy.time.Time.from_msg(msg.header.stamp)).transform
                 self._seen_cam_xy = (tr.translation.x, tr.translation.y)
-                if self._faces is not None:
+                if transit is not None or self._faces is not None or self.surface_route is not None:
                     q = tr.rotation  # optical +Z projected into map XY
                     self._camera_yaw = math.atan2(2*(q.y*q.z-q.w*q.x),2*(q.x*q.z+q.w*q.y))
             except (TransformException, AttributeError):
@@ -1876,6 +1968,8 @@ class DemoAutopilot(Autopilot):
             super().observe_depth(msg)
         finally:
             self.camera_k = rgb_k
+            if monitor_depth:
+                self._transit_stamp = None
             self.visibility.max_range = planner_range
 
     def _next_step(self):
@@ -1959,6 +2053,16 @@ class DemoAutopilot(Autopilot):
             if radius:
                 self._publish_blocked()
         super().result(future)
+        transit = getattr(self, 'transit', None)
+        if transit is not None:
+            transit.result(self, kind, status, cancelled)
+        if getattr(self, 'weak_holder', None) is not None:
+            self.weak_holder.result(kind, status, cancelled)
+        route_view = self._surface_route_result(status, cancelled)
+        if route_view and status == 4 and not cancelled and not self.finished and self.rec is None:
+            from surface_route import DWELL_S
+            self.observe_until = max(self.observe_until, self.now()+DWELL_S)
+            self.need_scan = self.force_scan
         if kind == 'arrival_face':
             dwell = max(DWELL_MIN,self.scan_dwell) if status == 4 and not self._arrival_priority() else 0.
             self.observe_until = max(self.observe_until,self.now()+dwell)
@@ -1988,7 +2092,7 @@ class DemoAutopilot(Autopilot):
         if self.face_goal and status == 4 and kind == 'coverage':
             self.observe_until = max(self.observe_until, self.now()+max(1., self.scan_dwell))
         if (getattr(self,'arrival_enabled',False) and kind in ('coverage','explore') and status == 4
-                and not cancelled and leg is None and look is None and not self.face_goal):
+                and not cancelled and leg is None and look is None and not self.face_goal and not route_view):
             self._arrival_turn()
         self.face_goal = False
         if status != 4 or self.cancel_requested:
@@ -2005,6 +2109,15 @@ class DemoAutopilot(Autopilot):
         if (kind == "scan" and status == 6 and not ending_scan and not self.finished and self.rec is None
                 and self.scan_repositions < self.repos_max and not (self.goal or self.pending)):
             self._scan_reposition()
+
+    def _surface_route_result(self, status, cancelled=False):
+        route = getattr(self, "surface_route", None)
+        if route is None or route.active is None:
+            return False
+        view, route.active = route.active, None
+        self.event("surface_route_result", target=view.target, goal=view.xy, band=view.band,
+                   status=status, cancelled=cancelled)
+        return True
 
     def _arrival_priority(self):
         now = self.now()
@@ -2098,10 +2211,15 @@ class DemoAutopilot(Autopilot):
             return False
         old = np.median(np.asarray(track["points"]), axis=0)
         cluster = [p for _, p in alt]
+        history = list(alt)
+        if getattr(self, "marker_reacquire", False):
+            # The incoming frame goes through the parent's timestamp and quality gates below.
+            # Preloading its stamp here would cause the parent to discard its real metadata.
+            history.pop()
         track["points"].clear()
-        track["points"].extend(cluster)
+        track["points"].extend(point for _, point in history)
         track["stamps"].clear()
-        track["stamps"].extend(t for t, _ in alt)
+        track["stamps"].extend(t for t, _ in history)
         for key in ("quality_points", "quality_stamps", "normals", "sizes"):
             track[key].clear()          # measured against the old position; confirmation starts over
         try:
@@ -2199,6 +2317,10 @@ class DemoAutopilot(Autopilot):
                 self._record_origin_check()
         if self.started is not None and not self.finished and self.now() - self.started < self.limit:
             if self._robot_offline():
+                if getattr(self, 'transit', None) is not None:
+                    self.transit.finish(self, self.now(), 'offline')
+                if getattr(self, 'weak_holder', None) is not None:
+                    self.weak_holder.finish(self.now(), 'offline')
                 if self.robot_offline_since is None:
                     self.robot_offline_since = self.now()
                     self.event("robot_offline", odom_age_s=round(time.monotonic() - self.odom_wall, 1))
@@ -2253,6 +2375,10 @@ class DemoAutopilot(Autopilot):
             if self._watch_dead_end():
                 return          # recovery owns the robot; v13 planning pauses
             if self.now() - self.started < self.limit and self._nav_unavailable():
+                if getattr(self, "transit", None) is not None:
+                    self.transit.finish(self, self.now(), "nav_unavailable")
+                if getattr(self, 'weak_holder', None) is not None:
+                    self.weak_holder.finish(self.now(), 'nav_unavailable')
                 return          # Nav2 is being reset: wait (v13 checks the time limit itself)
         # Reprice queued stops on the live map after each dwell. Use the same Nav2/guard path.
         if (self.batch is not None and self.batch.started is not None and self.batch.queue
@@ -2267,6 +2393,12 @@ class DemoAutopilot(Autopilot):
                 self.navigate(look.xy,look.yaw,'explore')
                 return
             self.batch.stop(self,'aborted','no_live_pose')
+        transit = getattr(self, 'transit', None)
+        holder = getattr(self, 'weak_holder', None)
+        if holder is not None and holder.active and holder.tick(self.now()):
+            return
+        if transit is not None and transit.look and transit.tick(self, self.now()):
+            return
         if self.abeam_glance and self.started is not None and not self.finished:
             import abeam
             if abeam.tick(self,self.now()): return
@@ -2297,7 +2429,14 @@ class DemoAutopilot(Autopilot):
                         super().navigate(p[:2],p[2],kind)
                         return
                     self.sweep_queue.clear()
+        # Let normal marker inspection and navigation timeouts preempt the leg first.
         super().tick()
+        if holder is not None and not self.finished and holder.tick(self.now()):
+            return
+        if (transit is not None and self.started is not None and not self.finished
+                and not self._glance and self.now() < self.started + self.limit
+                and (holder is None or len(transit.attempts) + len(holder.attempts) < holder.combined_limit)):
+            transit.tick(self, self.now())
 
     # --- dead-end recovery: retrace the way in ---------------------------------
     def _pose(self):
@@ -2356,6 +2495,10 @@ class DemoAutopilot(Autopilot):
         return False
 
     def _start_recovery(self, why, pose, now):
+        if getattr(self, 'transit', None) is not None:
+            self.transit.finish(self, self.now(), 'recovery')
+        if getattr(self, 'weak_holder', None) is not None:
+            self.weak_holder.finish(self.now(), 'recovery')
         self._end_furniture_dwell("recovery")
         self._end_perimeter_dwell(now, "recovery")
         self.sweep_queue.clear()
@@ -2456,6 +2599,10 @@ class DemoAutopilot(Autopilot):
                    sec=round(now - r["t0"], 1), radial=self.guard_radial)
 
     def finish(self, reason):
+        if getattr(self, 'transit', None) is not None:
+            self.transit.finish(self, self.now(), 'mission_end')
+        if getattr(self, 'weak_holder', None) is not None:
+            self.weak_holder.finish(self.now(), 'mission_end')
         if not self.finished:
             if self.perimeter is not None:
                 self._start_perimeter()
@@ -2534,6 +2681,8 @@ class DemoAutopilot(Autopilot):
         except Exception:  # noqa: BLE001 - v13 accepted() reports it
             handle = None
         super().accepted(future)
+        if handle is None or not handle.accepted:
+            self._surface_route_result("request_error" if handle is None else "rejected")
         if self.perimeter_goal is not None and (handle is None or not handle.accepted):
             leg, self.perimeter_goal = self.perimeter_goal, None
             self.event("perimeter_result", lap=self.perimeter.lap, role=leg.role,
@@ -2584,6 +2733,7 @@ class DemoAutopilot(Autopilot):
             self.event("furniture_end_result", end_id=self.furniture_goal.record.id, status="response_lost")
             self.furniture_goal = None
         self.event("goal_response_lost", kind=self._req_kind, waited_s=round(waited, 1))
+        self._surface_route_result("response_lost")
         return True
 
     def _nav_unavailable(self):
@@ -2671,11 +2821,15 @@ class DemoAutopilot(Autopilot):
             self.step_sign = 1.0 if goal.target_yaw > 0 else -1.0
             self.step_left = abs(goal.target_yaw) - self.scan_step
             goal.target_yaw = float(self.step_sign * self.scan_step)
-        if client is self.spin:
+        if client is self.spin and kind not in ('transit_surface_glance', 'weak_visual_cue'):
             need = abs(goal.target_yaw) / max(self.scan_w, 0.1) * 1.6 + 6.0
             goal.time_allowance.sec = int(max(goal.time_allowance.sec, math.ceil(need)))
         elif client is self.nav:
             timeout *= max(1.0, ISAAC_PLANNING_SPEED / self.travel_speed)
+            if self.surface_route is not None and self.surface_route.active is not None:
+                view = self.surface_route.active
+                available = self.limit - (self.now() - self.started)
+                timeout = max(1., min(timeout, view.seconds + 6., available))
             if self.furniture_goal is not None:
                 available = self.limit - (self.now() - self.started) - max(DWELL_MIN, self.scan_dwell)
                 timeout = max(1., min(timeout, self.furniture_goal.travel_sec + 6., available))

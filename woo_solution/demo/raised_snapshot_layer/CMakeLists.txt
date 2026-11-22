@@ -5,6 +5,11 @@ find_package(nav2_costmap_2d REQUIRED)
 find_package(pluginlib REQUIRED)
 add_library(${PROJECT_NAME} SHARED layer.cpp)
 ament_target_dependencies(${PROJECT_NAME} nav2_costmap_2d pluginlib)
+if(APPLE)
+  # RoboStack exports unused Python message libraries from Nav2. Native Nav2
+  # processes lack the interpreter symbols those dylibs require at load time.
+  set_property(TARGET ${PROJECT_NAME} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-dead_strip_dylibs")
+endif()
 pluginlib_export_plugin_description_file(nav2_costmap_2d layer.xml)
 install(TARGETS ${PROJECT_NAME} LIBRARY DESTINATION lib)
 ament_package()

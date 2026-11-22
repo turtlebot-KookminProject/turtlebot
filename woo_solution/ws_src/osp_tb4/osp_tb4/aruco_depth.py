@@ -14,6 +14,7 @@ from tf2_ros import Buffer, TransformListener, TransformException
 from .core import project_depth, transform_point, aruco_components, square_marker_candidate, quiet_zone_sides, marker_geometry
 from .core import phone_bezel, phone_view, depth_grid
 from .sync import ExactPairBuffer
+from .core import MIN_CONFIRM_EDGE_PX
 
 
 def stamp_seconds(stamp):
@@ -43,6 +44,12 @@ class ArucoDepth(Node):
         # The shared factory handles OpenCV 4.6's required factory constructor.
         self.dictionary, self.params, self.detector = aruco_components()
         self.pub = self.create_publisher(MarkerArray, '/aruco/observations', 10)
+        self.weak_cue_pub = None
+        if self.declare_parameter('weak_visual_cue', False).value:
+            from geometry_msgs.msg import Vector3Stamped
+            self.weak_cue_message = Vector3Stamped
+            self.weak_cue_pub = self.create_publisher(Vector3Stamped, '/aruco/weak_visual_cue', 1)
+            self.last_cue_probe = -float('inf')
         self.debug = self.create_publisher(Image, '/aruco/debug_image', 2)
         self.monitoring_start = time.monotonic()
         self.create_subscription(CameraInfo, '/oakd/rgb/camera_info', self.info, qos_profile_sensor_data)
@@ -97,6 +104,21 @@ class ArucoDepth(Node):
         temp=self.output_dir/'perception_metrics.tmp.json'
         temp.write_text(json.dumps(data,indent=2));temp.replace(self.output_dir/'perception_metrics.json')
 
+    def _publish_weak_cue(self, header, gray, decoded, rejected, qualified=()):
+        from .weak_visual_cue import best_patch, optical_ray
+        now = time.monotonic()
+        if now - self.last_cue_probe < .18:
+            return
+        self.last_cue_probe = now
+        candidate = best_patch(gray, decoded, rejected, qualified)
+        if candidate is not None:
+            ray = optical_ray(candidate[1], self.k)
+            if ray is not None:
+                msg = self.weak_cue_message()
+                msg.header = header
+                msg.vector.x, msg.vector.y, msg.vector.z = map(float, ray)
+                self.weak_cue_pub.publish(msg)
+
     def process_pair(self,rgb,dep):
         if self.k is None:return
         header, image = rgb
@@ -116,9 +138,11 @@ class ArucoDepth(Node):
         except ValueError:
             return
         gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-        corners, ids, _ = (self.detector.detectMarkers(gray) if self.detector else
+        corners, ids, rejected = (self.detector.detectMarkers(gray) if self.detector else
                           cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.params))
         if ids is None:
+            if self.weak_cue_pub is not None:
+                self._publish_weak_cue(header, gray, corners, rejected)
             return
         self.metrics['candidates']+=len(ids)
         try:
@@ -126,10 +150,13 @@ class ArucoDepth(Node):
                                           rclpy.time.Time.from_msg(header.stamp))
         except TransformException:
             self.metrics['tf_failed']+=1
+            if self.weak_cue_pub is not None:
+                self._publish_weak_cue(header, gray, corners, rejected)
             return
         t, q = tf.transform.translation, tf.transform.rotation
         optical_up=transform_point([0.,0.,1.],[0.,0.,0.],[-q.x,-q.y,-q.z,q.w])
         out = MarkerArray()
+        qualified_quads = [] if self.weak_cue_pub is not None else None
         original_image = image.copy()
         cv2.aruco.drawDetectedMarkers(image, corners, ids)
         for c, mid in zip(corners, ids.flatten()):
@@ -151,6 +178,9 @@ class ArucoDepth(Node):
             phone = bool(self.phone_gate and quiet_sides==2 and 0<geometry['size_m']<=.08 and phone_bezel(c,gray))
             qualified = phone and geometry['minimum_edge_px']>=21 and phone_view(
                 self.phone_history.setdefault(int(mid), []), timestamp, xyz, [t.x,t.y])
+            if (qualified_quads is not None and geometry['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX
+                    and (quiet_sides >= 3 or qualified)):
+                qualified_quads.append(c)
             if self.phone_gate:
                 for key,flag in [('phone_candidate',phone),('phone_multiview',qualified)]:
                     self.metrics[key]=self.metrics.get(key,0)+int(flag)
@@ -185,6 +215,8 @@ class ArucoDepth(Node):
         debug = self.bridge.cv2_to_imgmsg(image, encoding='bgr8')
         debug.header = header
         self.debug.publish(debug)
+        if qualified_quads is not None:
+            self._publish_weak_cue(header, gray, corners, rejected, qualified_quads)
 
 
 def main():

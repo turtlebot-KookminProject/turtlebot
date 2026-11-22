@@ -15,8 +15,8 @@ cp "$BUNDLE/macos/pixi.toml" "$ENVDIR/"
 [ -f "$BUNDLE/macos/pixi.lock" ] && cp "$BUNDLE/macos/pixi.lock" "$ENVDIR/"
 cp "$BUNDLE"/macos/fastdds_*.xml "$ENVDIR/"   # Fast DDS on macOS: UDP only, socket buffers (demo_env.bash, field.sh)
 pixi install --manifest-path "$ENVDIR/pixi.toml"
-rm -rf "$WS/src/osp_tb4" "$WS/src/autopilot_package"
-cp -R "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$WS/src/"
+rm -rf "$WS/src/osp_tb4" "$WS/src/autopilot_package" "$WS/src/raised_snapshot_layer"
+cp -R "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$BUNDLE/demo/raised_snapshot_layer" "$WS/src/"
 ( cd "$WS" && pixi run --manifest-path "$ENVDIR/pixi.toml" colcon build )   # conda setuptools has no develop --editable
 rm -rf "$HOME/tb4_demo/demo"
 cp -R "$BUNDLE/demo" "$HOME/tb4_demo/demo"

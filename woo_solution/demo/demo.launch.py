@@ -2,7 +2,7 @@
 
 Live SLAM from the start pose + Nav2 (Isaac-validated RPP/NavFn settings,
 real-time) + Original-ArUco RGB-D detector + v13 explorer + command relay
-(demo_relay.py; no command guard or collision monitor since 2026-11-20).
+(demo_relay.py; optional raw-scan check on reverse commands).
 No AMCL and no saved map: the occupancy grid is built during the run.
 Run through demo.sh, which resets the odom origin first and writes the
 per-run parameter files.
@@ -47,6 +47,12 @@ def setup(context):
                                     and (prior_base / "studio_room_allowed.yaml").exists()) else ""
     # Experiment hook: JSON dict of extra autopilot parameters (A/B runs in SIL).
     extra_ap = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS", "{}") or "{}")
+    reverse_scan_guard = extra_ap.pop("reverse_scan_guard", False)
+    if type(reverse_scan_guard) is not bool:
+        raise ValueError("reverse_scan_guard must be a JSON boolean")
+    weak_visual_cue = extra_ap.get("weak_visual_cue", False)
+    if type(weak_visual_cue) is not bool:
+        raise ValueError("weak_visual_cue must be a JSON boolean")
     if extra_ap.get('raised_costmap', False):
         radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .175
         extra_ap['raised_exclusion_radius'] = float(radius)+.02
@@ -97,6 +103,7 @@ def setup(context):
     detector = Node(package="osp_tb4", executable="aruco_depth", name="aruco_depth", output="screen",
                     parameters=[{"use_sim_time": False, "output_dir": out,
                                  "phone_gate": extra_ap.get("phone_gate", False),
+                                 "weak_visual_cue": weak_visual_cue,
                                  "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
     autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                      arguments=[str(HERE / "demo_autopilot.py")], name="autopilot", output="screen",
@@ -114,7 +121,8 @@ def setup(context):
         raise RuntimeError("glass protection requested but studio prior map is unavailable")
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                  arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
-                 parameters=[{"use_sim_time": False, "run_dir": str(run)}],
+                 parameters=[{"use_sim_time": False, "run_dir": str(run),
+                              "reverse_scan_guard": reverse_scan_guard}],
                  remappings=[("/cmd_vel", get("cmd_topic"))])
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]
