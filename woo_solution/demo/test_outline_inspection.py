@@ -257,6 +257,7 @@ class OutlineTests(unittest.TestCase):
         self.n.measured=lambda _,f:f()
         ordinary=[np.array([.5,1.])]
         self.n._frontier_views=lambda *a:ordinary
+        self.n._prefer_interior=extract('demo_autopilot.py','_prefer_interior',{}).__get__(self.n)
         fn=extract('demo_autopilot.py','_frontier_then_local',dict(
             frontier_goals_outside=lambda *a,**k:ordinary,np=np,TransformException=RuntimeError))
         self.assertIs(fn(self.n,*self.n.grid_info(),self.n.xy),ordinary)

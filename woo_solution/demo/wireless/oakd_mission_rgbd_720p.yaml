@@ -14,7 +14,7 @@
     rgb:
       i_board_socket_id: 0
       i_resolution: "1080P"
-      i_fps: 6.0
+      i_fps: 10.0
       i_publish_topic: true
       i_enable_preview: false
       i_output_isp: true
@@ -26,9 +26,9 @@
       i_publish_compressed: true
       i_synced: true
     left:
-      i_fps: 6.0
+      i_fps: 10.0
     right:
-      i_fps: 6.0
+      i_fps: 10.0
     stereo:
       i_align_depth: true
       i_board_socket_id: 0

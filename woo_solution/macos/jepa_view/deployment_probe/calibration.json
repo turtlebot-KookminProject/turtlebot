@@ -1,0 +1,103 @@
+{
+  "format_version": 1,
+  "model_repository": "facebook/vjepa2-vitl-fpc64-256",
+  "revision": "b3c1679b7c34d3255ef3547f27c7b226aefab26f",
+  "model_files": {
+    "config.json": {
+      "bytes": 785,
+      "sha256": "3dec96fe962e94e569182d3a7b9ef0dd74b6b8c89c337a428e43e10d593e70c9"
+    },
+    "model.safetensors": {
+      "bytes": 1303947864,
+      "sha256": "25466aef85727d16546c6cf8c99f12fcfad9cbca8225d45f23685e2e025b786b"
+    }
+  },
+  "prototype_file": "prototype.npy",
+  "prototype_sha256": "cb0091d55684732a0e1a9f6ad1d3e7c9ab0cb73c9e113932c3030f522c602fde",
+  "prototype_dimension": 1024,
+  "prototype_storage": "float64, L2-normalized",
+  "training": {
+    "cases": 8,
+    "factual_clips": 48,
+    "matched_removals": 24,
+    "positive_pairs": 24,
+    "recipe": "Mean over pairs of the unit factual token minus the unit removal token at the endpoint tile with the most grayscale differences >=16, followed by L2 normalization. Row-major tile ties."
+  },
+  "threshold": 0.30136229510075263,
+  "threshold_test": ">=",
+  "calibration": {
+    "method": "median of all 48 factual peak scores under the all-development template",
+    "sampling": "3 positive and 3 negative endpoints per case",
+    "independent_test": false
+  },
+  "model_input": {
+    "frames": 8,
+    "frame_rate_hz": 3,
+    "order": "oldest to newest, final frame is decision time",
+    "dtype": "uint8",
+    "channel_order": "RGB",
+    "reference_camera_wh": [
+      1280,
+      720
+    ],
+    "reference_aspect": "16:9",
+    "content_wh": [
+      256,
+      144
+    ],
+    "resize": "OpenCV INTER_AREA",
+    "padded_wh": [
+      256,
+      256
+    ],
+    "pad_top": 56,
+    "pad_bottom": 56,
+    "pad_value": 128,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "model_dtype": "float16",
+    "device": "mps",
+    "attention": "sdpa"
+  },
+  "features": {
+    "tensor_order": "time,row,column,channel",
+    "native_grid": [
+      4,
+      16,
+      16,
+      1024
+    ],
+    "time_index": 3,
+    "tile_wh": [
+      16,
+      16
+    ],
+    "valid_rows_inclusive": [
+      3,
+      12
+    ],
+    "valid_cols_inclusive": [
+      0,
+      15
+    ],
+    "score": "cosine similarity to template",
+    "aim": "centre of tile intersection with content, mapped to source image edge coordinates with origin top-left",
+    "tie": "first row-major tile"
+  },
+  "training_input_sha256": {
+    "ratings.json": "ac4af2df0f5fe214df3b6bedad3b766a3b0199e800f603e173154b94915b4ea2",
+    "clip_index.json": "a5d65bceef65a992c304b1650bbbc3073cd29a5c6d593e8efae8aced98857642",
+    "select_tiles.py": "73bf335f1414e904a21dc48d454a0d6d7a24b8e3401f00ec29d36a4f905d8cb1",
+    "PROTOCOL.md": "bb9bdabbefca196ebc026cfe5b1c92313c99e635eda93e967dcd6a26fab20bf4",
+    "tokens.py": "d2a07f68b6c531e188e83a959a60e2701e5adc3afe81b0163a0107e6b1fac6eb",
+    "extraction.json": "284c2638e6e7e0e0267cb558cbebae35a3bf7e0b3604bb4aee3762a3b219c965"
+  }
+}

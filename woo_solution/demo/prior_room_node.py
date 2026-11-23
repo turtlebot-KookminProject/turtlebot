@@ -52,6 +52,8 @@ class PriorRoomNode(Node):
         self.boundary = self._boundary_studio()
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.pub = self.create_publisher(String, "/demo/prior_room", latch)
+        self.route_map = self.create_publisher(OccupancyGrid, "/demo/route_cost_map", latch)
+        self.rings = []
         self.viz = self.create_publisher(Marker, "/demo/prior_room_marker", latch)
         self.create_subscription(OccupancyGrid, "/map", self.on_map, latch)
         self.create_timer(1.0, self.tick)
@@ -81,6 +83,31 @@ class PriorRoomNode(Node):
     def on_map(self, msg):
         self.map = msg
         self.map_seen += 1
+        self.publish_route_map()
+
+    def publish_route_map(self):
+        if self.map is None:
+            return
+        msg = OccupancyGrid()
+        msg.header, msg.info = self.map.header, self.map.info
+        info = msg.info
+        grid = np.array(self.map.data, dtype=np.int8).reshape(info.height, info.width)
+        origin = info.origin
+        yaw = 2 * math.atan2(origin.orientation.z, origin.orientation.w)
+        c, s = math.cos(yaw), math.sin(yaw)
+        interior = np.zeros(grid.shape, np.uint8)
+        edges = np.ones_like(interior)
+        for ring in self.rings:
+            delta = np.asarray(ring) - [origin.position.x, origin.position.y]
+            cells = np.floor(delta @ np.array([[c, -s], [s, c]]) / info.resolution)
+            cv2.fillPoly(interior, [cells.astype(np.int32)], 1)
+            cv2.polylines(edges, [cells.astype(np.int32)], True, 0, 1)
+        if not edges.all():
+            distance = cv2.distanceTransform(edges, cv2.DIST_L2, 5) * info.resolution
+            free = (grid == 0) & (interior != 0)
+            grid[free] = np.rint(18 * np.clip(1 - distance[free] / 2.0, 0, 1)).astype(np.int8)
+        msg.data.frombytes(grid.tobytes())
+        self.route_map.publish(msg)
 
     def tick(self):
         if self.map is None or time.monotonic() - self.last_run < self.period or self.map_seen == 0:
@@ -108,6 +135,9 @@ class PriorRoomNode(Node):
             R, t = np.asarray(reg["R"]), np.asarray(reg["t"])
             rings = [((ring - t) @ R).round(3).tolist() for ring in self.boundary]   # studio -> live
             walls = ((self.walls - t) @ R).round(3).tolist() if len(self.walls) else []
+        if rings != self.rings:
+            self.rings = rings
+            self.publish_route_map()
         data["boundary"] = rings
         data["scope"] = self.scope
         data["walls"] = walls

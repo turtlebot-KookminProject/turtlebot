@@ -31,6 +31,8 @@ SLAM_BASE = HERE / "base" / "slam_real.yaml"
 # among the chairs after approaching ID 5, so inflation now equals the robot radius: only the robot's own
 # outline around each obstacle is marked (inscribed), no extra band. This is the smallest value Nav2 can use
 # safely for a round robot. TB4_INFLATION_RADIUS and --robot-radius override them.
+GOAL_XY_TOLERANCE = .12
+GOAL_YAW_TOLERANCE = .15
 DEFAULT_ROBOT_RADIUS = 0.175
 DEFAULT_INFLATION_RADIUS = DEFAULT_ROBOT_RADIUS
 DEFAULT_COST_SCALING = 10.0
@@ -94,7 +96,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
 
     c = params("controller_server")
     c["controller_frequency"] = 20.0
-    c["general_goal_checker"].update(xy_goal_tolerance=0.12, yaw_goal_tolerance=0.15)
+    c["general_goal_checker"].update(xy_goal_tolerance=GOAL_XY_TOLERANCE, yaw_goal_tolerance=GOAL_YAW_TOLERANCE)
     c["progress_checker"].update(required_movement_radius=0.08, movement_time_allowance=20.0)
     rpp = c["FollowPath"]
     rpp.update(
@@ -145,6 +147,12 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
                     min_obstacle_height=0., max_obstacle_height=2.,
                     obstacle_max_range=200.,
                     observation_persistence=.8, expected_update_rate=0.))
+
+    if scan_topic == "/demo/scan_walled":
+        # The studio registration node republishes every SLAM grid, even before lock.
+        cm = params("global_costmap")
+        cm["static_layer"]["map_topic"] = "/demo/route_cost_map"
+        cm["trinary_costmap"] = False
 
     planner = params("planner_server")
     # Goals from osp_tb4/core.py are already confined to the observed safe_grid

@@ -13,6 +13,8 @@ ENVDIR="$HOME/tb4_demo/macos"; WS="$HOME/tb4_demo_ws"
 mkdir -p "$ENVDIR" "$WS/src" "$HOME/tb4_demo"
 cp "$BUNDLE/macos/pixi.toml" "$ENVDIR/"
 [ -f "$BUNDLE/macos/pixi.lock" ] && cp "$BUNDLE/macos/pixi.lock" "$ENVDIR/"
+mkdir -p "$ENVDIR/jepa_view"
+cp -R "$BUNDLE/macos/jepa_view/." "$ENVDIR/jepa_view/"
 cp "$BUNDLE"/macos/fastdds_*.xml "$ENVDIR/"   # Fast DDS on macOS: UDP only, socket buffers (demo_env.bash, field.sh)
 pixi install --manifest-path "$ENVDIR/pixi.toml"
 rm -rf "$WS/src/osp_tb4" "$WS/src/autopilot_package" "$WS/src/raised_snapshot_layer"

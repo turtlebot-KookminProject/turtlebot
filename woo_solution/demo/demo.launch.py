@@ -70,6 +70,8 @@ def setup(context):
                     and bool(prior_dir))
     if outline and (corner or extra_ap.get('prior_dir') or (get('prior_room') == 'true' and not studio_guard)):
         raise ValueError('outline_inspection requires exclusive outline routing and a supported glass-wall configuration')
+    if os.environ.get('TB4_MAC_ADVISOR') == '1':
+        extra_ap['mac_view_robot_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
     if corner or outline:
         extra_ap['corner_footprint_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
     if extra_ap.get('raised_costmap', False):
@@ -162,14 +164,16 @@ def setup(context):
         actions.append(wall)
         critical_nodes.append(wall)
     if prior_dir:
-        # Room restriction from the 11-06 studio map (mirror/glass). Not critical: if it
-        # dies or never registers, exploration is simply unrestricted.
-        actions.append(Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+        # Glass practice also consumes this node's copy of the live SLAM grid.
+        room_node = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                             arguments=[str(HERE / "prior_room_node.py")], name="prior_room", output="screen",
                             parameters=[{"use_sim_time": False, "prior_dir": prior_dir, "output_dir": out,
                                          "scope": get("room_scope"),
                                          # SIL test hook only: lock to a known transform "x y yaw"
-                                         "fixed_transform": os.environ.get("TB4_PRIOR_FIXED", "")}]))
+                                         "fixed_transform": os.environ.get("TB4_PRIOR_FIXED", "")}])
+        actions.append(room_node)
+        if scan_wall:
+            critical_nodes.append(room_node)
     for critical in critical_nodes:
         actions.append(RegisterEventHandler(OnProcessExit(
             target_action=critical,
@@ -189,6 +193,7 @@ def setup(context):
                  "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info,
                  # Post-run safety review (2026-11-20): every command source, the estop, Create3 reflexes and power.
                  "/demo/recovery_cmd", "/demo/mission_stop_twist", "/demo/estop", "/demo/scan_wall_active",
+                 "/demo/request_mac_view", "/demo/mac_view_advice", "/demo/mac_view_candidate",
                  "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status"],
             output="log"))
     return actions

@@ -20,7 +20,8 @@ def verify(root, installed, workspace):
         path = root / key
         if installed:
             if key in ('install_laptop.sh', 'install_mac.sh') or (
-                installed == 'ubuntu' and (key.startswith('macos/') or key == 'sim_mac.sh')
+                installed == 'ubuntu' and ((key.startswith('macos/') and not key.startswith('macos/jepa_view/'))
+                                           or key == 'sim_mac.sh')
             ):
                 bundle_only.append(key)
                 continue

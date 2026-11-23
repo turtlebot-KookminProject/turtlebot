@@ -37,7 +37,7 @@ class Profiles(unittest.TestCase):
                 for stream in ("rgb", "stereo"):
                     self.assertIs(params[stream]["i_synced"], True)
                 for stream in ("rgb", "left", "right"):
-                    self.assertEqual(params[stream]["i_fps"], 6.0)
+                    self.assertEqual(params[stream]["i_fps"], 10.0 if res == "720" else 6.0)
                 self.assertIs(params["rgb"]["i_low_bandwidth"], quality is not None)
                 self.assertIs(params["rgb"].get("i_publish_compressed", False), quality is not None)
                 self.assertEqual(params["rgb"].get("i_low_bandwidth_quality"), quality)
@@ -480,14 +480,13 @@ ros2() {
                 profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
             self.assertEqual(profiles[0], profiles[1])
             self.assertEqual(profiles[0][1], "0.175")
-            # 640x360 (the wired default) needs the 0.10 m close-range size; 0.05 m leaves the close stage empty there.
-            self.assertEqual((profiles[0][0]["seen_size_m"], profiles[0][0]["end_size_m"]), (0.10, 0.10))
-            hd = subprocess.run(["bash", str(field), "start-real"],
-                                env={**wired, "TB4_RGB_RES": "720"},
+            self.assertEqual((profiles[0][0]["seen_size_m"], profiles[0][0]["end_size_m"]), (0.05, 0.05))
+            low_res = subprocess.run(["bash", str(field), "start-real"],
+                                env={**wired, "TB4_RGB_RES": "360", "TB4_RESEARCH_PROFILE": ""},
                                 capture_output=True, text=True, timeout=5)
-            self.assertEqual(hd.returncode, 0, hd.stderr)
-            params = json.loads(dict(line.split("=", 1) for line in hd.stdout.splitlines() if "=" in line)["PARAMS"])
-            self.assertEqual((params["seen_size_m"], params["end_size_m"]), (0.05, 0.05))
+            self.assertEqual(low_res.returncode, 0, low_res.stderr)
+            params = json.loads(dict(line.split("=", 1) for line in low_res.stdout.splitlines() if "=" in line)["PARAMS"])
+            self.assertEqual((params["seen_size_m"], params["end_size_m"]), (0.10, 0.10))
             if sys.platform == "darwin":
                 # Without the wired address the macOS profile leaves no usable interface: refuse instead of starting.
                 ifconfig.write_text("#!/bin/bash\nprintf '\\tinet 192.168.1.2 netmask 0xffffff00\\n'\n")

@@ -92,7 +92,9 @@ Adapted here only:
   * idle escape: `idle_escape_sec` (30 s) without any navigation goal (v13
     found nothing to explore) -> 1st: drop failure zones except bumps/dead
     ends and rescan, 2nd: retrace the driven path, later: drop all but bump
-    zones and rescan (at most `idle_escape_max` times). SIL: an enclosed start
+    zones and rescan (at most `idle_escape_max` times). After the first rescan, three
+    stationary zero-ray scans followed by exhausted ordinary plans can advance stage 2
+    from 30 s to as early as 8 s. SIL: an enclosed start
     looped on scan_skipped 233 times.
 """
 
@@ -558,9 +560,13 @@ class DemoAutopilot(Autopilot):
         self.idle_sec = float(self.declare_parameter("idle_escape_sec", 30.0).value)
         self.idle_max = int(self.declare_parameter("idle_escape_max", 4).value)
         self.last_nav, self.idle_escapes = None, 0
+        self._idle_pairs = deque(maxlen=3)
+        self._idle_zero_scan_at = None
+        self._idle_plan_empty = False
         self.virtual = bool(self.declare_parameter("virtual_obstacles", True).value)
         self.bumps, self.last_bump = [], -100.0
         self.room_ring_pts = []
+        self.route_rings = []
         if self._collision is not None:
             self._collision_pub = self.create_publisher(PointCloud2, '/demo/raised_obstacles', 1)
             self.create_timer(.4, self._publish_collision)
@@ -589,6 +595,10 @@ class DemoAutopilot(Autopilot):
         self.perimeter_guard_hold = False
         self.step_left, self.step_timer, self.step_sign = 0.0, None, 1.0
         self.create_subscription(String, "/demo/prior_room", self._on_prior_room, latch)
+        self.mac_view_goal = None
+        if os.environ.get('TB4_MAC_ADVISOR') == '1':
+            from mac_view_goal import MacViewGoal
+            self.mac_view_goal = MacViewGoal(self, self.declare_parameter('mac_view_robot_radius', 0.).value)
         self.pulls, self.pull_choice = PullLedger(), None
         self.track_reseed = bool(self.declare_parameter("track_reseed", True).value)
         self.track_alt, self.track_reseeds = {}, 0
@@ -715,7 +725,10 @@ class DemoAutopilot(Autopilot):
             out = self._in_room(self.blocked.filter(out))
             if self.tiers:
                 out = self.tiers.safe_hops(self, robot, out)
-            return self._rank_faces(out, (grid,res,origin), robot) if self.face_coverage else out
+            goals = self._rank_faces(out, (grid,res,origin), robot) if self.face_coverage else out
+            # v13 calls this last, after frontier and camera viewpoint choices are empty.
+            self._idle_plan_empty = not len(goals)
+            return goals
 
         def viewpoint_goals(grid, res, origin, robot, attempted=(), planner=None):
             if planner is None:
@@ -901,6 +914,7 @@ class DemoAutopilot(Autopilot):
                        t=[round(v, 2) for v in reg["t"]])
         self.room_reg = reg
         rings = data.get("boundary") or []
+        self.route_rings = [np.asarray(r, np.float32) for r in rings if len(r) >= 3] if reg else []
         if reg is not None and data.get("walls") is not None and data.get("scope") == self.room_scope:
             self.room_ring_pts = [tuple(p) for p in data["walls"]]
         elif reg is not None and rings:
@@ -946,6 +960,19 @@ class DemoAutopilot(Autopilot):
         return [p for p, k in zip(points, keep) if k]
 
     # --- nearby camera viewpoints before the next frontier -------------------
+    def _prefer_interior(self, candidates, key=lambda item: item):
+        rings = getattr(self, "route_rings", ())
+        if not rings or len(candidates) < 2:
+            return candidates
+        # Within the three highest-ranked goals, prefer a candidate farther
+        # inside when its gain in wall clearance exceeds 0.5 m per rank.
+        def priority(i):
+            x, y = key(candidates[i])[:2]
+            distance = max(cv2.pointPolygonTest(r, (float(x), float(y)), True) for r in rings)
+            return min(2.0, max(0.0, distance)) - 0.5 * i
+        best = max(range(min(3, len(candidates))), key=priority)
+        return [candidates[best]] + [v for i, v in enumerate(candidates) if i != best]
+
     def _frontier_then_local(self, grid, res, origin, robot, visited=()):
         self.local_choice = self.pull_choice = self.global_choice = self.furniture_choice = None
         if self.surface_route is not None:
@@ -959,6 +986,7 @@ class DemoAutopilot(Autopilot):
                 return [np.asarray(self.perimeter_choice.xy)]
         points = frontier_goals_outside(self.blocked.zones, grid, res, origin, robot, visited,
                                         allowed=self._allowed if self._restricting() else None)
+        points = self._prefer_interior(points)
         if pull is not None:
             self.pull_choice = pull
             return [pull[1]] + list(points)
@@ -1123,7 +1151,7 @@ class DemoAutopilot(Autopilot):
                 views = tiers.safe_hops(self, robot, views, key=lambda v: v[1])
                 tiers.count[tiers.tier-1] += len(views)
             if views:
-                score, xy, path_m, gain = views[0]
+                score, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
                 self.global_choice = (xy, path_m, gain)
                 return [xy] + list(points)
         if self.local_radius <= 0 or (points and self.local_streak >= self.local_max_streak):
@@ -1138,7 +1166,7 @@ class DemoAutopilot(Autopilot):
             tiers.count[tiers.tier-1] += len(views)
         if not views:
             return points
-        score, xy, path_m, gain = views[0]
+        score, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
         self.local_choice = (xy, path_m, gain)
         return [xy] + list(points)
 
@@ -1346,6 +1374,13 @@ class DemoAutopilot(Autopilot):
         if (event == 'scan' and getattr(self, 'scan_policy', None) == 'sector'
                 and (getattr(self, 'perimeter_initial', False) or not self.sweep_initial)):
             return  # actual commands logged by send(), not the legacy request
+        if event == 'mac_view_requested':
+            self._reset_idle_evidence()
+        if event == 'scan_skipped' and self.idle_escapes == 1:
+            if kwargs.get('novel_rays') == 0:
+                self._idle_zero_scan_at = self.now()
+            else:
+                self._reset_idle_evidence()
         if event == 'scan_skipped' and hasattr(self,'plan'):
             self.plan.update(scan_sectors=[], scan_skipped=True)
             self._publish_plan()
@@ -1478,7 +1513,8 @@ class DemoAutopilot(Autopilot):
             return None
         return xy
 
-    def navigate(self, xy, yaw, kind, *, near_terminal=True):
+    def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False):
+        self._reset_idle_evidence()  # a real choice ends the streak even if dispatch later fails
         transit = getattr(self, 'transit', None)
         if transit is not None:
             transit.plain_leg = False
@@ -1580,13 +1616,13 @@ class DemoAutopilot(Autopilot):
         stops = []
         near_seq = None
         self.face_goal = False
-        picked = self._face_choices.pop(tuple(xy),None) if self.face_coverage and not furniture and kind in ('coverage','explore') else None
+        picked = self._face_choices.pop(tuple(xy),None) if not preserve_viewpoint and self.face_coverage and not furniture and kind in ('coverage','explore') else None
         if picked:
             self._fc_stats['dispatched'] += 1
             yaw,count,patch = picked
             self.face_goal = True
             self.event('face_coverage', x=float(xy[0]), y=float(xy[1]), yaw=yaw, cells=count, area_m2=count*.15*.70, surface=list(patch))
-        if (not checked and not picked and not furniture and self.face_views and kind in NAV_KINDS and self.goal_start_xy is not None
+        if (not preserve_viewpoint and not checked and not picked and not furniture and self.face_views and kind in NAV_KINDS and self.goal_start_xy is not None
                 and self.raised is not None and self.camera_k is not None and self.map_msg is not None):
             proposal = self._face_detour(xy)
             if proposal is not None:
@@ -1595,7 +1631,7 @@ class DemoAutopilot(Autopilot):
                 self.goal_xy = tuple(map(float, xy))
                 kind = 'coverage'
                 self.event('face_view', x=float(face[0]), y=float(face[1]), angle=angle)
-        if not (furniture or self.face_goal) and kind in NAV_KINDS and self.goal_start_xy is not None and self.map_msg is not None:
+        if not preserve_viewpoint and not (furniture or self.face_goal) and kind in NAV_KINDS and self.goal_start_xy is not None and self.map_msg is not None:
             if self.scan_policy == 'sector' or self.weave:
                 grid = self.grid_info()
                 half = min(self.scan_half_fov(), math.radians(28))
@@ -1621,7 +1657,7 @@ class DemoAutopilot(Autopilot):
             self.goal_xy = xy
             self.event('weave_leg', stops=stops)
         if transit is not None:
-            transit.plain_leg = kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
+            transit.plain_leg = not preserve_viewpoint and kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
         if near_seq is None:
             super().navigate(xy, yaw, kind)
         else:
@@ -1689,18 +1725,35 @@ class DemoAutopilot(Autopilot):
         return angles[ok]
 
     def _weave_safe(self, grid, pts):
+        return self._weave_path_block(grid, pts) is None
+
+    def _weave_path_block(self, grid, pts):
+        """First sample that failed each existing weave gate, for replay diagnostics."""
         m = self.sweep_cost
         if m is None or m.header.frame_id != 'map':
-            return False
+            return {'layer': 'global_costmap', 'cause': 'missing_or_wrong_frame'}
         i, o = m.info, m.info.origin
         cost = np.asarray(m.data).reshape(i.height, i.width)
-        for g,res,origin,limit in [(*grid, 25),(cost,i.resolution,(o.position.x,o.position.y,_yaw_from_quat(o.orientation)),65)]:
-            r,c = _cells(pts,res,origin)
-            if not ((r>=0)&(r<g.shape[0])&(c>=0)&(c<g.shape[1])).all():
-                return False
-            if not ((g[r,c]>=0)&(g[r,c]<limit)).all():
-                return False
-        return self._goal_mask(pts,*grid,max(.32,self.scan_clearance),max(.32,self.virtual_clearance),soft=True).all()
+        cost_origin = (o.position.x, o.position.y, _yaw_from_quat(o.orientation))
+        for layer, raster, res, origin, limit in [
+            ('map', *grid, 25), ('global_costmap', cost, i.resolution, cost_origin, 65)
+        ]:
+            r, c = _cells(pts, res, origin)
+            inside = (r >= 0) & (r < raster.shape[0]) & (c >= 0) & (c < raster.shape[1])
+            if not inside.all():
+                index = int(np.flatnonzero(~inside)[0])
+                return {'layer': layer, 'cause': 'outside', 'point': list(map(float, pts[index]))}
+            values = raster[r, c]
+            blocked = (values < 0) | (values >= limit)
+            if blocked.any():
+                index = int(np.flatnonzero(blocked)[0])
+                return {'layer': layer, 'cost': int(values[index]), 'point': list(map(float, pts[index]))}
+        mask = self._goal_mask(pts, *grid, max(.32, self.scan_clearance),
+                               max(.32, self.virtual_clearance), soft=True)
+        if not mask.all():
+            index = int(np.flatnonzero(~mask)[0])
+            return {'layer': 'goal_mask', 'cause': 'restriction_or_clearance', 'point': list(map(float, pts[index]))}
+        return None
 
     # --- bumps and virtual obstacles ------------------------------------------
     def _on_hazard(self, msg):
@@ -1849,19 +1902,60 @@ class DemoAutopilot(Autopilot):
             self.prog_cancelled = True
             self.cancel()
 
-    def _watch_idle(self, pose, now):
+    def _reset_idle_evidence(self):
+        self._idle_pairs.clear()
+        self._idle_zero_scan_at = None
+
+    def _idle_evidence_live(self, pose, now):
+        wall = time.monotonic()
+        if (self.goal or self.pending or self.rec or self.cancel_requested or self.step_timer is not None
+                or self.sweep_queue or self.local_views or self.pending_structures or self.perimeter_guard_hold
+                or self.furniture_dwell is not None or self.perimeter_dwell is not None or self._glance
+                or (self.perimeter is not None and self.perimeter.active)
+                or (self.batch is not None and self.batch.started is not None)
+                or (self.weak_holder is not None and self.weak_holder.active)
+                or (self.transit is not None and self.transit.look)
+                or self._arrival_priority() or not self.retrace_enabled or self.recoveries >= self.max_recoveries
+                or not 0 <= wall - self.odom_wall < .5 or not 0 <= wall - getattr(self, '_guard_at', -math.inf) < 1.5
+                or not (self.odom_v <= .035 and abs(self.odom_w) <= .12) or not all(map(math.isfinite, pose))):
+            return False
+        if self._idle_pairs and not 0 <= now - self._idle_pairs[-1][0] <= 4.:
+            return False
+        return all(math.dist(pose[:2], old[:2]) <= .10
+                   and abs(math.remainder(pose[2] - old[2], 2 * math.pi)) <= .12
+                   for _, old in self._idle_pairs)
+
+    def _watch_idle(self, pose, now, *, empty_plan=False):
+        # Only accelerate the already-budgeted second stage, after ordinary zone relaxation.
+        # Each sample needs a distinct zero-ray skip followed by an exhausted ordinary planner.
+        early = False
+        if (self._idle_pairs or self._idle_zero_scan_at is not None) and not self._idle_evidence_live(pose, now):
+            self._reset_idle_evidence()
+        if empty_plan:
+            scan = self._idle_zero_scan_at
+            self._idle_zero_scan_at = None
+            if (self.idle_escapes != 1 or scan is None or not 0 <= now - scan <= 4.
+                    or self.last_nav is None or self.trail.length() < .3):
+                self._idle_pairs.clear()
+                return
+            self._idle_pairs.append((now, tuple(pose)))
+            early = (len(self._idle_pairs) == 3 and now - self._idle_pairs[0][0] >= 3.
+                     and now - self.last_nav >= 8.)
+            if not early:
+                return
         if self.idle_sec <= 0 or self.idle_escapes >= self.idle_max:
             return
         if self.last_nav is None or self.goal or self.pending:
             self.last_nav = now
             return
-        if now - self.last_nav < self.idle_sec:
+        if not early and now - self.last_nav < self.idle_sec:
             return
+        self._reset_idle_evidence()
         self.idle_escapes += 1
         self.last_nav = now
         n = self.idle_escapes
         if n == 2 and self.retrace_enabled and self.trail.length() >= 0.3:
-            self.event("idle_escape", n=n, step="retrace")
+            self.event("idle_escape", n=n, step="retrace", **({"trigger": "repeated_empty_plans"} if early else {}))
             self._start_recovery("idle", pose, now)
             return
         keep = ("bumped", "stuck") if n == 1 else ("bumped",)
@@ -2386,6 +2480,7 @@ class DemoAutopilot(Autopilot):
                 self._record_origin_check()
         if self.started is not None and not self.finished and self.now() - self.started < self.limit:
             if self._robot_offline():
+                self._reset_idle_evidence()
                 if getattr(self, 'transit', None) is not None:
                     self.transit.finish(self, self.now(), 'offline')
                 if getattr(self, 'weak_holder', None) is not None:
@@ -2427,6 +2522,7 @@ class DemoAutopilot(Autopilot):
                         self._end_perimeter_dwell(now, "marker_focus")
                 if (not done and self.perimeter_guard_hold and self.perimeter.active and self.rec is None
                         and not (self.goal or self.pending)):
+                    self._reset_idle_evidence()
                     self.last_nav = now
                     if now != self.last_clock:
                         self.last_clock, self.clock_wall = now, time.monotonic()
@@ -2502,8 +2598,20 @@ class DemoAutopilot(Autopilot):
                             super().navigate(p[:2],p[2],kind)
                         return
                     self.sweep_queue.clear()
+        if self.mac_view_goal is not None and self.mac_view_goal.dispatch():
+            return
         # Let normal marker inspection and navigation timeouts preempt the leg first.
+        self._idle_plan_empty = False
         super().tick()
+        if self._idle_plan_empty and self.idle_escapes == 1:
+            try:
+                pose = self._pose()
+            except TransformException:
+                self._reset_idle_evidence()
+            else:
+                self._watch_idle(pose, self.now(), empty_plan=True)
+                if self.rec is not None:
+                    return
         if holder is not None and not self.finished and holder.tick(self.now()):
             return
         if (transit is not None and self.started is not None and not self.finished
@@ -2535,6 +2643,7 @@ class DemoAutopilot(Autopilot):
         try:
             pose = self._pose()
         except TransformException:
+            self._reset_idle_evidence()
             return self.rec is not None
         if self.rec is None:
             self.trail.add(pose[:2])
@@ -2568,6 +2677,7 @@ class DemoAutopilot(Autopilot):
         return False
 
     def _start_recovery(self, why, pose, now):
+        self._reset_idle_evidence()
         if getattr(self, 'transit', None) is not None:
             self.transit.finish(self, self.now(), 'recovery')
         if getattr(self, 'weak_holder', None) is not None:
@@ -2741,6 +2851,7 @@ class DemoAutopilot(Autopilot):
         send_before = client.send_goal_async
 
         def send_goal_async(goal, *args, **kwargs):
+            self._reset_idle_evidence()
             fut = send_before(goal, *args, **kwargs)
             self._req_future, self._req_wall, self._req_kind = fut, time.monotonic(), self.action_kind
             if self.near_sector is not None:
@@ -2843,6 +2954,7 @@ class DemoAutopilot(Autopilot):
             self.nav_down_since = time.monotonic()
             self.nav_outages += 1
             self.event("nav2_unavailable", n=self.nav_outages)
+        self._reset_idle_evidence()
         self.last_nav = self.now()            # an outage is not "nothing to do": no idle escape
         return True
 
@@ -2904,6 +3016,7 @@ class DemoAutopilot(Autopilot):
                     if seq is not None:
                         self.event('near_sector_action', seq=seq, action='skip')
                     return
+                self._reset_idle_evidence()  # an available heading may settle without sending a Spin
                 self.plan.update(scan_sectors=[[math.degrees(v-half),math.degrees(v+half)] for v in hs], scan_skipped=False)
                 self._publish_plan()
                 self.sweep_queue = [('scan',v) for v in hs[1:]]

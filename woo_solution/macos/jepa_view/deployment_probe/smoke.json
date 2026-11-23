@@ -1,0 +1,1 @@
+{"pass": true, "score": 0.39989611914700096, "threshold": 0.30136229510075263, "frame_index": 7, "image_wh": [256, 144], "tile_xy": [12, 8], "point_xy": [200.0, 80.0], "point_normalized_xy": [0.78125, 0.5555555555555556], "tile_bbox_xyxy": [192.0, 72.0, 208.0, 88.0], "reference_aspect_match": true}

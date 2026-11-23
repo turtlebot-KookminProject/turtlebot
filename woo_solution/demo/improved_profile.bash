@@ -50,4 +50,4 @@ _tb4_load_profile() {
 _tb4_load_profile || { unset -f _tb4_load_profile; return 2; }
 unset -f _tb4_load_profile
 export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"   # costmap no-go band; see make_params.py
-TB4_IMPROVED_RUN=(--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600 --view-rules v13)
+TB4_IMPROVED_RUN=(--speed 0.30 --max-w 0.7 --scan-w 0.4 --targets 3 --time-limit 600 --view-rules v13)

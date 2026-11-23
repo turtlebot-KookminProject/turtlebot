@@ -23,6 +23,7 @@ done
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$SRC/osp_tb4" "$SRC/autopilot_package" "$STAGE/$NAME/ws_src/"
 cp "$ROOT/install_laptop.sh" "$ROOT/install_mac.sh" "$ROOT/field.sh" "$ROOT/sim_mac.sh" "$ROOT/fastdds_wired_peers.xml" "$STAGE/$NAME/"
 mkdir -p "$STAGE/$NAME/macos"
+rsync -a --exclude __pycache__ --exclude '*.pyc' "$ROOT/macos/jepa_view/" "$STAGE/$NAME/macos/jepa_view/"
 cp "$ROOT/macos/"{pixi.toml,pixi.lock,fastdds_wired.xml,fastdds_localhost.xml} "$STAGE/$NAME/macos/"
 cp "$DEMO/README_ko.md" "$STAGE/$NAME/README_ko.md"
 ( cd "$STAGE" && COPYFILE_DISABLE=1 tar --no-xattrs -czf "$OUT/$NAME.tar.gz" "$NAME" 2>/dev/null \
