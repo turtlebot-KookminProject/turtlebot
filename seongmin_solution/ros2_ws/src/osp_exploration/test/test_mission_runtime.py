@@ -28,6 +28,11 @@ def test_start_stop_and_results(tmp_path,monkeypatch,finish_mode):
     phase_pub=driver.create_publisher(String,'mission/exploration_phase',qos)
     capture_pub=driver.create_publisher(String,'marker_captures',qos)
     driver.create_subscription(Twist,'cmd_vel',lambda m:commands.append(m.linear.x),10)
+    nav_active=[False]
+    def nav_status(_request,response):
+        response.success=nav_active[0]
+        return response
+    driver.create_service(Trigger,'lifecycle_manager_navigation/is_active',nav_status)
     client=driver.create_client(Trigger,'mission/start')
     tf=StaticTransformBroadcaster(driver);t=TransformStamped();t.header.frame_id='map';t.child_frame_id='base_link';t.transform.rotation.w=1.;tf.sendTransform(t)
     def pump(seconds):
@@ -43,17 +48,20 @@ def test_start_stop_and_results(tmp_path,monkeypatch,finish_mode):
         cmd=Twist();cmd.linear.x=.2;cmd_pub.publish(cmd);pump(.2)
         assert commands and not any(commands)  # Start signal is mandatory.
         m=OccupancyGrid();m.header.frame_id='map';m.info.width=10;m.info.height=10;m.info.resolution=.1;m.info.origin.orientation.w=1.;m.data=[0]*100;map_pub.publish(m);pump(.2)
+        assert not request().success and mission.elapsed()==0.
+        nav_active[0]=True
+        pump(.6)
         if finish_mode=='auto_start':
             assert mission.state=='RUNNING'  # Map arrival starts without a service call.
         else:assert request().success
         # Confirmed targets before start were never supplied; only this run ID is accepted.
         cmd_pub.publish(cmd);pump(.15);assert any(x>.1 for x in commands)
         if finish_mode=='all_targets_found':
-            markers_pub.publish(String(data=json.dumps({'run_id':mission.run_id,'frame_id':'map','markers':[{'id':mid,'x':1.,'y':2.,'z':.4,'confirmed':True} for mid in [7,400,999]]})))
+            markers_pub.publish(String(data=json.dumps({'run_id':mission.run_id,'frame_id':'map','markers':[{'id':mid,'x':x,'y':2.,'z':.4,'confirmed':True} for mid,x in [(7,1.),(1023,1.046),(400,2.),(999,3.)]]})))
         if finish_mode=='all_targets_found':
             pump(.1);assert mission.state=='RUNNING'  # Recognition alone must not finish.
             records=[]
-            for mid in [7,400,999]:
+            for mid in [7,1023,400,999]:
                 import cv2,numpy as np
                 image=tmp_path/f'{mid}.png';cv2.imwrite(str(image),np.zeros((20,20,3),np.uint8))
                 metadata=tmp_path/f'{mid}.json';metadata.write_text('{}')
