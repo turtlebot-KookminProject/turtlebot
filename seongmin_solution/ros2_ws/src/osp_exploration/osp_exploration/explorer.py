@@ -31,6 +31,7 @@ class Explorer(Node):
         self.declare_parameter('captured_marker_weight', .25)
         self.capture_positions = {}
         self.capture_repositioned = False
+        self.last_blocked_scan = -math.inf
         self.frontier_arrivals = []
         self.frontier_focus = None
         self.frontier_focus_remaining = 0
@@ -74,6 +75,7 @@ class Explorer(Node):
             self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.capture_positions.clear()
+            self.last_blocked_scan = -math.inf
             self.frontier_arrivals.clear()
             self.frontier_focus = None
             self.frontier_focus_remaining = 0
@@ -442,13 +444,13 @@ class Explorer(Node):
                     self.get_logger().warning(f'Cancelling {self.kind}: '+('no path progress' if stalled else 'scan timeout'))
                     self.goal_handle.cancel_goal_async();self.cancel_requested=True
             return
-        if self.map is None or not self.nav.server_is_ready() or not self.spin.server_is_ready():return
+        if self.map is None or not self.nav.server_is_ready():return
         if available:self.coverage_sweep=None
-        if self.coverage_sweep is not None and not self.drive_by_search and not available:
+        if self.coverage_sweep is not None and not self.drive_by_search and not available and self.spin.server_is_ready():
             self.active_sweep=self.coverage_sweep;self.coverage_sweep=None
             g=Spin.Goal();g.target_yaw=self.active_sweep['angle'];g.time_allowance.sec=15
             self.planning_event('sweep',self.active_sweep);self.send(self.spin,g,'sweep');return
-        if self.need_spin and not available:
+        if self.need_spin and not available and self.spin.server_is_ready():
             # 이동 중 관측 모드에서도 목표가 없으면 짧게 회전해 새 관측을 얻는다.
             g=Spin.Goal()
             g.target_yaw=math.pi/2 if self.drive_by_search else 2*math.pi
@@ -467,6 +469,21 @@ class Explorer(Node):
         if not (0<=cell[0]<grid.shape[0] and 0<=cell[1]<grid.shape[1]) or not safe[cell]:
             self.frontiers_empty_since=None
             self.get_logger().warning('Current pose lacks a collision-safe escape; mapping is not complete.',throttle_duration_sec=10.)
+            rr,cc=cell
+            if not (0<=rr<grid.shape[0] and 0<=cc<grid.shape[1]):return
+            radius=max(.25,self.get_parameter('clearance_radius').value-.07)
+            cells=math.ceil(radius/m.info.resolution)
+            r0,r1=max(0,rr-cells),min(grid.shape[0],rr+cells+1)
+            c0,c1=max(0,cc-cells),min(grid.shape[1],cc+cells+1)
+            rows,cols=np.ogrid[r0:r1,c0:c1]
+            footprint=((rows-rr)**2+(cols-cc)**2)*m.info.resolution**2<radius**2
+            local=grid[r0:r1,c0:c1][footprint]
+            if (np.any(local<0) and not np.any(local>25) and self.spin.server_is_ready() and
+                    time.monotonic()-self.last_blocked_scan>=8.):
+                self.last_blocked_scan=time.monotonic()
+                g=Spin.Goal();g.target_yaw=math.pi/2;g.time_allowance.sec=12
+                self.planning_event('blocked_pose_scan',{'angle':g.target_yaw})
+                self.send(self.spin,g,'spin')
             return
         for cue in available:
             p=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)

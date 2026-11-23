@@ -11,7 +11,7 @@ from nav_msgs.msg import OccupancyGrid
 from visualization_msgs.msg import Marker,MarkerArray
 from tf2_ros import Buffer,TransformListener,TransformException
 from rclpy.time import Time
-from .core import save_grid,atomic_json,reliable_marker_hint
+from .core import save_grid,atomic_json,reliable_marker_hint,same_marker_position
 from .ros_utils import yaw_of,main_node
 from .target_visualization import target_annotations
 from .experiment_paths import allocate_experiment_directory
@@ -32,6 +32,10 @@ class Mission(Node):
         self.create_subscription(String,'mission/exploration_phase',self.on_phase,self.qos)
         self.create_subscription(String,'detected_markers',self.on_markers,self.qos)
         self.create_subscription(String,'marker_captures',self.on_captures,self.qos)
+        self.nav_active_client=self.create_client(Trigger,'lifecycle_manager_navigation/is_active')
+        self.nav_active_future=None
+        self.nav_check_at=-float('inf')
+        self.nav_active=False
         self.create_service(Trigger,'mission/start',self.start)
         self.create_service(Trigger,'mission/stop',self.stop)
         self.create_service(Trigger,'mission/save',self.save_service)
@@ -69,7 +73,12 @@ class Mission(Node):
             if not m.get('confirmed',False) and (m.get('observations',0)<3 or (now-m.get('last_seen',now)>5. and not (reliable_marker_hint(m) and now-m.get('last_seen',now)<=600.))):continue
             if all(np.isfinite(m[k]) for k in ['x','y','z']):
                 self.seen_markers[m['id']]=dict(m,last_seen=m.get('last_seen',now))
-                if m['confirmed']:self.markers[m['id']]=m
+                if m['confirmed'] and not any(
+                    other_id!=m['id'] and same_marker_position(
+                        [m[k] for k in ('x','y','z')],[other[k] for k in ('x','y','z')])
+                    for other_id,other in self.markers.items()
+                ):
+                    self.markers[m['id']]=m
         self.draw()
         self.maybe_complete()
 
@@ -77,7 +86,7 @@ class Mission(Node):
         data=json.loads(msg.data)
         if data.get('run_id')!=self.run_id or self.state!='RUNNING':return
         for record in data.get('captures',[]):
-            if Path(record.get('image','')).is_file() and Path(record.get('metadata','')).is_file():self.captures[record['id']]=record
+            if record['id'] in self.markers and Path(record.get('image','')).is_file() and Path(record.get('metadata','')).is_file():self.captures[record['id']]=record
         self.draw();self.maybe_complete()
 
     def maybe_complete(self):
@@ -85,6 +94,25 @@ class Mission(Node):
         required=self.get_parameter('target_count').value
         if len(self.markers)>=required and (not self.get_parameter('require_captures').value or len(self.markers.keys() & self.captures.keys())>=required):
             self.finish('all_targets_captured' if self.get_parameter('require_captures').value else 'all_targets_found')
+
+    def update_nav_readiness(self):
+        now=time.monotonic()
+        if self.nav_active_future is not None:
+            if self.nav_active_future.done():
+                try:
+                    self.nav_active=bool(self.nav_active_future.result().success)
+                except Exception:
+                    self.nav_active=False
+                self.nav_active_future=None
+            elif now-self.nav_check_at>=1.:
+                self.nav_active_future.cancel()
+                self.nav_active_future=None
+                self.nav_active=False
+        if not self.nav_active_client.service_is_ready():
+            self.nav_active=False
+        elif self.nav_active_future is None and now-self.nav_check_at>=.25:
+            self.nav_active_future=self.nav_active_client.call_async(Trigger.Request())
+            self.nav_check_at=now
 
     def start(self,request,response):
         if self.state!='WAITING':response.message='Run already started; restart launch for a new run.';return response
@@ -95,6 +123,10 @@ class Mission(Node):
         t=tf.transform.translation;yaw=yaw_of(tf.transform.rotation)
         if abs(t.x)>.35 or abs(t.y)>.35 or abs(yaw)>.35:
             response.message='Map origin must be initial robot pose. Restart fresh SLAM and keep robot stationary.';return response
+        if not self.nav_active or not self.nav_active_client.service_is_ready():
+            response.message='Waiting for Nav2 lifecycle to become active.'
+            self.wait_reason=response.message
+            return response
         self.start_pose={'x':t.x,'y':t.y,'yaw':yaw}
         self.started=time.monotonic();self.state='RUNNING';self.publish_status();response.success=True;response.message=str(self.output);return response
 
@@ -117,6 +149,7 @@ class Mission(Node):
     def tick(self):
         if time.monotonic()-self.last_visual>1.:
             self.draw();self.last_visual=time.monotonic()
+        if self.state=='WAITING':self.update_nav_readiness()
         if self.get_parameter('auto_start').value and self.state=='WAITING':
             response=self.start(None,Trigger.Response())
             self.wait_reason=response.message

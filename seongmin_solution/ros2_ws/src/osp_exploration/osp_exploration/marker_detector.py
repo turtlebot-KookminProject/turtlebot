@@ -15,7 +15,7 @@ from std_msgs.msg import String
 from cv_bridge import CvBridge,CvBridgeError
 from message_filters import Subscriber,ApproximateTimeSynchronizer
 from tf2_ros import Buffer,TransformListener,TransformException
-from .core import depth_point,LandmarkTrack,rotation
+from .core import depth_point,LandmarkTrack,rotation,same_marker_position
 from .inspection import surface_normal,save_capture
 from .ros_utils import apply_tf,main_node
 
@@ -304,6 +304,15 @@ class MarkerDetector(Node):
                 except OSError as exc:
                     self.warn_once('unread_marker_log',str(exc))
 
+    def confirm_track(self, mid, history):
+        if mid in self.confirmed or len(history)<self.p('min_observations') or mid not in self.approached:
+            return
+        if any(other!=mid and other in self.tracks and len(self.tracks[other]) and
+               same_marker_position(history.point,self.tracks[other].point)
+               for other in self.confirmed):
+            return
+        self.confirmed.add(mid)
+
     def process_images(self,rgb,depth,tf):
         if not self.running or self.info is None:return
         if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
@@ -378,8 +387,7 @@ class MarkerDetector(Node):
                         'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z)}
                 except TransformException:pass
                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
-                if len(history)>=self.p('min_observations') and mid in self.approached:
-                    self.confirmed.add(mid)
+                self.confirm_track(mid,history)
                 self.maybe_capture(mid,image,rgb,polygon,point,normal,K)
             if self.debug.get_subscription_count():
                 cv2.aruco.drawDetectedMarkers(image,corners,ids);out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
@@ -392,7 +400,7 @@ class MarkerDetector(Node):
         entries=[]
         for mid,history in self.tracks.items():
             p=history.point
-            if len(history)>=self.p('min_observations') and mid in self.approached:self.confirmed.add(mid)
+            self.confirm_track(mid,history)
             entries.append({'id':mid,'x':float(p[0]),'y':float(p[1]),'z':float(p[2]),
                             'covariance':history.covariance.tolist(),'generation':history.generation,
                             'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),

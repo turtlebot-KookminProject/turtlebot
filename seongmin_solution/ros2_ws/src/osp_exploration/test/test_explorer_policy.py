@@ -260,3 +260,28 @@ def test_surface_facing_view_does_not_add_an_arbitrary_sector_center_spin(explor
     node=explorer;node.now=lambda:10.
     node.complete_camera_view({'x':2.,'y':1.,'yaw':0.,'search_view':True,'sector_visits':0,'reason':'surface_coverage'})
     assert node.sector_visits=={(0,0):1} and node.coverage_sweep is None
+
+def test_unknown_near_start_triggers_bounded_scan(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+    node=explorer
+    node.running=True
+    node.drive_by_search=True
+    node.nav=Mock()
+    node.spin=Mock()
+    node.send=Mock()
+    node.tf=Mock()
+    tf=TransformStamped()
+    tf.transform.rotation.w=1.
+    tf.transform.translation.x=tf.transform.translation.y=1.05
+    node.tf.lookup_transform.return_value=tf
+    node.map=OccupancyGrid()
+    node.map.info.width=node.map.info.height=20
+    node.map.info.resolution=.1
+    node.map.info.origin.orientation.w=1.
+    node.map.data=[0 if col<12 else -1 for row in range(20) for col in range(20)]
+    node.tick()
+    node.tick()
+    node.send.assert_called_once()
+    assert node.send.call_args.args[0] is node.spin
+    assert node.send.call_args.args[2]=='spin'

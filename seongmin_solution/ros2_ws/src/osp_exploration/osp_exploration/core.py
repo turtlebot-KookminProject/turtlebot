@@ -32,6 +32,11 @@ def cell_to_world(row,col,origin,resolution):
     return ox+math.cos(yaw)*x-math.sin(yaw)*y, oy+math.sin(yaw)*x+math.cos(yaw)*y
 
 
+def same_marker_position(a,b):
+    """가까운 두 ID 관측이 같은 물리 표식일 수 있는 범위."""
+    return math.dist(a,b)<=.12
+
+
 def navigation_mask(grid,resolution,robot_cell,radius):
     """미탐색 셀과 장애물에 여유 거리를 적용하고, 여유 거리 때문에 갇힌 경우에만 짧은 탈출 경로를 허용한다.
 

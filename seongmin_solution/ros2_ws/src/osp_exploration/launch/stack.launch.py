@@ -33,8 +33,8 @@ def setup(context):
     if max_sim_speed and not sim:
         raise RuntimeError('max_sim_speed requires simulated time')
     if not sim or max_sim_speed:
-        # 실기와 최대 속도 롤아웃에 같은 Nav2 속도 설정을 적용한다.
-        linear, angular = 0.46, 1.90
+        # 실기 전진 목표는 Create 3의 일반 속도 제한에 맞춘다.
+        linear, angular = (0.46 if sim else 0.30), 1.90
         speed_overrides = {
             'controller_server': {
                 'FollowPath.desired_linear_vel': linear,
