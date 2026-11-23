@@ -152,6 +152,7 @@ if "reverse_scan_guard" in over:
     if type(over["reverse_scan_guard"]) is not bool:
         raise SystemExit("reverse_scan_guard must be a boolean")
     args["reverse_scan_guard"] = over["reverse_scan_guard"]
+args["motion_published_retry"] = over.get("motion_published_retry", False)
 args.update(exploration_params(over))
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."

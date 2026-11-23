@@ -31,6 +31,7 @@ import time
 from pathlib import Path
 
 import rclpy
+from builtin_interfaces.msg import Time as Stamp
 from geometry_msgs.msg import TwistStamped
 from rclpy.node import Node
 from rclpy.time import Time
@@ -72,7 +73,11 @@ class Relay(Node):
     def __init__(self):
         super().__init__("demo_relay")
         self.reverse_scan_guard = self.declare_parameter("reverse_scan_guard", False).value
-        if self.reverse_scan_guard:
+        self.recovery_swept_handoff = self.declare_parameter("recovery_swept_handoff", False).value
+        if self.recovery_swept_handoff:
+            self.reverse_veto = self.create_publisher(Stamp, "/demo/recovery_reverse_veto", 10)
+            self.recovery_stamp = None
+        if self.reverse_scan_guard or self.recovery_swept_handoff:
             import reverse_scan
             self.reverse_scan = reverse_scan
             self.reverse_evidence = ("no_scan", -math.inf)
@@ -98,9 +103,9 @@ class Relay(Node):
         self.last_recovery = 0.0
         self.command, self.source, self.forwarded = [0.0, 0.0], None, 0
         self.create_timer(0.5, self.publish_state)
-        if self.reverse_scan_guard:
+        if self.reverse_scan_guard or self.recovery_swept_handoff:
             self.create_timer(0.05, self.check_reverse)
-            self.log_event("reverse_scan_guard_enabled")
+            self.log_event("reverse_scan_guard_enabled" if self.reverse_scan_guard else "recovery_swept_handoff_enabled")
 
     def forward(self, msg, source):
         now = time.monotonic()
@@ -110,7 +115,9 @@ class Relay(Node):
             return
         if self.estop:
             return
-        if self.reverse_scan_guard:
+        if self.recovery_swept_handoff and source == "recovery":
+            self.recovery_stamp = msg.header.stamp
+        if self.reverse_scan_guard or (self.recovery_swept_handoff and source == "recovery"):
             reason = self.reverse_reason(msg, now)
             if reason != self.reverse_blocked:
                 self.log_event("reverse_scan_hold" if reason else "reverse_scan_hold_end",
@@ -118,7 +125,7 @@ class Relay(Node):
                 self.reverse_blocked = reason
             if reason:
                 self.source = source
-                self.stop()
+                self.stop_reverse()
                 return
         msg.header.stamp = self.get_clock().now().to_msg()
         self.out.publish(msg)
@@ -129,11 +136,11 @@ class Relay(Node):
         try:
             tr = self.tf.lookup_transform("base_link", msg.header.frame_id, Time()).transform
         except Exception:
-            if self.reverse_scan_guard:
+            if self.reverse_scan_guard or self.recovery_swept_handoff:
                 self.reverse_evidence = ("scan_tf", -math.inf)
                 self.check_reverse()
             return
-        if self.reverse_scan_guard:
+        if self.reverse_scan_guard or self.recovery_swept_handoff:
             # scan->base_link is the rigid sensor mount. Do not refresh an
             # old acquisition by treating its DDS delivery time as its stamp.
             stamp = msg.header.stamp
@@ -168,13 +175,18 @@ class Relay(Node):
         return reason or ("scan_age" if now >= until else "")
 
     def check_reverse(self):
-        if self.command[0] < 0:
+        if self.command[0] < 0 and (self.reverse_scan_guard or self.source == "recovery"):
             reason, until = self.reverse_evidence
             if reason or time.monotonic() >= until:
                 self.reverse_blocked = reason or "scan_age"
                 self.log_event("reverse_scan_hold", reason=self.reverse_blocked,
                                input_source=self.source, requested_v=self.command[0])
-                self.stop()
+                self.stop_reverse()
+
+    def stop_reverse(self):
+        self.stop()
+        if self.recovery_swept_handoff and self.source == "recovery":
+            self.reverse_veto.publish(self.recovery_stamp)
 
     def stop(self):
         stop = TwistStamped()
@@ -209,9 +221,11 @@ class Relay(Node):
             front = radial = None
         self.state_pub.publish(String(data=json.dumps({
             "utc": time.time(), "active": not self.estop,
-            "blocked": "estop" if self.estop else (self.reverse_blocked if self.reverse_scan_guard else ""),
+            "blocked": "estop" if self.estop else (self.reverse_blocked if self.reverse_scan_guard or
+                       (self.recovery_swept_handoff and self.source == "recovery") else ""),
             "estop": self.estop, "command": self.command, "source": self.source,
-            "published_nonzero": self.forwarded, "guard": "reverse_scan" if self.reverse_scan_guard else "none (relay only)",
+            "published_nonzero": self.forwarded, "guard": "reverse_scan" if self.reverse_scan_guard else (
+                "recovery_swept_handoff" if self.recovery_swept_handoff else "none (relay only)"),
             "glass_wall": bool(active and time.monotonic() - received <= GLASS_WALL_FRESH_S),
             "front": _metres(front), "radial": _metres(radial)})))
 

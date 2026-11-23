@@ -26,6 +26,11 @@ _tb4_load_profile() {
     R720FaceRaised)     arm="$face,$raised" ;;
     R720Outline)        arm="$face,$raised"',"outline_inspection":true' ;;
     R720OutlineBounded) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true' ;;
+    R720OpticalAlignment) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true' ;;
+    R720OpticalShortLocal) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1' ;;
+    R720ShortLocalNear) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true' ;;
+    R720ShortLocalNearPublishedRetry) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true' ;;
+    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"recovery_swept_handoff":true' ;;
     *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
   esac
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then

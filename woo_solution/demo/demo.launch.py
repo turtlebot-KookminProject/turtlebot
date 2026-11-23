@@ -47,9 +47,15 @@ def setup(context):
                                     and (prior_base / "studio_room_allowed.yaml").exists()) else ""
     # Experiment hook: JSON dict of extra autopilot parameters (A/B runs in SIL).
     extra_ap = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS", "{}") or "{}")
+    motion_published_retry = extra_ap.pop("motion_published_retry", False)
+    if type(motion_published_retry) is not bool:
+        raise ValueError("motion_published_retry must be a boolean")
     reverse_scan_guard = extra_ap.pop("reverse_scan_guard", False)
     if type(reverse_scan_guard) is not bool:
         raise ValueError("reverse_scan_guard must be a JSON boolean")
+    handoff = extra_ap.get("recovery_swept_handoff", False)
+    if type(handoff) is not bool:
+        raise ValueError("recovery_swept_handoff must be a JSON boolean")
     weak_visual_cue = extra_ap.get("weak_visual_cue", False)
     if type(weak_visual_cue) is not bool:
         raise ValueError("weak_visual_cue must be a JSON boolean")
@@ -59,8 +65,11 @@ def setup(context):
     outline = extra_ap.get('outline_inspection', False)
     if type(outline) is not bool:
         raise ValueError('outline_inspection must be a JSON boolean')
-    if outline and (corner or get('prior_room') == 'true' or extra_ap.get('prior_dir')):
-        raise ValueError('outline_inspection requires prior_room false and box_corner_probe false')
+    # Studio goals still pass the registered room mask, and Nav2 uses the glass-wall scan.
+    studio_guard = (handoff and get('room_scope') == 'glass' and get('scan_wall') == 'true'
+                    and bool(prior_dir))
+    if outline and (corner or extra_ap.get('prior_dir') or (get('prior_room') == 'true' and not studio_guard)):
+        raise ValueError('outline_inspection requires exclusive outline routing and a supported glass-wall configuration')
     if corner or outline:
         extra_ap['corner_footprint_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
     if extra_ap.get('raised_costmap', False):
@@ -97,6 +106,13 @@ def setup(context):
         launch_arguments={"use_sim_time": "false", "autostart": "true",
                           "slam_params_file": slam_params}.items()))
     bt_xml = str(HERE / "navigate_no_backup.xml")
+    optical = extra_ap.get('optical_structure_alignment', False)
+    if type(optical) is not bool:
+        raise ValueError('optical_structure_alignment must be a boolean')
+    if optical:
+        from runpy import run_path
+        prepare = run_path(str(HERE / 'optical_alignment.py'))['prepare_controller']
+        nav_params = prepare(run, nav_params, bt_xml)
     for pkg, name, remaps in SERVERS:
         extra = [{"default_nav_to_pose_bt_xml": bt_xml}] if name == "bt_navigator" else []
         actions.append(Node(package=pkg, executable=name, name=name, output="screen",
@@ -112,7 +128,7 @@ def setup(context):
     out = str(run)
     detector = Node(package="osp_tb4", executable="aruco_depth", name="aruco_depth", output="screen",
                     parameters=[{"use_sim_time": False, "output_dir": out,
-                                 "phone_gate": extra_ap.get("phone_gate", False),
+                                 "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
                                  "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
                                  "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
     autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
@@ -132,7 +148,7 @@ def setup(context):
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                  arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
                  parameters=[{"use_sim_time": False, "run_dir": str(run),
-                              "reverse_scan_guard": reverse_scan_guard}],
+                              "reverse_scan_guard": reverse_scan_guard, "recovery_swept_handoff": handoff}],
                  remappings=[("/cmd_vel", get("cmd_topic"))])
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]

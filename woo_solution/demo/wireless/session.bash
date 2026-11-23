@@ -197,6 +197,8 @@ case "${1:-help}" in
     "$DEMO/demo.sh" start --no-reset --camera compressed --cmd-topic /demo/cmd_vel_remote "${ARGS[@]}" ;;
   mission-improved|mission-improved-dev)
     mode=$1; shift
+    export TB4_RESEARCH_PROFILE="${TB4_RESEARCH_PROFILE-R720ShortLocalNearPublishedGuard}"
+    export TB4_RGB_RES="${TB4_RGB_RES:-720}"
     source "$DEMO/improved_profile.bash"
     if [ "${TB4_NO_CLEANUP:-0}" != 1 ]; then  # leftovers on this VM, unused joystick/diagnostics nodes on the robot
       bash "$DEMO/cleanup.bash"

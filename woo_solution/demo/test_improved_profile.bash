@@ -74,7 +74,7 @@ wrapper_start() (
   [[ -z $res ]] || export TB4_RGB_RES=$res
   export TB4_INFLATION_RADIUS=0.24
   local expected_params
-  expected_params=$(TB4_RGB_RES=${res:-360}; builtin source "$demo/improved_profile.bash"; printf %s "$TB4_AUTOPILOT_PARAMS")
+  expected_params=$(export TB4_RESEARCH_PROFILE=${name:-R720ShortLocalNearPublishedGuard}; TB4_RGB_RES=${res:-720}; builtin source "$demo/improved_profile.bash"; printf %s "$TB4_AUTOPILOT_PARAMS")
   local expected=(start "${start_args[@]}" --record)
   [[ $mode != start ]] || expected+=(--dev-glass-guard)
   export TB4_NO_CLEANUP=1 TB4_NO_DASH=1 TB4_SKIP_PRE=1
@@ -102,7 +102,7 @@ wrapper_start() (
     builtin source "$wrappers/$wrapper" "$mode"
   else
     local cam=raw camera_args='--camera-res 640x360 --depth-res same --camera-jpeg 0 --depth-holes passive'
-    if [[ $res == 720 ]]; then
+    if [[ ${res:-720} == 720 ]]; then
       cam=rgbjpeg
       camera_args='--camera-res 1280x720 --depth-res 640x360 --camera-jpeg 80 --camera-rgb-jpeg-only --depth-holes passive'
     fi
@@ -119,6 +119,8 @@ for wrapper in field.sh sim_mac.sh; do
     [[ $captured == *"captured $wrapper"* ]]
   done
 done
+captured=$(wrapper_start field.sh start "" "")
+[[ $captured == *'captured field.sh'* ]]
 captured=$(wrapper_start field.sh start 720 R720NearFace)
 [[ $captured == *'captured field.sh'* ]]
 # Capture dispatch with the field startup hooks enabled. No installed commands are on PATH.
@@ -157,7 +159,7 @@ done
 
 for name in typo R720FaceRaised; do
   res=720
-  if [[ $name == R720FaceRaised ]]; then res=''; fi  # valid name, missing 720 opt-in
+  if [[ $name == R720FaceRaised ]]; then res=360; fi  # named 720 profile with incompatible camera
   for mode in estop abort stop release status go console start start-real; do
     set +e
     field_dispatch "$mode" "$name" "$res" 3>"$scratch/dispatch" >"$scratch/stdout" 2>"$scratch/stderr"

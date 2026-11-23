@@ -1,4 +1,4 @@
-# 유선 실기 실행 순서 (Mac + Parallels VM, 2026-11-20 기준)
+# 유선 실기 실행 순서 (Mac + Parallels VM, 2026-11-23 기준)
 
 이 문서는 다음 실기 세션에서 바로 시작할 수 있도록 정리한 순서다. 설정 근거와 시험 결과는 [README.md](README.md)에 있다. 이 문서와 README가 다르면 이 문서가 더 최근 상태다.
 
@@ -11,7 +11,7 @@
 | VM 주소 | 유선 `tb4-wired` = 192.168.185.5/24. Shared `netplan-enp0s5` = 10.211.55.9 (DHCP) |
 | 로봇 | `ubuntu@192.168.185.3`. VM에서 SSH 별칭 `tb4` + `-o HostName=192.168.185.3`. 로봇 쪽 파일은 `~/tb4_demo_wireless` |
 | DDS | FastDDS, domain 0, `ROS_STATIC_PEERS=192.168.185.3` (`field.sh`가 `demo_env.bash`로 설정) |
-| 카메라 | 640×360 원본 RGB-D, IR 0 mA가 기본. 720p는 주행 중 로봇 과부하로 실패해 쓰지 않는다 |
+| 카메라 | E11 기본값은 1280×720 RGB JPEG Q80, 정렬 깊이 640×360, 6 Hz, IR 꺼짐. 실기 정차 수신 확인, 주행 부하는 미검증 |
 
 Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM 안에서** 실행한다. Mac 터미널에서 `ssh ubuntu@192.168.185.3`을 하면 시간 초과가 난다.
 
@@ -44,7 +44,7 @@ ssh -o HostName=192.168.185.3 tb4 md5sum tb4_demo_wireless/robot_demo.bash   # M
 bash ~/tb4_demo/field.sh net          # 유선 프로필 올리기 (Bridged로 바꾼 직후 한 번)
 bash ~/tb4_demo/field.sh link         # ping 1 ms 안팎, SSH
 bash ~/tb4_demo/field.sh topics       # /scan /odom /tf /cmd_vel /battery_state와 노드 13개 정도
-bash ~/tb4_demo/field.sh cam          # 360p RGB-D, IR 0 mA. 'rgbd_resolution': '640x360'이 나와야 한다
+bash ~/tb4_demo/field.sh camstat      # E11로 부팅된 실기는 RGBD, 1280x720, IR 0 mA 확인
 bash ~/tb4_demo/field.sh undock       # 도크에서 내려오기. 도크 위에서는 LiDAR가 멈춰 scan이 0이다
 bash ~/tb4_demo/field.sh start-real   # 실기모드(유리 보호 없음). 연습모드(유리 보호)는 start. 정리 → 점검(참고용) → 대시보드 → READY까지 대기
 bash ~/tb4_demo/field.sh console      # 다른 터미널: k/Space 비상정지, r 해제
@@ -53,6 +53,7 @@ bash ~/tb4_demo/field.sh abort        # 일찍 끝낼 때 (지도·마커 저장
 bash ~/tb4_demo/field.sh stop
 ```
 
+- 연습과 실전 모두 기본 프로필은 `R720ShortLocalNearPublishedGuard`이며, 연습은 스튜디오 유리벽 보호를 추가한다.
 - 로봇이 움직이는 명령은 `undock`과 `go`뿐이다.
 - 720p에서 도착 정렬과 사물함 회피를 함께 시험할 때는 카메라를 먼저 적용하고 `start` 또는 `start-real`에 `TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720FaceRaised`를 지정한다. [720p 설정과 시험 기록](README.md#도착-정렬과-사물함-회피를-함께-시험하는-720p-설정)
 - `net`이 "Not authorized"로 실패하면 VM 데스크톱 터미널에서 직접 실행한다. 원격으로는 `prlctl exec "<VM>" nmcli con up tb4-wired`(root)가 된다.

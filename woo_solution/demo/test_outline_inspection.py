@@ -328,6 +328,15 @@ class OutlineTests(unittest.TestCase):
                 self.assertEqual(params['autopilot'].get('outline_inspection',False),flag.get('outline_inspection',False))
                 self.assertEqual(params['autopilot']['prior_dir'],'')
                 self.assertEqual(params['autopilot'].get('corner_footprint_radius'),.211 if expected else None)
+            flags = dict(outline_inspection=True, recovery_swept_handoff=True)
+            Path(td, 'studio_room_allowed.yaml').touch()
+            with patch.dict(os.environ, TB4_PRIOR_DIR=td, TB4_AUTOPILOT_PARAMS=json.dumps(flags)):
+                actions = build(dict(ctx, prior_room='true', room_scope='glass', scan_wall='true'))
+            params = {a['name']: a['parameters'][0] for a in actions if 'parameters' in a}
+            self.assertIn('glass_scan_wall', params)
+            self.assertEqual(params['autopilot']['prior_dir'], td)
+            self.assertTrue(params['autopilot']['outline_inspection'])
+            self.assertTrue(params['demo_relay']['recovery_swept_handoff'])
             for flags,prior in (({'outline_inspection':'true'},'false'),({'outline_inspection':True},'true'),
                                 ({'outline_inspection':True,'prior_dir':'studio'},'false'),
                                 ({'outline_inspection':True,'box_corner_probe':True},'false')):

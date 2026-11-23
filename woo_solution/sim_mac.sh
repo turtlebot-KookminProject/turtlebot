@@ -40,7 +40,8 @@ sim_down() {
 case "${1:-help}" in
   start-real)
     shift
-    export TB4_RGB_RES="${TB4_RGB_RES:-360}"
+    export TB4_RGB_RES="${TB4_RGB_RES:-720}"
+    export TB4_RESEARCH_PROFILE="${TB4_RESEARCH_PROFILE-R720ShortLocalNearPublishedGuard}"
     source "$DEMO/improved_profile.bash"
     WORLD_ARG=(); if [[ "${1:-}" == *.json ]]; then WORLD_ARG=("$1"); shift; fi
     case "$TB4_RGB_RES" in

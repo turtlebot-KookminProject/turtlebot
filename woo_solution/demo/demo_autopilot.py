@@ -114,6 +114,7 @@ from osp_tb4.core import cells_to_world, geodesic_field, safe_grid, transform_po
 from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
+from builtin_interfaces.msg import Time as Stamp
 from std_msgs.msg import Header
 from nav_msgs.msg import OccupancyGrid, Odometry
 from nav2_msgs.action import Spin
@@ -268,6 +269,10 @@ class DemoAutopilot(Autopilot):
         elif surface_route or interleaved:
             from surface_route import InterleavedRoute, SurfaceRoute
             self.surface_route = InterleavedRoute() if interleaved else SurfaceRoute()
+        self.optical_alignment = None
+        if self.declare_parameter('optical_structure_alignment', False).value:
+            from optical_alignment import OpticalAlignment
+            self.optical_alignment = OpticalAlignment()
         self.arrival_enabled = self.declare_parameter('arrival_face_yaw', False).value
         self.arrival_budget = self.declare_parameter('arrival_face_max_turn_s', 4.).value
         self.arrival_range = self.declare_parameter('arrival_face_range_m', 0.).value
@@ -591,6 +596,9 @@ class DemoAutopilot(Autopilot):
         self.exec_beat = self.exec_resume = -1.0
         self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.recovery_pub = self.create_publisher(TwistStamped, "/demo/recovery_cmd", 10)
+        self.recovery_swept_handoff = self.declare_parameter("recovery_swept_handoff", False).value
+        if self.recovery_swept_handoff:
+            self.create_subscription(Stamp, "/demo/recovery_reverse_veto", self._on_reverse_veto, 10)
         self.guard_radial = None
         self.create_subscription(String, "/demo/guard_state", self._on_guard, latch)
         self.create_timer(0.1, self._recovery_tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -599,6 +607,12 @@ class DemoAutopilot(Autopilot):
         self.scan_policy = self.declare_parameter('scan_policy', 'sector' if demo_sweep else 'full').value
         if self.scan_policy not in ('full', 'sector'):
             raise ValueError('scan_policy must be full or sector')
+        near_enabled = self.declare_parameter('near_sector', False).value
+        near_record = self.declare_parameter('near_sector_record', False).value
+        self.near_sector = None
+        if near_enabled or near_record:
+            from near_sector import NearSector
+            self.near_sector = NearSector(near_enabled, near_record)
         self.weave = self.declare_parameter('weave', demo_sweep).value
         self.weave_deg = self.declare_parameter('weave_max_deg', 25.).value
         self.sweep_queue = []
@@ -618,13 +632,18 @@ class DemoAutopilot(Autopilot):
         args_file = self.out / 'run_args.json'
         configured_run = (str(self.out) != "/tmp/osp_results"
                           or "output_dir" in getattr(self, "_parameter_overrides", {}))
-        if configured_run and (args_file.is_file() or self.perimeter is not None or self.structure_pair_retire):
+        if configured_run and (args_file.is_file() or self.perimeter is not None or self.structure_pair_retire or self.recovery_swept_handoff):
             args = json.loads(args_file.read_text()) if args_file.is_file() else {}
+            if self.optical_alignment:
+                args['optical_structure_alignment'] = True
+            if self.near_sector is not None:
+                args.update(near_sector=near_enabled, near_sector_record=near_record, **self.near_sector.settings())
             args["surface_route"] = self.surface_route is not None
             args["surface_route_interleaved"] = bool(interleaved or survey)
             args["structure_survey"] = bool(survey)
             if legacy_corner or outline:
                 args["outline_inspection" if outline else "box_corner_probe"] = True
+            args["recovery_swept_handoff"] = self.recovery_swept_handoff
             args["structure_pair_retire"] = self.structure_pair_retire
             args["marker_reacquire"] = bool(getattr(self, "marker_reacquire", False))
             args['weak_visual_cue'] = self.weak_holder is not None
@@ -858,7 +877,7 @@ class DemoAutopilot(Autopilot):
                    from_x=float(here[0]), from_y=float(here[1]), clearance_m=round(clr, 2),
                    here_clearance_m=round(float(self._clearance_at(here[None], grid, res, origin)[0]), 2))
         self.visited.append(np.asarray(xy, float))
-        self.navigate(xy, pose[2], "coverage")
+        self.navigate(xy, pose[2], "coverage", near_terminal=False)
 
     def _off_raised(self, points, key=lambda p: p):
         """Drop camera viewpoints on or next to a raised object (e.g. under a desk)."""
@@ -1459,7 +1478,7 @@ class DemoAutopilot(Autopilot):
             return None
         return xy
 
-    def navigate(self, xy, yaw, kind):
+    def navigate(self, xy, yaw, kind, *, near_terminal=True):
         transit = getattr(self, 'transit', None)
         if transit is not None:
             transit.plain_leg = False
@@ -1559,6 +1578,7 @@ class DemoAutopilot(Autopilot):
                 self.frontier_streak += 1
         self.sweep_queue.clear()
         stops = []
+        near_seq = None
         self.face_goal = False
         picked = self._face_choices.pop(tuple(xy),None) if self.face_coverage and not furniture and kind in ('coverage','explore') else None
         if picked:
@@ -1580,12 +1600,17 @@ class DemoAutopilot(Autopilot):
                 grid = self.grid_info()
                 half = min(self.scan_half_fov(), math.radians(28))
                 if self.scan_policy == 'sector' and kind != 'explore':
-                    hs = sweep.headings(self._novel(grid, xy), yaw, half)
+                    terminal_input = yaw
+                    terminal_rays = self._novel(grid, xy)
+                    hs = sweep.headings(terminal_rays, yaw, half)
                     yaw = hs[0] if hs else yaw
                 if self.weave and not checked:
                     stops = sweep.weave(self.goal_start_xy, xy, self.weave_deg,
                         lambda pts: self._weave_safe(grid, pts),
                         lambda x,y,h: int(np.sum(np.abs(sweep.wrap(self._novel(grid, (x,y))-h)) <= half)))
+                if near_terminal and self.near_sector is not None and self.scan_policy == 'sector' and kind == 'coverage' and not stops:
+                    hs, near_seq = self.near_sector.choose(self, grid, xy, terminal_input, half, terminal_rays, hs, 'terminal')
+                    yaw = hs[0] if hs else terminal_input
         self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=float(yaw), kind=kind),
                          waypoints=stops+[(float(xy[0]), float(xy[1]), float(yaw))], scan_sectors=[], scan_skipped=False)
         self._publish_plan()
@@ -1597,7 +1622,14 @@ class DemoAutopilot(Autopilot):
             self.event('weave_leg', stops=stops)
         if transit is not None:
             transit.plain_leg = kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
-        super().navigate(xy, yaw, kind)
+        if near_seq is None:
+            super().navigate(xy, yaw, kind)
+        else:
+            self.near_sector.dispatch = near_seq
+            try:
+                super().navigate(xy, yaw, kind)
+            finally:
+                self.near_sector.dispatch = None
 
     def _band(self, cosine):
         k = self.camera_k
@@ -2560,11 +2592,23 @@ class DemoAutopilot(Autopilot):
                    x=pose[0], y=pose[1],
                    reverse_waypoints=len(wps), trail_m=round(self.trail.length(), 2), radial=self.guard_radial)
 
+    def _on_reverse_veto(self, stamp):
+        # A queued stop from a previous recovery must not cancel this attempt.
+        r = self.rec
+        ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+        if (r and r["phase"] == "reverse" and "first_reverse_ns" in r
+                and r["first_reverse_ns"] <= ns <= r["last_reverse_ns"]):
+            r["sweep_veto"] = True
+
     def _send_recovery(self, v=0.0, w=0.0):
         m = TwistStamped()
         m.header.stamp = self.get_clock().now().to_msg()
         m.header.frame_id = "base_link"
         m.twist.linear.x, m.twist.angular.z = float(v), float(w)
+        if self.recovery_swept_handoff and v < 0 and self.rec is not None:
+            ns = m.header.stamp.sec * 1_000_000_000 + m.header.stamp.nanosec
+            self.rec.setdefault("first_reverse_ns", ns)
+            self.rec["last_reverse_ns"] = ns
         self.recovery_pub.publish(m)
 
     def _recovery_tick(self):
@@ -2586,6 +2630,11 @@ class DemoAutopilot(Autopilot):
         if math.dist(pose[:2], r["last_xy"]) > 0.03 or abs(math.remainder(pose[2] - r["last_yaw"], 2 * math.pi)) > 0.1:
             r["last_xy"], r["last_yaw"], r["last_move"] = pose[:2], pose[2], now
         if r["phase"] == "reverse":
+            if r.get("sweep_veto"):
+                self._send_recovery()
+                r["phase"], r["phase_t"] = "retrace", now
+                self.event("recovery_swept_handoff", why=r["why"], radial=self.guard_radial)
+                return
             wps = r["wps"]
             while r["i"] < len(wps) and math.dist(pose[:2], wps[r["i"]]) < 0.08:
                 r["i"] += 1
@@ -2694,6 +2743,8 @@ class DemoAutopilot(Autopilot):
         def send_goal_async(goal, *args, **kwargs):
             fut = send_before(goal, *args, **kwargs)
             self._req_future, self._req_wall, self._req_kind = fut, time.monotonic(), self.action_kind
+            if self.near_sector is not None:
+                self.near_sector.request(self, client, goal)
             return fut
 
         client.send_goal_async = send_goal_async
@@ -2839,19 +2890,35 @@ class DemoAutopilot(Autopilot):
                 except TransformException:
                     return
                 half = min(self.scan_half_fov(), math.radians(28))
-                angles = self._novel(self.grid_info(),(x,y))
+                grid = self.grid_info()
+                angles = self._novel(grid,(x,y))
                 hs = sweep.headings(angles,h,half)
+                seq = None
+                if self.near_sector is not None:
+                    hs, seq = self.near_sector.choose(self, grid, (x,y), h, half, angles, hs, 'sector')
                 self.scan_is_full = False
                 if not hs:
                     self.need_scan = False
                     self.observed.append(np.array([x,y]))
                     self.event('scan_skipped',novel_rays=0)
+                    if seq is not None:
+                        self.event('near_sector_action', seq=seq, action='skip')
                     return
                 self.plan.update(scan_sectors=[[math.degrees(v-half),math.degrees(v+half)] for v in hs], scan_skipped=False)
                 self._publish_plan()
                 self.sweep_queue = [('scan',v) for v in hs[1:]]
                 super().event('scan',angle_rad=sum(abs(sweep.wrap(v-u)) for u,v in zip([h]+hs,hs)), novel_rays=len(angles))
-                self._sector_turn(sweep.wrap(hs[0]-h))
+                delta = sweep.wrap(hs[0]-h)
+                if seq is None:
+                    self._sector_turn(delta)
+                else:
+                    self.near_sector.dispatch = seq
+                    try:
+                        self._sector_turn(delta)
+                        if abs(delta) < .07:
+                            self.event('near_sector_action', seq=seq, action='dwell', yaw=h, dwell_s=self.scan_dwell)
+                    finally:
+                        self.near_sector.dispatch = None
                 return
             self.sweep_initial = False
         if client is self.spin and kind == 'scan':
@@ -2874,6 +2941,23 @@ class DemoAutopilot(Autopilot):
             if self.furniture_goal is not None:
                 available = self.limit - (self.now() - self.started) - max(DWELL_MIN, self.scan_dwell)
                 timeout = max(1., min(timeout, self.furniture_goal.travel_sec + 6., available))
+        alignment = getattr(self, 'optical_alignment', None)
+        if alignment and client is self.nav and kind == 'structure_view' and self.started is not None:
+            try:
+                pose = self._pose()
+            except TransformException:
+                pose = None
+            if pose:
+                target = goal.pose.pose.position
+                remaining = self.limit - (self.now() - self.started)
+                extra = alignment.quote(kind,pose,(target.x,target.y),self.max_w,remaining)
+                if extra is not None:
+                    goal.behavior_tree = str(self.out/'optical_structure.xml')
+                    alignment.charge(extra)
+                    timeout = max(1., min(timeout+extra,remaining))
+                    self.event('optical_alignment_goal', goal=[target.x,target.y], pose=list(pose),
+                               speed_rad_s=.16, estimated_extra_s=extra, charged_s=alignment.reserved,
+                               kind=kind, ordinal=alignment.legs, timeout_s=timeout)
         super().send(client, goal, kind, timeout)
 
 

@@ -30,6 +30,12 @@ class ArucoDepth(Node):
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.phone_gate = self.declare_parameter('phone_gate', False).value
         self.rgb_compressed = self.declare_parameter('rgb_compressed', False).value
+        self.restore = None
+        if self.declare_parameter('motion_published_retry', False).value:
+            from .motion_rgb import restore_bgr
+            self.restore = restore_bgr
+        self.saved_restored_ids = set()
+        self.restored_rejected = set()
         self.phone_history = {}
         self.best_depth = {}
         self.bridge = CvBridge()
@@ -133,6 +139,17 @@ class ArucoDepth(Node):
         if not self.rgb_compressed:
             image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
         depth = self.bridge.imgmsg_to_cv2(dep, desired_encoding='passthrough')
+        if self.restore is not None:
+            if ((dep.header.stamp.sec, dep.header.stamp.nanosec) != (header.stamp.sec, header.stamp.nanosec)
+                    or not header.frame_id or timestamp <= 0
+                    or not isinstance(image, np.ndarray) or image.ndim != 3 or image.shape[2] != 3
+                    or image.dtype != np.uint8 or not isinstance(depth, np.ndarray) or depth.ndim != 2
+                    or self.k.shape != (3, 3) or not np.isfinite(self.k).all()
+                    or min(self.k[0, 0], self.k[1, 1]) <= 0
+                    or not (0 <= self.k[0, 2] < image.shape[1] and 0 <= self.k[1, 2] < image.shape[0])
+                    or (dep.encoding == '16UC1' and depth.dtype != np.uint16)
+                    or (dep.encoding == '32FC1' and depth.dtype != np.float32)):
+                return
         if dep.encoding == '16UC1':
             depth = depth.astype(np.float32)*.001
         elif dep.encoding != '32FC1':
@@ -147,13 +164,18 @@ class ArucoDepth(Node):
             central = depth[h//4:3*h//4:8, w//4:3*w//4:8]
             if np.count_nonzero(np.isfinite(central) & (central>.2) & (central<4.)) >= 4:
                 self.corner_pair_pub.publish(header)
-        corners, ids, rejected = (self.detector.detectMarkers(gray) if self.detector else
-                          cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.params))
-        if ids is None:
+        def detect(pixels):
+            return (self.detector.detectMarkers(pixels) if self.detector else
+                    cv2.aruco.detectMarkers(pixels, self.dictionary, parameters=self.params))
+
+        corners, ids, rejected = detect(gray)
+        can_retry = self.restore is not None and image.shape == (720, 1280, 3)
+        if ids is None and not can_retry:
             if self.weak_cue_pub is not None:
                 self._publish_weak_cue(header, gray, corners, rejected)
             return
-        self.metrics['candidates']+=len(ids)
+        if ids is not None:
+            self.metrics['candidates'] += len(ids)
         try:
             tf = self.tf.lookup_transform('odom', header.frame_id,
                                           rclpy.time.Time.from_msg(header.stamp))
@@ -163,65 +185,115 @@ class ArucoDepth(Node):
                 self._publish_weak_cue(header, gray, corners, rejected)
             return
         t, q = tf.transform.translation, tf.transform.rotation
+        if can_retry:
+            quat = np.array([q.x, q.y, q.z, q.w])
+            if not np.isfinite([t.x, t.y, t.z]).all() or not np.isclose(np.linalg.norm(quat), 1., atol=.001):
+                self.metrics['tf_failed'] += 1
+                return
         optical_up=transform_point([0.,0.,1.],[0.,0.,0.],[-q.x,-q.y,-q.z,q.w])
-        out = MarkerArray()
-        qualified_quads = [] if self.weak_cue_pub is not None else None
-        original_image = image.copy()
-        cv2.aruco.drawDetectedMarkers(image, corners, ids)
-        for c, mid in zip(corners, ids.flatten()):
-            geometry = marker_geometry(c,depth,dk,scale)
-            quiet_sides=quiet_zone_sides(c,gray)
-            if not (geometry is not None and square_marker_candidate(c, depth, dk, optical_up, geometry) and quiet_sides>=2):
-                if int(mid) not in self.rejected:
-                    self.rejected.add(int(mid))
-                    name=self.output_dir/f'candidate_rejected_{mid}'
-                    cv2.imwrite(str(name.with_suffix('.png')),original_image)
-                    np.save(str(name.with_suffix('.npy')),depth)
-                    name.with_suffix('.json').write_text(json.dumps(dict(id=int(mid),corners=c.tolist(),
-                        intrinsics=self.k.tolist(),stamp=timestamp,reason='RGB-D shape / vertical surface / white quiet-zone gate')))
-                continue
-            p = project_depth(c*scale, depth, dk)
-            if p is None:
-                continue
-            xyz = transform_point(p, [t.x, t.y, t.z], [q.x, q.y, q.z, q.w])
-            phone = bool(self.phone_gate and quiet_sides==2 and 0<geometry['size_m']<=.08 and phone_bezel(c,gray))
-            qualified = phone and geometry['minimum_edge_px']>=21 and phone_view(
-                self.phone_history.setdefault(int(mid), []), timestamp, xyz, [t.x,t.y])
-            if (qualified_quads is not None and geometry['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX
-                    and (quiet_sides >= 3 or qualified)):
-                qualified_quads.append(c)
-            if self.phone_gate:
-                for key,flag in [('phone_candidate',phone),('phone_multiview',qualified)]:
-                    self.metrics[key]=self.metrics.get(key,0)+int(flag)
-            normal = transform_point(geometry['normal'], [0,0,0], [q.x,q.y,q.z,q.w])
-            if timestamp-self.last_sample.get(int(mid), -100.) >= 1.:
-                self.last_sample[int(mid)] = timestamp
-                with (self.output_dir/'observation_samples.jsonl').open('a') as handle:
-                    handle.write(json.dumps(dict(stamp=timestamp, id=int(mid),
-                        optical_xyz=p.tolist(), odom_xyz=xyz.tolist(), corners=c.tolist(),
-                        estimated_size_m=geometry['size_m'],minimum_edge_px=geometry['minimum_edge_px'],
-                        quiet_sides=quiet_sides))+'\n')
-            m = Marker()
-            m.header.frame_id, m.header.stamp = 'odom', header.stamp
-            m.ns, m.id, m.type, m.action = 'raw_aruco', int(mid), Marker.SPHERE, Marker.ADD
-            m.pose.position.x, m.pose.position.y, m.pose.position.z = map(float, xyz)
-            m.pose.orientation.w = 1.
-            m.scale.x = m.scale.y = m.scale.z = .1
-            m.color.r, m.color.a = 1., 1.
-            m.text = json.dumps(dict(minimum_edge_px=geometry['minimum_edge_px'],
-                size_m=geometry['size_m'], normal_odom=normal.tolist(),
-                phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides))
-            out.markers.append(m)
-            self.metrics['observations']+=1
-            self.metrics['provisional']+=int(quiet_sides<3 or geometry['minimum_edge_px']<21.)
-            if float(p[2]) < self.best_depth.get(int(mid), float('inf')):
-                self.best_depth[int(mid)] = float(p[2])
-                cv2.imwrite(str(self.output_dir/f'detection_{mid}.png'), image)
-            if int(mid) not in self.seen:
-                self.seen.add(int(mid))
-                self.get_logger().info(f'Depth observation: ID {mid}, odom={xyz.round(3)}')
+        def validate(corners, ids, gray, rejected_ids, reject_prefix):
+            out = MarkerArray()
+            qualified_quads = [] if self.weak_cue_pub is not None else None
+            annotated = image.copy()
+            cv2.aruco.drawDetectedMarkers(annotated, corners, ids)
+            for c, mid in zip(corners, ids.flatten()):
+                geometry = marker_geometry(c,depth,dk,scale)
+                quiet_sides=quiet_zone_sides(c,gray)
+                if not (geometry is not None and square_marker_candidate(c, depth, dk, optical_up, geometry) and quiet_sides>=2):
+                    if int(mid) not in rejected_ids:
+                        rejected_ids.add(int(mid))
+                        name=self.output_dir/f'{reject_prefix}_{mid}'
+                        cv2.imwrite(str(name.with_suffix('.png')),image)
+                        np.save(str(name.with_suffix('.npy')),depth)
+                        name.with_suffix('.json').write_text(json.dumps(dict(id=int(mid),corners=c.tolist(),
+                            intrinsics=self.k.tolist(),stamp=timestamp,reason='RGB-D shape / vertical surface / white quiet-zone gate')))
+                    continue
+                p = project_depth(c*scale, depth, dk)
+                if p is None:
+                    continue
+                xyz = transform_point(p, [t.x, t.y, t.z], [q.x, q.y, q.z, q.w])
+                phone = bool(self.phone_gate and quiet_sides==2 and 0<geometry['size_m']<=.08 and phone_bezel(c,gray))
+                qualified = phone and geometry['minimum_edge_px']>=21 and phone_view(
+                    self.phone_history.setdefault(int(mid), []), timestamp, xyz, [t.x,t.y])
+                if (qualified_quads is not None and geometry['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX
+                        and (quiet_sides >= 3 or qualified)):
+                    qualified_quads.append(c)
+                if self.phone_gate:
+                    for key,flag in [('phone_candidate',phone),('phone_multiview',qualified)]:
+                        self.metrics[key]=self.metrics.get(key,0)+int(flag)
+                normal = transform_point(geometry['normal'], [0,0,0], [q.x,q.y,q.z,q.w])
+                if timestamp-self.last_sample.get(int(mid), -100.) >= 1.:
+                    self.last_sample[int(mid)] = timestamp
+                    with (self.output_dir/'observation_samples.jsonl').open('a') as handle:
+                        handle.write(json.dumps(dict(stamp=timestamp, id=int(mid),
+                            optical_xyz=p.tolist(), odom_xyz=xyz.tolist(), corners=c.tolist(),
+                            estimated_size_m=geometry['size_m'],minimum_edge_px=geometry['minimum_edge_px'],
+                            quiet_sides=quiet_sides))+'\n')
+                m = Marker()
+                m.header.frame_id, m.header.stamp = 'odom', header.stamp
+                m.ns, m.id, m.type, m.action = 'raw_aruco', int(mid), Marker.SPHERE, Marker.ADD
+                m.pose.position.x, m.pose.position.y, m.pose.position.z = map(float, xyz)
+                m.pose.orientation.w = 1.
+                m.scale.x = m.scale.y = m.scale.z = .1
+                m.color.r, m.color.a = 1., 1.
+                m.text = json.dumps(dict(minimum_edge_px=geometry['minimum_edge_px'],
+                    size_m=geometry['size_m'], normal_odom=normal.tolist(),
+                    phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides))
+                out.markers.append(m)
+                self.metrics['observations']+=1
+                self.metrics['provisional']+=int(quiet_sides<3 or geometry['minimum_edge_px']<21.)
+                if float(p[2]) < self.best_depth.get(int(mid), float('inf')):
+                    self.best_depth[int(mid)] = float(p[2])
+                    cv2.imwrite(str(self.output_dir/f'detection_{mid}.png'), annotated)
+                if int(mid) not in self.seen:
+                    self.seen.add(int(mid))
+                    self.get_logger().info(f'Depth observation: ID {mid}, odom={xyz.round(3)}')
+            return out, annotated, qualified_quads
+
+        result = None
+        if ids is not None:
+            result = validate(corners, ids, gray, self.rejected, 'candidate_rejected')
+        if can_retry and (result is None or not result[0].markers):
+            # The native depth lift needs nine valid pixels even for one candidate.
+            usable = np.isfinite(depth) & (depth > .15) & (depth < 10.)
+            if np.count_nonzero(usable) >= 9:
+                started = time.monotonic()
+                restored, gate = self.restore(image, self.k)
+                key = 'motion_rgb_' + gate['status']
+                self.metrics[key] = self.metrics.get(key, 0) + 1
+                if restored is not None:
+                    alt_gray = cv2.cvtColor(restored, cv2.COLOR_BGR2GRAY)
+                    alt_corners, alt_ids, alt_rejected = detect(alt_gray)
+                    if alt_ids is not None:
+                        self.metrics['candidates'] += len(alt_ids)
+                        alternate = validate(alt_corners, alt_ids, alt_gray, self.restored_rejected,
+                                             'motion_rgb_rejected')
+                        published = alternate[0].markers
+                        retry = dict(stamp=timestamp, raw=alt_ids.flatten().tolist(), gate=gate,
+                                     processing_ms=(time.monotonic()-started)*1000,
+                                     published=[m.id for m in published], quality=[])
+                        for m in published:
+                            meta = json.loads(m.text)
+                            if meta['quiet_zone_passed'] and meta['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX:
+                                retry['quality'].append(m.id)
+                            if m.id not in self.saved_restored_ids:
+                                name = self.output_dir / f'motion_rgb_original_{m.id}'
+                                if not cv2.imwrite(str(name.with_suffix('.png')), image):
+                                    raise OSError(f'Could not save {name}.png')
+                                np.save(str(name.with_suffix('.npy')), depth)
+                                self.saved_restored_ids.add(m.id)
+                        with (self.output_dir/'motion_rgb.jsonl').open('a') as handle:
+                            handle.write(json.dumps(retry)+'\n')
+                        if published or result is None:
+                            result = alternate
+                            gray, corners, rejected = alt_gray, alt_corners, alt_rejected
+        if result is None:
+            if self.weak_cue_pub is not None:
+                self._publish_weak_cue(header, gray, corners, rejected)
+            return
+        out, annotated, qualified_quads = result
         self.pub.publish(out)
-        debug = self.bridge.cv2_to_imgmsg(image, encoding='bgr8')
+        debug = self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8')
         debug.header = header
         self.debug.publish(debug)
         if qualified_quads is not None:
