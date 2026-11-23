@@ -1,0 +1,18 @@
+{
+ "side": "north",
+ "depth_m": 3.4,
+ "wall_faces_world": {
+  "north": 11.14,
+  "west": 0.23,
+  "east": 19.95
+ },
+ "frame": "studio (11-06 map)",
+ "room_edges_world": {
+  "north": 11.23835336769232,
+  "south": -0.5736678440478478,
+  "west": 0.23041462383551017,
+  "east": 19.910945467093118
+ },
+ "zone_m2": 68.0,
+ "room_m2": 223.0
+}

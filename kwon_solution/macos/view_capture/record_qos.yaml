@@ -1,0 +1,50 @@
+/oakd/stereo/image_raw:
+  history: keep_last
+  depth: 10
+  reliability: best_effort
+  durability: volatile
+/oakd/rgb/camera_info:
+  history: keep_last
+  depth: 16
+  reliability: best_effort
+  durability: volatile
+/oakd/rgb/image_raw/compressed:
+  history: keep_last
+  depth: 10
+  reliability: best_effort
+  durability: volatile
+/scan:
+  history: keep_last
+  depth: 20
+  reliability: best_effort
+  durability: volatile
+/tf:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile
+/tf_static:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/mission/status:
+  history: keep_last
+  depth: 10
+  reliability: reliable
+  durability: transient_local
+/demo/mac_compact_objects:
+  history: keep_last
+  depth: 20
+  reliability: reliable
+  durability: volatile
+/demo/mac_object_viewpoint:
+  history: keep_last
+  depth: 20
+  reliability: reliable
+  durability: volatile
+/demo/mac_object_viewpoint/path:
+  history: keep_last
+  depth: 20
+  reliability: reliable
+  durability: volatile

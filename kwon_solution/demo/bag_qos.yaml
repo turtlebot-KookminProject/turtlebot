@@ -1,0 +1,35 @@
+/tf_static:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 100
+/map:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/tf:
+  reliability: best_effort
+  durability: volatile
+  history: keep_last
+  depth: 100
+/scan:
+  reliability: best_effort
+  durability: volatile
+  history: keep_last
+  depth: 20
+/odom:
+  reliability: best_effort
+  durability: volatile
+  history: keep_last
+  depth: 20
+/demo/estop:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 10
+/demo/guard_state:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 10

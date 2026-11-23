@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Shared exploration profile for the normal and studio-glass modes.
+# Only the studio mode adds the glass-wall guard.
+# Close-range marker size (seen_size_m, end_size_m). A wall counts as read from fx*size/22 px away, but not from closer
+# than the 1.71 m framing distance. At 640x360 (fx 509) 0.05 m reads only to 1.16 m: the close stage never records a
+# wall and never offers a goal (field run 20261120_201857: close_cells 0, candidates_t2 0 for the whole run; SIL at
+# 360p over the 72 gate conditions: 82/144 with 0.05, 169/216 with 0.10). 0.10 m at 360p reads to 2.31 m, the range
+# 0.05 m has at 720p.
+# Only an explicit TB4_RGB_RES=360 switches (field.sh sets it for the wired path); everything else keeps 0.05.
+# A named arm sets the complete solver parameter JSON and requires a separately configured 720p RGB camera.
+# Raised arms also require the installed tb4_raised_snapshot Nav2 plugin. Example:
+# TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720NearFace bash ~/tb4_demo/field.sh start-real
+_tb4_load_profile() {
+  local close=0.05 arm='' extra=''
+  local face='"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0'
+  local track='"marker_reacquire":true,"reverse_scan_guard":true'
+  local raised='"raised_costmap":true,"raised_min_z":0.3'
+  case "${TB4_RESEARCH_PROFILE-}" in
+    ''|R720)            ;;
+    R720NearFace)       arm=$face ;;
+    R720RouteTrackGuard) arm='"surface_route":true,'"$track" ;;
+    R720TransitTrack)   arm="$face"',"transit_surface_glance":true,'"$track" ;;
+    R720SweepTrack)     arm='"surface_route_interleaved":true,'"$track" ;;
+    R720Raised)         arm=$raised ;;
+    R720Structure)      arm='"structure_survey":true,'"$track" ;;
+    R720FaceRaised)     arm="$face,$raised" ;;
+    R720Outline)        arm="$face,$raised"',"outline_inspection":true' ;;
+    R720OutlineBounded) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true' ;;
+    R720OpticalAlignment) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true' ;;
+    R720OpticalShortLocal) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1' ;;
+    R720ShortLocalNear) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true' ;;
+    R720ShortLocalNearPublishedRetry) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true' ;;
+    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"recovery_swept_handoff":true' ;;
+    *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
+  esac
+  if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
+    if [[ ${TB4_RGB_RES-} != 720 ]]; then
+      printf '%s requires explicit TB4_RGB_RES=720\n' "$TB4_RESEARCH_PROFILE" >&2
+      return 2
+    fi
+    extra=',"tiered_switch_s":300.0'"${arm:+,$arm}"
+  elif [[ ${TB4_RGB_RES-} == 360 ]]; then
+    close=0.10
+  fi
+  export TB4_AUTOPILOT_PARAMS='{"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":'"$close"',"end_size_m":'"$close"',"tiered_seen":true,"tier1_raised_clearance_m":0.23'"$extra"'}'
+  if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
+    printf 'TB4_RESEARCH_PROFILE=%s TB4_AUTOPILOT_PARAMS=%s\n' "$TB4_RESEARCH_PROFILE" "$TB4_AUTOPILOT_PARAMS" >&2
+  fi
+}
+_tb4_load_profile || { unset -f _tb4_load_profile; return 2; }
+unset -f _tb4_load_profile
+export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"   # costmap no-go band; see make_params.py
+TB4_IMPROVED_RUN=(--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600 --view-rules v13)

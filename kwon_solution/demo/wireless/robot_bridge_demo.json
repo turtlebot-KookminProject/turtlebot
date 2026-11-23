@@ -1,0 +1,43 @@
+{
+ "mode": "router",
+ "scouting": {
+  "multicast": {
+   "enabled": false
+  },
+  "gossip": {
+   "enabled": false
+  }
+ },
+ "plugins": {
+  "ros2dds": {
+   "domain": 0,
+   "nodename": "tb4_demo_robot_bridge",
+   "allow": {
+    "publishers": [
+     "^/(scan|odom|tf|battery_state|dock_status|wheel_status|hazard_detection)$",
+     "^/tb4_wireless/tf_static_all$"
+    ],
+    "subscribers": [
+     "^/demo/cmd_vel_remote$"
+    ],
+    "service_servers": [],
+    "service_clients": [],
+    "action_servers": [],
+    "action_clients": []
+   },
+   "pub_priorities": [
+    "^/hazard_detection$=2:express",
+    "^/(odom|tf)$=3",
+    "^/scan$=4"
+   ]
+  }
+ },
+ "listen": {
+  "endpoints": [
+   "tcp/127.0.0.1:7447"
+  ]
+ },
+ "connect": {
+  "endpoints": []
+ }
+}

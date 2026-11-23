@@ -1,0 +1,12 @@
+{
+ "side": "north",
+ "depth_m": 3.4,
+ "wall_faces_world": {
+  "north": 11.14,
+  "west": 0.23,
+  "east": 19.95
+ },
+ "frame": "world",
+ "zone_m2": 66.5,
+ "room_m2": 221.8
+}

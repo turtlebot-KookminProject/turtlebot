@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS, ROS on this Mac only (SIL, offline tests). Loaded by demo/demo_env.bash when discovery is LOCALHOST.
+     Loopback has no multicast on macOS, so localhost discovery goes by unicast to each participant's port, and
+     Fast DDS only tries the first few participant ports by default. The demo stack runs ~20 participants, so
+     SLAM/Nav2 nodes missed each other (no /map, Nav2 lifecycle stuck; 2026-11-21). Try 64, UDP only (the
+     shared-memory transport fails on macOS: open_and_lock_file).
+     Socket buffers: macOS gives a UDP socket 786896 bytes for receiving, less than one RGB-D pair (640x360 raw:
+     691 kB + 461 kB). With that default one subscriber got 2.0 of 6 frames per second from the SIL robot; with
+     4 MiB it got 5.7 (2026-11-21, 30 s each). kern.ipc.maxsockbuf (8 MiB) is the upper limit.
+     Keep the whitelist at this one address: with a second interface in the transport the 691 kB RGB frames did not
+     arrive at all. -->
+<dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+        <transport_descriptors>
+            <transport_descriptor>
+                <transport_id>tb4_mac_udp</transport_id>
+                <type>UDPv4</type>
+                <maxInitialPeersRange>64</maxInitialPeersRange>
+                <sendBufferSize>1048576</sendBufferSize>
+                <receiveBufferSize>4194304</receiveBufferSize>
+                <interfaceWhiteList><address>127.0.0.1</address></interfaceWhiteList>
+            </transport_descriptor>
+        </transport_descriptors>
+        <participant profile_name="tb4_mac_localhost" is_default_profile="true">
+            <rtps>
+                <userTransports><transport_id>tb4_mac_udp</transport_id></userTransports>
+                <useBuiltinTransports>false</useBuiltinTransports>
+                <builtin>
+                    <initialPeersList>
+                        <locator><udpv4><address>127.0.0.1</address></udpv4></locator>
+                    </initialPeersList>
+                </builtin>
+            </rtps>
+        </participant>
+    </profiles>
+</dds>

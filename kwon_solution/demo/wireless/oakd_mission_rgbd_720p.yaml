@@ -1,0 +1,46 @@
+/oakd:
+  ros__parameters:
+    camera:
+      i_pipeline_type: RGBD
+      i_enable_imu: false
+      i_enable_ir: false
+      i_laser_dot_brightness: 0
+      i_floodlight_brightness: 0
+      i_nn_type: none
+      i_usb_speed: SUPER_PLUS
+    pipeline_gen:
+      i_enable_sync: true
+      i_enable_imu: false
+    rgb:
+      i_board_socket_id: 0
+      i_resolution: "1080P"
+      i_fps: 6.0
+      i_publish_topic: true
+      i_enable_preview: false
+      i_output_isp: true
+      i_set_isp_scale: true
+      i_isp_num: 2
+      i_isp_den: 3
+      i_low_bandwidth: true
+      i_low_bandwidth_quality: 80
+      i_publish_compressed: true
+      i_synced: true
+    left:
+      i_fps: 6.0
+    right:
+      i_fps: 6.0
+    stereo:
+      i_align_depth: true
+      i_board_socket_id: 0
+      i_output_disparity: false
+      i_publish_topic: true
+      # Depth at 640x360 under the 1280x720 MJPEG colour stream. Raw 16-bit depth is 1.84 MB per frame at 720p and
+      # 0.46 MB at 360p; the 720p drive of 2026-11-20 (robot load 5.1, /scan 0.48 Hz at the laptop) carried the 720p
+      # depth. The laptop side reads depth on its own grid (depth_grid), as it already does for the 1080p profile.
+      # SIL, 72 gate conditions: 212/216 with this depth size, 71/72 with 720p depth, 169/216 at 640x360 colour.
+      # Not yet run on the robot. Standing still first: `TB4_RGB_RES=720 field.sh cam`, then
+      # `TB4_WIRED=1 demo/wireless/session.bash wired-check 300` (reports the depth size per frame and MB/s).
+      i_width: 640
+      i_height: 360
+      i_synced: true
+    use_sim_time: false
