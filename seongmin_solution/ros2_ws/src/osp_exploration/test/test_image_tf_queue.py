@@ -44,3 +44,34 @@ def test_new_images_do_not_starve_an_older_frame_waiting_for_tf(detector):
     rgb=image();detector.on_images(rgb,image());new=image();new.header.stamp.sec=6
     detector.on_images(new,image())
     assert detector.pending_frame['rgb'] is rgb and detector.frame_pipeline['queue_skipped']==1
+
+
+def test_wired_mjpeg_uses_registered_depth_on_rgb_grid(detector):
+    import numpy as np
+    from cv_bridge import CvBridge
+    from osp_exploration.rgbd_input import compatible_depth_grid
+
+    frame = np.zeros((720, 1280, 3), np.uint8)
+    bridge = CvBridge()
+    rgb = bridge.cv2_to_compressed_imgmsg(frame)
+    depth = bridge.cv2_to_imgmsg(np.full((360, 640), 1800, np.uint16), '16UC1')
+    for msg in (rgb, depth):
+        msg.header.frame_id = detector.info.header.frame_id
+        msg.header.stamp.sec = 5
+    detector.info.header.frame_id = ""
+    detector.info.width = 1280
+    detector.info.height = 720
+    detector.info.k = [1000., 0., 640., 0., 1000., 360., 0., 0., 1.]
+    detector.rgb_compressed = True
+    detector.camera_evidence = Mock()
+    detector.detector = Mock()
+    detector.detector.detectMarkers.return_value = ([], None, [])
+
+    MarkerDetector.process_images(detector, rgb, depth, Mock())
+
+    _, resized_depth, intrinsics, _ = detector.camera_evidence.call_args.args
+    assert resized_depth.shape == frame.shape[:2]
+    np.testing.assert_allclose(resized_depth, 1.8)
+    assert intrinsics[0, 2] == 640.
+    assert not compatible_depth_grid((1280, 720), (640, 480), (1280, 720), True)
+    assert not compatible_depth_grid((1280, 720), (640, 360), (1280, 720), False)

@@ -1,5 +1,5 @@
-"""Loopback web monitor and data recorder; publishes no robot commands."""
-import json,math,secrets,threading,time
+"""Loopback dashboard, recording, and operator service controls."""
+import base64,json,math,secrets,threading,time
 from collections import deque
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path as FilePath
@@ -9,8 +9,12 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile,DurabilityPolicy,qos_profile_sensor_data
 from rclpy.time import Time
 from cv_bridge import CvBridge
+from geometry_msgs.msg import PolygonStamped
+from irobot_create_msgs.msg import DockStatus, WheelStatus
+from nav2_msgs.msg import CollisionMonitorState
+from std_srvs.srv import SetBool, Trigger
 from nav_msgs.msg import OccupancyGrid,Odometry,Path
-from sensor_msgs.msg import Image,LaserScan,BatteryState
+from sensor_msgs.msg import Image,LaserScan,BatteryState,CompressedImage
 from std_msgs.msg import String
 from tf2_ros import Buffer,TransformListener,TransformException
 from ament_index_python.packages import get_package_share_directory
@@ -21,29 +25,56 @@ from .ros_utils import yaw_of
 class Dashboard(Node):
     def __init__(self):
         super().__init__('seongmin_solution_dashboard')
-        defaults={'depth_topic':'/oakd/stereo/image_raw','camera_info_topic':'/oakd/rgb/camera_info','port':8771,'rgb_topic':'/oakd/rgb/image_raw','recording_dir':str(FilePath('results/web_recordings').resolve())}
+        defaults={'rgb_compressed':False,'speed_limit':0.0,'angular_limit':0.0,'depth_topic':'/oakd/stereo/image_raw','camera_info_topic':'/oakd/rgb/camera_info','port':8771,'rgb_topic':'/oakd/rgb/image_raw','recording_dir':str(FilePath('results/web_recordings').resolve())}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.updated={};self.lock=threading.RLock();self.bridge=CvBridge();self.store=RecordingStore(self.get_parameter('recording_dir').value)
         self.state={'prior':{},'mission':{},'markers':[],'captures':[],'plan':[],'robot':None,'map':None,'battery':None};self.map_grid=None;self.map_png=None;self.camera=None;self.camera_stamp=None
-        self.samples={k:deque(maxlen=60) for k in ['scan','odom','camera']};self.last_camera=0.;self.last_map=0.;self.map_version=0
+        self.samples={k:deque(maxlen=60) for k in ['scan','odom','camera','aruco']};self.last_camera=0.;self.last_map=0.;self.map_version=0
+        self.trail=deque(maxlen=1500)
+        self.costs={}
+        self.layers={}
+        self.layer_at={}
+        self.budget={}
+        self.budget_elapsed=0.
+        self.budget_run=None
+        self.settings={'speed':self.get_parameter('speed_limit').value or None,
+                       'angular':self.get_parameter('angular_limit').value or None}
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         q=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid,'/map',self.on_map,q)
         self.create_subscription(String,'/prior/status',lambda m:self.update('prior',json.loads(m.data)),q)
-        self.create_subscription(String,'/mission/status',lambda m:self.update('mission',json.loads(m.data)),q)
-        self.create_subscription(String,'/detected_markers',lambda m:self.update('markers',json.loads(m.data).get('markers',[])),q)
+        self.create_subscription(String,'/mission/status',self.on_mission,q)
+        self.create_subscription(String,'/detected_markers',self.on_markers,q)
         self.create_subscription(String,'/marker_captures',lambda m:self.update('captures',json.loads(m.data).get('captures',[])),q)
         self.create_subscription(Path,'/plan',lambda m:self.update('plan',[[p.pose.position.x,p.pose.position.y] for p in m.poses[::max(1,len(m.poses)//250)]]),10)
-        self.create_subscription(LaserScan,'/scan',lambda m:self.sample_rate('scan',m),qos_profile_sensor_data)
-        self.create_subscription(Odometry,'/odom',lambda m:self.sample_rate('odom',m),qos_profile_sensor_data)
+        self.create_subscription(LaserScan,'/scan',self.on_scan,qos_profile_sensor_data)
+        self.create_subscription(Odometry,'/odom',self.on_odom,qos_profile_sensor_data)
         self.rgb_topic=self.get_parameter('rgb_topic').value
-        self.create_subscription(Image,self.rgb_topic,self.on_camera,qos_profile_sensor_data)
+        self.rgb_compressed=self.get_parameter('rgb_compressed').value
+        rgb_type=CompressedImage if self.rgb_compressed else Image
+        self.create_subscription(rgb_type,self.rgb_topic,self.on_camera,qos_profile_sensor_data)
+        self.debug_camera=None
+        self.debug_at=0.
+        self.create_subscription(Image,'/markers/debug_image',self.on_debug_camera,qos_profile_sensor_data)
         self.create_subscription(BatteryState,'/battery_state',lambda m:self.update('battery',float(m.percentage) if math.isfinite(m.percentage) else None),qos_profile_sensor_data)
+        self.create_subscription(DockStatus,'/dock_status',lambda m:self.update('docked',m.is_docked),qos_profile_sensor_data)
+        self.create_subscription(WheelStatus,'/wheel_status',lambda m:self.update('wheels',m.wheels_enabled),qos_profile_sensor_data)
+        self.create_subscription(CollisionMonitorState,'/collision_monitor_state',self.on_collision,10)
+        self.create_subscription(String,'/mission/velocity_gate_status',
+                                 lambda m:self.update('gate',json.loads(m.data)),q)
+        self.create_subscription(PolygonStamped,'/local_costmap/published_footprint',self.on_footprint,qos_profile_sensor_data)
+        cost_qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        for key in ('global','local'):
+            self.create_subscription(OccupancyGrid,f'/{key}_costmap/costmap',
+                                     lambda m,k=key:self.on_cost(k,m),cost_qos)
+        self.start_client=self.create_client(Trigger,'/mission/start')
+        self.stop_client=self.create_client(Trigger,'/mission/stop')
+        self.estop_client=self.create_client(SetBool,'/mission/emergency_stop')
         self.create_timer(1.,self.record_tick)
         self.token=secrets.token_urlsafe(24);self.page=(FilePath(get_package_share_directory('osp_exploration'))/'web/dashboard.html').read_bytes()
         self.http=ThreadingHTTPServer(('127.0.0.1',int(self.get_parameter('port').value)),handler(self))
         self.http.daemon_threads=True;self.thread=threading.Thread(target=self.http.serve_forever,daemon=True);self.thread.start()
-        self.get_logger().info(f'Web dashboard: http://127.0.0.1:{self.http.server_port} (no motion controls)')
+        self.get_logger().info(f'Web dashboard: http://127.0.0.1:{self.http.server_port}')
 
     def update(self,key,value):
         with self.lock:self.state[key]=value;self.updated[key]=time.monotonic()
@@ -52,15 +83,180 @@ class Dashboard(Node):
         stamp=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
         with self.lock:self.samples[key].append((time.monotonic(),self.get_clock().now().nanoseconds/1e9-stamp))
 
+    def on_mission(self,msg):
+        mission=json.loads(msg.data)
+        if mission.get('run_id')!=self.budget_run:
+            self.budget_run=mission.get('run_id')
+            self.budget={}
+            self.budget_elapsed=0.
+            self.trail.clear()
+        elapsed=mission.get('elapsed',0.)
+        if elapsed>self.budget_elapsed:
+            linear,angular=self.state.get('measured',(0.,0.))
+            if time.monotonic()-self.updated.get('measured',0.)>1.:
+                phase='unknown'
+            elif abs(linear)>.025:
+                phase='drive'
+            elif abs(angular)>.08:
+                phase='scan'
+            else:
+                phase='idle'
+            self.budget[phase]=self.budget.get(phase,0.)+elapsed-self.budget_elapsed
+            self.budget_elapsed=elapsed
+        self.update('mission',mission)
+
+    def on_markers(self,msg):
+        data=json.loads(msg.data)
+        self.update('markers',data.get('markers',[]))
+        self.update('perception',data.get('frame_pipeline',{}))
+        self.update('hints',data.get('small_hints',[]))
+
+    def on_collision(self,msg):
+        self.update('collision',{'action':int(msg.action_type),'polygon':msg.polygon_name})
+
+    def map_pose(self,frame,stamp=None):
+        if frame=='map':
+            return (0.,0.,0.)
+        try:
+            tf=self.tf.lookup_transform('map',frame,stamp or Time()).transform
+            return (tf.translation.x,tf.translation.y,yaw_of(tf.rotation))
+        except TransformException:
+            return None
+
+    def set_points(self,key,pose,points):
+        if pose is None:
+            return
+        ox,oy,yaw=pose
+        cos,sin=math.cos(yaw),math.sin(yaw)
+        projected=[[ox+cos*x-sin*y,oy+sin*x+cos*y] for x,y in points]
+        with self.lock:
+            self.layers[key]=projected
+            self.layer_at[key]=time.monotonic()
+
+    def on_scan(self,msg):
+        self.sample_rate('scan',msg)
+        now=time.monotonic()
+        if now-self.layer_at.get('scan',0.)<.25:
+            return
+        pose=self.map_pose(msg.header.frame_id,Time.from_msg(msg.header.stamp))
+        step=max(1,math.ceil(len(msg.ranges)/240))
+        points=[]
+        for i in range(0,len(msg.ranges),step):
+            distance=msg.ranges[i]
+            if msg.range_min<=distance<=msg.range_max:
+                angle=msg.angle_min+i*msg.angle_increment
+                points.append((distance*math.cos(angle),distance*math.sin(angle)))
+        self.set_points('scan',pose,points)
+        base=self.map_pose('base_link',Time.from_msg(msg.header.stamp))
+        if pose is not None and base is not None:
+            dx,dy=pose[0]-base[0],pose[1]-base[1]
+            cos,sin=math.cos(base[2]),math.sin(base[2])
+            ox,oy=cos*dx+sin*dy,-sin*dx+cos*dy
+            angle=pose[2]-base[2]
+            cos,sin=math.cos(angle),math.sin(angle)
+            front=[]
+            for x,y in points:
+                px,py=ox+cos*x-sin*y,oy+sin*x+cos*y
+                if px>0 and abs(py)<=.25:
+                    front.append(px)
+            self.update('front_clearance',min(front,default=None))
+
+    def on_footprint(self,msg):
+        self.set_points('footprint',self.map_pose(msg.header.frame_id),
+                        ((p.x,p.y) for p in msg.polygon.points))
+
+    def on_odom(self,msg):
+        self.sample_rate('odom',msg)
+        self.update('measured',[msg.twist.twist.linear.x,msg.twist.twist.angular.z])
+        if self.state['mission'].get('state')!='RUNNING':
+            return
+        pose=self.map_pose('base_link')
+        if pose is not None:
+            with self.lock:
+                if not self.trail or math.dist(self.trail[-1],pose[:2])>=.08:
+                    self.trail.append(pose[:2])
+
+    def on_cost(self,key,msg):
+        now=time.monotonic()
+        info=msg.info
+        if now-self.layer_at.get(key,0.)<1. or not info.width or not info.height:
+            return
+        pose=self.map_pose(msg.header.frame_id)
+        if pose is None:
+            return
+        x,y,yaw=pose
+        origin=info.origin.position
+        grid=np.asarray(msg.data,dtype=np.int8).reshape(info.height,info.width)
+        step=max(1,math.ceil(max(grid.shape)/320))
+        padded=np.pad(grid,((0,-info.height%step),(0,-info.width%step)),constant_values=-1)
+        grid=padded.reshape(padded.shape[0]//step,step,-1,step).max(axis=(1,3)).clip(0,100).astype('uint8')
+        with self.lock:
+            self.costs[key]={
+                'origin':[x+math.cos(yaw)*origin.x-math.sin(yaw)*origin.y,
+                          y+math.sin(yaw)*origin.x+math.cos(yaw)*origin.y],
+                'yaw':yaw+yaw_of(info.origin.orientation),
+                'width':grid.shape[1],'resolution':step*info.resolution,
+                'data':base64.b64encode(grid).decode(),
+            }
+            self.layer_at[key]=now
+
+    def action(self,name):
+        if name in ('estop','release'):
+            client=self.estop_client
+            request=SetBool.Request(data=name=='estop')
+        else:
+            client=self.start_client if name=='go' else self.stop_client
+            request=Trigger.Request()
+        if not client.service_is_ready():
+            return 503,{'error':'주행 스택 서비스 연결 대기 중입니다.'}
+        finished=threading.Event()
+        future=client.call_async(request)
+        future.add_done_callback(lambda _:finished.set())
+        if not finished.wait(3.):
+            client.remove_pending_request(future)
+            return 504,{'error':'응답을 확인하지 못했습니다. 현재 상태를 확인하세요.'}
+        try:
+            result=future.result()
+        except Exception:
+            return 503,{'error':'주행 스택 응답을 읽을 수 없습니다.'}
+        if not result.success:
+            return 409,{'error':result.message}
+        message={'go':'임무를 시작했습니다.','abort':'임무를 중단하고 저장했습니다.'}.get(name,result.message)
+        return 200,{'message':message}
+
     def on_camera(self,msg):
         self.sample_rate('camera',msg)
         if time.monotonic()-self.last_camera<.4:return
-        self.last_camera=time.monotonic()
+        received=time.monotonic()
         try:
-            image=self.bridge.imgmsg_to_cv2(msg,'bgr8');ok,data=cv2.imencode('.jpg',image,[cv2.IMWRITE_JPEG_QUALITY,80])
-            if ok:
-                with self.lock:self.camera=data.tobytes();self.camera_stamp={'sec':msg.header.stamp.sec,'nanosec':msg.header.stamp.nanosec,'frame_id':msg.header.frame_id,'received_wall':time.time()}
+            if self.rgb_compressed:
+                data=bytes(msg.data)
+                if not data.startswith(b'\xff\xd8'):
+                    return
+            else:
+                image=self.bridge.imgmsg_to_cv2(msg,'bgr8')
+                ok,encoded=cv2.imencode('.jpg',image,[cv2.IMWRITE_JPEG_QUALITY,80])
+                if not ok:
+                    return
+                data=encoded.tobytes()
+            self.last_camera=received
+            with self.lock:self.camera=data;self.camera_stamp={'sec':msg.header.stamp.sec,'nanosec':msg.header.stamp.nanosec,'frame_id':msg.header.frame_id,'received_wall':time.time()}
         except Exception as exc:self.get_logger().warning(f'Camera decode: {exc}')
+
+    def on_debug_camera(self,msg):
+        self.sample_rate('aruco',msg)
+        now=time.monotonic()
+        if now-self.debug_at<.4:
+            return
+        try:
+            frame=self.bridge.imgmsg_to_cv2(msg,'bgr8')
+            ok,data=cv2.imencode('.jpg',frame,[cv2.IMWRITE_JPEG_QUALITY,80])
+            if ok:
+                with self.lock:
+                    self.debug_camera=data.tobytes()
+                    self.debug_at=now
+        except (ValueError,cv2.error) as exc:
+            self.get_logger().warning(f'ArUco image: {exc}')
 
     def on_map(self,msg):
         if time.monotonic()-self.last_map<.5:return
@@ -76,8 +272,17 @@ class Dashboard(Node):
             result=json.loads(json.dumps(self.state));now=time.monotonic();result['sensors']={}
             for k,v in self.samples.items():
                 fresh=bool(v and now-v[-1][0]<2.)
-                result['sensors'][k]={'fresh':fresh,'hz':(len(v)-1)/(v[-1][0]-v[0][0]) if fresh and len(v)>1 and v[-1][0]>v[0][0] else 0.,'age_ms':v[-1][1]*1000 if v else None}
+                result['sensors'][k]={'fresh':fresh,'hz':(len(v)-1)/(v[-1][0]-v[0][0]) if fresh and len(v)>1 and v[-1][0]>v[0][0] else 0.,'age_ms':(v[-1][1]+now-v[-1][0])*1000 if v else None}
             result['camera_stamp']=self.camera_stamp
+            result['settings']=self.settings
+            result['trail']=list(self.trail)
+            result['budget']=dict(self.budget)
+            result['layers']={k:v for k,v in self.layers.items() if now-self.layer_at[k]<2.}
+            result['costs']={k:v for k,v in self.costs.items() if k=='global' or now-self.layer_at[k]<3.}
+            for key in ('front_clearance','docked','wheels','collision'):
+                if now-self.updated.get(key,0.)>3.:
+                    result.pop(key,None)
+            result['gate_age_s']=now-self.updated['gate'] if 'gate' in self.updated else None
             result['mission_age_s']=now-self.updated['mission'] if 'mission' in self.updated else None
         try:
             message=self.tf.lookup_transform('map','base_link',Time());tf=message.transform
@@ -111,8 +316,14 @@ def handler(node):
                 data=node.snapshot()
                 with node.store.lock:data.update(token=node.token,recording=dict(node.store.active) if node.store.active else None,recording_error=node.store.error,sessions=node.store.sessions())
                 return self.reply(200,data)
-            if u.path in ['/map.png','/camera.jpg']:
-                with node.lock:data=node.map_png if u.path=='/map.png' else node.camera
+            if u.path in ['/map.png','/camera.jpg','/camera/annotated.jpg']:
+                with node.lock:
+                    if u.path=='/map.png':
+                        data=node.map_png
+                    elif u.path=='/camera/annotated.jpg' and time.monotonic()-node.debug_at<1.5:
+                        data=node.debug_camera
+                    else:
+                        data=node.camera
                 return self.reply(200,data,'image/png' if u.path=='/map.png' else 'image/jpeg') if data else self.reply(404,{'error':'No sensor data'})
             if u.path=='/api/download':
                 try:
@@ -127,11 +338,17 @@ def handler(node):
             self.reply(404,{'error':'Not found'})
         def do_POST(self):
             origin=self.headers.get('Origin')
+            host=self.headers.get('Host')
+            allowed={f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}'}
+            if host not in allowed:
+                return self.reply(403,{'error':'Invalid host'})
             if self.headers.get('X-Session-Token')!=node.token or (origin and urlparse(origin).netloc!=self.headers.get('Host')):return self.reply(403,{'error':'Invalid origin/token'})
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<=size<=4096:raise ValueError('Request too large')
                 data=json.loads(self.rfile.read(size) or b'{}')
+                if self.path in ('/action/go','/action/abort','/action/estop','/action/release'):
+                    return self.reply(*node.action(self.path.rsplit('/',1)[1]))
                 if self.path=='/api/record/start':
                     raw=data.get('raw',False)
                     if not isinstance(raw,bool):raise ValueError('raw must be boolean')

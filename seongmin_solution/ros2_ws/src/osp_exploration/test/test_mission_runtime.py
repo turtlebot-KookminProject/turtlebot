@@ -84,3 +84,36 @@ def test_start_stop_and_results(tmp_path,monkeypatch,finish_mode):
     finally:
         for node in [mission,gate,driver]:executor.remove_node(node);node.destroy_node()
         executor.shutdown();rclpy.shutdown()
+
+
+def test_emergency_stop_drops_output_until_a_fresh_command_after_release(monkeypatch):
+    from unittest.mock import Mock
+    from std_srvs.srv import SetBool
+
+    monkeypatch.setenv('ROS_DOMAIN_ID','67')
+    rclpy.init()
+    gate=VelocityGate()
+    gate.pub=Mock()
+    gate.on_state(String(data=json.dumps({'state':'RUNNING','run_id':'test'})))
+    moving=Twist()
+    moving.linear.x=.2
+    try:
+        gate.on_cmd(moving)
+        gate.tick()
+        assert gate.pub.publish.call_args.args[0].linear.x==.2
+
+        stopped=gate.emergency_stop(SetBool.Request(data=True),SetBool.Response())
+        assert stopped.success
+        gate.on_cmd(moving)
+        gate.tick()
+        assert gate.pub.publish.call_args.args[0].linear.x==0.
+
+        released=gate.emergency_stop(SetBool.Request(data=False),SetBool.Response())
+        assert released.success
+        assert gate.pub.publish.call_args.args[0].linear.x==0.
+        gate.on_cmd(moving)
+        gate.tick()
+        assert gate.pub.publish.call_args.args[0].linear.x==.2
+    finally:
+        gate.destroy_node()
+        rclpy.shutdown()

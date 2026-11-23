@@ -144,7 +144,7 @@ class Mission(Node):
     def publish_status(self):
         self.pub.publish(String(data=json.dumps({'state':self.state,'phase':self.phase,'reason':self.reason,'run_id':self.run_id,
             'waiting_reason':self.wait_reason if self.state=='WAITING' else '',
-            'elapsed':self.elapsed(),'duration':self.get_parameter('duration').value,'seen':len(self.seen_markers),'found':len(self.markers),'captured':len(self.captures),'require_captures':self.get_parameter('require_captures').value,'output_dir':str(self.output)})))
+            'elapsed':self.elapsed(),'duration':self.get_parameter('duration').value,'target_count':self.get_parameter('target_count').value,'seen':len(self.seen_markers),'found':len(self.markers),'captured':len(self.captures),'require_captures':self.get_parameter('require_captures').value,'output_dir':str(self.output)})))
 
     def tick(self):
         if time.monotonic()-self.last_visual>1.:

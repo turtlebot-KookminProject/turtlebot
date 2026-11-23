@@ -9,12 +9,13 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy
 from rclpy.duration import Duration
 from rclpy.time import Time
-from sensor_msgs.msg import Image,CameraInfo
+from sensor_msgs.msg import Image,CameraInfo,CompressedImage
 from nav_msgs.msg import Odometry
 from std_msgs.msg import String
 from cv_bridge import CvBridge,CvBridgeError
-from message_filters import Subscriber,ApproximateTimeSynchronizer
+from message_filters import Subscriber,ApproximateTimeSynchronizer,TimeSynchronizer
 from tf2_ros import Buffer,TransformListener,TransformException
+from .rgbd_input import compatible_depth_grid, registered_camera_frame
 from .core import depth_point,LandmarkTrack,rotation,same_marker_position
 from .inspection import surface_normal,save_capture
 from .ros_utils import apply_tf,main_node
@@ -43,7 +44,7 @@ class MarkerDetector(Node):
         cv2.setNumThreads(1)
         defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
                   'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
-                  'rectify_registered_rgbd':False,'min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+                  'rgb_compressed':False,'rectify_registered_rgbd':False,'min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
         self.rectification_cache=None
@@ -61,9 +62,14 @@ class MarkerDetector(Node):
         self.sub_info=self.create_subscription(CameraInfo,self.p('camera_info_topic'),self.on_info,qos_profile_sensor_data)
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.sub_status=self.create_subscription(String,'mission/status',self.on_status,qos)
-        self.rgb=Subscriber(self,Image,self.p('rgb_topic'),qos_profile=qos_profile_sensor_data)
+        self.rgb_compressed=self.p('rgb_compressed')
+        rgb_type=CompressedImage if self.rgb_compressed else Image
+        self.rgb=Subscriber(self,rgb_type,self.p('rgb_topic'),qos_profile=qos_profile_sensor_data)
         self.depth=Subscriber(self,Image,self.p('depth_topic'),qos_profile=qos_profile_sensor_data)
-        self.sync=ApproximateTimeSynchronizer([self.rgb,self.depth],queue_size=30,slop=.025)
+        if self.rgb_compressed:
+            self.sync=TimeSynchronizer([self.rgb,self.depth],queue_size=30)
+        else:
+            self.sync=ApproximateTimeSynchronizer([self.rgb,self.depth],queue_size=30,slop=.025)
         self.sync.registerCallback(self.on_images)
         self.pub=self.create_publisher(String,'detected_markers',qos)
         self.capture_feedback_pub=self.create_publisher(String,'marker/capture_feedback',10)
@@ -118,12 +124,12 @@ class MarkerDetector(Node):
             return
         corners = np.asarray(polygon).reshape(4, 2)
         if (not np.isfinite(corners).all() or np.any(corners < 0) or
-                np.any(corners >= [rgb.width, rgb.height])):
+                np.any(corners >= [image.shape[1], image.shape[0]])):
             return
 
         stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
         quality = {'distance_m': float(np.linalg.norm(point)),
-                   'center_fraction': (corners.mean(axis=0)/[rgb.width,rgb.height]).tolist()}
+                   'center_fraction': (corners.mean(axis=0)/[image.shape[1],image.shape[0]]).tolist()}
         if normal is not None:
             angle = np.arccos(np.clip(-np.dot(normal, point)/max(quality['distance_m'],1e-6),-1,1))
             quality['frontal_angle_deg'] = float(np.degrees(angle))
@@ -136,7 +142,7 @@ class MarkerDetector(Node):
                 if self.stationary_since is not None:
                     quality['stationary_seconds'] = max(0.,stamp-self.stationary_since)
         metadata = {'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,
-                    'camera_frame':self.info.header.frame_id,'capture_policy':'first_confirmed_rgb',
+                    'camera_frame':self.info.header.frame_id or rgb.header.frame_id,'capture_policy':'first_confirmed_rgb',
                     'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':corners.tolist(),
                     'camera_K':K.ravel().tolist(),'quality':quality}
         try:
@@ -163,6 +169,14 @@ class MarkerDetector(Node):
         else:self.frame_pipeline['queue_skipped']+=1
         self.retry_pending_frame()
 
+    def camera_frame(self,rgb,depth):
+        if self.info is None:
+            return ''
+        if self.rgb_compressed:
+            return registered_camera_frame(rgb.header.frame_id,depth.header.frame_id,
+                                           self.info.header.frame_id)
+        return self.info.header.frame_id
+
     def retry_pending_frame(self):
         pending=self.pending_frame
         if pending is None:return
@@ -172,7 +186,7 @@ class MarkerDetector(Node):
             self.pending_frame=None;self.frame_pipeline['tf_expired']+=1
             self.warn_once('tf_queue','Expired an image waiting for image-time TF; retaining exact timestamps.')
             return
-        frame=self.info.header.frame_id if self.info is not None else ''
+        frame=self.camera_frame(pending['rgb'],pending['depth'])
         if not frame:return
         try:
             transform=self.tf.lookup_transform(self.p('map_frame'),frame,
@@ -197,7 +211,7 @@ class MarkerDetector(Node):
         forward=rotation((q.x,q.y,q.z,q.w))@np.array([0.,0.,1.])
         if np.linalg.norm(forward[:2])<.5:return
         entry={'run_id':self.run_id,'stamp':stamp,'pose':[t.x,t.y,float(np.arctan2(forward[1],forward[0]))],
-               'fov':float(2*np.arctan(rgb.width/(2*K[0,0]))),'valid_depth_fraction':valid,'focal_px':float(K[0,0])}
+               'fov':float(2*np.arctan(z.shape[1]/(2*K[0,0]))),'valid_depth_fraction':valid,'focal_px':float(K[0,0])}
         try:
             base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
             q=base.rotation;byaw=float(np.arctan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z)))
@@ -315,28 +329,44 @@ class MarkerDetector(Node):
 
     def process_images(self,rgb,depth,tf):
         if not self.running or self.info is None:return
-        if rgb.width!=depth.width or rgb.height!=depth.height or rgb.width!=self.info.width or rgb.height!=self.info.height:
-            self.warn_once('alignment','RGB/depth/intrinsics dimensions differ: use depth registered to RGB.');return
         distorted = any(abs(d)>1e-9 for d in self.info.d)
         if distorted and not self.p('rectify_registered_rgbd'):
             self.warn_once('rectified','Nonzero distortion: supply rectified RGB-D or enable rectification for already registered raw depth.');return
         try:
-            image=self.bridge.imgmsg_to_cv2(rgb,'bgr8');z=self.bridge.imgmsg_to_cv2(depth,'passthrough').astype(np.float32)
+            if self.rgb_compressed:
+                image=self.bridge.compressed_imgmsg_to_cv2(rgb,'bgr8')
+            else:
+                image=self.bridge.imgmsg_to_cv2(rgb,'bgr8')
+            if image is None:
+                self.warn_once('rgb_decode','Could not decode RGB frame.')
+                return
+            height,width=image.shape[:2]
+            rgb_size=(width,height)
+            depth_size=(depth.width,depth.height)
+            if not compatible_depth_grid(rgb_size,depth_size,(self.info.width,self.info.height),
+                                         self.rgb_compressed):
+                self.warn_once('alignment','RGB/depth/intrinsics dimensions incompatible: use depth registered to RGB.')
+                return
+            frame=self.camera_frame(rgb,depth)
+            if not frame:
+                self.warn_once('alignment_frame','Registered RGB-D and CameraInfo must share the RGB optical frame.')
+                return
+            z=self.bridge.imgmsg_to_cv2(depth,'passthrough').astype(np.float32)
+            if depth_size!=rgb_size:
+                z=cv2.resize(z,rgb_size,interpolation=cv2.INTER_NEAREST_EXACT)
             if depth.encoding=='16UC1':z*=.001
             elif depth.encoding!='32FC1':
                 self.warn_once('encoding','Depth must be 16UC1 millimeters or 32FC1 meters.');return
-            frame=self.info.header.frame_id
-            if not frame:return
             K=np.array(self.info.k).reshape(3,3)
             # 일부 카메라 정보 메시지는 보정 영상의 투영 행렬을 P에 넣는다.
             if self.info.p[0]>0:K=np.array(self.info.p).reshape(3,4)[:,:3]
             if distorted:
                 if self.info.distortion_model not in ('plumb_bob','rational_polynomial'):
                     self.warn_once('distortion_model','Unsupported raw RGB distortion model.');return
-                key=(rgb.width,rgb.height,tuple(self.info.k),tuple(self.info.d),tuple(K.ravel()))
+                key=(width,height,tuple(self.info.k),tuple(self.info.d),tuple(K.ravel()))
                 if self.rectification_cache is None or self.rectification_cache[0]!=key:
                     maps=cv2.initUndistortRectifyMap(np.array(self.info.k).reshape(3,3),
-                        np.array(self.info.d),None,K,(rgb.width,rgb.height),cv2.CV_32FC1)
+                        np.array(self.info.d),None,K,rgb_size,cv2.CV_32FC1)
                     self.rectification_cache=(key,maps)
                 maps=self.rectification_cache[1]
                 image=cv2.remap(image,*maps,cv2.INTER_LINEAR)
@@ -399,11 +429,12 @@ class MarkerDetector(Node):
         if not self.run_id:return
         entries=[]
         for mid,history in self.tracks.items():
+            if not history.samples:continue
             p=history.point
             self.confirm_track(mid,history)
             entries.append({'id':mid,'x':float(p[0]),'y':float(p[1]),'z':float(p[2]),
                             'covariance':history.covariance.tolist(),'generation':history.generation,
-                            'observations':len(history),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
+                            'observations':len(history),'closest_m':min(d for _,d in history.samples),'confirmed':mid in self.confirmed,'captured':mid in self.captures,'last_seen':self.last_seen.get(mid,0.),
                             **self.approach_geometry.get(mid,{}),
                             **({'normal_x':self.normals[mid][0],'normal_y':self.normals[mid][1]} if mid in self.normals else {})})
         now = self.get_clock().now().nanoseconds/1e9

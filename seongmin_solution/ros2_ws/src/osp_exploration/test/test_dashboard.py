@@ -1,4 +1,4 @@
-"""Recording exports and HTTP routes must preserve data without controlling motion."""
+"""Recording exports and HTTP routes cover recording and authorized mission controls."""
 import io,json,threading,urllib.request,urllib.error,zipfile
 from http.server import ThreadingHTTPServer
 from types import SimpleNamespace
@@ -40,7 +40,7 @@ def test_failed_bag_process_is_reported_without_losing_telemetry(tmp_path):
 
 @pytest.fixture
 def web(tmp_path):
-    node=SimpleNamespace(lock=threading.RLock(),store=RecordingStore(tmp_path),token='test-token',page=b'<html>test</html>',map_png=None,camera=None,snapshot=lambda:{'mission':{}},rgb_topic='/rgb',get_parameter=lambda k:SimpleNamespace(value='/'+k))
+    node=SimpleNamespace(lock=threading.RLock(),store=RecordingStore(tmp_path),token='test-token',page=b'<html>test</html>',map_png=None,camera=None,snapshot=lambda:{'mission':{}},rgb_topic='/rgb',get_parameter=lambda k:SimpleNamespace(value='/'+k),action=Mock(return_value=(200,{'message':'ok'})))
     server=ThreadingHTTPServer(('127.0.0.1',0),handler(node));server.daemon_threads=True
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     try:yield node,f'http://127.0.0.1:{server.server_port}'
@@ -53,14 +53,26 @@ def post(base,path,token='test-token',origin=None):
     return urllib.request.urlopen(urllib.request.Request(base+path,data=b'{}',headers=headers),timeout=5)
 
 
-def test_http_controls_only_recording_and_export(web):
+def test_recording_controls_are_independent_of_motion(web):
     n,base=web
     state=json.load(urllib.request.urlopen(base+'/api/state'));assert state['token']=='test-token'
     m=json.load(post(base,'/api/record/start'));n.store.sample({'markers':[]});post(base,'/api/record/stop').close()
     data=urllib.request.urlopen(base+'/api/download?id='+m['id']).read();assert zipfile.is_zipfile(io.BytesIO(data))
-    for path in ['/api/mission/start','/action/go','/cmd_vel']:
+    n.action.assert_not_called()
+    for path in ['/api/mission/start','/action/unknown','/cmd_vel']:
         with pytest.raises(urllib.error.HTTPError) as e:post(base,path)
         assert e.value.code==404
+
+
+def test_motion_actions_use_the_authorized_dispatch(web):
+    node,base=web
+    for action in ('go','estop','release','abort'):
+        assert json.load(post(base,'/action/'+action))=={'message':'ok'}
+        node.action.assert_called_with(action)
+    with pytest.raises(urllib.error.HTTPError) as error:
+        post(base,'/action/estop',token='wrong')
+    assert error.value.code==403
+    assert node.action.call_count==4
 
 
 def test_post_requires_token_and_same_origin(web):

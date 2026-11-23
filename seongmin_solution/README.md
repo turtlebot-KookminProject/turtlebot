@@ -152,6 +152,22 @@ python3 kookmin_gazebo/scripts/generate_mission.py --seed 123
 
 실기에서는 TurtleBot4의 공식 bringup으로 센서를 띄우고, 노트북에서 `stack.launch.py`로 SLAM·Nav2·ArUco 탐색 정책을 실행합니다. 아래 절차는 실기용이며, 이 정책의 전체 주행 성능은 Gazebo에서 검증했습니다.
 
+### 공유 유선 설정으로 실행
+
+Ubuntu ROS 2 Jazzy에서 최초 한 번 `bash ../woo_solution/install_laptop.sh --wired NIC`로 공유 도구와 유선 프로필을 설치하고, `ros2_ws`에서 `colcon build --symlink-install`을 실행합니다. `NIC`는 실제 유선 인터페이스 이름입니다. 유선 주소가 이미 설정됐다면 설치 시 `--wired NIC`를 생략할 수 있습니다. 공유 도구는 `ssh tb4` 인증을 사용합니다.
+
+```bash
+scripts/field.sh net
+scripts/field.sh link
+scripts/field.sh cam       # 기본 720p MJPEG + 360p 등록 깊이
+scripts/field.sh clean     # 이전 주행 스택을 종료한 뒤 실행
+scripts/field.sh start     # 정지 상태에서 odometry 초기화 후 실기 정책 실행
+```
+
+이미 카메라가 360p raw로 설정됐다면 `TB4_RGB_RES=360 scripts/field.sh start`를 사용합니다. 카메라 전환이나 정리가 SSH 인증 때문에 실패하면 터틀봇 터미널에서 `bash ~/tb4_demo_wireless/robot_demo.bash camera-720`과 `bash ~/tb4_demo_wireless/robot_demo.bash trim`을 실행합니다. 실행 중인 Nav2가 있으면 먼저 해당 스택을 종료합니다.
+
+다른 터미널에서 같은 카메라 설정으로 `scripts/field.sh check`를 실행하고 `scripts/field.sh status` 및 [대시보드](http://127.0.0.1:8771/)에서 준비 상태를 확인합니다. 현장에서 출발을 확인한 뒤 `scripts/field.sh go`로 시작하고 `scripts/field.sh stop`으로 임무를 종료·저장합니다. RGB와 깊이는 같은 광학 프레임 및 촬영 시각으로 짝짓고, 720p RGB의 등록된 360p 깊이는 최근접 보간으로 RGB 픽셀 격자에 맞춥니다.
+
 ### 1. 정지 상태에서 센서 확인
 
 로봇을 도크 밖 출발 지점에 두고, 주변 공간과 현장 감시자를 확보합니다. 노트북의 Ubuntu 터미널에서 `seongmin_solution`으로 이동합니다. 첫 실행 전에는 위 설치 절차에 따라 ROS 패키지를 빌드합니다.

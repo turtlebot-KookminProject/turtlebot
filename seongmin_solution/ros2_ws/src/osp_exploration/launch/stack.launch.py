@@ -56,18 +56,24 @@ def setup(context):
     actions.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='lifecycle_manager_navigation',
                         parameters=[{'use_sim_time':sim,'autostart':True,'node_names':list(names),'bond_timeout':15.0 if sim else 4.0}],output='screen'))
     common={'use_sim_time':sim}
+    camera={
+        'rgb_topic':value('rgb_topic'),
+        'rgb_compressed':value('rgb_compressed').lower()=='true',
+        'depth_topic':value('depth_topic'),
+        'camera_info_topic':value('camera_info_topic'),
+    }
     actions.extend([
-        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic'),'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
+        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{**camera,'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':revisit_weight,'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
     if value('dashboard').lower()=='true':
-        actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),'rgb_topic':value('rgb_topic'),'depth_topic':value('depth_topic'),'camera_info_topic':value('camera_info_topic'),'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
+        actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),**camera,'speed_limit':0.0 if sim and not max_sim_speed else linear,'angular_limit':0.0 if sim and not max_sim_speed else angular,'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
     if rviz:actions.append(Node(package='rviz2',executable='rviz2',arguments=['-d',os.path.join(share,'rviz','mission.rviz')],parameters=[common],output='screen'))
     return actions
 
 
 def generate_launch_description():
     defaults={'rectify_registered_rgbd':'false','drive_by_search':'auto','max_sim_speed':'false','revisit_weight':'auto','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
-              'stamped_output':'true','rgb_topic':'','depth_topic':'','camera_info_topic':''}
+              'stamped_output':'true','rgb_compressed':'false','rgb_topic':'','depth_topic':'','camera_info_topic':''}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])
