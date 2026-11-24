@@ -23,8 +23,9 @@ def turn_space(msg, targets, radius, tf_buffer):
     if msg.header.frame_id != 'map':
         tr = tf_buffer.lookup_transform(msg.header.frame_id, 'map', Time.from_msg(msg.header.stamp)).transform
         t, rot = tr.translation, tr.rotation
-        points = [transform_point((*xy, 0.), (t.x, t.y, t.z),
-                                  (rot.x, rot.y, rot.z, rot.w))[:2] for xy in targets]
+        xy = np.asarray(targets, dtype=float).reshape(-1, 2)
+        xyz = np.column_stack((xy, np.zeros(len(xy))))
+        points = transform_point(xyz, (t.x, t.y, t.z), (rot.x, rot.y, rot.z, rot.w))[:, :2]
     origin = (grid.origin.position.x, grid.origin.position.y, 2. * math.atan2(q.z, q.w))
     costs = np.asarray(msg.data).reshape(grid.height, grid.width)
     # Inscribed costs already include the footprint. Apply the full disk to

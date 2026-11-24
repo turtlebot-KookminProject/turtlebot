@@ -461,7 +461,8 @@ ros2() {
             self.assertEqual(params["scan_policy"], "sector")
             self.assertTrue(params["weave"])
             self.assertTrue(params["furniture_end_looks"])
-            self.assertEqual(radius, "0.175")
+            self.assertEqual(radius, "0.21")
+            self.assertTrue(params['clutter_navigation'])
             self.assertEqual(args["--speed"], "0.30")
             self.assertEqual(args["--targets"], "3")
             self.assertEqual(args["--view-rules"], "v13")
@@ -503,7 +504,7 @@ ros2() {
                     args.remove("--dev-glass-guard")
                 profiles.append((json.loads(lines["PARAMS"]), lines["INFLATION"], args))
             self.assertEqual(profiles[0], profiles[1])
-            self.assertEqual(profiles[0][1], "0.175")
+            self.assertEqual(profiles[0][1], "0.21")
             self.assertEqual((profiles[0][0]["seen_size_m"], profiles[0][0]["end_size_m"]), (0.05, 0.05))
             low_res = subprocess.run(["bash", str(field), "start-real"],
                                 env={**wired, "TB4_RGB_RES": "360", "TB4_RESEARCH_PROFILE": ""},

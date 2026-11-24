@@ -11,6 +11,7 @@ per-run parameter files.
 import json
 import os
 from pathlib import Path
+from runpy import run_path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -112,9 +113,16 @@ def setup(context):
     if type(optical) is not bool:
         raise ValueError('optical_structure_alignment must be a boolean')
     if optical:
-        from runpy import run_path
         prepare = run_path(str(HERE / 'optical_alignment.py'))['prepare_controller']
         nav_params = prepare(run, nav_params, bt_xml)
+    clutter_navigation = extra_ap.pop('clutter_navigation', False)
+    if type(clutter_navigation) is not bool:
+        raise ValueError('clutter_navigation must be a boolean')
+    if clutter_navigation:
+        prepare_transit = run_path(str(HERE / 'make_params.py'))['prepare_transit']
+        nav_params, extra_ap['transit_tree'] = prepare_transit(run, nav_params, bt_xml)
+        extra_ap['reposition_turn_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
+
     for pkg, name, remaps in SERVERS:
         extra = [{"default_nav_to_pose_bt_xml": bt_xml}] if name == "bt_navigator" else []
         actions.append(Node(package=pkg, executable=name, name=name, output="screen",

@@ -553,6 +553,8 @@ class DemoAutopilot(Autopilot):
         if self.face_bins > 0:
             self._install_face_seen()
         self.local_costmap, self.abort_snapshots = None, 0
+        self.reposition_turn_radius = self.declare_parameter('reposition_turn_radius', 0.).value
+        self.transit_tree = self.declare_parameter('transit_tree', '').value
         self.create_subscription(OccupancyGrid, "/local_costmap/costmap", self._on_local_costmap, 1)
         self.progress_timeout = float(self.declare_parameter("progress_timeout", 30.0).value)
         self.progress_gain = float(self.declare_parameter("progress_min_gain", 0.25).value)
@@ -865,6 +867,26 @@ class DemoAutopilot(Autopilot):
         if not mask.any():
             return None
         pts, d = pts[mask], d[mask]
+        if self.reposition_turn_radius:
+            from mac_view_goal import turn_space
+
+            msg = self.local_costmap
+            if msg is None:
+                self.event('reposition_costmap_unavailable', reason='missing')
+                return None
+            stamp = msg.header.stamp
+            if not 0 <= self.now() - (stamp.sec + stamp.nanosec * 1e-9) <= 1.5:
+                self.event('reposition_costmap_unavailable', reason='stale')
+                return None
+            try:
+                checks = turn_space(msg, pts, self.reposition_turn_radius, self.tf)
+                clear = np.fromiter((check is None for check in checks), dtype=bool, count=len(pts))
+            except (ValueError, TransformException) as exc:
+                self.event('reposition_costmap_unavailable', reason=str(exc))
+                return None
+            if not clear.any():
+                return None
+            pts, d = pts[clear], d[clear]
         clr = self._clearance_at(pts, grid, res, origin)
         i = int(np.argmax(np.minimum(clr, 0.8) - 0.3 * d))
         return np.asarray(pts[i], float), float(clr[i])
@@ -878,13 +900,13 @@ class DemoAutopilot(Autopilot):
         here = np.array(pose[:2], float)
         if self.map_msg is None or any(np.linalg.norm(here - p) < 0.4 for p in self.repos_from):
             return
-        self.repos_from.append(here)
         grid, res, origin = self.grid_info()
         spot = self._reposition_spot(here, grid, res, origin)
         if spot is None:
             self.event("scan_reposition_none", x=float(here[0]), y=float(here[1]))
             return
         xy, clr = spot
+        self.repos_from.append(here)
         self.scan_repositions += 1
         self.event("scan_reposition", n=self.scan_repositions, x=float(xy[0]), y=float(xy[1]),
                    from_x=float(here[0]), from_y=float(here[1]), clearance_m=round(clr, 2),
@@ -1658,7 +1680,10 @@ class DemoAutopilot(Autopilot):
             self.event('weave_leg', stops=stops)
         if transit is not None:
             transit.plain_leg = not preserve_viewpoint and kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
-        if near_seq is None:
+        if (self.transit_tree and kind == 'explore'
+                and not (checked or preserve_viewpoint or stops or self.face_goal or furniture)):
+            super().navigate(xy, yaw, kind, behavior_tree=self.transit_tree)
+        elif near_seq is None:
             super().navigate(xy, yaw, kind)
         else:
             self.near_sector.dispatch = near_seq

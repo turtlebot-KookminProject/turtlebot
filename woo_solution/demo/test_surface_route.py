@@ -335,7 +335,8 @@ class DemoIntegration(unittest.TestCase):
             node.event = Mock()
             node.timings, node.plan = {}, {}
             node._publish_plan = Mock()
-            node.sweep_queue, node.visited = [], []
+            node.sweep_queue, node.visited, node._idle_pairs = [], [], []
+            node.transit_tree = 'navigate_transit.xml'
             node._strike_at, node.fast_escape, node.face_coverage = None, False, False
             with patch.object(module.Autopilot, 'navigate', autospec=True) as dispatch:
                 goal = node._frontier_then_local(*room(), xy)[0]

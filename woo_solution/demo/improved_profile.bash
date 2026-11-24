@@ -30,7 +30,7 @@ _tb4_load_profile() {
     R720OpticalShortLocal) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1' ;;
     R720ShortLocalNear) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true' ;;
     R720ShortLocalNearPublishedRetry) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true' ;;
-    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"recovery_swept_handoff":true' ;;
+    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"recovery_swept_handoff":true,"clutter_navigation":true' ;;
     *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
   esac
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
@@ -49,5 +49,10 @@ _tb4_load_profile() {
 }
 _tb4_load_profile || { unset -f _tb4_load_profile; return 2; }
 unset -f _tb4_load_profile
-export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"   # costmap no-go band; see make_params.py
+if [[ ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedGuard ]]; then
+  # Jazzy computes a padded inscribed radius of about 0.181 m for this base.
+  export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.21}"
+else
+  export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"
+fi
 TB4_IMPROVED_RUN=(--speed 0.30 --max-w 0.7 --scan-w 0.4 --targets 3 --time-limit 600 --view-rules v13)

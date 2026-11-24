@@ -28,9 +28,8 @@ SLAM_BASE = HERE / "base" / "slam_real.yaml"
 #   inflation    0.20 m   (cost fades out 2.5 cm past the robot)
 #   cost_scaling 10.0     (cost falls off fast inside that band)
 # Practice run 20261120_190613 still showed solid blocks over the desk rows and the robot got start-blocked
-# among the chairs after approaching ID 5, so inflation now equals the robot radius: only the robot's own
-# outline around each obstacle is marked (inscribed), no extra band. This is the smallest value Nav2 can use
-# safely for a round robot. TB4_INFLATION_RADIUS and --robot-radius override them.
+# among the chairs after approaching ID 5. Historical profiles use the nominal robot radius as inflation.
+# The improved field profile sets TB4_INFLATION_RADIUS=0.21 to cover Nav2's padded footprint.
 GOAL_XY_TOLERANCE = .12
 GOAL_YAW_TOLERANCE = .15
 DEFAULT_ROBOT_RADIUS = 0.175
@@ -190,6 +189,25 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         for name in ("local_costmap", "global_costmap"):
             _retopic(out[name], "/scan", scan_topic)
     return out
+
+
+def prepare_transit(directory, nav_yaml, inspection_tree):
+    """Give a plain frontier leg its own arrival heading tolerance."""
+    import xml.etree.ElementTree as ET
+
+    config = yaml.safe_load(Path(nav_yaml).read_text())
+    controller = config['controller_server']['ros__parameters']
+    controller['goal_checker_plugins'].append('transit_goal_checker')
+    controller['transit_goal_checker'] = dict(controller['general_goal_checker'],
+                                             yaw_goal_tolerance=3.15)
+    tree = ET.parse(inspection_tree)
+    follow, = tree.findall('.//FollowPath')
+    follow.set('goal_checker_id', 'transit_goal_checker')
+    path = directory / 'navigate_transit.xml'
+    tree.write(path, encoding='utf-8')
+    params = directory / 'nav2_clutter.yaml'
+    params.write_text(yaml.safe_dump(config, sort_keys=False))
+    return str(params), str(path)
 
 
 def slam_params():

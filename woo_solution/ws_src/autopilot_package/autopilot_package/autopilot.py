@@ -575,7 +575,7 @@ class Autopilot(Node):
                 try:self.observed.append(self.robot().copy())
                 except TransformException:pass
 
-    def navigate(self, xy, yaw, kind):
+    def navigate(self, xy, yaw, kind, *, behavior_tree=''):
         if self.marker_reacquire and kind == 'approach':
             self.approach_endpoint = np.asarray(xy).copy()
         # Demo's legacy marker pull is dispatched as coverage with the travel heading.
@@ -589,6 +589,7 @@ class Autopilot(Node):
                 except TransformException:
                     pass
         goal = NavigateToPose.Goal()
+        goal.behavior_tree = behavior_tree
         goal.pose = PoseStamped()
         goal.pose.header.frame_id = 'map'
         goal.pose.header.stamp = self.get_clock().now().to_msg()
