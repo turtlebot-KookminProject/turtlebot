@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Robot side of the wireless demo (runs on the TurtleBot4 Pi as user ubuntu).
 #   robot_demo.bash camera-rgbd | camera-default | camera-recover | camera-status
-#   robot_demo.bash camera-360 | camera-720 | camera-1080 | camera-ir-off | camera-ir-on (requires TB4_IR_FORCE=1)
+#   robot_demo.bash camera-360 | camera-720 | camera-1080 | camera-ir-off | camera-ir-on (requires external OAK-D power confirmation and explicit dot brightness)
 #   robot_demo.bash start | stop | status | reset-origin | trim [--dry-run]
 # start: static TF union + sensor/command bridge + camera bridge + command filter (systemd --user units)
 # trim: stop bringup nodes and leftovers the demo does not use (joystick, diagnostics, ros2 daemon/CLI calls)
@@ -135,15 +135,22 @@ case "${1:-status}" in
         fi ;;
       camera-ir-off) args=(rgbd --rgb-res current --ir-dot 0) ;;
       camera-ir-on)
-        [[ $ir_dot =~ ^0+$ ]] && ir_dot=800
+        if [[ $ir_dot =~ ^0+$ ]]; then
+          echo "ERROR: camera-ir-on requires an explicit positive TB4_IR_DOT (2–1200 mA)." >&2
+          exit 2
+        fi
         args=(rgbd --rgb-res current --ir-dot "$ir_dot") ;;
     esac
     if [[ $1 != camera-ir-off ]]; then
       if [[ ! $ir_dot =~ ^0*([0-9]{1,3}|1[01][0-9]{2}|1200)$ ]]; then
         echo "ERROR: TB4_IR_DOT must be an integer from 0 to 1200 mA." >&2; exit 2
       fi
-      if [[ ! $ir_dot =~ ^0+$ && ${TB4_IR_FORCE:-0} != 1 ]]; then
-        echo "ERROR: IR 점 투사기 USB 과전류 위험 / IR dot projector caused USB over-current. Positive IR requires TB4_IR_FORCE=1." >&2
+      if [[ $ir_dot =~ ^0*1$ ]]; then
+        echo "ERROR: DepthAI ROS 2.13 treats brightness 1 as full intensity. Use 0 or 2–1200 mA." >&2
+        exit 2
+      fi
+      if [[ ! $ir_dot =~ ^0+$ && ${TB4_IR_EXTERNAL_POWER:-0} != 1 ]]; then
+        echo "ERROR: IR 점 투사기 USB 과전류 위험 / IR dot projector caused USB over-current. Confirm external OAK-D power with TB4_IR_EXTERNAL_POWER=1 and specify TB4_IR_DOT or --ir-dot." >&2
         exit 2
       fi
     fi

@@ -46,8 +46,8 @@ class Profiles(unittest.TestCase):
         cases = [
             ([], {}, "360", 0),
             ([], {"TB4_RGB_RES": "360", "TB4_IR_DOT": "0"}, "360", 0),
-            (["--rgb-720p"], {"TB4_RGB_RES": "360", "TB4_IR_DOT": "450", "TB4_IR_FORCE": "1"}, "720", 450),
-            (["--rgb-360p", "--ir-dot", "1200"], {"TB4_IR_DOT": "bad", "TB4_IR_FORCE": "1"}, "360", 1200),
+            (["--rgb-720p"], {"TB4_RGB_RES": "360", "TB4_IR_DOT": "450", "TB4_IR_EXTERNAL_POWER": "1"}, "720", 450),
+            (["--rgb-360p", "--ir-dot", "1200"], {"TB4_IR_DOT": "bad", "TB4_IR_EXTERNAL_POWER": "1"}, "360", 1200),
             (["--rgb-res", "360", "--ir-dot", "0"], {"TB4_IR_DOT": "800"}, "360", 0),
         ]
         for args, env, res, ma in cases:
@@ -56,9 +56,10 @@ class Profiles(unittest.TestCase):
                 self.assertEqual((parsed.mode, parsed.rgb_res, parsed.ir_dot), ("rgbd", res, ma))
         self.assertEqual(robot_camera.parse_args(["default"], {"TB4_IR_DOT": "bad"}).mode, "default")
 
-    def test_positive_ir_requires_exact_force_value(self):
+    def test_positive_ir_requires_confirmed_external_power(self):
         for args, env in [(["rgbd", "--ir-dot", "200"], {}),
-                          (["rgbd"], {"TB4_IR_DOT": "000200", "TB4_IR_FORCE": "true"})]:
+                          (["rgbd"], {"TB4_IR_DOT": "000200", "TB4_IR_EXTERNAL_POWER": "true"}),
+                          (["rgbd", "--ir-dot", "200"], {"TB4_IR_FORCE": "1"})]:
             with self.subTest(args=args, env=env):
                 stderr = io.StringIO()
                 with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
@@ -75,6 +76,9 @@ class Profiles(unittest.TestCase):
         for value in ("", "-1", "1201", "1.5", "on", "9" * 5000):
             cases.append((["rgbd"], {"TB4_IR_DOT": value}))
             cases.append((["rgbd", "--ir-dot", value], {}))
+        for value in ("1", "0001"):
+            cases.append((["rgbd", "--ir-dot", value], {"TB4_IR_EXTERNAL_POWER": "1"}))
+            cases.append((["rgbd"], {"TB4_IR_DOT": value, "TB4_IR_EXTERNAL_POWER": "1"}))
         for value in ("", "49", "96", "80.5", "bad"):
             cases.append((["rgbd"], {"TB4_RGB_JPEG_QUALITY": value}))
         for args, env in cases:
@@ -145,7 +149,7 @@ class CameraReload(unittest.TestCase):
 
     def test_toggle_keeps_current_resolution(self):
         cases = [(360, 0, {"TB4_RGB_RES": "720", "TB4_IR_DOT": "800"}),
-                 (720, 800, {"TB4_RGB_RES": "360", "TB4_IR_FORCE": "1"})]
+                 (720, 800, {"TB4_RGB_RES": "360", "TB4_IR_EXTERNAL_POWER": "1"})]
         for size, ma, env in cases:
             self.check_reload(["rgbd", "--rgb-res", "current", "--ir-dot", str(ma)], size, ma,
                               resolution=str(size), env=env)
@@ -164,7 +168,12 @@ class CameraReload(unittest.TestCase):
                 self.assertEqual(stderr.splitlines(), [robot_camera.IR_OVERCURRENT_WARNING])
                 self.assertEqual([name for name, _ in calls], ["list_nodes", "get_parameters"])
                 self.assertFalse(self.epoch_path.exists())
-        self.check_reload(["rgbd", "--keep-current-ir", "--rgb-720p"], 720, 450, env={"TB4_IR_FORCE": "1"})
+        rc, _, _, calls = self.run_camera(["rgbd", "--keep-current-ir", "--rgb-720p"],
+                                          env={"TB4_IR_EXTERNAL_POWER": "1"}, brightness=1)
+        self.assertEqual(rc, 2)
+        self.assertEqual([name for name, _ in calls], ["list_nodes", "get_parameters"])
+        self.check_reload(["rgbd", "--keep-current-ir", "--rgb-720p"], 720, 2,
+                          env={"TB4_IR_EXTERNAL_POWER": "1", "TB4_IR_DOT": "2"})
         self.check_reload(["rgbd", "--keep-current-ir", "--rgb-360p"], 360, 0, enabled=False)
         self.check_reload(["rgbd", "--keep-current-ir"], 360, 0,
                           env={"TB4_RGB_RES": "360", "TB4_IR_DOT": "0"}, resolution=None)
@@ -243,7 +252,7 @@ class CameraReload(unittest.TestCase):
             self.assertEqual([name for name, _ in calls], ["list_nodes"])
 
     def test_status_prints_actual_parameter_and_effective_ir(self):
-        cases = [(True, 450, "450 mA"), (False, 800, "0 mA"), (True, None, "unknown")]
+        cases = [(True, 450, "450 mA"), (True, 1, "1200 mA"), (False, 800, "0 mA"), (True, None, "unknown")]
         for enabled, brightness, effective in cases:
             with self.subTest(enabled=enabled, brightness=brightness):
                 rc, out, _, _ = self.run_camera(["status"], env={"TB4_IR_DOT": "1200"},
@@ -323,9 +332,7 @@ ros2() {
         cases = [
             ("camera-ir-off", {}, "rgbd --rgb-res current --ir-dot 0"),
             ("camera-ir-off", {"TB4_IR_DOT": "800"}, "rgbd --rgb-res current --ir-dot 0"),
-            ("camera-ir-on", {"TB4_IR_FORCE": "1"}, "rgbd --rgb-res current --ir-dot 800"),
-            ("camera-ir-on", {"TB4_IR_FORCE": "1", "TB4_IR_DOT": "650"}, "rgbd --rgb-res current --ir-dot 650"),
-            ("camera-ir-on", {"TB4_IR_FORCE": "1", "TB4_IR_DOT": "0"}, "rgbd --rgb-res current --ir-dot 800"),
+            ("camera-ir-on", {"TB4_IR_EXTERNAL_POWER": "1", "TB4_IR_DOT": "650"}, "rgbd --rgb-res current --ir-dot 650"),
             ("camera-recover", {}, "rgbd --keep-current-ir"),
             ("camera-720", {}, "rgbd --keep-current-ir --rgb-res 720"),
             ("camera-360", {}, "rgbd --keep-current-ir --rgb-res 360"),
@@ -365,8 +372,8 @@ ros2() {
         self.assertNotIn("python robot_camera.py", result.stdout)
 
     def test_robot_shell_blocks_unforced_ir_before_recovery_actions(self):
-        for action, env in (("camera-ir-on", {}), ("camera-ir-on", {"TB4_IR_DOT": "0"}),
-                            ("camera-ir-on", {"TB4_IR_DOT": "200", "TB4_IR_FORCE": "yes"}),
+        for action, env in (("camera-ir-on", {"TB4_IR_DOT": "200", "TB4_IR_FORCE": "1"}),
+                            ("camera-ir-on", {"TB4_IR_DOT": "200", "TB4_IR_EXTERNAL_POWER": "yes"}),
                             ("camera-recover", {"TB4_IR_DOT": "000200"}),
                             ("camera-720", {"TB4_IR_DOT": "200"})):
             with self.subTest(action=action, env=env):
@@ -375,7 +382,19 @@ ros2() {
                 self.assertEqual(result.stdout, "")
                 self.assertEqual(result.stderr.splitlines(), [robot_camera.IR_OVERCURRENT_WARNING])
 
+    def test_on_requires_explicit_nonzero_unambiguous_brightness(self):
+        for value in (None, "0", "0000", "1", "0001"):
+            env = {"TB4_IR_EXTERNAL_POWER": "1"}
+            if value is not None:
+                env["TB4_IR_DOT"] = value
+            with self.subTest(value=value):
+                result = self.run_shell("robot_demo.bash", "camera-ir-on", **env)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
     def test_session_forwards_settings_and_respects_refusal(self):
+        result = self.run_shell("session.bash", "camera-ir-on", TB4_IR_DOT="50", TB4_IR_EXTERNAL_POWER="1")
+        self.assertIn("ssh TB4_IR_DOT=50 TB4_IR_EXTERNAL_POWER=1 bash ", result.stdout)
         result = self.run_shell("session.bash", "camera-recover", TB4_RGB_RES="360", TB4_IR_DOT="0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ssh TB4_RGB_RES=360 TB4_IR_DOT=0 bash ", result.stdout)

@@ -10,7 +10,7 @@
 #                             DEVELOPMENT ONLY: mission with the mirror and glass treated as walls, as the people
 #                             standing there at the demo will be (11-06 map registration -> wall in the LiDAR scan)
 #   session.bash camera-360 | camera-720   switch RGB-D profile while stopped
-#   session.bash camera-ir-off | camera-ir-on   reload the current RGB-D resolution (on: TB4_IR_DOT or 800 mA)
+#   session.bash camera-ir-off | camera-ir-on   reload the current RGB-D resolution (on: explicit TB4_IR_DOT and TB4_IR_EXTERNAL_POWER=1)
 #   session.bash cam-check [seconds=30] [--ir-dot MA] | cam-check --compare A.json B.json
 #   session.bash camera-recover   reload RGB-D in the single existing OAK-D container, then re-open tunnels
 #                                TB4_RGB_RES and TB4_IR_DOT select the recovery settings
@@ -152,7 +152,7 @@ case "${1:-help}" in
       printf -v assignment 'TB4_IR_DOT=%q ' "$TB4_IR_DOT"
       prefix+="$assignment"
     fi
-    for var in TB4_IR_FORCE TB4_RGB_JPEG_QUALITY; do
+    for var in TB4_IR_EXTERNAL_POWER TB4_RGB_JPEG_QUALITY; do
       if [[ -n ${!var:-} ]]; then printf -v assignment '%s=%q ' "$var" "${!var}"; prefix+="$assignment"; fi
     done
     timeout 200 "${RSSH[@]}" "${prefix}bash ~/tb4_demo_wireless/robot_demo.bash $1"

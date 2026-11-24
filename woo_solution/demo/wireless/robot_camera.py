@@ -3,7 +3,7 @@
 
   robot_camera.py rgbd     load aligned RGB-D (720p at 10 fps, other profiles at 6 fps) (TB4_RGB_RES, default 360p raw RGB; 720/1080 use MJPEG RGB)
   robot_camera.py rgbd --rgb-res 360   raw RGB fallback (aliases: --rgb-360p / --rgb-720p)
-  robot_camera.py rgbd --ir-dot MA    0–1200 mA (TB4_IR_DOT defaults to 0, positive values require TB4_IR_FORCE=1)
+  robot_camera.py rgbd --ir-dot MA    0 (off) or 2–1200 mA after confirming external power with TB4_IR_EXTERNAL_POWER=1
   robot_camera.py default  load the stock TurtleBot4 oakd_pro.yaml (RGB preview)
   robot_camera.py status   print the loaded component, pipeline type and IR readback
 
@@ -35,7 +35,7 @@ RGBD_SIZES = {"360": "640x360", "720": "1280x720", "1080": "1920x1080"}
 DEFAULT_IR_DOT = 0
 IR_OVERCURRENT_WARNING = (
     "ERROR: IR 점 투사기 USB 과전류 위험 / IR dot projector caused USB over-current. "
-    "Positive IR requires TB4_IR_FORCE=1."
+    "Confirm external OAK-D power with TB4_IR_EXTERNAL_POWER=1 and specify TB4_IR_DOT or --ir-dot."
 )
 CONTAINER = "/oakd_container"
 
@@ -78,7 +78,10 @@ def call(node, client, request, timeout=20.0, service_timeout=10.0):
 def ir_dot_ma(value):
     if not re.fullmatch(r"0*(?:[0-9]{1,3}|1[01][0-9]{2}|1200)", value):
         raise argparse.ArgumentTypeError("IR dot brightness must be an integer from 0 to 1200 mA")
-    return int(value.lstrip("0") or "0")
+    ma = int(value.lstrip("0") or "0")
+    if ma == 1:
+        raise argparse.ArgumentTypeError("DepthAI ROS 2.13 treats brightness 1 as full intensity. Use 0 or 2–1200 mA.")
+    return ma
 
 
 def parse_args(argv=None, env=None):
@@ -91,7 +94,7 @@ def parse_args(argv=None, env=None):
         group.add_argument(f"--rgb-{res}p", dest="rgb_res", action="store_const", const=res)
     parser.add_argument("--ir-dot", type=ir_dot_ma, metavar="MA", help="dot brightness in mA (0 is off)")
     parser.add_argument("--keep-current-ir", action="store_true",
-                        help="reuse RGB-D IR readback when no brightness was specified (positive values require TB4_IR_FORCE=1)")
+                        help="check current RGB-D brightness before reloading (positive IR must be requested explicitly)")
     args = parser.parse_args(argv)
     if args.mode != "rgbd":
         if args.rgb_res or args.ir_dot is not None or args.keep_current_ir:
@@ -109,8 +112,7 @@ def parse_args(argv=None, env=None):
     args.keep_current_ir = args.keep_current_ir and args.ir_dot is None
     if args.ir_dot is None:
         args.ir_dot = DEFAULT_IR_DOT
-    args.ir_force = env.get("TB4_IR_FORCE") == "1"
-    if args.ir_dot > 0 and not args.ir_force:
+    if args.ir_dot > 0 and env.get("TB4_IR_EXTERNAL_POWER") != "1":
         parser.exit(2, f"{IR_OVERCURRENT_WARNING}\n")
     quality = env.get("TB4_RGB_JPEG_QUALITY")
     if quality is not None and not re.fullmatch(r"[5-8][0-9]|9[0-5]", quality):
@@ -146,7 +148,7 @@ def read_settings(node):
         ir_dot = 0
     elif (enable_ir is True and type(brightness) in (int, float)
           and 0 <= brightness <= 1200 and brightness == int(brightness)):
-        ir_dot = int(brightness)
+        ir_dot = 1200 if brightness == 1 else int(brightness)  # driver maps raw 1 to full intensity
     print({"pipeline_type": pipeline, "rgbd_resolution": RGBD_SIZES.get(rgb_res),
            "ir_enabled": enable_ir, "i_laser_dot_brightness": brightness})
     return pipeline, rgb_res, ir_dot
@@ -205,7 +207,7 @@ def main(argv=None):
             ir_dot = args.ir_dot
             if args.keep_current_ir and pipeline == "RGBD" and live_ir_dot is not None:
                 ir_dot = live_ir_dot
-                if ir_dot > 0 and not args.ir_force:
+                if ir_dot > 0:
                     print(IR_OVERCURRENT_WARNING, file=sys.stderr)
                     return 2
         profile = RGBD_PROFILES[rgb_res] if mode == "rgbd" else STOCK_PROFILE
@@ -216,6 +218,7 @@ def main(argv=None):
         if mode == "rgbd":
             params["camera.i_enable_ir"] = ir_dot > 0
             params["camera.i_laser_dot_brightness"] = ir_dot
+            params["camera.i_floodlight_brightness"] = 0
             if args.jpeg_quality is not None and params["rgb.i_low_bandwidth"]:
                 params["rgb.i_low_bandwidth_quality"] = args.jpeg_quality
             print(f"requested IR dot: {ir_dot} mA", flush=True)
