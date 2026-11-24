@@ -124,36 +124,18 @@ case "${1:-status}" in
   camera-recover|camera-360|camera-720|camera-1080|camera-ir-off|camera-ir-on)
     refuse_if_foreign
     args=(rgbd --keep-current-ir)
-    ir_dot=${TB4_IR_DOT-0}
     case "$1" in
-      camera-360) args+=(--rgb-res 360) ;;
-      camera-1080) args+=(--rgb-res 1080) ;;
-      camera-720) args+=(--rgb-res 720) ;;
-      camera-recover)
-        if [[ ${TB4_RGB_RES-360} != 1080 && ${TB4_RGB_RES-360} != 720 && ${TB4_RGB_RES-360} != 360 ]]; then
-          echo "ERROR: TB4_RGB_RES must be 360, 720 or 1080." >&2; exit 2
-        fi ;;
+      camera-360|camera-720|camera-1080) args+=(--rgb-res "${1#camera-}") ;;
       camera-ir-off) args=(rgbd --rgb-res current --ir-dot 0) ;;
       camera-ir-on)
-        if [[ $ir_dot =~ ^0+$ ]]; then
+        if [[ ${TB4_IR_DOT:-0} =~ ^0+$ ]]; then
           echo "ERROR: camera-ir-on requires an explicit positive TB4_IR_DOT (2–1200 mA)." >&2
           exit 2
         fi
-        args=(rgbd --rgb-res current --ir-dot "$ir_dot") ;;
+        args=(rgbd --rgb-res current --ir-dot "$TB4_IR_DOT") ;;
     esac
-    if [[ $1 != camera-ir-off ]]; then
-      if [[ ! $ir_dot =~ ^0*([0-9]{1,3}|1[01][0-9]{2}|1200)$ ]]; then
-        echo "ERROR: TB4_IR_DOT must be an integer from 0 to 1200 mA." >&2; exit 2
-      fi
-      if [[ $ir_dot =~ ^0*1$ ]]; then
-        echo "ERROR: DepthAI ROS 2.13 treats brightness 1 as full intensity. Use 0 or 2–1200 mA." >&2
-        exit 2
-      fi
-      if [[ ! $ir_dot =~ ^0+$ && ${TB4_IR_EXTERNAL_POWER:-0} != 1 ]]; then
-        echo "ERROR: IR 점 투사기 USB 과전류 위험 / IR dot projector caused USB over-current. Confirm external OAK-D power with TB4_IR_EXTERNAL_POWER=1 and specify TB4_IR_DOT or --ir-dot." >&2
-        exit 2
-      fi
-    fi
+    # Reject malformed options before interrupting the bridge. The loader uses the same parser.
+    python3 "$D/robot_camera.py" --check-only "${args[@]}"
     # Check process ownership before stopping any bridges. A missing DDS node can
     # also mean a crashed discovery client, so never create a second container.
     camera_exclusive

@@ -56,6 +56,10 @@ class Profiles(unittest.TestCase):
                 self.assertEqual((parsed.mode, parsed.rgb_res, parsed.ir_dot), ("rgbd", res, ma))
         self.assertEqual(robot_camera.parse_args(["default"], {"TB4_IR_DOT": "bad"}).mode, "default")
 
+    def test_check_only_does_not_import_ros(self):
+        with patch.dict(sys.modules, {"rclpy": None}), patch.dict(os.environ, clear=True):
+            self.assertEqual(robot_camera.main(["--check-only", "rgbd", "--ir-dot", "0"]), 0)
+
     def test_positive_ir_requires_confirmed_external_power(self):
         for args, env in [(["rgbd", "--ir-dot", "200"], {}),
                           (["rgbd"], {"TB4_IR_DOT": "000200", "TB4_IR_EXTERNAL_POWER": "true"}),
@@ -268,7 +272,8 @@ class ShellCommands(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         stubs = Path(temporary.name)
         commands = {
-            "python3": """name=${1##*/}; printf 'python %s' "$name"; shift; printf ' %s' "$@"; echo
+            "python3": """if [[ ${1##*/} == robot_camera.py && $2 == --check-only ]]; then exec "$TEST_PYTHON" "$@"; fi
+name=${1##*/}; printf 'python %s' "$name"; shift; printf ' %s' "$@"; echo
 if [[ $name == camera_check.py ]]; then exit "${TEST_CAMERA_CHECK_RC:-0}"; fi""",
             "ssh": """
 remote=${@: -1}
@@ -313,7 +318,7 @@ ros2() {
 }
 """)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("TB4_", "TEST_"))}
-        self.env.update(BASH_ENV=str(bash_env), PATH=f"{stubs}:{os.environ['PATH']}")
+        self.env.update(TEST_PYTHON=sys.executable, BASH_ENV=str(bash_env), PATH=f"{stubs}:{os.environ['PATH']}")
 
     def run_shell(self, script, *args, **env):
         return subprocess.run(["bash", script, *args], cwd=HERE, env={**self.env, **env},

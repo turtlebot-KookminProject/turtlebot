@@ -4,6 +4,7 @@
   robot_camera.py rgbd     load aligned RGB-D (720p at 10 fps, other profiles at 6 fps) (TB4_RGB_RES, default 360p raw RGB; 720/1080 use MJPEG RGB)
   robot_camera.py rgbd --rgb-res 360   raw RGB fallback (aliases: --rgb-360p / --rgb-720p)
   robot_camera.py rgbd --ir-dot MA    0 (off) or 2–1200 mA after confirming external power with TB4_IR_EXTERNAL_POWER=1
+  robot_camera.py --check-only rgbd ...   validate options without contacting ROS
   robot_camera.py default  load the stock TurtleBot4 oakd_pro.yaml (RGB preview)
   robot_camera.py status   print the loaded component, pipeline type and IR readback
 
@@ -88,6 +89,7 @@ def parse_args(argv=None, env=None):
     env = os.environ if env is None else env
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", nargs="?", default="status", choices=("status", "rgbd", "default"))
+    parser.add_argument("--check-only", action="store_true", help="validate options without contacting ROS")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--rgb-res", choices=(*RGBD_PROFILES, "current"))
     for res in RGBD_PROFILES:
@@ -171,6 +173,8 @@ def write_load_epoch(epoch_ns):
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.check_only:
+        return 0
     mode = args.mode
     import rclpy
     import yaml
@@ -203,19 +207,16 @@ def main(argv=None):
         if mode == "rgbd" and rgb_res is None:
             print("ERROR: current RGB-D resolution unavailable for this IR toggle.", file=sys.stderr)
             return 2
-        if mode == "rgbd":
-            ir_dot = args.ir_dot
-            if args.keep_current_ir and pipeline == "RGBD" and live_ir_dot is not None:
-                ir_dot = live_ir_dot
-                if ir_dot > 0:
-                    print(IR_OVERCURRENT_WARNING, file=sys.stderr)
-                    return 2
+        if mode == "rgbd" and args.keep_current_ir and pipeline == "RGBD" and live_ir_dot:
+            print(IR_OVERCURRENT_WARNING, file=sys.stderr)
+            return 2
         profile = RGBD_PROFILES[rgb_res] if mode == "rgbd" else STOCK_PROFILE
         print(f"requested profile: {profile}", flush=True)
         raw = yaml.safe_load(profile.read_text())
         params = {}
         flatten("", raw["/oakd"]["ros__parameters"], params)
         if mode == "rgbd":
+            ir_dot = args.ir_dot
             params["camera.i_enable_ir"] = ir_dot > 0
             params["camera.i_laser_dot_brightness"] = ir_dot
             params["camera.i_floodlight_brightness"] = 0
