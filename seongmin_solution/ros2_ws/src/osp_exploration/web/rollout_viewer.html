@@ -254,7 +254,7 @@ canvas.onpointerup=canvas.onpointercancel=()=>{pointer=null};
 window.addEventListener('resize',draw);
 update(data);
 if(live)setInterval(async()=>{
-  try{const response=await fetch('/data.json');if(response.ok)update(await response.json())}catch{}
+  try{const response=await fetch(__DATA_URL__);if(response.ok)update(await response.json())}catch{}
 },1000);
 </script>
 </body>

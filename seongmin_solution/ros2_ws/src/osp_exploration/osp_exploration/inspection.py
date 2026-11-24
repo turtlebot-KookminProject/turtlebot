@@ -4,7 +4,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from scipy import ndimage
-from .core import world_to_cell,cell_to_world,atomic_json,navigation_mask
+from .core import world_to_cell,cell_to_world,atomic_json,navigation_region
 
 
 def surface_normal(depth,corners,K):
@@ -29,9 +29,11 @@ def marker_view_goal(grid,resolution,origin,robot_xy,marker,radius=.32):
     if not np.isfinite(normal).all() or np.linalg.norm(normal)<.5:return None
     normal/=np.linalg.norm(normal);a=np.asarray(grid);free=(a>=0)&(a<=25)
     rr,cc=world_to_cell(*robot_xy,origin,resolution)
-    safe=navigation_mask(a,resolution,(rr,cc),radius)
-    if not(0<=rr<a.shape[0] and 0<=cc<a.shape[1]) or not safe[rr,cc]:return None
-    labels,_=ndimage.label(safe);reachable=labels==labels[rr,cc]
+    safe, seed = navigation_region(a, resolution, (rr, cc), radius)
+    if seed is None:
+        return None
+    labels, _ = ndimage.label(safe)
+    reachable = labels == labels[seed]
     camera_offset=np.asarray(marker.get('camera_offset_xy',[0.,0.]),float)
     yaw_offset=float(marker.get('camera_yaw_offset',0.))
     preferred=float(np.clip(marker.get('desired_camera_distance',.9),.58,1.05))

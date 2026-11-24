@@ -15,6 +15,9 @@ td,th{padding:4px 6px;border-bottom:1px solid #2d3139;text-align:left}.big{font-
 #msg{font-size:13px;color:#fbbf24}
 main{grid-template-columns:minmax(300px,1.4fr) minmax(220px,.83fr) minmax(235px,1fr);align-items:start}section{min-width:0}h2{color:#9edbd4;letter-spacing:.04em}canvas{height:min(53vh,510px);object-fit:contain;background:#111820}img{max-height:32vh;object-fit:contain}small,label{font-size:13px;line-height:1.8}p{font-size:14px;line-height:1.5;margin:7px 0 15px}.bar{height:12px;display:flex;border-radius:4px;overflow:hidden;background:#34383e}.bar i{display:block}button{font-size:14px}td{overflow-wrap:anywhere}@media(max-width:850px){main{grid-template-columns:1fr 1fr}section:first-child{grid-column:1/-1}}@media(max-width:520px){main{display:block}section{margin-bottom:8px}}
 
+[hidden]{display:none!important}
+.rollout-link{color:#d1eee8}.rollout-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#rollout{width:100%;height:calc(100dvh - 140px);min-height:520px;border:0;background:#16181c}
 #canvas{height:min(53vh,510px);touch-action:none}
 button:disabled{opacity:.45;cursor:default}
 button.secondary,.download{background:#4b5563;color:white}
@@ -34,17 +37,18 @@ button.secondary,.download{background:#4b5563;color:white}
   <span class="big" id="clock">0 / 600 s</span><span id="found" class="pill">찾은 마커 0</span>
   <button id="go" disabled>시작</button><button id="estop" disabled>비상정지</button>
   <button id="release" disabled>정지 해제</button><button id="abort" disabled>중단·저장</button>
+  <a class="rollout-link" href="#rollout-panel">주행 지도 보기</a>
   <span id="msg" role="status"></span>
 </header>
-<main>
+<main id="dashboard">
   <section><h2>주행 지도</h2>
     <div class="map-tools">
-      <label><input type="checkbox" id="global" checked>전역 비용</label>
-      <label><input type="checkbox" id="local" checked>지역 비용</label>
-      <small>낮음 → 높음: 주황 → 빨강</small><button id="fit" class="secondary">지도 맞춤</button>
+      <label><input type="checkbox" id="global">전역 비용</label>
+      <label><input type="checkbox" id="local">지역 비용</label>
+      <label><input type="checkbox" id="overlays">LiDAR·궤적·로봇 외곽</label><button id="fit" class="secondary">지도 맞춤</button>
     </div>
     <canvas id="canvas"></canvas>
-    <small>청록 경로 · 남색 궤적 · 파랑 LiDAR · 빨강 로봇 외곽 · 보라 후보 방향 · ◇ 계획 끝점</small><br>
+    <small>청록: 계획 경로 · 빨강: 로봇 · 주황: 가까운 LiDAR 반사 · 노랑: 관측 중 · 하늘: 확정 · 초록: 촬영 완료</small><br>
     <small>휠 확대/축소 · 드래그 이동 · 클릭 좌표</small><br><small id="click"></small>
     <p id="explore"></p><small id="prior"></small>
     <h2>마커 기록</h2><table><thead><tr><th>ID</th><th>x (m)</th><th>y (m)</th><th>상태</th><th>관측</th><th>최근접</th></tr></thead><tbody id="markers"></tbody></table>
@@ -57,6 +61,13 @@ button.secondary,.download{background:#4b5563;color:white}
   <section><h2>시간 예산</h2><p id="eta"></p><div class="bar" id="budgetBar"></div><p id="budget"></p>
     <h2>속도 · 선속도 / 각속도</h2><table><tbody id="speed"></tbody></table>
     <h2 style="margin-top:12px">안전 검사</h2><table><tbody id="guard"></tbody></table>
+  </section>
+  <section class="full" id="rollout-panel" aria-labelledby="rollout-title">
+    <div class="rollout-heading">
+      <h2 id="rollout-title">주행 지도 · 타임라인</h2>
+      <a class="rollout-link" href="/rollout" target="_blank" rel="noopener">큰 화면으로 열기</a>
+    </div>
+    <iframe id="rollout" src="/rollout" title="주행 지도와 비용 레이어" loading="lazy"></iframe>
   </section>
 <section class="card full"><div class="record-tools"><div><h2>주행 데이터 저장</h2><p class="muted">현재 지도 PGM/YAML, 상태·경로·마커 JSONL, 카메라 JPEG를 별도 세션으로 저장합니다.</p></div><span id="recordState" class="pill">기록 안 함</span></div><div class="record-tools"><label><input id="raw" type="checkbox"> 원본 ROS 토픽도 기록 (rosbag2 · RGB-D 포함 · 용량 큼)</label><div><button class="primary" id="record">기록 시작</button> <button class="danger" id="stop" disabled>기록 종료 · 저장</button></div></div><div class="message" id="message" role="status"></div><small>기록 종료는 로봇을 멈추지 않습니다. 임무를 끝내려면 상단의 중단·저장을 사용하세요. ZIP은 종료된 기록만 내려받을 수 있습니다.</small><div class="sessions" id="sessions"></div></section></main>
 <script>
@@ -112,36 +123,40 @@ function draw(){
         }
         ctx.restore();
     }
-    line(S.trail,'#334e86');
+    if($('overlays').checked){
+        line(S.trail,'#334e86');
+        line(S.layers?.footprint,'#dc2626',true);
+        ctx.fillStyle='#2563eb';
+        for(const p of S.layers?.scan||[])ctx.fillRect(...P(...p),2,2);
+        for(const hint of S.hints||[]){
+            if(!hint.origin||!hint.direction)continue;
+            const [x,y]=hint.origin,[dx,dy]=hint.direction;
+            line([[x,y],[x+dx,y+dy]],'#a21caf');
+        }
+        if(S.plan?.length){
+            ctx.save();ctx.translate(...P(...S.plan.at(-1)));ctx.rotate(Math.PI/4);
+            ctx.strokeStyle='#8b5cf6';ctx.strokeRect(-4,-4,8,8);ctx.restore();
+        }
+    }
     line(S.plan,'#22d3ee');
-    line(S.layers?.footprint,'#dc2626',true);
-    ctx.fillStyle='#2563eb';
-    for(const p of S.layers?.scan||[])ctx.fillRect(...P(...p),2,2);
-    for(const hint of S.hints||[]){
-        if(!hint.origin||!hint.direction)continue;
-        const [x,y]=hint.origin,[dx,dy]=hint.direction;
-        line([[x,y],[x+dx,y+dy]],'#a21caf');
-    }
-    if(S.plan?.length){
-        ctx.save();ctx.translate(...P(...S.plan.at(-1)));ctx.rotate(Math.PI/4);
-        ctx.strokeStyle='#8b5cf6';ctx.strokeRect(-4,-4,8,8);ctx.restore();
-    }
+    const hit=S.nearest_scan;
+    if(hit?.map_xy&&hit.distance_m<=.4)dot(P(...hit.map_xy),5,'#fb923c');
     for(const marker of S.markers||[]){
         const [x,y]=P(marker.x,marker.y);
         dot([x,y],6,marker.captured?'#34d399':marker.confirmed?'#38bdf8':'#facc15');
-        ctx.fillStyle='#172032';ctx.font='bold 13px sans-serif';ctx.fillText('ID '+marker.id,x+9,y-6);
+        ctx.lineWidth=3;ctx.strokeStyle='#172032';ctx.fillStyle='#f8fafc';ctx.font='bold 13px sans-serif';ctx.strokeText('ID '+marker.id,x+9,y-8);ctx.fillText('ID '+marker.id,x+9,y-8);
     }
     if(S.robot){
         const [x,y]=P(S.robot[0],S.robot[1]),a=S.robot[2]-m.origin[2];
-        dot([x,y],6,'#ef4444');
-        ctx.strokeStyle='#ef4444';ctx.lineWidth=3;ctx.beginPath();
-        ctx.moveTo(x,y);ctx.lineTo(x+14*Math.cos(a),y-14*Math.sin(a));ctx.stroke();
+        dot([x,y],7,'#fb7185');
+        ctx.strokeStyle='#fb7185';ctx.lineWidth=3;ctx.beginPath();
+        ctx.moveTo(x,y);ctx.lineTo(x+20*Math.cos(a),y-20*Math.sin(a));ctx.stroke();
     }
 }
 new ResizeObserver(()=>{c.width=c.clientWidth;c.height=c.clientHeight;fit();draw()}).observe(c);$('fit').onclick=fit;mapImage.onload=()=>{if(needsFit){fit();needsFit=false}draw()};
 c.onwheel=e=>{e.preventDefault();if(!S.map)return;const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,f=e.deltaY<0?1.15:1/1.15;view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;view.scale=Math.max(.02,Math.min(100,view.scale*f));draw()};c.onpointerdown=e=>{drag={x:e.offsetX,y:e.offsetY,startX:e.offsetX,startY:e.offsetY};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!drag)return;view.x+=e.offsetX-drag.x;view.y+=e.offsetY-drag.y;drag.x=e.offsetX;drag.y=e.offsetY;draw()};c.onpointerup=e=>{if(drag&&S.map&&Math.hypot(e.offsetX-drag.startX,e.offsetY-drag.startY)<4){const m=S.map,lx=(e.offsetX-view.x)/view.scale*m.resolution,ly=(m.height-(e.offsetY-view.y)/view.scale)*m.resolution,a=m.origin[2];$('click').textContent=`map: x=${(m.origin[0]+Math.cos(a)*lx-Math.sin(a)*ly).toFixed(3)}, y=${(m.origin[1]+Math.sin(a)*lx+Math.cos(a)*ly).toFixed(3)} m`}drag=null};
 
-$('global').onchange=draw;$('local').onchange=draw;
+for(const id of ['global','local','overlays'])$(id).onchange=draw;
 
 function cells(id,rows){
     $(id).replaceChildren(...rows.map(values=>{
@@ -193,11 +208,12 @@ function render(){
     const m=S.mission||{},gate=S.gate||{},confirmed=(S.markers||[]).filter(t=>t.confirmed);
     const ready=S.gate_age_s!=null&&S.gate_age_s<3;
     const missionFresh=S.mission_age_s!=null&&S.mission_age_s<3;
-    $('go').disabled=!missionFresh||m.state!=='WAITING'||!ready||gate.estop;
+    const scheduled=missionFresh&&m.start_in_s!=null;
+    $('go').disabled=scheduled||!missionFresh||m.state!=='WAITING'||!ready||gate.estop;
     $('estop').disabled=!ready||gate.estop;$('release').disabled=!ready||!gate.estop;
-    $('abort').disabled=!missionFresh||m.state!=='RUNNING';
+    $('abort').disabled=!missionFresh||(m.state!=='RUNNING'&&!scheduled);
     const labels={WAITING:'대기',RUNNING:'주행 중',FINISHED:'종료'};
-    const status=missionFresh?(labels[m.state]||m.state):'상태 수신 대기';
+    const status=scheduled?`출발까지 ${m.start_in_s}초`:missionFresh?(labels[m.state]||m.state):'상태 수신 대기';
     $('state').textContent=status+(m.reason?' · '+m.reason:'');
     $('state').className='pill '+(m.state==='RUNNING'&&missionFresh?'ok':m.state==='FINISHED'?'warn':'');
     $('clock').textContent=`${Math.round(m.elapsed||0)} / ${Math.round(m.duration||600)} s`;
@@ -207,7 +223,7 @@ function render(){
     cells('markers',(S.markers||[]).map(t=>[t.id,fix(t.x),fix(t.y),
         t.captured?'촬영 완료':t.confirmed?'확정':'관측 중',t.observations,metric(t.closest_m,'m')]));
     const goal=S.plan?.at(-1);
-    $('explore').textContent=[m.phase,m.state==='WAITING'?m.waiting_reason:'',
+    $('explore').textContent=[m.phase,scheduled?'로봇 주변에서 물러나세요.':m.state==='WAITING'?m.waiting_reason:'',
         goal?`계획 끝점 (${fix(goal[0])}, ${fix(goal[1])}) · 경로 ${S.plan.length}점`:'경로 수신 대기'].filter(Boolean).join(' · ');
     const pr=S.prior||{},rg=pr.registration||{};
     $('prior').textContent=pr.run_id?`외벽 ${pr.locked?'적용됨':'정합 대기'} · 일치 ${Math.round((rg.inlier||0)*100)}% · 오차 ${metric(rg.median_m,'m')}`:'';
@@ -234,7 +250,9 @@ function render(){
     cells('guard',[
         ['전달',!ready?'수신 대기':gate.estop?'비상정지':gate.active?'임무 활성':'대기'],
         ['충돌 감시',collision[S.collision?.action]||'수신 대기'],
-        ['전방 여유',metric(S.front_clearance,'m')],
+        ['가장 가까운 LiDAR 반사',S.nearest_scan
+            ? `${metric(S.nearest_scan.distance_m,'m')} · ${S.nearest_scan.angle_deg>=0?'왼쪽':'오른쪽'} ${Math.round(Math.abs(S.nearest_scan.angle_deg))}°`
+            : '—'],
         ['바퀴',S.wheels==null?'—':S.wheels?'활성':'비활성'],
         ['배터리',Number.isFinite(S.battery)?Math.round(S.battery*100)+' %':'—'],
         ['도크',S.docked==null?'—':S.docked?'도크 위':'해제']

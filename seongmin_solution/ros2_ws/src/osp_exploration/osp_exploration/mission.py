@@ -1,7 +1,9 @@
 """Explicit start, 600-second deadline, map/marker files, RViz annotations."""
-import csv,json,time,uuid
+import csv,json,math,time,uuid
 from pathlib import Path
 import numpy as np
+import yaml
+from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
 from rclpy.clock import Clock,ClockType
 from rclpy.qos import QoSProfile,DurabilityPolicy
@@ -11,16 +13,17 @@ from nav_msgs.msg import OccupancyGrid
 from visualization_msgs.msg import Marker,MarkerArray
 from tf2_ros import Buffer,TransformListener,TransformException
 from rclpy.time import Time
-from .core import save_grid,atomic_json,reliable_marker_hint,same_marker_position
+from .core import save_grid,atomic_json,reliable_marker_hint,same_marker_position,footprint_cells,world_to_cell
 from .ros_utils import yaw_of,main_node
 from .target_visualization import target_annotations
 from .experiment_paths import allocate_experiment_directory
+from .rollout_viewer import export_rollout
 
 
 class Mission(Node):
     def __init__(self):
         super().__init__('mission')
-        for k,v in {'duration':600.0,'target_count':3,'output_dir':'results','auto_start':False,'require_captures':True}.items():self.declare_parameter(k,v)
+        for k,v in {'duration':600.0,'target_count':3,'output_dir':'results','auto_start':False,'require_captures':True,'start_footprint_radius':0.0,'start_delay':0.0}.items():self.declare_parameter(k,v)
         self.seen_markers={};self.last_visual=0.;self.perception_pipeline={}
         self.phase='MAPPING';self.mapping_snapshot_saved=False;self.state='WAITING';self.reason='';self.run_id=uuid.uuid4().hex[:12];self.started=None;self.finished_elapsed=None;self.start_pose=None;self.map=None;self.markers={};self.captures={};self.last_save=0
         self.output=allocate_experiment_directory(self.get_parameter('output_dir').value,self.run_id)
@@ -43,6 +46,8 @@ class Mission(Node):
         self.timer=self.create_timer(.1,self.tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.wait_reason='Waiting for SLAM /map.'
         self.last_wait_log=0.
+        self.last_readiness_check=-float('inf')
+        self.start_deadline = None
         self.get_logger().info('Automatic start enabled; waiting for SLAM and TF.' if self.get_parameter('auto_start').value else 'Waiting for /mission/start; movement is disabled.')
 
     def on_map(self,msg):self.map=msg
@@ -114,25 +119,75 @@ class Mission(Node):
             self.nav_active_future=self.nav_active_client.call_async(Trigger.Request())
             self.nav_check_at=now
 
-    def start(self,request,response):
-        if self.state!='WAITING':response.message='Run already started; restart launch for a new run.';return response
-        if self.map is None:response.message='Waiting for SLAM /map.';return response
-        try:tf=self.tf.lookup_transform('map','base_link',Time())
-        except TransformException:response.message='Waiting for map->base_link TF.';return response
-        # SLAM starts from odometry origin; refuse an already explored/prelocalized map.
-        t=tf.transform.translation;yaw=yaw_of(tf.transform.rotation)
-        if abs(t.x)>.35 or abs(t.y)>.35 or abs(yaw)>.35:
-            response.message='Map origin must be initial robot pose. Restart fresh SLAM and keep robot stationary.';return response
+    def start_readiness(self):
+        if self.map is None:
+            return None, 'Waiting for SLAM /map.'
+        try:
+            transform = self.tf.lookup_transform('map', 'base_link', Time()).transform
+        except TransformException:
+            return None, 'Waiting for map->base_link TF.'
+        pose = transform.translation
+        yaw = yaw_of(transform.rotation)
+        if abs(pose.x) > .35 or abs(pose.y) > .35 or abs(yaw) > .35:
+            return None, 'Map origin must be initial robot pose. Restart fresh SLAM and keep robot stationary.'
+        radius = self.get_parameter('start_footprint_radius').value
+        if radius > 0:
+            info = self.map.info
+            origin = info.origin
+            cell = world_to_cell(pose.x, pose.y,
+                                 (origin.position.x, origin.position.y, yaw_of(origin.orientation)),
+                                 info.resolution)
+            if not (0 <= cell[0] < info.height and 0 <= cell[1] < info.width):
+                return None, 'Robot pose is outside the SLAM map.'
+            grid = np.asarray(self.map.data).reshape(info.height, info.width)
+            if np.any(footprint_cells(grid, info.resolution, cell, radius) > 25):
+                return None, 'SLAM 지도에서 로봇 외곽 안에 장애물이 감지됐습니다. 주변을 확인하고, 위치를 옮긴 뒤 새 SLAM 세션으로 시작하세요.'
         if not self.nav_active or not self.nav_active_client.service_is_ready():
-            response.message='Waiting for Nav2 lifecycle to become active.'
-            self.wait_reason=response.message
+            return None, 'Waiting for Nav2 lifecycle to become active.'
+        return {'x': pose.x, 'y': pose.y, 'yaw': yaw}, ''
+
+    def start(self,request,response):
+        if self.state != 'WAITING':
+            response.message = 'Run already started; restart launch for a new run.'
             return response
-        self.start_pose={'x':t.x,'y':t.y,'yaw':yaw}
-        self.started=time.monotonic();self.state='RUNNING';self.publish_status();response.success=True;response.message=str(self.output);return response
+        delay = self.get_parameter('start_delay').value
+        if delay > 0 and not self.get_parameter('auto_start').value:
+            if self.start_deadline is None:
+                self.start_deadline = time.monotonic() + delay
+                self.publish_status()
+            response.success = True
+            response.message = f'출발 예약 · {self.start_remaining()}초 안에 로봇 주변에서 물러나세요.'
+            return response
+        response.success = self.begin()
+        response.message = str(self.output) if response.success else self.wait_reason
+        return response
+
+    def start_remaining(self):
+        if self.start_deadline is None:
+            return None
+        return max(1, math.ceil(self.start_deadline - time.monotonic()))
+
+    def begin(self):
+        self.start_pose, self.wait_reason = self.start_readiness()
+        if self.start_pose is None:
+            return False
+        self.started = time.monotonic()
+        self.state = 'RUNNING'
+        self.publish_status()
+        return True
 
     def stop(self,request,response):
-        if self.state=='RUNNING':self.finish('operator_stop')
-        response.success=True;response.message=self.state;return response
+        if self.start_deadline is not None:
+            self.start_deadline = None
+            self.wait_reason = '출발 예약을 취소했습니다.'
+            response.message = self.wait_reason
+        elif self.state == 'RUNNING':
+            self.finish('operator_stop')
+            response.message = self.state
+        else:
+            response.message = self.state
+        response.success = True
+        return response
 
     def save_service(self,request,response):
         try:self.save();response.success=True;response.message=str(self.output)
@@ -144,12 +199,23 @@ class Mission(Node):
     def publish_status(self):
         self.pub.publish(String(data=json.dumps({'state':self.state,'phase':self.phase,'reason':self.reason,'run_id':self.run_id,
             'waiting_reason':self.wait_reason if self.state=='WAITING' else '',
+            'start_in_s':self.start_remaining(),
             'elapsed':self.elapsed(),'duration':self.get_parameter('duration').value,'target_count':self.get_parameter('target_count').value,'seen':len(self.seen_markers),'found':len(self.markers),'captured':len(self.captures),'require_captures':self.get_parameter('require_captures').value,'output_dir':str(self.output)})))
 
     def tick(self):
         if time.monotonic()-self.last_visual>1.:
             self.draw();self.last_visual=time.monotonic()
-        if self.state=='WAITING':self.update_nav_readiness()
+        if self.state=='WAITING':
+            self.update_nav_readiness()
+            now = time.monotonic()
+            if self.start_deadline is not None and now >= self.start_deadline:
+                self.start_deadline = None
+                self.last_readiness_check = now
+                if not self.begin():
+                    self.get_logger().warning(f'Scheduled start blocked: {self.wait_reason}')
+            elif self.start_deadline is None and now - self.last_readiness_check >= 1.:
+                self.last_readiness_check = now
+                _, self.wait_reason = self.start_readiness()
         if self.get_parameter('auto_start').value and self.state=='WAITING':
             response=self.start(None,Trigger.Response())
             self.wait_reason=response.message
@@ -166,7 +232,14 @@ class Mission(Node):
         self.finished_elapsed=self.elapsed();self.state='FINISHED';self.reason=reason
         try:self.publish_status()
         except Exception:pass  # ROS context may already be stopped on SIGINT.
-        self.safe_save();self.get_logger().info(f'Mission finished: {reason}; results: {self.output}')
+        self.safe_save()
+        if (self.output / 'map.yaml').is_file():
+            template = Path(get_package_share_directory('osp_exploration')) / 'web' / 'rollout_viewer.html'
+            try:
+                export_rollout(self.output, template_path=template)
+            except (OSError, ValueError, yaml.YAMLError, TypeError, KeyError) as exc:
+                self.get_logger().warning(f'Rollout map export failed: {exc}')
+        self.get_logger().info(f'Mission finished: {reason}; results: {self.output}')
 
     def safe_save(self):
         try:self.save()

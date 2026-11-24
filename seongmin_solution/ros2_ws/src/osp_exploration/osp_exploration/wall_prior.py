@@ -99,7 +99,7 @@ class WallPrior:
         moved=live@R.T+t
         contained=float(np.mean((moved[:,0]>=left-.25)&(moved[:,0]<=right+.25)&(moved[:,1]>=south-.25)&(moved[:,1]<=north+.25)))
         origin_inside=left<t[0]<right and south<t[1]<north
-        return {'ok':bool(inlier>=.65 and median<=.1 and ambiguity>=1.03 and hint_ok and origin_inside and contained>=.93),'R':R.tolist(),'t':t.tolist(),'yaw':yaw,'inlier':inlier,'median_m':median,'ambiguity_ratio':ambiguity,'wall_cells':len(live),'axes':axes,'heading_hint_used':yaw_hint is not None,'ambiguity_basis':basis,'wall_points_inside_fraction':contained,'start_inside_room':bool(origin_inside)}
+        return {'ok':bool(inlier>=.65 and median<=.1 and ambiguity>=1.03 and hint_ok and origin_inside and contained>=.85),'R':R.tolist(),'t':t.tolist(),'yaw':yaw,'inlier':inlier,'median_m':median,'ambiguity_ratio':ambiguity,'wall_cells':len(live),'axes':axes,'heading_hint_used':yaw_hint is not None,'ambiguity_basis':basis,'wall_points_inside_fraction':contained,'start_inside_room':bool(origin_inside)}
 
     @staticmethod
     def agree(a,b):

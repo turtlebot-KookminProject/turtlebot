@@ -1,4 +1,5 @@
 """ArUco를 검출하고 RGB에 정합된 깊이로 3차원 좌표를 구한다. 마커 크기와 ID는 미리 가정하지 않는다."""
+import math
 import json,time
 from pathlib import Path
 from collections import defaultdict
@@ -17,7 +18,7 @@ from message_filters import Subscriber,ApproximateTimeSynchronizer,TimeSynchroni
 from tf2_ros import Buffer,TransformListener,TransformException
 from .rgbd_input import compatible_depth_grid, registered_camera_frame
 from .core import depth_point,LandmarkTrack,rotation,same_marker_position
-from .inspection import surface_normal,save_capture
+from .inspection import surface_normal,capture_quality,save_capture
 from .ros_utils import apply_tf,main_node
 
 
@@ -120,38 +121,53 @@ class MarkerDetector(Node):
         else:self.stationary_since=None
 
     def maybe_capture(self, mid, image, rgb, polygon, point, normal, K):
-        if self.output is None or mid not in self.confirmed or mid in self.captures:
+        request = self.inspection
+        if (self.output is None or mid not in self.confirmed or mid in self.captures
+                or normal is None or self.odom is None
+                or request.get('run_id') != self.run_id or request.get('id') != mid
+                or request.get('stage') != 'capture' or time.monotonic() - self.request_received > 1.5):
             return
+        height, width = image.shape[:2]
         corners = np.asarray(polygon).reshape(4, 2)
-        if (not np.isfinite(corners).all() or np.any(corners < 0) or
-                np.any(corners >= [image.shape[1], image.shape[0]])):
+        if (not np.isfinite(corners).all() or np.any(corners < 0)
+                or np.any(corners >= [width, height])):
             return
 
-        stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
-        quality = {'distance_m': float(np.linalg.norm(point)),
-                   'center_fraction': (corners.mean(axis=0)/[image.shape[1],image.shape[0]]).tolist()}
-        if normal is not None:
-            angle = np.arccos(np.clip(-np.dot(normal, point)/max(quality['distance_m'],1e-6),-1,1))
-            quality['frontal_angle_deg'] = float(np.degrees(angle))
-        if self.odom is not None:
-            odom_stamp = self.odom.header.stamp.sec + self.odom.header.stamp.nanosec/1e9
-            if abs(odom_stamp-stamp)<=.3:
-                twist=self.odom.twist.twist
-                quality.update(linear_speed_mps=float(np.hypot(twist.linear.x,twist.linear.y)),
-                               angular_speed_radps=float(twist.angular.z))
-                if self.stationary_since is not None:
-                    quality['stationary_seconds'] = max(0.,stamp-self.stationary_since)
-        metadata = {'run_id':self.run_id,'id':mid,'frame_id':'map','image_stamp':stamp,
-                    'camera_frame':self.info.header.frame_id or rgb.header.frame_id,'capture_policy':'first_confirmed_rgb',
-                    'marker_map_xyz':self.tracks[mid].point.tolist(),'corners_px':corners.tolist(),
-                    'camera_K':K.ravel().tolist(),'quality':quality}
+        stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec / 1e9
+        odom_stamp = self.odom.header.stamp.sec + self.odom.header.stamp.nanosec / 1e9
+        if abs(odom_stamp - stamp) > .3 or stamp < request.get('not_before', 0.):
+            return
+        twist = self.odom.twist.twist
+        stationary = 0. if self.stationary_since is None else max(0., stamp - self.stationary_since)
+        okay, quality = capture_quality(corners, width, height, point, normal,
+                                        np.hypot(twist.linear.x, twist.linear.y), twist.angular.z, stationary)
         try:
-            pose=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
-            q=pose.rotation
-            metadata['robot_pose_map']={'x':pose.translation.x,'y':pose.translation.y,
-                                        'q':[q.x,q.y,q.z,q.w]}
+            pose = self.tf.lookup_transform('map', 'base_link', Time.from_msg(rgb.header.stamp)).transform
         except TransformException:
-            pass  # 지도상의 마커 위치는 영상 시각의 카메라 좌표 변환으로 이미 구했다.
+            return
+        q = pose.rotation
+        yaw = math.atan2(2 * (q.w*q.z + q.x*q.y), 1 - 2 * (q.y*q.y + q.z*q.z))
+        marker = self.tracks[mid].point
+        feedback = {'run_id': self.run_id, 'id': mid, 'stamp': stamp, 'okay': okay,
+                    'quality': quality, 'yaw_correction': -float(np.arctan2(point[0], point[2])),
+                    'robot_pose': [pose.translation.x, pose.translation.y, yaw]}
+        if mid in self.normals:
+            nx, ny = self.normals[mid]
+            feedback['view_geometry'] = {
+                **self.approach_geometry.get(mid, {}), 'x': float(marker[0]), 'y': float(marker[1]),
+                'z': float(marker[2]), 'normal_x': nx, 'normal_y': ny,
+            }
+        self.capture_feedback_pub.publish(String(data=json.dumps(feedback)))
+        if not okay:
+            return
+        metadata = {'run_id': self.run_id, 'id': mid, 'frame_id': 'map', 'image_stamp': stamp,
+                    'camera_frame': self.info.header.frame_id or rgb.header.frame_id,
+                    'capture_policy': 'stationary_frontal_rgb',
+                    'marker_map_xyz': marker.tolist(), 'corners_px': corners.tolist(),
+                    'camera_K': K.ravel().tolist(), 'quality': quality,
+                    'navigation_goal': request.get('goal'),
+                    'robot_pose_map': {'x': pose.translation.x, 'y': pose.translation.y,
+                                       'q': [q.x, q.y, q.z, q.w]}}
         try:
             self.captures[mid]=save_capture(self.output,mid,image,metadata)
         except OSError as exc:

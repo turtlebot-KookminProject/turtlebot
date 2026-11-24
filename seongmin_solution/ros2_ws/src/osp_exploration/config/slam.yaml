@@ -15,6 +15,7 @@ slam_toolbox:
     mode: mapping
     debug_logging: false
     throttle_scans: 1
+    scan_queue_size: 1
     transform_publish_period: 0.02
     # Keep the latest map->odom correction available while scan processing waits.
     restamp_tf: true

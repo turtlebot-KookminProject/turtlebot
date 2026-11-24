@@ -261,7 +261,7 @@ def test_surface_facing_view_does_not_add_an_arbitrary_sector_center_spin(explor
     node.complete_camera_view({'x':2.,'y':1.,'yaw':0.,'search_view':True,'sector_visits':0,'reason':'surface_coverage'})
     assert node.sector_visits=={(0,0):1} and node.coverage_sweep is None
 
-def test_unknown_near_start_triggers_bounded_scan(explorer):
+def test_unknown_beyond_seed_search_triggers_bounded_scan(explorer):
     from nav_msgs.msg import OccupancyGrid
     from geometry_msgs.msg import TransformStamped
     node=explorer
@@ -279,7 +279,7 @@ def test_unknown_near_start_triggers_bounded_scan(explorer):
     node.map.info.width=node.map.info.height=20
     node.map.info.resolution=.1
     node.map.info.origin.orientation.w=1.
-    node.map.data=[0 if col<12 else -1 for row in range(20) for col in range(20)]
+    node.map.data=[0 if col<6 else -1 for row in range(20) for col in range(20)]
     node.tick()
     node.tick()
     node.send.assert_called_once()

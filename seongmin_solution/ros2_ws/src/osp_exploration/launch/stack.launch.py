@@ -16,10 +16,29 @@ def setup(context):
     sim=value('use_sim_time').lower()=='true';rviz=value('rviz').lower()=='true'
     if not all(value(k) for k in ['rgb_topic','depth_topic','camera_info_topic']):
         raise RuntimeError('Specify rectified RGB, RGB-registered depth, and matching CameraInfo topics. See README for physical robot setup.')
-    nav=RewrittenYaml(source_file=os.path.join(share,'config','nav2.yaml'),param_rewrites={'use_sim_time':str(sim),'robot_base_frame':value('base_frame'),'base_frame_id':value('base_frame'),'robot_radius':value('robot_radius'),'inflation_radius':str(max(.35,float(value('robot_radius'))+.1))},convert_types=True)
+    robot_radius = float(value('robot_radius'))
+    if not sim and robot_radius < .20:
+        raise RuntimeError('Real TurtleBot4 radius must be at least 0.20 m.')
+    inflation_radius = max(.35, robot_radius + .1) if sim else robot_radius + .01
+    nav=RewrittenYaml(source_file=os.path.join(share,'config','nav2.yaml'),param_rewrites={'use_sim_time':str(sim),'robot_base_frame':value('base_frame'),'base_frame_id':value('base_frame'),'robot_radius':value('robot_radius'),'inflation_radius':str(inflation_radius)},convert_types=True)
     prior=value('wall_prior').lower()=='true'
-    actions=[IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('slam_toolbox'),'launch','online_async_launch.py')),
-              launch_arguments={'use_sim_time':str(sim),'slam_params_file':RewrittenYaml(source_file=os.path.join(share,'config','slam.yaml'),param_rewrites={'base_frame':value('base_frame')},convert_types=True)}.items())]
+    slam = RewrittenYaml(
+        source_file=os.path.join(share, 'config', 'slam.yaml'),
+        param_rewrites={
+            'base_frame': value('base_frame'),
+            'scan_queue_size': '1' if sim else '10',
+            'transform_timeout': '0.5' if sim else '1.5',
+            'minimum_time_interval': '0.1' if sim else '0.2',
+            'minimum_travel_distance': '0.1' if sim else '0.02',
+            'minimum_travel_heading': '0.1' if sim else '0.035',
+        },
+        convert_types=True,
+    )
+    actions = [IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(
+            get_package_share_directory('slam_toolbox'), 'launch', 'online_async_launch.py')),
+        launch_arguments={'use_sim_time': str(sim), 'slam_params_file': slam}.items(),
+    )]
     if prior:
         actions=[GroupAction([SetRemap(src='map',dst='slam/live_map'),*actions]),Node(package='osp_exploration',executable='prior_mapper',parameters=[{'use_sim_time':sim,'yaw_hint':ParameterValue(value('prior_yaw_hint'),value_type=str)}],output='screen')]
     names={'controller_server':'nav2_controller','planner_server':'nav2_planner','smoother_server':'nav2_smoother',
@@ -43,7 +62,7 @@ def setup(context):
             'behavior_server': {'max_rotational_vel': angular},
             'velocity_smoother': {
                 'max_velocity': [linear, 0., angular],
-                'min_velocity': [-0.1, 0., -angular],
+                'min_velocity': [-0.1 if sim else 0.0, 0., -angular],
             },
         }
     if drive_by_search:
@@ -64,11 +83,11 @@ def setup(context):
     }
     actions.extend([
         Node(package='osp_exploration',executable='marker_detector',parameters=[common,{**camera,'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
-        Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'auto_start':value('auto_start').lower()=='true'}],output='screen'),
-        Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':revisit_weight,'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,float(value('robot_radius'))+.07)}],output='screen'),
+        Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'start_footprint_radius':0.0 if sim else robot_radius,'start_delay':0.0 if sim else 8.0,'auto_start':value('auto_start').lower()=='true'}],output='screen'),
+        Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'forward_escape':not sim,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':revisit_weight,'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,robot_radius+.07) if sim else robot_radius+.07}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
     if value('dashboard').lower()=='true':
-        actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),**camera,'speed_limit':0.0 if sim and not max_sim_speed else linear,'angular_limit':0.0 if sim and not max_sim_speed else angular,'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
+        actions.append(Node(package='osp_exploration',executable='dashboard',parameters=[common,{'port':int(value('dashboard_port')),**camera,'speed_limit':0.0 if sim and not max_sim_speed else linear,'angular_limit':0.0 if sim and not max_sim_speed else angular,'rollout_dir':value('output_dir'),'recording_dir':os.path.join(value('output_dir'),'web_recordings')}],output='screen'))
     if rviz:actions.append(Node(package='rviz2',executable='rviz2',arguments=['-d',os.path.join(share,'rviz','mission.rviz')],parameters=[common],output='screen'))
     return actions
 

@@ -10,10 +10,12 @@ from rclpy.time import Time
 from rclpy.clock import Clock,ClockType
 from nav_msgs.msg import OccupancyGrid
 from action_msgs.msg import GoalStatus
-from nav2_msgs.action import NavigateToPose,Spin
+from nav2_msgs.action import DriveOnHeading,NavigateToPose,Spin
 from std_msgs.msg import String
+from sensor_msgs.msg import LaserScan
+from rclpy.qos import qos_profile_sensor_data
 from tf2_ros import Buffer,TransformListener,TransformException
-from .core import TravelHistory,grid_travel_distances,frontier_goals,inspection_goals,NavigationProgress,navigation_mask,world_to_cell,reliable_marker_hint
+from .core import TravelHistory,grid_travel_distances,frontier_goals,inspection_goals,NavigationProgress,footprint_cells,forward_escape_clear,scan_clears_cells,navigation_region,world_to_cell,reliable_marker_hint
 from .inspection import marker_view_goal
 from .wall_prior import long_wall_points
 from .search_views import SurfaceReadability,coverage_route,transit_camera_view,visible_surfaces,sector_key
@@ -25,6 +27,10 @@ class Explorer(Node):
         super().__init__('explorer')
         for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':6.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False,'mapping_budget_seconds':150.0,'coarse_mapping_min_seconds':60.0,'coarse_mapping_known_fraction':.90,'camera_view_range':1.0,'camera_face_bins':8,'minimum_search_marker_m':0.0,'coverage_dispersion_weight':.18,'revisit_weight':0.0}.items():self.declare_parameter(k,v)
         self.declare_parameter('drive_by_search', False)
+        self.declare_parameter('forward_escape', False)
+        self.forward_escape = self.get_parameter('forward_escape').value
+        self.forward_escape_used = False
+        self.escape_scan = None
         self.declare_parameter('revisit_radius_m', 5.)
         self.declare_parameter('revisit_sigma_m', 5./3.)
         self.declare_parameter('captured_marker_radius_m', 3.)
@@ -53,8 +59,11 @@ class Explorer(Node):
         self.phase='MAPPING';self.mapping_started=None;self.frontiers_empty_since=None;self.mapping_known_peak=0
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.nav=ActionClient(self,NavigateToPose,'navigate_to_pose');self.spin=ActionClient(self,Spin,'spin')
+        self.forward = ActionClient(self, DriveOnHeading, 'drive_on_heading')
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid,'map',self.on_map,qos)
+        if self.forward_escape:
+            self.create_subscription(LaserScan, 'scan', self.on_escape_scan, qos_profile_sensor_data)
         self.create_subscription(String,'camera/observations',self.on_camera_observation,10)
         self.create_subscription(String,'mission/status',self.on_state,qos)
         self.create_subscription(String,'/prior/status',self.on_prior,qos)
@@ -64,6 +73,25 @@ class Explorer(Node):
         self.phase_pub=self.create_publisher(String,'mission/exploration_phase',qos)
         self.inspection_pub=self.create_publisher(String,'mission/inspection',10)
         self.create_timer(.5,self.tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def on_escape_scan(self, scan):
+        self.escape_scan = scan, time.monotonic()
+
+    def escape_scan_clear(self, xs, ys, resolution):
+        if self.escape_scan is None:
+            return False
+        scan, received = self.escape_scan
+        age = (self.get_clock().now().nanoseconds - Time.from_msg(scan.header.stamp).nanoseconds) / 1e9
+        if time.monotonic() - received > .35 or not -.05 <= age <= .35:
+            return False
+        try:
+            transform = self.tf.lookup_transform('base_link', scan.header.frame_id, Time()).transform
+        except TransformException:
+            return False
+        origin = transform.translation
+        return scan_clears_cells(xs, ys, resolution, (origin.x, origin.y, yaw_of(transform.rotation)),
+                                 scan.ranges, scan.angle_min, scan.angle_increment,
+                                 scan.range_min, scan.range_max)
 
     def on_map(self,msg):
         self.map=msg;self.map_resolution_for_completion=msg.info.resolution
@@ -76,6 +104,7 @@ class Explorer(Node):
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.capture_positions.clear()
             self.last_blocked_scan = -math.inf
+            self.forward_escape_used = False
             self.frontier_arrivals.clear()
             self.frontier_focus = None
             self.frontier_focus_remaining = 0
@@ -465,26 +494,41 @@ class Explorer(Node):
         grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
         origin=(o.position.x,o.position.y,yaw_of(o.orientation))
         cell=world_to_cell(t.x,t.y,origin,m.info.resolution)
-        safe=navigation_mask(grid,m.info.resolution,cell,self.get_parameter('clearance_radius').value)
-        if not (0<=cell[0]<grid.shape[0] and 0<=cell[1]<grid.shape[1]) or not safe[cell]:
+        safe, seed = navigation_region(grid, m.info.resolution, cell, self.get_parameter('clearance_radius').value)
+        if seed is None:
             self.frontiers_empty_since=None
-            self.get_logger().warning('Current pose lacks a collision-safe escape; mapping is not complete.',throttle_duration_sec=10.)
             rr,cc=cell
             if not (0<=rr<grid.shape[0] and 0<=cc<grid.shape[1]):return
-            radius=max(.25,self.get_parameter('clearance_radius').value-.07)
-            cells=math.ceil(radius/m.info.resolution)
-            r0,r1=max(0,rr-cells),min(grid.shape[0],rr+cells+1)
-            c0,c1=max(0,cc-cells),min(grid.shape[1],cc+cells+1)
-            rows,cols=np.ogrid[r0:r1,c0:c1]
-            footprint=((rows-rr)**2+(cols-cc)**2)*m.info.resolution**2<radius**2
-            local=grid[r0:r1,c0:c1][footprint]
-            if (np.any(local<0) and not np.any(local>25) and self.spin.server_is_ready() and
+            radius=max(.20,self.get_parameter('clearance_radius').value-.07)
+            local=footprint_cells(grid,m.info.resolution,cell,radius)
+            if np.any(local>25):
+                self.get_logger().warning('SLAM shows an obstacle inside the robot footprint. Check the area and reposition the robot before restarting.',throttle_duration_sec=10.)
+                return
+            self.get_logger().warning('Current pose lacks a collision-safe escape; mapping is not complete.',throttle_duration_sec=10.)
+            if self.forward_escape:
+                if not self.forward_escape_used and self.forward.server_is_ready():
+                    for distance in (.20, .10, .05):
+                        if not forward_escape_clear(grid, m.info.resolution, origin,
+                                                    (t.x, t.y, robot_yaw), radius, distance,
+                                                    self.escape_scan_clear):
+                            continue
+                        self.forward_escape_used = True
+                        goal = DriveOnHeading.Goal()
+                        goal.target.x = distance
+                        goal.speed = .08
+                        goal.time_allowance.sec = 6
+                        self.planning_event('forward_escape', {'distance': distance, 'speed': .08})
+                        self.send(self.forward, goal, 'forward_escape')
+                        break
+                return
+            if (np.any(local<0) and self.spin.server_is_ready() and
                     time.monotonic()-self.last_blocked_scan>=8.):
                 self.last_blocked_scan=time.monotonic()
                 g=Spin.Goal();g.target_yaw=math.pi/2;g.time_allowance.sec=12
                 self.planning_event('blocked_pose_scan',{'angle':g.target_yaw})
                 self.send(self.spin,g,'spin')
             return
+        cell = seed
         for cue in available:
             p=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
             if p is not None:
@@ -512,7 +556,7 @@ class Explorer(Node):
             capture_weight=self.get_parameter('captured_marker_weight').value)
         options=frontier_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value,
                                min_cells=max(4,math.ceil(self.get_parameter('min_frontier_length').value/m.info.resolution)),
-                               multipliers=multipliers)
+                               multipliers=multipliers, min_distance=.35)
         now=self.now();cooldown=self.get_parameter('retry_cooldown').value
         idle_scan_interval=15. if self.drive_by_search else self.get_parameter('scan_interval').value
         self.visits=[v for v in self.visits if now-v[2]<cooldown]

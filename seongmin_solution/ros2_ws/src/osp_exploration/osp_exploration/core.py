@@ -37,31 +37,115 @@ def same_marker_position(a,b):
     return math.dist(a,b)<=.12
 
 
-def navigation_mask(grid,resolution,robot_cell,radius):
-    """미탐색 셀과 장애물에 여유 거리를 적용하고, 여유 거리 때문에 갇힌 경우에만 짧은 탈출 경로를 허용한다.
+def footprint_cells(grid, resolution, robot_cell, radius):
+    """Return map cells whose centers fall inside the circular robot footprint."""
+    row, col = robot_cell
+    reach = math.ceil(radius / resolution)
+    r0, r1 = max(0, row - reach), min(grid.shape[0], row + reach + 1)
+    c0, c1 = max(0, col - reach), min(grid.shape[1], col + reach + 1)
+    rows, cols = np.ogrid[r0:r1, c0:c1]
+    inside = np.hypot(rows - row, cols - col) * resolution < radius
+    return grid[r0:r1, c0:c1][inside]
 
-    로봇 몸체 반경(여유를 포함한 반경에서 7cm를 뺀 값, 최소 25cm)은 줄이지 않는다.
-    현재 위치에서 전체 여유 거리를 확보한 셀까지 이어지는 경로만 추가한다."""
-    free=(grid>=0)&(grid<=25)
-    clearance=ndimage.distance_transform_edt(np.pad(free,1))[1:-1,1:-1]*resolution
-    safe=free&(clearance>=radius);rr,cc=robot_cell
-    if not (0<=rr<grid.shape[0] and 0<=cc<grid.shape[1]):return safe
-    if safe[rr,cc]:return safe
-    physical=max(.25,radius-.07)
-    if clearance[rr,cc]<physical:return safe
-    queue=deque([(rr,cc)]);parents={(rr,cc):None};end=None
+
+def forward_escape_clear(grid, resolution, origin, pose, radius, distance, scan_clear=None):
+    """Check the straight swept footprint, allowing unknown cells only under the stationary robot."""
+    x, y, yaw = pose
+    row, col = world_to_cell(x, y, origin, resolution)
+    cells = math.ceil((radius + distance) / resolution) + 1
+    if not (cells <= row < grid.shape[0] - cells and cells <= col < grid.shape[1] - cells):
+        return False
+    rows, cols = np.ogrid[row-cells:row+cells+1, col-cells:col+cells+1]
+    ox, oy, map_yaw = origin
+    local_x = (cols + .5) * resolution
+    local_y = (rows + .5) * resolution
+    dx = ox + math.cos(map_yaw) * local_x - math.sin(map_yaw) * local_y - x
+    dy = oy + math.sin(map_yaw) * local_x + math.cos(map_yaw) * local_y - y
+    along = math.cos(yaw) * dx + math.sin(yaw) * dy
+    across = -math.sin(yaw) * dx + math.cos(yaw) * dy
+    swept = np.hypot(along - np.clip(along, 0., distance), across) <= radius
+    current_footprint = np.hypot(along, across) <= radius
+    limits = grid[row-cells:row+cells+1, col-cells:col+cells+1]
+    if np.any(swept & (limits > 25)):
+        return False
+    unknown = swept & (limits < 0) & ~current_footprint
+    return not np.any(unknown) or (
+        scan_clear is not None and scan_clear(along[unknown], across[unknown], resolution)
+    )
+
+
+def scan_clears_cells(xs, ys, resolution, sensor_pose, ranges, angle_min, angle_step,
+                      range_min, range_max):
+    """Verify unknown grid cells using adjacent valid LiDAR rays past each cell."""
+    if angle_step == 0 or len(ranges) < 2:
+        return False
+    x, y, yaw = sensor_pose
+    dx, dy = xs - x, ys - y
+    angles = (np.arctan2(dy, dx) - yaw - angle_min + math.pi) % (2 * math.pi) - math.pi
+    span = (len(ranges) - 1) * abs(angle_step)
+    full_circle = span >= 2 * math.pi - 2 * abs(angle_step)
+    indices = angles / angle_step
+    if full_circle:
+        indices %= len(ranges)
+    elif np.any((indices < 0) | (indices >= len(ranges) - 1)):
+        return False
+    before = np.floor(indices).astype(int)
+    after = (before + 1) % len(ranges)
+    rays = np.asarray(ranges)[np.stack((before, after))]
+    distance = np.hypot(dx, dy)
+    margin = resolution / math.sqrt(2)
+    return bool(np.all((distance - margin >= range_min) &
+                       np.all(np.isfinite(rays) & (rays <= range_max) &
+                              (rays > distance + margin), axis=0)))
+
+
+
+def navigation_region(grid, resolution, robot_cell, radius):
+    """Build a known-free path mask and choose its start near the robot.
+
+    Unknown cells do not inflate obstacles. When the robot center is unknown,
+    search its existing footprint for a known-free seed without crossing occupied cells.
+    """
+    free = (grid >= 0) & (grid <= 25)
+    clearance = ndimage.distance_transform_edt(np.pad(grid <= 25, 1))[1:-1, 1:-1] * resolution
+    safe = free & (clearance >= radius)
+    row, col = robot_cell
+    if not (0 <= row < grid.shape[0] and 0 <= col < grid.shape[1]):
+        return safe, None
+    physical = max(.20, radius - .07)
+    if clearance[robot_cell] < physical:
+        return safe, None
+    if safe[robot_cell]:
+        return safe, robot_cell
+
+    unknown_start = grid[robot_cell] < 0
+    queue = deque([robot_cell])
+    parents = {robot_cell: None}
     while queue:
-        r,c=queue.popleft()
-        if safe[r,c]:end=(r,c);break
-        for dr,dc in [(-1,0),(1,0),(0,-1),(0,1)]:
-            nr,nc=r+dr,c+dc
-            if (0<=nr<grid.shape[0] and 0<=nc<grid.shape[1] and
-                (nr,nc) not in parents and math.hypot(nr-rr,nc-cc)*resolution<=.4 and
-                free[nr,nc] and clearance[nr,nc]>=physical):
-                parents[nr,nc]=(r,c);queue.append((nr,nc))
-    while end is not None:
-        safe[end]=True;end=parents[end]
-    return safe
+        cell = queue.popleft()
+        if safe[cell]:
+            seed = cell
+            while cell is not None and free[cell]:
+                safe[cell] = True
+                seed, cell = cell, parents[cell]
+            return safe, seed
+        r, c = cell
+        for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            nr, nc = r + dr, c + dc
+            neighbor = (nr, nc)
+            if (neighbor in parents or not (0 <= nr < grid.shape[0] and 0 <= nc < grid.shape[1])
+                    or clearance[neighbor] < physical):
+                continue
+            offset = math.hypot(nr - row, nc - col) * resolution
+            if offset <= .35 and (free[neighbor] or
+                                  (unknown_start and grid[cell] < 0 and offset <= physical)):
+                parents[neighbor] = cell
+                queue.append(neighbor)
+    return safe, None
+
+
+def navigation_mask(grid, resolution, robot_cell, radius):
+    return navigation_region(grid, resolution, robot_cell, radius)[0]
 
 
 class TravelHistory:
@@ -161,17 +245,19 @@ def grid_travel_distances(safe,start,resolution,*,with_predecessors=False,multip
     return result.reshape(safe.shape)
 
 
-def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, multipliers=None):
+def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, multipliers=None, *, min_distance=0.):
     """도달 가능한 안전 지점만 목표로 삼는다. 미탐색 셀과 점유 셀은 통과할 수 없다.
 
     자유 공간과 미탐색 영역의 경계를 묶고, 경계에서 여유를 둔 자유 셀을 고른다.
     이동 비용은 도달 가능한 셀을 따라 계산한다."""
     grid=np.asarray(grid);free=(grid>=0)&(grid<=25);unknown=grid<0
-    clearance=ndimage.distance_transform_edt(np.pad(free,1))[1:-1,1:-1]*resolution
-    rr,cc=world_to_cell(*robot_xy,origin,resolution)
-    safe=navigation_mask(grid,resolution,(rr,cc),radius)
-    if not (0<=rr<grid.shape[0] and 0<=cc<grid.shape[1]) or not safe[rr,cc]:return []
-    distance=grid_travel_distances(safe,(rr,cc),resolution,multipliers=multipliers);reachable=np.isfinite(distance)
+    robot_cell = world_to_cell(*robot_xy, origin, resolution)
+    safe, seed = navigation_region(grid, resolution, robot_cell, radius)
+    if seed is None:
+        return []
+    distance = grid_travel_distances(safe, seed, resolution, multipliers=multipliers)
+    distance += math.hypot(seed[0] - robot_cell[0], seed[1] - robot_cell[1]) * resolution
+    reachable = np.isfinite(distance)
     boundary=free & ndimage.binary_dilation(unknown)
     labels,n=ndimage.label(boundary)
     result=[]
@@ -191,7 +277,7 @@ def frontier_goals(grid, resolution, origin, robot_xy, radius=.28, min_cells=4, 
         cells=np.argwhere(local_labels==label)
         near=ndimage.distance_transform_edt(local_labels!=label)*resolution
         local_distance=distance[r0:r1,c0:c1]
-        candidates=np.argwhere(reachable[r0:r1,c0:c1] & (near<=max_near) & (near>=radius*.8))
+        candidates=np.argwhere(reachable[r0:r1,c0:c1] & (local_distance>=min_distance) & (near<=max_near) & (near>=radius*.8))
         if not len(candidates):continue
         costs=local_distance[candidates[:,0],candidates[:,1]]+3*near[candidates[:,0],candidates[:,1]]
         lr,lc=candidates[np.argmin(costs)];r,c=lr+r0,lc+c0
@@ -242,9 +328,12 @@ def inspection_goals(grid,resolution,origin,robot_xy,radius=.28,spacing=.8):
     이미 관측한 면에서 2m 이내의 안전한 셀을 표본으로 고른다."""
     a=np.asarray(grid);free=(a>=0)&(a<=25)
     rr,cc=world_to_cell(*robot_xy,origin,resolution)
-    safe=navigation_mask(a,resolution,(rr,cc),radius)
-    if not (0<=rr<a.shape[0] and 0<=cc<a.shape[1]) or not safe[rr,cc]:return []
-    distances=grid_travel_distances(safe,(rr,cc),resolution);reachable=np.isfinite(distances)
+    safe, seed = navigation_region(a, resolution, (rr, cc), radius)
+    if seed is None:
+        return []
+    distances = grid_travel_distances(safe, seed, resolution)
+    distances += math.hypot(seed[0] - rr, seed[1] - cc) * resolution
+    reachable = np.isfinite(distances)
     occupied=a>=65
     if not occupied.any():return []
     surface_distance,indices=ndimage.distance_transform_edt(~occupied,return_indices=True)
