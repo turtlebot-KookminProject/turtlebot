@@ -1,0 +1,3546 @@
+{
+  "run": "20261123_195556",
+  "map_sha256": "de179f5e5f052f7446592713346aced15a48affcc53988c343b29b30b9e59921",
+  "legs": [
+    {
+      "source": "trail",
+      "start": [
+        -0.07402811888941949,
+        0.09813581109055194
+      ],
+      "goal": [
+        -0.1402581679889376,
+        3.2426864822471804
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        -0.1402581679889376,
+        3.2426864822471804
+      ],
+      "goal": [
+        -0.6250958763895272,
+        6.327210505548807
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        -0.6250958763895272,
+        6.327210505548807
+      ],
+      "goal": [
+        -0.13532229507707488,
+        9.823868788970042
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        -0.13532229507707488,
+        9.823868788970042
+      ],
+      "goal": [
+        1.5367184888320236,
+        10.609208049065863
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        1.5367184888320236,
+        10.609208049065863
+      ],
+      "goal": [
+        3.1615802582549173,
+        9.727607914915312
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        3.1615802582549173,
+        9.727607914915312
+      ],
+      "goal": [
+        0.08944153133465671,
+        11.483877622328594
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        0.08944153133465671,
+        11.483877622328594
+      ],
+      "goal": [
+        3.1699802941153257,
+        10.029020009331735
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        3.1699802941153257,
+        10.029020009331735
+      ],
+      "goal": [
+        6.634754428108236,
+        9.062325220913248
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        6.634754428108236,
+        9.062325220913248
+      ],
+      "goal": [
+        7.733540217107291,
+        6.172582922489278
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        7.733540217107291,
+        6.172582922489278
+      ],
+      "goal": [
+        8.107278873641784,
+        2.681694931854674
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        8.107278873641784,
+        2.681694931854674
+      ],
+      "goal": [
+        8.646836352029236,
+        0.8042769338163349
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        8.646836352029236,
+        0.8042769338163349
+      ],
+      "goal": [
+        7.9314798432745635,
+        3.984321330868538
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        7.9314798432745635,
+        3.984321330868538
+      ],
+      "goal": [
+        5.267281611983588,
+        2.98287058110652
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        5.267281611983588,
+        2.98287058110652
+      ],
+      "goal": [
+        2.6721991757680357,
+        2.968281244818932
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        2.6721991757680357,
+        2.968281244818932
+      ],
+      "goal": [
+        1.7925342231922152,
+        6.085426214242804
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        1.7925342231922152,
+        6.085426214242804
+      ],
+      "goal": [
+        -1.4934664372317248,
+        6.219405863407386
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        -1.4934664372317248,
+        6.219405863407386
+      ],
+      "goal": [
+        0.07819823479845545,
+        4.146712321341485
+      ]
+    },
+    {
+      "source": "trail",
+      "start": [
+        0.07819823479845545,
+        4.146712321341485
+      ],
+      "goal": [
+        -0.16523532006217492,
+        2.7290620684074574
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -0.0745898378568012,
+        0.09719866788575209
+      ],
+      "goal": [
+        -0.49636362055148053,
+        -0.013250331662822745
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -0.07229126330113482,
+        3.5243048555787517
+      ],
+      "goal": [
+        -0.24636361682619023,
+        3.78674972496159
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -0.42855638357059445,
+        6.2853914641758495
+      ],
+      "goal": [
+        -0.7463636242767708,
+        6.286749762214493
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -1.7083669550266254,
+        6.268990644780106
+      ],
+      "goal": [
+        -1.398685786831603,
+        6.358559365380978
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -0.30706186047415823,
+        4.7566584192176
+      ],
+      "goal": [
+        -0.6960867241826838,
+        4.765829769806057
+      ]
+    },
+    {
+      "source": "scan_reposition",
+      "start": [
+        -0.7750937447672146,
+        1.7735864426886692
+      ],
+      "goal": [
+        -0.4950250109498393,
+        1.7678179584216807
+      ]
+    }
+  ],
+  "planners": {
+    "NavFn": {
+      "allow_unknown": true,
+      "plugin": "nav2_navfn_planner::NavfnPlanner",
+      "tolerance": 0.5,
+      "use_astar": false
+    },
+    "Smac2D": {
+      "allow_unknown": true,
+      "cost_travel_multiplier": 2.0,
+      "plugin": "nav2_smac_planner::SmacPlanner2D",
+      "tolerance": 0.5
+    },
+    "ThetaStar": {
+      "allow_unknown": true,
+      "plugin": "nav2_theta_star_planner::ThetaStarPlanner"
+    },
+    "costmap_update_timeout": 1.0,
+    "enable_stamped_cmd_vel": true,
+    "expected_planner_frequency": 20.0,
+    "planner_plugins": [
+      "NavFn",
+      "Smac2D",
+      "ThetaStar"
+    ],
+    "use_sim_time": false
+  },
+  "results": {
+    "0.175": [
+      {
+        "i": 0,
+        "key": "NavFn",
+        "status": 4,
+        "n": 127,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2132985813995387,
+        "end_error": 0.0,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 1.300506
+      },
+      {
+        "i": 0,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.104901190997176,
+        "end_error": 0.058077185158982796,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.678536
+      },
+      {
+        "i": 0,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.100409854733636,
+        "end_error": 0.025321239004028495,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 2.190106
+      },
+      {
+        "i": 1,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.224001131806822,
+        "end_error": 0.056581684160331915,
+        "min_lethal_center": 0.42720019363165534,
+        "ms": 0.911749
+      },
+      {
+        "i": 1,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.168487247983209,
+        "end_error": 0.02203154922647021,
+        "min_lethal_center": 0.44721360216395983,
+        "ms": 0.378793
+      },
+      {
+        "i": 1,
+        "key": "NavFn",
+        "status": 4,
+        "n": 125,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.151914441333358,
+        "end_error": 0.0,
+        "min_lethal_center": 0.36400549988813047,
+        "ms": 0.399971
+      },
+      {
+        "i": 2,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.561552865880103,
+        "end_error": 0.011434758099449303,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.58828
+      },
+      {
+        "i": 2,
+        "key": "NavFn",
+        "status": 4,
+        "n": 141,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.538299454554587,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3041381310469222,
+        "ms": 0.870411
+      },
+      {
+        "i": 2,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.586187881567045,
+        "end_error": 0.0465665174925078,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 1.147729
+      },
+      {
+        "i": 3,
+        "key": "NavFn",
+        "status": 4,
+        "n": 73,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8468801634625158,
+        "end_error": 0.0,
+        "min_lethal_center": 1.3124404943975558,
+        "ms": 0.835595
+      },
+      {
+        "i": 3,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9147701832579576,
+        "end_error": 0.017723270615649867,
+        "min_lethal_center": 1.2854960323736275,
+        "ms": 0.884053
+      },
+      {
+        "i": 3,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 37,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8866931417577038,
+        "end_error": 0.020184987629261273,
+        "min_lethal_center": 1.328533045355327,
+        "ms": 0.14048
+      },
+      {
+        "i": 4,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 33,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8691672981140965,
+        "end_error": 0.047002560260087645,
+        "min_lethal_center": 0.5500000081956387,
+        "ms": 0.578489
+      },
+      {
+        "i": 4,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.854761090385786,
+        "end_error": 0.011809732909809217,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.173999
+      },
+      {
+        "i": 4,
+        "key": "NavFn",
+        "status": 4,
+        "n": 74,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8880481045619264,
+        "end_error": 0.0,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.703819
+      },
+      {
+        "i": 5,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 66,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5421790171502376,
+        "end_error": 0.022342711308499866,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 0.295982
+      },
+      {
+        "i": 5,
+        "key": "NavFn",
+        "status": 4,
+        "n": 142,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5626671072185347,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 1.053449
+      },
+      {
+        "i": 5,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6144550039499737,
+        "end_error": 0.04213695492867022,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 1.277454
+      },
+      {
+        "i": 6,
+        "key": "NavFn",
+        "status": 4,
+        "n": 137,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4506597885896784,
+        "end_error": 0.0,
+        "min_lethal_center": 0.88600227053593,
+        "ms": 0.8697
+      },
+      {
+        "i": 6,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5683094203455865,
+        "end_error": 0.053953851771503185,
+        "min_lethal_center": 0.8381527432014595,
+        "ms": 1.53456
+      },
+      {
+        "i": 6,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 66,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.383601503007778,
+        "end_error": 0.018725403552797042,
+        "min_lethal_center": 0.8631338379432997,
+        "ms": 0.275937
+      },
+      {
+        "i": 7,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.816901606374511,
+        "end_error": 0.02008437826490061,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 1.711237
+      },
+      {
+        "i": 7,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 73,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.637432371645491,
+        "end_error": 0.02095344253051842,
+        "min_lethal_center": 0.5099019589574096,
+        "ms": 0.42014
+      },
+      {
+        "i": 7,
+        "key": "NavFn",
+        "status": 4,
+        "n": 143,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.607717437448925,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 1.387176
+      },
+      {
+        "i": 8,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.35544010209044,
+        "end_error": 0.021958118684129828,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.279955
+      },
+      {
+        "i": 8,
+        "key": "NavFn",
+        "status": 4,
+        "n": 130,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3569826463122956,
+        "end_error": 0.0,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 1.061065
+      },
+      {
+        "i": 8,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 63,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4727922578844224,
+        "end_error": 0.02997793355387216,
+        "min_lethal_center": 0.15811388536449944,
+        "ms": 0.619122
+      },
+      {
+        "i": 9,
+        "key": "NavFn",
+        "status": 4,
+        "n": 140,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.538179840604494,
+        "end_error": 0.0,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.856602
+      },
+      {
+        "i": 9,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.573029423848942,
+        "end_error": 0.04750720061349799,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 4.228482
+      },
+      {
+        "i": 9,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5430870217622914,
+        "end_error": 0.014066887118091646,
+        "min_lethal_center": 0.36400549988813047,
+        "ms": 0.173245
+      },
+      {
+        "i": 10,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0006032128213724,
+        "end_error": 0.02038663616444626,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 1.91729
+      },
+      {
+        "i": 10,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9372941402330046,
+        "end_error": 0.015798689689292683,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.120854
+      },
+      {
+        "i": 10,
+        "key": "NavFn",
+        "status": 4,
+        "n": 79,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0045332738432107,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.328245
+      },
+      {
+        "i": 11,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.241599781943619,
+        "end_error": 0.028712157910569764,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.145543
+      },
+      {
+        "i": 11,
+        "key": "NavFn",
+        "status": 4,
+        "n": 130,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.286836632782483,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.430184
+      },
+      {
+        "i": 11,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3479986109552224,
+        "end_error": 0.04153090234589183,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.622261
+      },
+      {
+        "i": 12,
+        "key": "NavFn",
+        "status": 4,
+        "n": 125,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.279326316119692,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 0.391225
+      },
+      {
+        "i": 12,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 60,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.343502934076516,
+        "end_error": 0.05473581826579104,
+        "min_lethal_center": 0.15811388536449944,
+        "ms": 0.565307
+      },
+      {
+        "i": 12,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 60,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2451595465865077,
+        "end_error": 0.019443039127087093,
+        "min_lethal_center": 0.18027756645954449,
+        "ms": 0.140647
+      },
+      {
+        "i": 13,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 58,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2604614016788203,
+        "end_error": 0.07586312830644973,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 4.931339
+      },
+      {
+        "i": 13,
+        "key": "ThetaStar",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 13,
+        "key": "NavFn",
+        "status": 4,
+        "n": 127,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4458852696204625,
+        "end_error": 0.0999999940395358,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 4.3005
+      },
+      {
+        "i": 14,
+        "key": "ThetaStar",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 14,
+        "key": "NavFn",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 14,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.810660228563083,
+        "end_error": 0.04442089349308311,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.96465
+      },
+      {
+        "i": 15,
+        "key": "NavFn",
+        "status": 4,
+        "n": 132,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.34352878853099,
+        "end_error": 0.0,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 0.377248
+      },
+      {
+        "i": 15,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 67,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 99,
+        "length": 3.3110148501866847,
+        "end_error": 0.037580387896720226,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.70746
+      },
+      {
+        "i": 15,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 67,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 81,
+        "length": 3.330612679107929,
+        "end_error": 0.0022249562116295816,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 0.118468
+      },
+      {
+        "i": 16,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.615899596859485,
+        "end_error": 0.04838021449268484,
+        "min_lethal_center": 0.22360680108197992,
+        "ms": 0.418467
+      },
+      {
+        "i": 16,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.5895391885061163,
+        "end_error": 0.0313810163726752,
+        "min_lethal_center": 0.2828427166893039,
+        "ms": 0.175547
+      },
+      {
+        "i": 16,
+        "key": "NavFn",
+        "status": 4,
+        "n": 104,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.6230240740303317,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2828427166893039,
+        "ms": 0.722692
+      },
+      {
+        "i": 17,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4702493081319807,
+        "end_error": 0.023127613284838047,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 0.185967
+      },
+      {
+        "i": 17,
+        "key": "NavFn",
+        "status": 4,
+        "n": 57,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4535624575763133,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2915475990866627,
+        "ms": 0.6064
+      },
+      {
+        "i": 17,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.483951473766788,
+        "end_error": 0.03655949474504508,
+        "min_lethal_center": 0.2549509794787048,
+        "ms": 0.306778
+      },
+      {
+        "i": 18,
+        "key": "NavFn",
+        "status": 4,
+        "n": 18,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46637242048380073,
+        "end_error": 0.0,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 1.621183
+      },
+      {
+        "i": 18,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46213204124226825,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.39051248961442214,
+        "ms": 2.520259
+      },
+      {
+        "i": 18,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4307886617124466,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.36055513291908897,
+        "ms": 0.187222
+      },
+      {
+        "i": 19,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.312132039007094,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 0.144287
+      },
+      {
+        "i": 19,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2943174802543059,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.6103277898812778,
+        "ms": 0.051262
+      },
+      {
+        "i": 19,
+        "key": "NavFn",
+        "status": 4,
+        "n": 11,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30160122774494363,
+        "end_error": 0.0,
+        "min_lethal_center": 0.6103277898812778,
+        "ms": 0.57987
+      },
+      {
+        "i": 20,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.8485281500679115,
+        "ms": 0.078211
+      },
+      {
+        "i": 20,
+        "key": "NavFn",
+        "status": 4,
+        "n": 12,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.32702862261694665,
+        "end_error": 0.0,
+        "min_lethal_center": 0.8514693309842017,
+        "ms": 0.573719
+      },
+      {
+        "i": 20,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.8139410419336518,
+        "ms": 0.190821
+      },
+      {
+        "i": 21,
+        "key": "NavFn",
+        "status": 4,
+        "n": 12,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.347227711785125,
+        "end_error": 0.0,
+        "min_lethal_center": 0.4609772297337403,
+        "ms": 0.60799
+      },
+      {
+        "i": 21,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3414213613248842,
+        "end_error": 0.026517174127353136,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.165629
+      },
+      {
+        "i": 21,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3256616586510308,
+        "end_error": 0.009956103466311655,
+        "min_lethal_center": 0.45276926365365855,
+        "ms": 0.097377
+      },
+      {
+        "i": 22,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.033205345355841555,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.747716
+      },
+      {
+        "i": 22,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.0022539521715664954,
+        "min_lethal_center": 0.4031128934217776,
+        "ms": 0.079844
+      },
+      {
+        "i": 22,
+        "key": "NavFn",
+        "status": 4,
+        "n": 14,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3847671475142719,
+        "end_error": 0.0,
+        "min_lethal_center": 0.4031128934217776,
+        "ms": 0.588658
+      },
+      {
+        "i": 23,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5024937885437853,
+        "ms": 0.077124
+      },
+      {
+        "i": 23,
+        "key": "NavFn",
+        "status": 4,
+        "n": 10,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2853553433114533,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 0.717922
+      },
+      {
+        "i": 23,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.035355521999001216,
+        "min_lethal_center": 0.5000000074505806,
+        "ms": 0.356241
+      }
+    ],
+    "0.21": [
+      {
+        "i": 0,
+        "key": "NavFn",
+        "status": 4,
+        "n": 127,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.206973202765176,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 1.778322
+      },
+      {
+        "i": 0,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.1025261783259106,
+        "end_error": 0.058077185158982796,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 1.174507
+      },
+      {
+        "i": 0,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 63,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.108113929322925,
+        "end_error": 0.025321239004028495,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 2.188661
+      },
+      {
+        "i": 1,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.224001131806822,
+        "end_error": 0.056581684160331915,
+        "min_lethal_center": 0.42720019363165534,
+        "ms": 0.90142
+      },
+      {
+        "i": 1,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.165692077768827,
+        "end_error": 0.02203154922647021,
+        "min_lethal_center": 0.44721360216395983,
+        "ms": 0.35604
+      },
+      {
+        "i": 1,
+        "key": "NavFn",
+        "status": 4,
+        "n": 125,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.151805210111605,
+        "end_error": 0.0,
+        "min_lethal_center": 0.36400549988813047,
+        "ms": 0.385863
+      },
+      {
+        "i": 2,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 71,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5575185562880427,
+        "end_error": 0.011434758099449303,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 0.336283
+      },
+      {
+        "i": 2,
+        "key": "NavFn",
+        "status": 4,
+        "n": 141,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5445352825268337,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.445467
+      },
+      {
+        "i": 2,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.586187881567045,
+        "end_error": 0.0465665174925078,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.554945
+      },
+      {
+        "i": 3,
+        "key": "NavFn",
+        "status": 4,
+        "n": 73,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8468801634625158,
+        "end_error": 0.0,
+        "min_lethal_center": 1.3124404943975558,
+        "ms": 0.691029
+      },
+      {
+        "i": 3,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9147701832579576,
+        "end_error": 0.017723270615649867,
+        "min_lethal_center": 1.2854960323736275,
+        "ms": 0.972177
+      },
+      {
+        "i": 3,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 37,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8866931417577038,
+        "end_error": 0.020184987629261273,
+        "min_lethal_center": 1.328533045355327,
+        "ms": 0.14757
+      },
+      {
+        "i": 4,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 33,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8691672981140965,
+        "end_error": 0.047002560260087645,
+        "min_lethal_center": 0.5500000081956387,
+        "ms": 0.341714
+      },
+      {
+        "i": 4,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.854761090385786,
+        "end_error": 0.011809732909809217,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.069671
+      },
+      {
+        "i": 4,
+        "key": "NavFn",
+        "status": 4,
+        "n": 74,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8880481045619264,
+        "end_error": 0.0,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.341504
+      },
+      {
+        "i": 5,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 66,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5421790171502376,
+        "end_error": 0.022342711308499866,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 0.415519
+      },
+      {
+        "i": 5,
+        "key": "NavFn",
+        "status": 4,
+        "n": 142,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5626671072185347,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 1.066492
+      },
+      {
+        "i": 5,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6144550039499737,
+        "end_error": 0.04213695492867022,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 1.367104
+      },
+      {
+        "i": 6,
+        "key": "NavFn",
+        "status": 4,
+        "n": 137,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4506597885896784,
+        "end_error": 0.0,
+        "min_lethal_center": 0.88600227053593,
+        "ms": 1.052457
+      },
+      {
+        "i": 6,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5683094203455865,
+        "end_error": 0.053953851771503185,
+        "min_lethal_center": 0.8381527432014595,
+        "ms": 1.278971
+      },
+      {
+        "i": 6,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 66,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.383601503007778,
+        "end_error": 0.018725403552797042,
+        "min_lethal_center": 0.8631338379432997,
+        "ms": 0.388871
+      },
+      {
+        "i": 7,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.816901606374511,
+        "end_error": 0.02008437826490061,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 1.186704
+      },
+      {
+        "i": 7,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 73,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.637432371645491,
+        "end_error": 0.02095344253051842,
+        "min_lethal_center": 0.5099019589574096,
+        "ms": 0.371119
+      },
+      {
+        "i": 7,
+        "key": "NavFn",
+        "status": 4,
+        "n": 143,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6077180037568946,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5852350042566623,
+        "ms": 0.470154
+      },
+      {
+        "i": 8,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 66,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.419685982784749,
+        "end_error": 0.021958118684129828,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.129693
+      },
+      {
+        "i": 8,
+        "key": "NavFn",
+        "status": 4,
+        "n": 136,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4225291618047855,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 0.609245
+      },
+      {
+        "i": 8,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 65,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.364796613210917,
+        "end_error": 0.02997793355387216,
+        "min_lethal_center": 0.18027756645954449,
+        "ms": 0.824189
+      },
+      {
+        "i": 9,
+        "key": "NavFn",
+        "status": 4,
+        "n": 140,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.538179843679303,
+        "end_error": 0.0,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.413556
+      },
+      {
+        "i": 9,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.573029423848942,
+        "end_error": 0.04750720061349799,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 0.490453
+      },
+      {
+        "i": 9,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5377935532572207,
+        "end_error": 0.014066887118091646,
+        "min_lethal_center": 0.36400549988813047,
+        "ms": 0.28921
+      },
+      {
+        "i": 10,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0006032128213724,
+        "end_error": 0.02038663616444626,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.491831
+      },
+      {
+        "i": 10,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9392527419897259,
+        "end_error": 0.015798689689292683,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.085418
+      },
+      {
+        "i": 10,
+        "key": "NavFn",
+        "status": 4,
+        "n": 79,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0044731505619757,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.3055
+      },
+      {
+        "i": 11,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 65,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.252483052819579,
+        "end_error": 0.028712157910569764,
+        "min_lethal_center": 0.33541020162296986,
+        "ms": 0.167745
+      },
+      {
+        "i": 11,
+        "key": "NavFn",
+        "status": 4,
+        "n": 130,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2869930902057467,
+        "end_error": 0.0,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.341964
+      },
+      {
+        "i": 11,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3479986109552224,
+        "end_error": 0.04153090234589183,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.798333
+      },
+      {
+        "i": 12,
+        "key": "NavFn",
+        "status": 4,
+        "n": 133,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3629627602489105,
+        "end_error": 0.0,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.384444
+      },
+      {
+        "i": 12,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 62,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2749974038959238,
+        "end_error": 0.05473581826579104,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.520276
+      },
+      {
+        "i": 12,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 62,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.332860319533964,
+        "end_error": 0.019443039127087093,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 0.168497
+      },
+      {
+        "i": 13,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 59,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.332655564687302,
+        "end_error": 0.07586312830644973,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.708154
+      },
+      {
+        "i": 13,
+        "key": "ThetaStar",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 13,
+        "key": "NavFn",
+        "status": 4,
+        "n": 140,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5989480192387413,
+        "end_error": 0.0999999940395358,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 5.547069
+      },
+      {
+        "i": 14,
+        "key": "ThetaStar",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 14,
+        "key": "NavFn",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 14,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 76,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 76,
+        "length": 3.756811657814803,
+        "end_error": 0.04442089349308311,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 1.497424
+      },
+      {
+        "i": 15,
+        "key": "NavFn",
+        "status": 4,
+        "n": 133,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 49,
+        "length": 3.354825504108427,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 0.780039
+      },
+      {
+        "i": 15,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 68,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 99,
+        "length": 3.3259571833675494,
+        "end_error": 0.037580387896720226,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.727786
+      },
+      {
+        "i": 15,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 67,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 81,
+        "length": 3.330612679107929,
+        "end_error": 0.0022249562116295816,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 0.229062
+      },
+      {
+        "i": 16,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.612273274925023,
+        "end_error": 0.04838021449268484,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.712707
+      },
+      {
+        "i": 16,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.5873026752523454,
+        "end_error": 0.0313810163726752,
+        "min_lethal_center": 0.2828427166893039,
+        "ms": 0.211018
+      },
+      {
+        "i": 16,
+        "key": "NavFn",
+        "status": 4,
+        "n": 105,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.6534166637306518,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2828427166893039,
+        "ms": 0.865123
+      },
+      {
+        "i": 17,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4702493081319807,
+        "end_error": 0.023127613284838047,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 0.155297
+      },
+      {
+        "i": 17,
+        "key": "NavFn",
+        "status": 4,
+        "n": 57,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4554778678246882,
+        "end_error": 0.0,
+        "min_lethal_center": 0.2915475990866627,
+        "ms": 0.629085
+      },
+      {
+        "i": 17,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4810943681013957,
+        "end_error": 0.03655949474504508,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.49651
+      },
+      {
+        "i": 18,
+        "key": "NavFn",
+        "status": 4,
+        "n": 18,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46637242048380073,
+        "end_error": 0.0,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 0.592954
+      },
+      {
+        "i": 18,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46213204124226825,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.39051248961442214,
+        "ms": 0.230273
+      },
+      {
+        "i": 18,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4307886617124466,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.36055513291908897,
+        "ms": 0.040433
+      },
+      {
+        "i": 19,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.312132039007094,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 0.08855
+      },
+      {
+        "i": 19,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2943174802543059,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.6103277898812778,
+        "ms": 0.037217
+      },
+      {
+        "i": 19,
+        "key": "NavFn",
+        "status": 4,
+        "n": 11,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30160122774494363,
+        "end_error": 0.0,
+        "min_lethal_center": 0.6103277898812778,
+        "ms": 0.262185
+      },
+      {
+        "i": 20,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.0189790023859764,
+        "min_lethal_center": 0.8485281500679115,
+        "ms": 0.04227
+      },
+      {
+        "i": 20,
+        "key": "NavFn",
+        "status": 4,
+        "n": 12,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.32702862261694665,
+        "end_error": 0.0,
+        "min_lethal_center": 0.8514693309842017,
+        "ms": 0.259721
+      },
+      {
+        "i": 20,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.8139410419336518,
+        "ms": 0.154379
+      },
+      {
+        "i": 21,
+        "key": "NavFn",
+        "status": 4,
+        "n": 12,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.347227711785125,
+        "end_error": 0.0,
+        "min_lethal_center": 0.4609772297337403,
+        "ms": 0.251283
+      },
+      {
+        "i": 21,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3414213613248842,
+        "end_error": 0.026517174127353136,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.247858
+      },
+      {
+        "i": 21,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3256616586510308,
+        "end_error": 0.009956103466311655,
+        "min_lethal_center": 0.45276926365365855,
+        "ms": 0.073931
+      },
+      {
+        "i": 22,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.033205345355841555,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.118081
+      },
+      {
+        "i": 22,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.0022539521715664954,
+        "min_lethal_center": 0.4031128934217776,
+        "ms": 0.079153
+      },
+      {
+        "i": 22,
+        "key": "NavFn",
+        "status": 4,
+        "n": 14,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3847671475142719,
+        "end_error": 0.0,
+        "min_lethal_center": 0.4031128934217776,
+        "ms": 0.262769
+      },
+      {
+        "i": 23,
+        "key": "ThetaStar",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5024937885437853,
+        "ms": 0.040558
+      },
+      {
+        "i": 23,
+        "key": "NavFn",
+        "status": 4,
+        "n": 10,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2853553433114533,
+        "end_error": 0.0,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 0.53878
+      },
+      {
+        "i": 23,
+        "key": "Smac2D",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.035355521999001216,
+        "min_lethal_center": 0.5000000074505806,
+        "ms": 0.122216
+      }
+    ]
+  },
+  "scan_turns": [
+    {
+      "file": "scan_abort_01.npz",
+      "sha256": "e5a492c9a3e47761aaa7615b60ca202709f6996036ea59bc4da6db92b9fc9877",
+      "pose": [
+        -0.0745898378568012,
+        0.09719866788575209,
+        -0.6965932567858222
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 0
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -0.49636362055148053,
+            -0.013250331662822745
+          ],
+          "block": null
+        }
+      ]
+    },
+    {
+      "file": "scan_abort_02.npz",
+      "sha256": "8bec82a81ede2a8226b0c007f94ee7f0cdbad2924e6dd33d6c4e8d32519a3ca1",
+      "pose": [
+        -0.07229126330113482,
+        3.5243048555787517,
+        2.333156917624328
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 0
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -0.24636361682619023,
+            3.78674972496159
+          ],
+          "block": null
+        }
+      ]
+    },
+    {
+      "file": "scan_abort_03.npz",
+      "sha256": "5e8c52034b028ead4bea99f396450b94e5ac6c60a399375dea8efa9ce76218e7",
+      "pose": [
+        -0.20464097257154684,
+        3.6977540996444263,
+        -1.001496583572722
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 0
+      },
+      "old_reposition": []
+    },
+    {
+      "file": "scan_abort_04.npz",
+      "sha256": "37b5ccdc12b0966214070fa2bb1a790f9960c016a357f1a24202a02dab6804ab",
+      "pose": [
+        -0.42855638357059445,
+        6.2853914641758495,
+        2.56694580508784
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 0
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -0.7463636242767708,
+            6.286749762214493
+          ],
+          "block": null
+        }
+      ]
+    },
+    {
+      "file": "scan_abort_05.npz",
+      "sha256": "25e82b739ae597be4db30d594e110e1628adff547dd33445fe02d5eee43d131a",
+      "pose": [
+        -1.7083669550266254,
+        6.268990644780106,
+        0.9245380944273546
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 99
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -1.398685786831603,
+            6.358559365380978
+          ],
+          "block": null
+        }
+      ]
+    },
+    {
+      "file": "scan_abort_06.npz",
+      "sha256": "6cffbd7e1158ee5b523da70de0c20f709bd7d393c9b57ebb0d73f41f89098fa8",
+      "pose": [
+        -0.30706186047415823,
+        4.7566584192176,
+        -0.3721935999273861
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 0
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -0.6960867241826838,
+            4.765829769806057
+          ],
+          "block": {
+            "layer": "local_costmap",
+            "cause": "turn_clearance",
+            "center_cost": 0
+          }
+        }
+      ]
+    },
+    {
+      "file": "scan_abort_07.npz",
+      "sha256": "ea2d23cc6648cd2d7804d7e56f12bab93c8306788b8e2cbf1fc3b89285356536",
+      "pose": [
+        -0.7750937447672146,
+        1.7735864426886692,
+        0.8180581933367067
+      ],
+      "current_block": {
+        "layer": "local_costmap",
+        "cause": "turn_clearance",
+        "center_cost": 99
+      },
+      "old_reposition": [
+        {
+          "point": [
+            -0.4950250109498393,
+            1.7678179584216807
+          ],
+          "block": null
+        }
+      ]
+    }
+  ],
+  "additional_at_0.21": {
+    "zero": [
+      {
+        "i": 0,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.1025261783259106,
+        "end_error": 0.058077185158982796,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.531449
+      },
+      {
+        "i": 0,
+        "key": "Lattice",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5041383386501637,
+        "end_error": 5.086205432865873e-08,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 2.913132
+      },
+      {
+        "i": 1,
+        "key": "Lattice",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.7665286378057394,
+        "end_error": 9.901990269735463e-07,
+        "min_lethal_center": 0.42426407503395575,
+        "ms": 0.86402
+      },
+      {
+        "i": 1,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.224001131806822,
+        "end_error": 0.056581684160331915,
+        "min_lethal_center": 0.42720019363165534,
+        "ms": 0.527156
+      },
+      {
+        "i": 2,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.586187881567045,
+        "end_error": 0.0465665174925078,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.676147
+      },
+      {
+        "i": 2,
+        "key": "Lattice",
+        "status": 4,
+        "n": 68,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.985285121652805,
+        "end_error": 8.960827868791085e-07,
+        "min_lethal_center": 0.33541020162296986,
+        "ms": 0.865355
+      },
+      {
+        "i": 3,
+        "key": "Lattice",
+        "status": 4,
+        "n": 27,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8640630389185424,
+        "end_error": 8.114537148368935e-07,
+        "min_lethal_center": 1.2980755179175492,
+        "ms": 0.436511
+      },
+      {
+        "i": 3,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9147701832579576,
+        "end_error": 0.017723270615649867,
+        "min_lethal_center": 1.2854960323736275,
+        "ms": 0.230342
+      },
+      {
+        "i": 4,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 33,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8691672981140965,
+        "end_error": 0.047002560260087645,
+        "min_lethal_center": 0.5500000081956387,
+        "ms": 0.223715
+      },
+      {
+        "i": 4,
+        "key": "Lattice",
+        "status": 4,
+        "n": 27,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8737926146138717,
+        "end_error": 3.6486487306794363e-07,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 0.329238
+      },
+      {
+        "i": 5,
+        "key": "Lattice",
+        "status": 4,
+        "n": 94,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 5.031472498545208,
+        "end_error": 8.317928496704575e-08,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.962375
+      },
+      {
+        "i": 5,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6144550039499737,
+        "end_error": 0.04213695492867022,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 0.452932
+      },
+      {
+        "i": 6,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5683094203455865,
+        "end_error": 0.053953851771503185,
+        "min_lethal_center": 0.8381527432014595,
+        "ms": 0.445513
+      },
+      {
+        "i": 6,
+        "key": "Lattice",
+        "status": 4,
+        "n": 55,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.4229109296576783,
+        "end_error": 7.970046151430844e-07,
+        "min_lethal_center": 0.8631338379432997,
+        "ms": 0.929869
+      },
+      {
+        "i": 7,
+        "key": "Lattice",
+        "status": 4,
+        "n": 59,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.639352038010021,
+        "end_error": 6.595142541012261e-07,
+        "min_lethal_center": 0.5024937885437853,
+        "ms": 12.385812
+      },
+      {
+        "i": 7,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.816901606374511,
+        "end_error": 0.02008437826490061,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.611341
+      },
+      {
+        "i": 8,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 65,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.364796613210917,
+        "end_error": 0.02997793355387216,
+        "min_lethal_center": 0.18027756645954449,
+        "ms": 0.333948
+      },
+      {
+        "i": 8,
+        "key": "Lattice",
+        "status": 4,
+        "n": 66,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.809157457785391,
+        "end_error": 1.9440554318637132e-07,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 9.17174
+      },
+      {
+        "i": 9,
+        "key": "Lattice",
+        "status": 4,
+        "n": 70,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.9970677483704833,
+        "end_error": 3.8811146667711986e-07,
+        "min_lethal_center": 0.18027756645954449,
+        "ms": 0.796214
+      },
+      {
+        "i": 9,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.573029423848942,
+        "end_error": 0.04750720061349799,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 0.407797
+      },
+      {
+        "i": 10,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0006032128213724,
+        "end_error": 0.02038663616444626,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.224715
+      },
+      {
+        "i": 10,
+        "key": "Lattice",
+        "status": 4,
+        "n": 37,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.593099612945112,
+        "end_error": 2.366456287581367e-07,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.193334
+      },
+      {
+        "i": 11,
+        "key": "Lattice",
+        "status": 4,
+        "n": 115,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 6.0917117110909205,
+        "end_error": 3.2276362609726737e-07,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 23.367321
+      },
+      {
+        "i": 11,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3479986109552224,
+        "end_error": 0.04153090234589183,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.665978
+      },
+      {
+        "i": 12,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2749974038959238,
+        "end_error": 0.05473581826579104,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.417965
+      },
+      {
+        "i": 12,
+        "key": "Lattice",
+        "status": 4,
+        "n": 121,
+        "high_cost": 49,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 6.7675194057344275,
+        "end_error": 3.047647089302118e-07,
+        "min_lethal_center": 0.2500000037252903,
+        "ms": 21.611731
+      },
+      {
+        "i": 13,
+        "key": "Lattice",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 13,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 59,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.332655564687302,
+        "end_error": 0.07586312830644973,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 1.348052
+      },
+      {
+        "i": 14,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 76,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 76,
+        "length": 3.756811657814803,
+        "end_error": 0.04442089349308311,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.324729
+      },
+      {
+        "i": 14,
+        "key": "Lattice",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 15,
+        "key": "Lattice",
+        "status": 4,
+        "n": 105,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 81,
+        "length": 5.768190002966744,
+        "end_error": 3.1108986862883844e-07,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 4.209522
+      },
+      {
+        "i": 15,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 67,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 99,
+        "length": 3.3119553551801673,
+        "end_error": 0.037580387896720226,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.526727
+      },
+      {
+        "i": 16,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.612273274925023,
+        "end_error": 0.04838021449268484,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.253049
+      },
+      {
+        "i": 16,
+        "key": "Lattice",
+        "status": 4,
+        "n": 40,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.7701695431564066,
+        "end_error": 5.862042000983186e-07,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 0.42254
+      },
+      {
+        "i": 17,
+        "key": "Lattice",
+        "status": 4,
+        "n": 51,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.6882952381566483,
+        "end_error": 2.0773232841369615e-07,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 9.2372
+      },
+      {
+        "i": 17,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4810943681013957,
+        "end_error": 0.03655949474504508,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.227544
+      },
+      {
+        "i": 18,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46213204124226825,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.39051248961442214,
+        "ms": 0.07043
+      },
+      {
+        "i": 18,
+        "key": "Lattice",
+        "status": 4,
+        "n": 52,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.628499295435442,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 10.600001
+      },
+      {
+        "i": 19,
+        "key": "Lattice",
+        "status": 4,
+        "n": 54,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.0084241258115902,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.3041381310469222,
+        "ms": 9.017206
+      },
+      {
+        "i": 19,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.312132039007094,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 0.087765
+      },
+      {
+        "i": 20,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.8139410419336518,
+        "ms": 0.052968
+      },
+      {
+        "i": 20,
+        "key": "Lattice",
+        "status": 4,
+        "n": 49,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.271467078440518,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.2915475990866627,
+        "ms": 0.569347
+      },
+      {
+        "i": 21,
+        "key": "Lattice",
+        "status": 4,
+        "n": 61,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6706138564070963,
+        "end_error": 6.676392050397404e-07,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 0.869065
+      },
+      {
+        "i": 21,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3414213613248842,
+        "end_error": 0.026517174127353136,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.078555
+      },
+      {
+        "i": 22,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.033205345355841555,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.054343
+      },
+      {
+        "i": 22,
+        "key": "Lattice",
+        "status": 4,
+        "n": 50,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.054736023418331,
+        "end_error": 3.057595724827031e-07,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 0.645902
+      },
+      {
+        "i": 23,
+        "key": "Lattice",
+        "status": 4,
+        "n": 4,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2801282359592044,
+        "end_error": 2.9775397829401594e-07,
+        "min_lethal_center": 0.5024937885437853,
+        "ms": 0.18349
+      },
+      {
+        "i": 23,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.035355521999001216,
+        "min_lethal_center": 0.5000000074505806,
+        "ms": 0.0523
+      }
+    ],
+    "travel": [
+      {
+        "i": 0,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.1025261783259106,
+        "end_error": 0.058077185158982796,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 0.483588
+      },
+      {
+        "i": 0,
+        "key": "Lattice",
+        "status": 4,
+        "n": 52,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.1547996433157484,
+        "end_error": 5.086205432865873e-08,
+        "min_lethal_center": 0.30000000447034836,
+        "ms": 3.723393
+      },
+      {
+        "i": 1,
+        "key": "Lattice",
+        "status": 4,
+        "n": 51,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.19485740984618,
+        "end_error": 9.901990269735463e-07,
+        "min_lethal_center": 0.44721360216395983,
+        "ms": 0.987427
+      },
+      {
+        "i": 1,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 63,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.224001131806822,
+        "end_error": 0.056581684160331915,
+        "min_lethal_center": 0.42720019363165534,
+        "ms": 0.628476
+      },
+      {
+        "i": 2,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.586187881567045,
+        "end_error": 0.0465665174925078,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.724985
+      },
+      {
+        "i": 2,
+        "key": "Lattice",
+        "status": 4,
+        "n": 56,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.542054649731918,
+        "end_error": 8.960827868791085e-07,
+        "min_lethal_center": 0.2915475990866627,
+        "ms": 10.171809
+      },
+      {
+        "i": 3,
+        "key": "Lattice",
+        "status": 4,
+        "n": 27,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8472909256966894,
+        "end_error": 8.114537148368935e-07,
+        "min_lethal_center": 1.328533045355327,
+        "ms": 0.708597
+      },
+      {
+        "i": 3,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 35,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9147701832579576,
+        "end_error": 0.017723270615649867,
+        "min_lethal_center": 1.2854960323736275,
+        "ms": 0.291898
+      },
+      {
+        "i": 4,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 33,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8691672981140965,
+        "end_error": 0.047002560260087645,
+        "min_lethal_center": 0.5500000081956387,
+        "ms": 0.245436
+      },
+      {
+        "i": 4,
+        "key": "Lattice",
+        "status": 4,
+        "n": 27,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.8486207287319847,
+        "end_error": 3.6486487306794363e-07,
+        "min_lethal_center": 0.6041523076822994,
+        "ms": 0.552834
+      },
+      {
+        "i": 5,
+        "key": "Lattice",
+        "status": 4,
+        "n": 60,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.680187645785546,
+        "end_error": 8.317928496704575e-08,
+        "min_lethal_center": 0.6000000089406967,
+        "ms": 1.134589
+      },
+      {
+        "i": 5,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6144550039499737,
+        "end_error": 0.04213695492867022,
+        "min_lethal_center": 0.5590170027049498,
+        "ms": 0.470786
+      },
+      {
+        "i": 6,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5683094203455865,
+        "end_error": 0.053953851771503185,
+        "min_lethal_center": 0.8381527432014595,
+        "ms": 0.502622
+      },
+      {
+        "i": 6,
+        "key": "Lattice",
+        "status": 4,
+        "n": 55,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.490018804650974,
+        "end_error": 7.970046151430844e-07,
+        "min_lethal_center": 0.88600227053593,
+        "ms": 0.986536
+      },
+      {
+        "i": 7,
+        "key": "Lattice",
+        "status": 4,
+        "n": 56,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.612565918826939,
+        "end_error": 6.595142541012261e-07,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 1.174883
+      },
+      {
+        "i": 7,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.816901606374511,
+        "end_error": 0.02008437826490061,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.481121
+      },
+      {
+        "i": 8,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 65,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.364796613210917,
+        "end_error": 0.02997793355387216,
+        "min_lethal_center": 0.18027756645954449,
+        "ms": 0.330067
+      },
+      {
+        "i": 8,
+        "key": "Lattice",
+        "status": 4,
+        "n": 55,
+        "high_cost": 72,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.368578187797517,
+        "end_error": 1.9440554318637132e-07,
+        "min_lethal_center": 0.21213203751697787,
+        "ms": 0.772477
+      },
+      {
+        "i": 9,
+        "key": "Lattice",
+        "status": 4,
+        "n": 57,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5447849106334903,
+        "end_error": 3.8811146667711986e-07,
+        "min_lethal_center": 0.36400549988813047,
+        "ms": 0.920489
+      },
+      {
+        "i": 9,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 71,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.573029423848942,
+        "end_error": 0.04750720061349799,
+        "min_lethal_center": 0.3162277707289989,
+        "ms": 0.347735
+      },
+      {
+        "i": 10,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 38,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.0006032128213724,
+        "end_error": 0.02038663616444626,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.222059
+      },
+      {
+        "i": 10,
+        "key": "Lattice",
+        "status": 4,
+        "n": 28,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.9547633523304477,
+        "end_error": 2.366456287581367e-07,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.571128
+      },
+      {
+        "i": 11,
+        "key": "Lattice",
+        "status": 4,
+        "n": 48,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.263249525133854,
+        "end_error": 3.2276362609726737e-07,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 1.222513
+      },
+      {
+        "i": 11,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 64,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.3479986109552224,
+        "end_error": 0.04153090234589183,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.443618
+      },
+      {
+        "i": 12,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 62,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.2749974038959238,
+        "end_error": 0.05473581826579104,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 0.404907
+      },
+      {
+        "i": 12,
+        "key": "Lattice",
+        "status": 4,
+        "n": 73,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.5512711257135807,
+        "end_error": 0.03583137518060592,
+        "min_lethal_center": 0.07071067917232597,
+        "ms": 44.082528
+      },
+      {
+        "i": 13,
+        "key": "Lattice",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 13,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 59,
+        "high_cost": 76,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.332655564687302,
+        "end_error": 0.07586312830644973,
+        "min_lethal_center": 0.20615528435283612,
+        "ms": 1.001355
+      },
+      {
+        "i": 14,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 76,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 76,
+        "length": 3.756811657814803,
+        "end_error": 0.04442089349308311,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.414193
+      },
+      {
+        "i": 14,
+        "key": "Lattice",
+        "status": 6,
+        "n": 0
+      },
+      {
+        "i": 15,
+        "key": "Lattice",
+        "status": 4,
+        "n": 49,
+        "high_cost": 81,
+        "unknown": false,
+        "start_cost": 81,
+        "length": 3.3041472096590176,
+        "end_error": 3.1108986862883844e-07,
+        "min_lethal_center": 0.20000000298023224,
+        "ms": 13.00661
+      },
+      {
+        "i": 15,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 67,
+        "high_cost": 99,
+        "unknown": false,
+        "start_cost": 99,
+        "length": 3.3119553551801673,
+        "end_error": 0.037580387896720226,
+        "min_lethal_center": 0.15000000223517418,
+        "ms": 0.61158
+      },
+      {
+        "i": 16,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 42,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.612273274925023,
+        "end_error": 0.04838021449268484,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.337605
+      },
+      {
+        "i": 16,
+        "key": "Lattice",
+        "status": 4,
+        "n": 37,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 2.601919344709318,
+        "end_error": 5.862042000983186e-07,
+        "min_lethal_center": 0.2828427166893039,
+        "ms": 0.815552
+      },
+      {
+        "i": 17,
+        "key": "Lattice",
+        "status": 4,
+        "n": 21,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4394895575212878,
+        "end_error": 2.0773232841369615e-07,
+        "min_lethal_center": 0.32015621664234173,
+        "ms": 0.484489
+      },
+      {
+        "i": 17,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 30,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 1.4810943681013957,
+        "end_error": 0.03655949474504508,
+        "min_lethal_center": 0.26925824436898566,
+        "ms": 0.226847
+      },
+      {
+        "i": 18,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.46213204124226825,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.39051248961442214,
+        "ms": 0.097006
+      },
+      {
+        "i": 18,
+        "key": "Lattice",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.43841751203478707,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.36055513291908897,
+        "ms": 0.171594
+      },
+      {
+        "i": 19,
+        "key": "Lattice",
+        "status": 4,
+        "n": 5,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.315219531685209,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.6103277898812778,
+        "ms": 0.128592
+      },
+      {
+        "i": 19,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.312132039007094,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.5700877210445379,
+        "ms": 0.063546
+      },
+      {
+        "i": 20,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.049898728661993845,
+        "min_lethal_center": 0.8139410419336518,
+        "ms": 0.05617
+      },
+      {
+        "i": 20,
+        "key": "Lattice",
+        "status": 4,
+        "n": 5,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3178101041852943,
+        "end_error": 4.576031334961507e-07,
+        "min_lethal_center": 0.8485281500679115,
+        "ms": 0.18797
+      },
+      {
+        "i": 21,
+        "key": "Lattice",
+        "status": 4,
+        "n": 53,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 3.6721510211201087,
+        "end_error": 6.676392050397404e-07,
+        "min_lethal_center": 0.3500000052154064,
+        "ms": 0.731921
+      },
+      {
+        "i": 21,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.3414213613248842,
+        "end_error": 0.026517174127353136,
+        "min_lethal_center": 0.45000000670552254,
+        "ms": 0.070171
+      },
+      {
+        "i": 22,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 9,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.4000000059604645,
+        "end_error": 0.033205345355841555,
+        "min_lethal_center": 0.4000000059604645,
+        "ms": 0.055462
+      },
+      {
+        "i": 22,
+        "key": "Lattice",
+        "status": 4,
+        "n": 6,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.38913301927383054,
+        "end_error": 3.057595724827031e-07,
+        "min_lethal_center": 0.4031128934217776,
+        "ms": 0.27435
+      },
+      {
+        "i": 23,
+        "key": "Lattice",
+        "status": 4,
+        "n": 4,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.2801282359592044,
+        "end_error": 2.9775397829401594e-07,
+        "min_lethal_center": 0.5024937885437853,
+        "ms": 0.15951
+      },
+      {
+        "i": 23,
+        "key": "TeamSmac",
+        "status": 4,
+        "n": 7,
+        "high_cost": 0,
+        "unknown": false,
+        "start_cost": 0,
+        "length": 0.30000000447034836,
+        "end_error": 0.035355521999001216,
+        "min_lethal_center": 0.5000000074505806,
+        "ms": 0.060378
+      }
+    ]
+  },
+  "additional_planners": {
+    "Lattice": {
+      "allow_unknown": true,
+      "lattice_filepath": "/opt/ros/jazzy/share/nav2_smac_planner/sample_primitives/5cm_resolution/0.5m_turning_radius/diff/output.json",
+      "max_planning_time": 2.0,
+      "plugin": "nav2_smac_planner::SmacPlannerLattice",
+      "tolerance": 0.5
+    },
+    "TeamSmac": {
+      "allow_unknown": false,
+      "cost_travel_multiplier": 2.0,
+      "downsample_costmap": false,
+      "max_iterations": 1000000,
+      "max_on_approach_iterations": 1000,
+      "max_planning_time": 2.0,
+      "plugin": "nav2_smac_planner::SmacPlanner2D",
+      "tolerance": 0.125,
+      "use_final_approach_orientation": false
+    },
+    "costmap_update_timeout": 1.0,
+    "enable_stamped_cmd_vel": true,
+    "expected_planner_frequency": 20.0,
+    "planner_plugins": [
+      "TeamSmac",
+      "Lattice"
+    ],
+    "use_sim_time": false
+  }
+}

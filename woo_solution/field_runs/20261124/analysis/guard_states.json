@@ -1,0 +1,18 @@
+{
+  "topic": "/demo/guard_state",
+  "window": "Inclusive started to finished event times, MCAP record timestamps. Later messages are outside the mission window.",
+  "runs": {
+    "20261124_151652": {
+      "total": 1115,
+      "estop_true": 0
+    },
+    "20261124_154517": {
+      "total": 1093,
+      "estop_true": 0
+    },
+    "20261124_160512": {
+      "total": 368,
+      "estop_true": 7
+    }
+  }
+}

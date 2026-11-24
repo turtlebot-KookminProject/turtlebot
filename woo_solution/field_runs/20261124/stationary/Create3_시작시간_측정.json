@@ -1,0 +1,253 @@
+{
+  "date": "2026-11-24",
+  "location": "Pi via wireless SSH",
+  "reference": "Create 3 app restart request",
+  "trials": [
+    {
+      "label": "기존 1차",
+      "start": 1795491823.499632,
+      "base": {
+        "init": 1795491858.9140186,
+        "node": 1795491913.3914497,
+        "configure": 1795491965.5283668,
+        "activate": 1795491981.1482224,
+        "ready": 1795491988.8277698
+      },
+      "times": {
+        "odom": 157.814,
+        "dock": 158.855
+      },
+      "verified": {
+        "event": "verified",
+        "unix": 1795491990.381828,
+        "counts_8s": {
+          "odom": 146,
+          "dock": 8
+        },
+        "both_s": 158.855,
+        "docked": true
+      },
+      "events": [
+        {
+          "event": "precheck",
+          "unix": 1795491823.499424,
+          "counts": {
+            "odom": 118,
+            "dock": 6
+          },
+          "docked": true
+        },
+        {
+          "event": "restart_request",
+          "unix": 1795491823.499632
+        },
+        {
+          "event": "gap",
+          "unix": 1795491829.3557062,
+          "elapsed": 5.856
+        },
+        {
+          "event": "http_restart_response",
+          "unix": 1795491835.6544237,
+          "error": "timed out"
+        },
+        {
+          "event": "first",
+          "unix": 1795491981.3141952,
+          "topic": "odom",
+          "seconds": 157.814,
+          "stamp": 1795491981246845292
+        },
+        {
+          "event": "first",
+          "unix": 1795491982.3549523,
+          "topic": "dock",
+          "seconds": 158.855,
+          "stamp": 1795491982148936106
+        },
+        {
+          "event": "verified",
+          "unix": 1795491990.381828,
+          "counts_8s": {
+            "odom": 146,
+            "dock": 8
+          },
+          "both_s": 158.855,
+          "docked": true
+        }
+      ]
+    },
+    {
+      "label": "중계기 직접 지정",
+      "start": 1795492042.0832727,
+      "base": {
+        "init": 1795492079.7333875,
+        "node": 1795492132.9301572,
+        "configure": 1795492185.7302501,
+        "activate": 1795492204.425198,
+        "ready": 1795492213.4165864
+      },
+      "times": {
+        "odom": 162.939,
+        "dock": 163.592
+      },
+      "verified": {
+        "event": "verified",
+        "unix": 1795492213.6757958,
+        "counts_8s": {
+          "odom": 140,
+          "dock": 8
+        },
+        "both_s": 163.592,
+        "docked": true
+      },
+      "events": [
+        {
+          "event": "precheck",
+          "unix": 1795492042.083032,
+          "counts": {
+            "odom": 118,
+            "dock": 6
+          },
+          "docked": true
+        },
+        {
+          "event": "restart_request",
+          "unix": 1795492042.0832727
+        },
+        {
+          "event": "gap",
+          "unix": 1795492049.312801,
+          "elapsed": 7.229
+        },
+        {
+          "event": "http_restart_response",
+          "unix": 1795492054.2040756,
+          "error": "timed out"
+        },
+        {
+          "event": "first",
+          "unix": 1795492205.0229402,
+          "topic": "odom",
+          "seconds": 162.939,
+          "stamp": 1795492204539720438
+        },
+        {
+          "event": "first",
+          "unix": 1795492205.6754017,
+          "topic": "dock",
+          "seconds": 163.592,
+          "stamp": 1795492205427370495
+        },
+        {
+          "event": "verified",
+          "unix": 1795492213.6757958,
+          "counts_8s": {
+            "odom": 140,
+            "dock": 8
+          },
+          "both_s": 163.592,
+          "docked": true
+        }
+      ]
+    },
+    {
+      "label": "기존 복원",
+      "start": 1795492229.7907083,
+      "base": {
+        "init": 1795492266.9910529,
+        "node": 1795492321.552077,
+        "configure": 1795492373.6975164,
+        "activate": 1795492390.4624493,
+        "ready": 1795492400.0664756
+      },
+      "times": {
+        "odom": 160.976,
+        "dock": 161.905
+      },
+      "verified": {
+        "event": "verified",
+        "unix": 1795492399.7374575,
+        "counts_8s": {
+          "odom": 130,
+          "dock": 8
+        },
+        "both_s": 161.905,
+        "docked": true
+      },
+      "events": [
+        {
+          "event": "precheck",
+          "unix": 1795492229.7898123,
+          "counts": {
+            "odom": 73,
+            "dock": 4
+          },
+          "docked": true
+        },
+        {
+          "event": "restart_request",
+          "unix": 1795492229.7907083
+        },
+        {
+          "event": "gap",
+          "unix": 1795492236.8565605,
+          "elapsed": 7.066
+        },
+        {
+          "event": "http_restart_response",
+          "unix": 1795492241.9140847,
+          "error": "timed out"
+        },
+        {
+          "event": "first",
+          "unix": 1795492390.7664738,
+          "topic": "odom",
+          "seconds": 160.976,
+          "stamp": 1795492390549694202
+        },
+        {
+          "event": "first",
+          "unix": 1795492391.696275,
+          "topic": "dock",
+          "seconds": 161.905,
+          "stamp": 1795492391544243578
+        },
+        {
+          "event": "verified",
+          "unix": 1795492399.7374575,
+          "counts_8s": {
+            "odom": 130,
+            "dock": 8
+          },
+          "both_s": 161.905,
+          "docked": true
+        }
+      ]
+    }
+  ],
+  "restored_health": {
+    "counts": {
+      "odom": 243,
+      "dock_status": 12,
+      "battery_state": 3,
+      "tf": 359,
+      "wheel_status": 370
+    },
+    "dock_states": [
+      true
+    ],
+    "battery_last": [
+      1.0
+    ],
+    "max_abs_linear_m_s": 0.0,
+    "max_abs_angular_rad_s": 2.031703472127333e-09,
+    "latest_stamp_progress_s": {
+      "odom": 12.145,
+      "dock_status": 11.0
+    },
+    "estop_service_ready": true,
+    "dock_action_server_ready": true,
+    "motion_nodes": []
+  }
+}

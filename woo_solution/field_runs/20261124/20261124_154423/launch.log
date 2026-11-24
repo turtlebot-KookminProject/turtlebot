@@ -1,0 +1,97 @@
+[INFO] [launch]: All log files can be found below /home/ros/.ros/log/2026-11-24-15-44-26-497528-ros2-jazzy-desktop-1261520
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [1261552]
+[INFO] [controller_server-2]: process started with pid [1261553]
+[INFO] [planner_server-3]: process started with pid [1261554]
+[INFO] [smoother_server-4]: process started with pid [1261555]
+[INFO] [behavior_server-5]: process started with pid [1261556]
+[INFO] [bt_navigator-6]: process started with pid [1261557]
+[INFO] [velocity_smoother-7]: process started with pid [1261558]
+[INFO] [lifecycle_manager-8]: process started with pid [1261559]
+[INFO] [aruco_depth-9]: process started with pid [1261560]
+[INFO] [python3-10]: process started with pid [1261561]
+[INFO] [python3-11]: process started with pid [1261562]
+[INFO] [python3-12]: process started with pid [1261563]
+[INFO] [python3-13]: process started with pid [1261567]
+[INFO] [rviz2-14]: process started with pid [1261568]
+[INFO] [ros2-15]: process started with pid [1261579]
+[async_slam_toolbox_node-1] [INFO] [1795502666.700048246] [slam_toolbox]: Node using stack size 40000000
+[lifecycle_manager-8] [INFO] [1795502666.778567546] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1795502666.783117277] [lifecycle_manager_navigation]: Creating and initializing lifecycle service clients
+[async_slam_toolbox_node-1] [INFO] [1795502666.907392220] [slam_toolbox]: Configuring
+[rviz2-14] [INFO] [1795502667.023247325] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-14] [INFO] [1795502667.023682406] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[rviz2-14] [INFO] [1795502667.060438133] [rviz2]: Stereo is NOT SUPPORTED
+[ros2-15] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795502667.091069010] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-15] [INFO] [1795502667.091376008] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-15] [INFO] [1795502667.094324746] [rosbag2_recorder]: Starting recording to '/home/ros/tb4_demo/runs/20261124_154423/bag'
+[ros2-15] [INFO] [1795502667.095609200] [rosbag2_recorder]: Listening for topics...
+[ros2-15] [INFO] [1795502667.095630866] [rosbag2_recorder]: Recording...
+[ros2-15] [INFO] [1795502667.095639866] [rosbag2_recorder]: Topics discovery started.
+[ros2-15] [INFO] [1795502667.286411888] [rosbag2_recorder]: Subscribed to topic '/demo/scan_wall_active'
+[async_slam_toolbox_node-1] [INFO] [1795502667.293337735] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1795502667.294974812] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[ros2-15] [INFO] [1795502667.296125224] [rosbag2_recorder]: Subscribed to topic '/demo/scan_walled'
+[ros2-15] [INFO] [1795502667.303554194] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-15] [INFO] [1795502667.304786022] [rosbag2_recorder]: Subscribed to topic '/scan'
+[lifecycle_manager-8] [INFO] [1795502667.324392318] [lifecycle_manager_navigation]: Starting managed nodes bringup...
+[lifecycle_manager-8] [INFO] [1795502667.324445152] [lifecycle_manager_navigation]: Configuring controller_server
+[ros2-15] [INFO] [1795502667.345963898] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[ros2-15] [INFO] [1795502667.378016477] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-15] [INFO] [1795502667.378303559] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-15] [INFO] [1795502667.383912162] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[ros2-15] [INFO] [1795502667.416101115] [rosbag2_recorder]: Overriding subscription profile for /tf
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[ros2-15] [INFO] [1795502667.431279429] [rosbag2_recorder]: Subscribed to topic '/tf'
+[rviz2-14] [INFO] [1795502667.445943870] [rviz2]: Stereo is NOT SUPPORTED
+[async_slam_toolbox_node-1] [INFO] [1795502667.447381864] [slam_toolbox]: Activating
+[ros2-15] [INFO] [1795502667.458273195] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-15] [INFO] [1795502667.464038338] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-15] [INFO] [1795502667.594404438] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-15] [INFO] [1795502667.599638708] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-15] [INFO] [1795502667.628566008] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[lifecycle_manager-8] [INFO] [1795502667.658584720] [lifecycle_manager_navigation]: Configuring planner_server
+[ros2-15] [INFO] [1795502667.786561204] [rosbag2_recorder]: Subscribed to topic '/plan'
+[lifecycle_manager-8] [INFO] [1795502667.800823730] [lifecycle_manager_navigation]: Configuring smoother_server
+[ros2-15] [INFO] [1795502667.805051171] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[lifecycle_manager-8] [INFO] [1795502667.846114381] [lifecycle_manager_navigation]: Configuring behavior_server
+[lifecycle_manager-8] [INFO] [1795502667.898860376] [lifecycle_manager_navigation]: Configuring bt_navigator
+[ros2-15] [INFO] [1795502667.952119036] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-15] [INFO] [1795502667.958147429] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-15] [INFO] [1795502667.962219787] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[lifecycle_manager-8] [INFO] [1795502668.046933909] [lifecycle_manager_navigation]: Configuring velocity_smoother
+[python3-10] [INFO] [1795502668.052237763] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-15] [INFO] [1795502668.070211442] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[lifecycle_manager-8] [INFO] [1795502668.071358688] [lifecycle_manager_navigation]: Activating controller_server
+[ros2-15] [INFO] [1795502668.102058776] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[python3-10] [INFO] [1795502668.120138246] [autopilot]: {"time": 1795502668.1195538, "event": "furniture_end_enabled", "raised_depth": true, "max_detour_sec": 8.0, "sweep_after_sec": 420.0, "low_frontiers": 1, "dwell_sec": 0.8}
+[ros2-15] [INFO] [1795502668.240698565] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-15] [INFO] [1795502668.245214005] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-15] [INFO] [1795502668.246820082] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-15] [INFO] [1795502668.247914578] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-15] [INFO] [1795502668.252680101] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[ros2-15] [INFO] [1795502668.567245991] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-15] [INFO] [1795502668.574115131] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[rviz2-14] [INFO] [1795502671.547747615] [rviz2]: Trying to create a map of size 230 x 247 using 1 swatches
+[rviz2-14] [ERROR] [1795502671.575785388] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-14] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-14]  GLSL link result :
+[rviz2-14] active samplers with a different type refer to the same texture image unit
+[python3-10] [INFO] [1795502671.665860518] [autopilot]: {"time": 1795502671.665559, "event": "seen_size_range", "size_m": 0.05, "fx": 1018.5528564453125, "far_m": 2.3148928555575283}
+[async_slam_toolbox_node-1] [INFO] [1795502672.159819148] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1795502670.659 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[rviz2-14] [INFO] [1795502672.213099875] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795502670.919 for reason 'discarding message because the queue is full'
+[lifecycle_manager-8] [INFO] [1795502672.380952820] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795502672.380993111] [lifecycle_manager_navigation]: Activating planner_server
+[rviz2-14] [ERROR] [1795502673.062133650] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1795502673.118378 but the latest data is at time 1795502673.016367, when looking up transform from frame [rplidar_link] to frame [map]
+[lifecycle_manager-8] [INFO] [1795502674.492191207] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795502674.492230123] [lifecycle_manager_navigation]: Activating smoother_server
+[lifecycle_manager-8] [INFO] [1795502674.599038384] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795502674.599081176] [lifecycle_manager_navigation]: Activating behavior_server
+[lifecycle_manager-8] [INFO] [1795502674.705778979] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795502674.705831645] [lifecycle_manager_navigation]: Activating bt_navigator
+[lifecycle_manager-8] [INFO] [1795502674.839665606] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1795502674.839697856] [lifecycle_manager_navigation]: Activating velocity_smoother
+[lifecycle_manager-8] [INFO] [1795502674.948103986] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1795502674.948152903] [lifecycle_manager_navigation]: Managed nodes are active
+[lifecycle_manager-8] [INFO] [1795502674.948158819] [lifecycle_manager_navigation]: Creating bond timer...

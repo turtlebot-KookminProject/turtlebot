@@ -1,0 +1,101 @@
+[
+  {
+    "start_s": 64.82,
+    "end_s": 90.55,
+    "plan_age_s": 0.07,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -111.9,
+    "actual_map_yaw_deg": -149.1,
+    "abs_yaw_error_deg": 37.1,
+    "odom_time_delta_ms": 9.6,
+    "tf_time_delta_ms": 22.3
+  },
+  {
+    "start_s": 193.26,
+    "end_s": 206.76,
+    "plan_age_s": 0.12,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -140.2,
+    "actual_map_yaw_deg": -107.1,
+    "abs_yaw_error_deg": 33.1,
+    "odom_time_delta_ms": 19.6,
+    "tf_time_delta_ms": 11.0
+  },
+  {
+    "start_s": 212.95,
+    "end_s": 222.45,
+    "plan_age_s": 0.26,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -118.0,
+    "actual_map_yaw_deg": -151.6,
+    "abs_yaw_error_deg": 33.6,
+    "odom_time_delta_ms": 21.5,
+    "tf_time_delta_ms": 28.6
+  },
+  {
+    "start_s": 223.76,
+    "end_s": 242.27,
+    "plan_age_s": 15.43,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -166.3,
+    "actual_map_yaw_deg": -130.2,
+    "abs_yaw_error_deg": 36.1,
+    "odom_time_delta_ms": 23.9,
+    "tf_time_delta_ms": 61.4
+  },
+  {
+    "start_s": 248.37,
+    "end_s": 258.82,
+    "plan_age_s": 0.21,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": 167.5,
+    "actual_map_yaw_deg": 130.8,
+    "abs_yaw_error_deg": 36.7,
+    "odom_time_delta_ms": 10.7,
+    "tf_time_delta_ms": 14.6
+  },
+  {
+    "start_s": 269.95,
+    "end_s": 286.66,
+    "plan_age_s": 0.28,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -106.0,
+    "actual_map_yaw_deg": -128.0,
+    "abs_yaw_error_deg": 22.0,
+    "odom_time_delta_ms": 20.8,
+    "tf_time_delta_ms": 2.0
+  },
+  {
+    "start_s": 320.93,
+    "end_s": 357.43,
+    "plan_age_s": 0.62,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": -19.0,
+    "actual_map_yaw_deg": -2.8,
+    "abs_yaw_error_deg": 16.2,
+    "odom_time_delta_ms": 3.2,
+    "tf_time_delta_ms": 49.9
+  },
+  {
+    "start_s": 381.67,
+    "end_s": 405.91,
+    "plan_age_s": 2.69,
+    "plan_endpoint_to_goal_m": 0.05,
+    "plan_endpoint_yaw_deg": 1.1,
+    "actual_map_yaw_deg": 25.7,
+    "abs_yaw_error_deg": 24.7,
+    "odom_time_delta_ms": 17.9,
+    "tf_time_delta_ms": 15.9
+  },
+  {
+    "start_s": 435.27,
+    "end_s": 464.84,
+    "plan_age_s": 0.81,
+    "plan_endpoint_to_goal_m": 0.0,
+    "plan_endpoint_yaw_deg": 113.3,
+    "actual_map_yaw_deg": 172.6,
+    "abs_yaw_error_deg": 59.3,
+    "odom_time_delta_ms": 3.4,
+    "tf_time_delta_ms": 21.5
+  }
+]

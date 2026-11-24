@@ -1,0 +1,93 @@
+{
+  "state": "finished",
+  "reason": "all_targets_found",
+  "elapsed_sec": 546.20334649086,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 0,
+      "x": 4.029668170145184,
+      "y": 1.7615564202023872,
+      "z": 0.6564684184117341,
+      "confirmed": false,
+      "observations": 2,
+      "closest_m": 4.209786840986358,
+      "quality_observations": 0,
+      "odom_xyz": [
+        4.029668170145184,
+        1.7615564202023872,
+        0.6564684184117341
+      ],
+      "observation_span_sec": 23.29995608329773
+    },
+    {
+      "id": 5,
+      "x": -7.108275968910524,
+      "y": -6.936158778158328,
+      "z": 0.23448233109411742,
+      "confirmed": true,
+      "observations": 42,
+      "closest_m": 1.6706128336181854,
+      "quality_observations": 42,
+      "odom_xyz": [
+        -7.108275968910524,
+        -6.936158778158328,
+        0.23448233109411742
+      ],
+      "observation_span_sec": 6.599997282028198
+    },
+    {
+      "id": 7,
+      "x": 3.1389891290626,
+      "y": -2.5884993518238097,
+      "z": 0.11845343879611603,
+      "confirmed": true,
+      "observations": 6,
+      "closest_m": 1.8648302514091375,
+      "quality_observations": 6,
+      "odom_xyz": [
+        3.1389891290626,
+        -2.5884993518238097,
+        0.11845343879611603
+      ],
+      "observation_span_sec": 0.9000005722045898
+    },
+    {
+      "id": 42,
+      "x": -0.9056351089292726,
+      "y": 4.870365463274254,
+      "z": 0.14178814089203157,
+      "confirmed": true,
+      "observations": 60,
+      "closest_m": 1.7236120867559677,
+      "quality_observations": 60,
+      "odom_xyz": [
+        -0.9056351089292726,
+        4.870365463274254,
+        0.14178814089203157
+      ],
+      "observation_span_sec": 21.000091314315796
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      -0.24738708967507636,
+      -0.6317963866879744,
+      0.00883816236633168
+    ],
+    "quaternion_xyzw": [
+      0.0031204983403702365,
+      -0.0015482253365422165,
+      -0.06793685889936772,
+      0.997683541355325
+    ]
+  }
+}
