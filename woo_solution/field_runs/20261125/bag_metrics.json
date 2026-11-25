@@ -1,0 +1,289 @@
+[
+  {
+    "run": "20261125_185218",
+    "elapsed": 391.72528624534607,
+    "reason": "aborted",
+    "markers": [
+      [
+        5,
+        false
+      ]
+    ],
+    "detector": {
+      "rgb_received": 3628,
+      "depth_received": 3374,
+      "paired": 3284,
+      "tf_failed": 2,
+      "opencv_fallback_calls": 95,
+      "superseded_pairs": 96,
+      "pairs_processed": 3188,
+      "unmatched_dropped": 415
+    },
+    "events": {
+      "scan": 11,
+      "surface_route_plan": 10,
+      "navigate": 17,
+      "near_sector_decision": 16,
+      "scan_limited": 4,
+      "near_sector_action": 16,
+      "surface_route_goal": 1,
+      "surface_route_result": 1,
+      "prior_room_locked": 1,
+      "scan_abort_costmap": 2,
+      "scan_reposition": 2,
+      "scan_skipped": 3,
+      "scan_replaced_by_arrival_view": 1,
+      "recovery_start": 1,
+      "recovery_reversed": 1
+    },
+    "coverage": {
+      "depth_frames_skipped_blur": 814,
+      "seen_face_cells": 0,
+      "scan_repositions": 2
+    },
+    "surface_results": [
+      {
+        "time": 1795600444.824428,
+        "event": "surface_route_result",
+        "target": [
+          1.8016914533126789,
+          -4.545748571670726
+        ],
+        "goal": [
+          1.8016914533126789,
+          -3.7457485597497975
+        ],
+        "band": 1,
+        "status": 4,
+        "cancelled": false
+      }
+    ],
+    "images": {
+      "rgb": 3584,
+      "depth": 3584,
+      "paired": 3584,
+      "rgb_p95_ms": 119.8,
+      "depth_p95_ms": 101.6
+    },
+    "depth_by_rotation": {
+      "aligned_with_odom": 3583,
+      "under_0.12": 1760,
+      "0.12_to_0.35": 907,
+      "above_0.35": 916,
+      "odom_angular_p95": 0.69
+    }
+  },
+  {
+    "run": "20261125_190652",
+    "elapsed": 351.0319068431854,
+    "reason": "aborted",
+    "markers": [],
+    "detector": {
+      "rgb_received": 3622,
+      "depth_received": 3388,
+      "paired": 3298,
+      "tf_failed": 0,
+      "opencv_fallback_calls": 51,
+      "superseded_pairs": 66,
+      "pairs_processed": 3231,
+      "unmatched_dropped": 395
+    },
+    "events": {
+      "scan": 14,
+      "scan_abort_costmap": 7,
+      "scan_reposition": 5,
+      "navigate": 20,
+      "near_sector_decision": 19,
+      "scan_limited": 10,
+      "near_sector_action": 19,
+      "surface_route_plan": 10,
+      "prior_room_locked": 1,
+      "scan_skipped": 2,
+      "surface_route_goal": 3,
+      "surface_route_result": 3,
+      "scan_replaced_by_arrival_view": 1
+    },
+    "coverage": {
+      "depth_frames_skipped_blur": 919,
+      "seen_face_cells": 0,
+      "scan_repositions": 5
+    },
+    "surface_results": [
+      {
+        "time": 1795601377.774933,
+        "event": "surface_route_result",
+        "target": [
+          -2.376127473156166,
+          -5.789396007760615
+        ],
+        "goal": [
+          -2.376127473156166,
+          -6.889396024151893
+        ],
+        "band": 2,
+        "status": 4,
+        "cancelled": false
+      },
+      {
+        "time": 1795601445.5008442,
+        "event": "surface_route_result",
+        "target": [
+          3.1238726088002204,
+          -8.881035113126181
+        ],
+        "goal": [
+          2.62387260134964,
+          -8.031035100460194
+        ],
+        "band": 2,
+        "status": 4,
+        "cancelled": false
+      },
+      {
+        "time": 1795601550.2253444,
+        "event": "surface_route_result",
+        "target": [
+          4.17387262444644,
+          5.761752861980147
+        ],
+        "goal": [
+          4.8738726348772525,
+          6.861752878371425
+        ],
+        "band": 3,
+        "status": 4,
+        "cancelled": false
+      }
+    ],
+    "images": {
+      "rgb": 3510,
+      "depth": 3510,
+      "paired": 3510,
+      "rgb_p95_ms": 112.0,
+      "depth_p95_ms": 96.3
+    },
+    "depth_by_rotation": {
+      "aligned_with_odom": 3509,
+      "under_0.12": 1686,
+      "0.12_to_0.35": 809,
+      "above_0.35": 1014,
+      "odom_angular_p95": 0.703
+    }
+  },
+  {
+    "run": "20261125_195309",
+    "elapsed": 600.2223942279816,
+    "reason": "timeout",
+    "markers": [
+      [
+        5,
+        false
+      ],
+      [
+        7,
+        true
+      ],
+      [
+        42,
+        true
+      ]
+    ],
+    "detector": {
+      "rgb_received": 6349,
+      "depth_received": 6347,
+      "paired": 6347,
+      "tf_failed": 1,
+      "opencv_fallback_calls": 73,
+      "superseded_pairs": 142,
+      "pairs_processed": 6204,
+      "stale_pairs": 1,
+      "unmatched_dropped": 0
+    },
+    "events": {
+      "scan": 18,
+      "scan_abort_costmap": 10,
+      "scan_reposition": 6,
+      "navigate": 30,
+      "near_sector_decision": 23,
+      "scan_limited": 9,
+      "near_sector_action": 23,
+      "surface_route_plan": 10,
+      "surface_route_goal": 3,
+      "surface_route_result": 3,
+      "prior_room_locked": 1,
+      "recovery_start": 2,
+      "recovery_swept_handoff": 2,
+      "recovery_end": 2,
+      "scan_skipped": 6,
+      "scan_reposition_none": 1,
+      "target_confirmed": 2
+    },
+    "coverage": {
+      "depth_frames_skipped_blur": 32,
+      "depth_frames_skipped_stale": 4,
+      "seen_face_cells": 0,
+      "scan_repositions": 6
+    },
+    "surface_results": [
+      {
+        "time": 1795604056.5533464,
+        "event": "surface_route_result",
+        "target": [
+          -0.34913109848667556,
+          0.1860658145237455
+        ],
+        "goal": [
+          0.2008689097089631,
+          -0.36393419367189317
+        ],
+        "band": 1,
+        "status": 5,
+        "cancelled": true
+      },
+      {
+        "time": 1795604267.6003098,
+        "event": "surface_route_result",
+        "target": [
+          5.302802013325442,
+          -1.5469751027828114
+        ],
+        "goal": [
+          5.3528020140705,
+          -2.846975122154321
+        ],
+        "band": 3,
+        "status": 4,
+        "cancelled": false
+      },
+      {
+        "time": 1795604398.2876925,
+        "event": "surface_route_result",
+        "target": [
+          4.1528019961891065,
+          7.903025038033162
+        ],
+        "goal": [
+          3.9528019932088743,
+          7.153025026857291
+        ],
+        "band": 1,
+        "status": 4,
+        "cancelled": false
+      }
+    ],
+    "images": {
+      "rgb": 6002,
+      "depth": 6001,
+      "paired": 6001,
+      "rgb_p95_ms": 99.1,
+      "depth_p95_ms": 90.0
+    },
+    "depth_by_rotation": {
+      "aligned_with_odom": 6001,
+      "under_0.12": 2249,
+      "0.12_to_0.35": 3717,
+      "above_0.35": 35,
+      "odom_angular_p95": 0.319
+    }
+  }
+]

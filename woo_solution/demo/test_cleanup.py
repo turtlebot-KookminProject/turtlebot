@@ -1,7 +1,7 @@
 """Pre-run cleanup: demo/cleanup.bash (laptop) and robot_demo.bash trim (robot) stop only what they should.
 
 Fake processes carry the real command lines (exec -a) and run as this user. Linux only (pgrep -a, /proc).
-Run on a VM without a demo stack: matching processes of this user are really stopped.
+Restrict pgrep to the process groups created by each test.
 """
 import os
 import subprocess
@@ -27,6 +27,11 @@ class CleanupTest(unittest.TestCase):
     def setUp(self):
         self.procs = {}
         self.runs = tempfile.TemporaryDirectory()
+        # Each fake process is a session leader. Run the real pgrep with an extra
+        # group filter so shared operator processes can never enter the kill list.
+        pgrep = Path(self.runs.name) / "pgrep"
+        pgrep.write_text('#!/bin/sh\nexec /usr/bin/pgrep -g "$TB4_TEST_GROUPS" "$@"\n')
+        pgrep.chmod(0o700)
 
     def tearDown(self):
         for p in self.procs.values():
@@ -48,6 +53,8 @@ class CleanupTest(unittest.TestCase):
 
     def run_script(self, *args, env=None):
         e = dict(os.environ, TB4_DEMO_RUNS=self.runs.name, **(env or {}))
+        e["PATH"] = self.runs.name + os.pathsep + e["PATH"]
+        e["TB4_TEST_GROUPS"] = ",".join(str(p.pid) for p in self.procs.values())
         return subprocess.run(["bash", *args], capture_output=True, text=True, env=e, timeout=30)
 
     LAPTOP = dict(

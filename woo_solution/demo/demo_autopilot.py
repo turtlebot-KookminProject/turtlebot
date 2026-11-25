@@ -112,7 +112,7 @@ import cv2
 import numpy as np
 import rclpy
 from autopilot_package.autopilot import Autopilot
-from osp_tb4.core import cells_to_world, geodesic_field, safe_grid, transform_point, world_to_cell
+from osp_tb4.core import cells_to_world, geodesic_field, line_of_sight, safe_grid, transform_point, world_to_cell
 from geometry_msgs.msg import TwistStamped
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
@@ -133,7 +133,8 @@ from camera_framing import decode_band
 from furniture_ends import DWELL_MIN, FurnitureEnds, choose_look
 from local_views import face_viewpoints, furniture_end_poses, furniture_route_costs
 from local_views import perimeter_route_costs
-from marker_pulls import PullLedger
+from visit_memory import VisitMemory
+from marker_pulls import PullLedger, different_viewpoint
 from make_params import EXPLORATION_DEFAULTS, exploration_params
 import perimeter as boundary_search
 from raised_surfaces import RaisedLayer  # noqa: E402
@@ -208,6 +209,13 @@ def _cells(xy, res, origin):
 
 
 class DemoAutopilot(Autopilot):
+    def create_subscription(self, msg_type, topic, callback, qos_profile, **kwargs):
+        if os.environ.get("TB4_WIRED") == "1" and topic in (
+                "/oakd/stereo/image_raw", "/oakd/rgb/camera_info"):
+            qos_profile = QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE,
+                                     durability=DurabilityPolicy.VOLATILE)
+        return super().create_subscription(msg_type, topic, callback, qos_profile, **kwargs)
+
     def __init__(self):
         super().__init__()
         self.observed_novel_mask = self.visibility.novel_mask
@@ -436,6 +444,14 @@ class DemoAutopilot(Autopilot):
         self.create_subscription(Odometry, "/odom", self._on_odom, qos_profile_sensor_data)
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                            durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.excluded_marker_id = self.declare_parameter('excluded_marker_id', -1).value
+        self.strict_marker_tf = self.declare_parameter('strict_marker_tf', False).value
+        self.ignored_observations = 0
+        self.visits = VisitMemory() if self.declare_parameter('prefer_unvisited', False).value else None
+        if self.visits is not None:
+            source = self.declare_parameter('visit_map_input', '/map').value
+            self.visit_map_pub = self.create_publisher(OccupancyGrid, '/demo/exploration_cost_map', latch)
+            self.create_subscription(OccupancyGrid, source, self._publish_visit_costs, latch)
         # dead-end recovery
         self.retrace_enabled = bool(self.declare_parameter("retrace_enabled", True).value)
         self.reverse_max = float(self.declare_parameter("retrace_reverse_max", 1.2).value)
@@ -646,6 +662,8 @@ class DemoAutopilot(Autopilot):
                           or "output_dir" in getattr(self, "_parameter_overrides", {}))
         if configured_run and (args_file.is_file() or self.perimeter is not None or self.structure_pair_retire or self.recovery_swept_handoff):
             args = json.loads(args_file.read_text()) if args_file.is_file() else {}
+            if self.visits is not None:
+                args.update(prefer_unvisited=True, visit_map_input=source, excluded_marker_id=self.excluded_marker_id)
             if self.optical_alignment:
                 args['optical_structure_alignment'] = True
             if self.near_sector is not None:
@@ -706,6 +724,19 @@ class DemoAutopilot(Autopilot):
         return super().destroy_node()
 
     # --- run-local blocked zones --------------------------------------------
+    def _publish_visit_costs(self, msg):
+        if msg.header.frame_id != 'map':
+            return
+        info, origin = msg.info, msg.info.origin
+        grid = np.frombuffer(msg.data, np.int8).reshape(info.height, info.width)
+        costs = self.visits.costs(grid, info.resolution,
+                                  (origin.position.x, origin.position.y, _yaw_from_quat(origin.orientation)))
+        if costs is not grid:
+            out = OccupancyGrid(header=msg.header, info=info)
+            out.data.frombytes(costs.tobytes())
+            msg = out
+        self.visit_map_pub.publish(msg)
+
     def _install_candidate_filter(self):
         # v13.tick() looks these names up in its module globals on every call.
         self.v13_frontier_goals = v13.frontier_goals
@@ -719,9 +750,10 @@ class DemoAutopilot(Autopilot):
         # post-filters as in v13: pre-filtering them too sent the whole-room SIL set to low-gain
         # viewpoints next to desks (coverage visits 10 -> 19, 3 of 15 runs timed out, b33/b35).
         def coverage_goals(grid, res, origin, robot, observed, attempted=()):
-            if self._prefilter_active():
+            memory = getattr(self, 'visits', None)
+            if self._prefilter_active() or memory is not None:
                 out = self._eligible_first(lambda elig: coverage_view_goals(
-                    grid, res, origin, robot, observed, attempted, eligible=elig), grid, res, origin)
+                    grid, res, origin, robot, observed, attempted, eligible=elig, memory=memory), grid, res, origin)
             else:
                 out = coverage(grid, res, origin, robot, observed, attempted)
             out = self._in_room(self.blocked.filter(out))
@@ -737,9 +769,10 @@ class DemoAutopilot(Autopilot):
                 if self.tiers is not None:
                     return self.tiers.select(self, lambda vis: viewpoint_goals(grid, res, origin, robot, attempted, vis))
                 planner = self.visibility
-            if self._prefilter_active():
+            memory = getattr(self, 'visits', None)
+            if self._prefilter_active() or memory is not None:
                 out = self._eligible_first(lambda elig: camera_view_goals(
-                    planner, grid, res, origin, robot, attempted, eligible=elig), grid, res, origin)
+                    planner, grid, res, origin, robot, attempted, eligible=elig, memory=memory), grid, res, origin)
             else:
                 fn = viewpoints if planner is self.visibility else planner.goals
                 out = fn(grid, res, origin, robot, attempted)
@@ -757,6 +790,8 @@ class DemoAutopilot(Autopilot):
         return self.goal_prefilter == "restricted" and self._restricting()
 
     def _eligible_first(self, plan, grid, res, origin):
+        if not self._prefilter_active():
+            return plan(None)
         out = plan(self._goal_mask_fn(grid, res, origin, self.scan_clearance, self.virtual_clearance))
         if not len(out) and (self.scan_clearance > 0 or self.virtual_clearance > 0):
             out = plan(self._goal_mask_fn(grid, res, origin, 0.0, 0.0))
@@ -1007,7 +1042,7 @@ class DemoAutopilot(Autopilot):
             if self.perimeter_choice is not None:
                 return [np.asarray(self.perimeter_choice.xy)]
         points = frontier_goals_outside(self.blocked.zones, grid, res, origin, robot, visited,
-                                        allowed=self._allowed if self._restricting() else None)
+                                        allowed=self._allowed if self._restricting() else None, memory=getattr(self, "visits", None))
         points = self._prefer_interior(points)
         if pull is not None:
             self.pull_choice = pull
@@ -1160,13 +1195,14 @@ class DemoAutopilot(Autopilot):
         return False
 
     def _frontier_views(self, grid, res, origin, robot, visited, points):
+        memory = getattr(self, 'visits', None)
         tiers = getattr(self, "tiers", None)
         vis = tiers.planner(self.visibility) if tiers else self.visibility
         if (points and self.global_every > 0 and self.frontier_streak >= self.global_every
                 and self.started is not None and self.now() - self.started >= self.global_after):
             views = self.measured("global_view_planning", lambda: local_camera_views(
                 vis, grid, res, origin, robot, visited, max_path=1e9,
-                min_gain=self.global_min_gain, limit=8, eligible=self._view_eligible(grid, res, origin)))
+                min_gain=self.global_min_gain, limit=8, memory=memory, eligible=self._view_eligible(grid, res, origin)))
             views = [v for v in views if not self.blocked.blocks(v[1]) and self._allowed(v[1])[0]]
             views = self._off_raised(views, key=lambda v: v[1])
             if tiers:
@@ -1176,11 +1212,15 @@ class DemoAutopilot(Autopilot):
                 score, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
                 self.global_choice = (xy, path_m, gain)
                 return [xy] + list(points)
+        if memory is not None and not points and self.local_streak >= self.local_max_streak > 0:
+            self.local_streak = 0
+            self.event('local_view_yield', reason='search_wider_map')
+            return []
         if self.local_radius <= 0 or (points and self.local_streak >= self.local_max_streak):
             return points
         views = self.measured("local_view_planning", lambda: local_camera_views(
             vis, grid, res, origin, robot, visited, max_path=self.local_radius,
-            min_gain=self.local_min_gain, eligible=self._view_eligible(grid, res, origin)))
+            min_gain=self.local_min_gain, memory=memory, eligible=self._view_eligible(grid, res, origin)))
         views = [v for v in views if not self.blocked.blocks(v[1]) and self._allowed(v[1])[0]]
         views = self._off_raised(views, key=lambda v: v[1])
         if tiers:
@@ -1233,23 +1273,137 @@ class DemoAutopilot(Autopilot):
                            max_extra=self.furniture_detour_sec, remaining=remaining, census=census)
         return result("chosen" if look else "none_chosen", look)
 
-    def _marker_pull(self, grid, res, origin, robot):
+    def _marker_pull(self, grid, res, origin, robot, *, ids=None):
         if not self.marker_pull:
             return None
-        for mid, track in sorted(self.tracks.items()):
+        ranked = sorted(self.tracks.items(), key=lambda item: (not item[1]["quality_points"], item[0]))
+        for mid, track in ranked if ids is None else ((mid, self.tracks[mid]) for mid in ids):
             if track["confirmed"] or not self.pulls.can_pull(mid) or mid in self.too_high_skip:
                 continue
             try:
-                target = np.asarray(self.tf_point(self.point_estimate(track)))[:2]
+                position = np.asarray(self.tf_point(self.point_estimate(track)))
+                target = position[:2]
             except TransformException:
                 continue
+            pull_options = {}
+            if position.size >= 3:
+                sizes = track.get("sizes", [])
+                size = float(np.median(sizes)) if sizes else getattr(self, "size_max", 0.25)
+                required = framing_distance(float(position[2]), size, getattr(self, "camera_k", None),
+                                            getattr(self, "camera_height_px", None))
+                min_clear = max(1.25, required or 0.0)
+                if min_clear > MAX_STANDOFF:
+                    continue
+                pull_options["min_clear"] = min_clear
+            if getattr(self, 'visits', None) is not None and not track['quality_points']:
+                stamps = track['stamps']
+                if len(set(stamps)) < 3 or max(stamps) - min(stamps) < 0.8:
+                    continue
+            previous = self.pulls.stale_view(mid, track)
+
+            def blocked(xy):
+                if self.blocked.blocks(xy) or not self._allowed(xy)[0] or self.pulls.excluded(mid, xy):
+                    return True
+                return previous is not None and not (
+                    different_viewpoint(previous, xy, target) and line_of_sight(grid, res, origin, xy, target)
+                )
+
+            # A near-wall goal can put the marker outside the camera's view.
             goal = self.measured("marker_pull_planning", lambda: marker_pull_goal(
-                grid, res, origin, robot, target,
-                blocked=lambda xy, mid=mid: (self.blocked.blocks(xy) or not self._allowed(xy)[0]
-                                             or self.pulls.excluded(mid, xy))))
+                grid, res, origin, robot, target, blocked=blocked, **pull_options))
             if goal is not None:
                 return mid, goal[0], goal[1], float(np.linalg.norm(np.asarray(robot) - target))
         return None
+
+    def _near_marker_in_view(self, mid, now):
+        track = self.tracks[mid]
+        stamps = track.get("quality_stamps")
+        if (track["confirmed"] or track.get("priority_hold_used") or not stamps
+                or not 0 <= now - stamps[-1] <= .5):
+            return False
+        x, y, yaw = self._pose()
+        target = self.tf_point(track["quality_points"][-1])
+        dx, dy = target[0] - x, target[1] - y
+        return (math.hypot(dx, dy) <= 1.9
+                and abs(sweep.wrap(math.atan2(dy, dx) - yaw)) <= math.radians(25))
+
+    def _prioritize_marker(self):
+        # Preempt exploration only for an observed ID with a reachable viewing pose.
+        now = self.now()
+        if (not self.marker_pull or self.map_msg is None or self.rec is not None
+                or now >= self.started + self.limit or self.perimeter_guard_hold
+                or self.pulls.active is not None
+                or sum(t["confirmed"] for t in self.tracks.values()) >= self.target_count):
+            return False
+        busy = self.goal is not None or self.pending
+        queued = getattr(self, "_priority_marker", None)
+        if busy and queued is not None:
+            if now <= queued[1]:
+                return True
+            self._priority_marker = None
+            return False  # allow the action timeout and recovery to run
+        if busy and (self.cancel_requested or self.action_kind not in (*NAV_KINDS, "scan", "arrival_face")):
+            return False
+        if not busy and queued is None and now < self.observe_until:
+            return False
+        self._priority_marker = None
+        eligible = {mid: t for mid, t in self.tracks.items()
+                    if not t["confirmed"] and mid != self.excluded_marker_id and mid not in self.too_high_skip}
+        if queued is not None and now <= queued[1]:
+            candidates = [queued[0]] if queued[0] in eligible else []
+        else:
+            candidates = []
+            for mid, track in eligible.items():
+                recent = sorted({s for s in track["stamps"] if 0 <= now - s <= 2.})
+                quality = track["quality_stamps"]
+                if (quality and 0 <= now - quality[-1] <= 2.) or (
+                        len(recent) >= 3 and recent[-1] - recent[0] >= .8):
+                    candidates.append(mid)
+            candidates.sort(key=lambda mid: (not self.tracks[mid]["quality_points"],
+                                             -self.tracks[mid]["stamps"][-1], mid))
+        if not candidates or (queued is None and now < getattr(self, "_next_marker_check", 0.0)):
+            return False
+        self._next_marker_check = now + .5
+        try:
+            near = next((mid for mid in candidates if self._near_marker_in_view(mid, now)), None)
+            if near is None:
+                pull = self._marker_pull(*self.grid_info(), self.robot(), ids=candidates)
+                if pull is None:
+                    return False
+                mid, xy, _, _ = pull
+            else:
+                mid = near
+        except TransformException:
+            return False
+        self.sweep_queue.clear()
+        if busy:
+            self._priority_marker = (mid, now + 6.)
+            self.plan.update(goal=dict(kind="marker_pending", id=mid), waypoints=[],
+                             scan_sectors=[], scan_skipped=False)
+            self._publish_plan()
+            self.event("marker_priority_cancel", id=mid, interrupted=self.action_kind)
+            self.step_left = 0.
+            if self.step_timer is not None and self.goal is None:
+                self._next_step()
+            else:
+                self.cancel()
+            return True
+        self._end_furniture_dwell("marker_priority")
+        self._end_perimeter_dwell(now, "marker_priority")
+        self.perimeter_choice = self.furniture_choice = None
+        if self.surface_route is not None:
+            self.surface_route.choice = None
+        if near is not None:
+            self.tracks[mid]["priority_hold_used"] = True
+            self.observe_until = max(self.observe_until, now + 2.)
+            self.need_scan = self.force_scan
+            self.plan.update(goal=dict(kind="marker_observe", id=mid), waypoints=[], scan_sectors=[])
+            self._publish_plan()
+            self.event("marker_priority_dwell", id=mid, seconds=2., reason="visible_in_place")
+            return True
+        self.pull_choice = pull
+        self.navigate(xy, 0., "explore")
+        return True
 
     def camera_info(self, msg):
         super().camera_info(msg)
@@ -1598,9 +1752,15 @@ class DemoAutopilot(Autopilot):
         if kind == "explore" and self.pull_choice is not None and np.allclose(self.pull_choice[1], xy):
             mid, goal, left, before = self.pull_choice
             self.pull_choice = None
+            track = self.tracks[mid]
+            target = self.point_estimate(track)  # Demo tracks are already in map coordinates.
+            yaw = math.atan2(target[1] - xy[1], target[0] - xy[0])
             n = self.pulls.dispatched(mid, xy)
             self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1], marker_dist_before=round(before, 2),
                        marker_dist_after=round(left, 2), pull=n)
+            self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=yaw, kind="marker_priority", id=mid),
+                             waypoints=[(*self.goal_xy, yaw)], scan_sectors=[], scan_skipped=False)
+            self._publish_plan()
             super().navigate(xy, yaw, "coverage")
             return
         look, self.furniture_choice = self.furniture_choice, None
@@ -2093,6 +2253,11 @@ class DemoAutopilot(Autopilot):
                        evidence_sec=round(record.last_stamp - record.first_stamp, 2))
 
     def observe_depth(self, msg):
+        if os.environ.get("TB4_WIRED") == "1":
+            stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+            if self.now() - stamp > 0.5:
+                self.depth_skipped_stale = getattr(self, "depth_skipped_stale", 0) + 1
+                return
         fresh = time.monotonic() - self.odom_wall < 0.5
         if self.blur_w > 0 and fresh and abs(self.odom_w) > self.blur_w:
             self.depth_skipped_blur += 1
@@ -2209,7 +2374,8 @@ class DemoAutopilot(Autopilot):
             # No odom from the robot (20261120_190613: the robot computer lost power at 8 % battery): every
             # goal aborts at once. That says nothing about the goal or the spot, so no zone and no recovery.
             reason, instant = None, False
-        pull = self.pulls.finished(status, instant or offline)
+        marker_view = self.pulls.active
+        pull = self.pulls.finished(status, instant or offline, arrived_at=self.now())
         if pull:
             self.event("marker_pull_result", outcome=pull, status=status, instant=instant, robot_offline=offline)
         if instant:
@@ -2237,11 +2403,23 @@ class DemoAutopilot(Autopilot):
             if radius:
                 self._publish_blocked()
         super().result(future)
+        if marker_view is not None and status == 4 and not cancelled and not self.finished and self.rec is None:
+            mid = marker_view[0]
+            if not self.tracks[mid]["confirmed"]:
+                self.observe_until = max(self.observe_until, self.now() + 2.)
+                self.need_scan = self.force_scan
+                self.event("marker_priority_dwell", id=mid, seconds=2.)
         transit = getattr(self, 'transit', None)
         if transit is not None:
             transit.result(self, kind, status, cancelled)
         if getattr(self, 'weak_holder', None) is not None:
             self.weak_holder.result(kind, status, cancelled)
+        memory = getattr(self, 'visits', None)
+        if memory is not None and kind in ('scan', 'arrival_face') and status == 4 and not cancelled:
+            try:
+                memory.remember_view(self._pose(), self.now())
+            except TransformException:
+                pass
         route_view = self._surface_route_result(status, cancelled)
         if route_view and status == 4 and not cancelled and not self.finished and self.rec is None:
             from surface_route import DWELL_S
@@ -2250,6 +2428,9 @@ class DemoAutopilot(Autopilot):
         if kind == 'arrival_face':
             dwell = max(DWELL_MIN,self.scan_dwell) if status == 4 and not self._arrival_priority() else 0.
             self.observe_until = max(self.observe_until,self.now()+dwell)
+            if getattr(self, 'visits', None) is not None and dwell > 0 and not cancelled:
+                self.need_scan = self.force_scan
+                self.event('scan_replaced_by_arrival_view')
             self.event('arrival_face_result',status=status,seconds=elapsed,dwell_s=dwell)
         if kind == "scan":
             self.perimeter_scan = False
@@ -2276,7 +2457,8 @@ class DemoAutopilot(Autopilot):
         if self.face_goal and status == 4 and kind == 'coverage':
             self.observe_until = max(self.observe_until, self.now()+max(1., self.scan_dwell))
         if (getattr(self,'arrival_enabled',False) and kind in ('coverage','explore') and status == 4
-                and not cancelled and leg is None and look is None and not self.face_goal and not route_view):
+                and not cancelled and leg is None and look is None and not self.face_goal and not route_view
+                and marker_view is None):
             self._arrival_turn()
         self.face_goal = False
         if status != 4 or self.cancel_requested:
@@ -2396,6 +2578,7 @@ class DemoAutopilot(Autopilot):
         if not reseed_views(track["points"], alt, xyz, stamp):
             return False
         old = np.median(np.asarray(track["points"]), axis=0)
+        track.pop("priority_hold_used", None)
         cluster = [p for _, p in alt]
         history = list(alt)
         if getattr(self, "marker_reacquire", False):
@@ -2426,11 +2609,18 @@ class DemoAutopilot(Autopilot):
             return
         converted = MarkerArray()
         for m in msg.markers:
+            if m.id == self.excluded_marker_id:
+                self.ignored_observations += 1
+                if self.ignored_observations == 1:
+                    self.event('marker_ignored', id=m.id, reason='excluded_for_layout')
+                continue
             if m.header.frame_id != "odom":
                 continue
             try:
                 tr = self.tf.lookup_transform("map", "odom", rclpy.time.Time.from_msg(m.header.stamp)).transform
             except TransformException:
+                if self.strict_marker_tf:
+                    continue
                 try:
                     tr = self.tf.lookup_transform("map", "odom", rclpy.time.Time()).transform
                 except TransformException:
@@ -2570,6 +2760,8 @@ class DemoAutopilot(Autopilot):
                 if getattr(self, 'weak_holder', None) is not None:
                     self.weak_holder.finish(self.now(), 'nav_unavailable')
                 return          # Nav2 is being reset: wait (v13 checks the time limit itself)
+            if getattr(self, 'visits', None) is not None and self._prioritize_marker():
+                return
         # Reprice queued stops on the live map after each dwell. Use the same Nav2/guard path.
         if (self.batch is not None and self.batch.started is not None and self.batch.queue
                 and not (self.goal or self.pending or self.rec or self.finished or self.furniture_dwell)
@@ -2671,6 +2863,8 @@ class DemoAutopilot(Autopilot):
             self._reset_idle_evidence()
             return self.rec is not None
         if self.rec is None:
+            if getattr(self, 'visits', None) is not None:
+                self.visits.add(pose[:2])
             self.trail.add(pose[:2])
             self.stuck.update(pose[:2], now)
             nav_since = self.action_start if (self.goal or self.pending) and self.action_kind in NAV_KINDS else None
@@ -2842,6 +3036,7 @@ class DemoAutopilot(Autopilot):
             except OSError:
                 pass
             self.event("demo_metrics", depth_frames_skipped_blur=self.depth_skipped_blur,
+                       depth_frames_skipped_stale=getattr(self, "depth_skipped_stale", 0),
                        local_views=sum(1 for e in self.events if e.get("event") == "local_view"),
                        blocked_zones=len(self.blocked.zones), skipped_candidates=self.blocked.skipped,
                        scan_angular=self.scan_w, blur_angular=self.blur_w, camera_seen_range=self.seen_range, seen_min_edge_px=self.seen_edge,
@@ -2910,6 +3105,7 @@ class DemoAutopilot(Autopilot):
             handle = None
         super().accepted(future)
         if handle is None or not handle.accepted:
+            self.pulls.active = None
             self._surface_route_result("request_error" if handle is None else "rejected")
         if self.perimeter_goal is not None and (handle is None or not handle.accepted):
             leg, self.perimeter_goal = self.perimeter_goal, None
@@ -2942,6 +3138,7 @@ class DemoAutopilot(Autopilot):
         if waited < self.goal_response_timeout:
             return False
         self._abandoned.add(fut)
+        self.pulls.active = None
         self._req_future = None
         self.pending, self.goal = False, None
         self.step_left = 0.0
@@ -3033,11 +3230,17 @@ class DemoAutopilot(Autopilot):
                 seq = None
                 if self.near_sector is not None:
                     hs, seq = self.near_sector.choose(self, grid, (x,y), h, half, angles, hs, 'sector')
+                memory = getattr(self, 'visits', None)
+                if memory is not None and hs:
+                    requested = len(hs)
+                    hs = memory.fresh_headings((x, y), hs, half, self.now())[:1]
+                    if len(hs) < requested:
+                        self.event('scan_limited', requested=requested, kept=len(hs), xy=[x, y])
                 self.scan_is_full = False
                 if not hs:
                     self.need_scan = False
                     self.observed.append(np.array([x,y]))
-                    self.event('scan_skipped',novel_rays=0)
+                    self.event('scan_skipped', novel_rays=len(angles))
                     if seq is not None:
                         self.event('near_sector_action', seq=seq, action='skip')
                     return

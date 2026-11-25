@@ -14,7 +14,7 @@ from osp_tb4.core import cells_to_world, geodesic_field, safe_grid, sample_reach
 from scipy import ndimage
 
 
-def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=(), allowed=None):
+def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=(), allowed=None, memory=None):
     """osp_tb4.core.frontier_goals (v13) with blocked-zone cells made ineligible.
 
     v13 keeps one best cell per frontier component. Filtering that single
@@ -47,6 +47,8 @@ def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=()
         if not np.any(eligible):
             continue
         scores = (1 + 5 * gain[cells[:, 0], cells[:, 1]] + min(len(cells), 150) / 100.) / (1 + .45 * distances)
+        if memory is not None:
+            scores *= memory.weights(points)
         scores[~eligible] = -np.inf
         best = int(np.argmax(scores))
         candidates.append((float(scores[best]), points[best]))
@@ -54,7 +56,7 @@ def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=()
 
 
 def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), max_path=3.0,
-                       min_gain=4, min_path=0.8, limit=3, eligible=None):
+                       min_gain=4, min_path=0.8, limit=3, eligible=None, memory=None):
     """Return [(score, xy, path_m, gain)] best first; empty if nothing worth a detour.
 
     `eligible(points) -> bool mask` (zone, blocked zones, clearance) is applied before ranking.
@@ -73,14 +75,15 @@ def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), m
     if eligible is not None and ok.any():
         ok[ok] = eligible(points[ok])
     out = []
-    for xy, d in zip(points[ok], dist[ok]):
+    weights = memory.weights(points[ok]) if memory is not None else np.ones(np.count_nonzero(ok))
+    for xy, d, weight in zip(points[ok], dist[ok], weights):
         _, surfaces = planner.surfaces(grid, resolution, origin, xy)
         unseen = surfaces[planner.novel_mask(surfaces)] if len(surfaces) else surfaces
         if not len(unseen):
             continue
         gain = len(np.unique(np.floor(unseen / planner.cell_size).astype(int), axis=0))
         if gain >= min_gain:
-            out.append((gain / (1. + .5 * d), np.asarray(xy, float), float(d), int(gain)))
+            out.append((weight * gain / (1. + .5 * d), np.asarray(xy, float), float(d), int(gain)))
     out.sort(key=lambda v: v[0], reverse=True)
     return out[:limit]
 
@@ -120,7 +123,7 @@ def marker_pull_goal(grid, resolution, origin, robot, target, blocked=None, min_
 # 207 inside the zone, the first one ranked 280th -> no goal for the last 272 s of 600.
 # With eligible=None both functions return exactly what v13 returns (test_local_views.py).
 
-def camera_view_goals(planner, grid, resolution, origin, robot, attempted=(), eligible=None, limit=5):
+def camera_view_goals(planner, grid, resolution, origin, robot, attempted=(), eligible=None, limit=5, memory=None):
     """osp_tb4.core.VisibilityPlanner.goals with `eligible(points) -> mask` applied first."""
     reachable = safe_grid(grid, resolution, robot, origin)
     path_distance = geodesic_field(reachable, resolution, origin, robot)
@@ -136,18 +139,19 @@ def camera_view_goals(planner, grid, resolution, origin, robot, attempted=(), el
     if eligible is not None and ok.any():
         ok[ok] = eligible(points[ok])
     candidates = []
-    for xy, dist in zip(points[ok], distance[ok]):
+    weights = memory.weights(points[ok]) if memory is not None else np.ones(np.count_nonzero(ok))
+    for xy, dist, weight in zip(points[ok], distance[ok], weights):
         _, surfaces = planner.surfaces(grid, resolution, origin, xy)
         unseen = surfaces[planner.novel_mask(surfaces)]
         if not len(unseen):
             continue
         gain = len(np.unique(np.floor(unseen / planner.cell_size).astype(int), axis=0))
         if gain >= 3:
-            candidates.append((gain / (1. + .5 * dist), xy))
+            candidates.append((weight * gain / (1. + .5 * dist), xy))
     return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)[:limit]]
 
 
-def coverage_view_goals(grid, resolution, origin, robot, observed, attempted=(), eligible=None, limit=5):
+def coverage_view_goals(grid, resolution, origin, robot, observed, attempted=(), eligible=None, limit=5, memory=None):
     """osp_tb4.core.coverage_goals with `eligible(points) -> mask` applied before the nearest-k cut."""
     reachable = safe_grid(grid, resolution, robot, origin)
     cells = sample_reachable_cells(reachable, resolution, spacing=.4)
@@ -165,7 +169,10 @@ def coverage_view_goals(grid, resolution, origin, robot, observed, attempted=(),
     points = points[good]
     if not len(points):
         return []
-    return list(points[np.argsort(np.linalg.norm(points - robot, axis=1))[:limit]])
+    distances = np.linalg.norm(points - robot, axis=1)
+    if memory is not None:
+        distances /= memory.weights(points)
+    return list(points[np.argsort(distances)[:limit]])
 
 def face_viewpoints(face, normal, robot, band, clear, angles=(0, -25, 25, -45, 45)):
     """Yield reachable-side base poses; clear tests sight lines against live map/depth."""

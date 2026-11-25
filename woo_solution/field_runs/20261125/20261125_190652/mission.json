@@ -1,0 +1,28 @@
+{
+  "state": "finished",
+  "reason": "aborted",
+  "elapsed_sec": 351.0319068431854,
+  "time_limit_sec": 600.0,
+  "targets": [],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      0.36622838323219176,
+      -0.2567352547116936,
+      -0.06330965151052087
+    ],
+    "quaternion_xyzw": [
+      0.005236284672204829,
+      -0.0012852085692654604,
+      -0.04027598411275328,
+      0.9991740462329446
+    ]
+  }
+}

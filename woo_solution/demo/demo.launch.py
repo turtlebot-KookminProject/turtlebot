@@ -82,6 +82,8 @@ def setup(context):
     actions = []
 
     transport = get("camera_transport")
+    record_rgb = rgb + "/compressed" if transport in ("rgbjpeg", "compressed") else rgb
+    record_depth = depth + "/compressedDepth" if transport == "compressed" else depth
     detector_rgb_topic = "/oakd/rgb/preview/image_raw"
     if transport == "rgbjpeg":
         detector_rgb_topic += "/compressed"
@@ -118,9 +120,18 @@ def setup(context):
     clutter_navigation = extra_ap.pop('clutter_navigation', False)
     if type(clutter_navigation) is not bool:
         raise ValueError('clutter_navigation must be a boolean')
+    prefer_unvisited = extra_ap.get('prefer_unvisited', False)
+    if type(prefer_unvisited) is not bool:
+        raise ValueError('prefer_unvisited must be a boolean')
+    if prefer_unvisited:
+        if not clutter_navigation:
+            raise ValueError('prefer_unvisited requires clutter_navigation')
+        extra_ap['visit_map_input'] = '/demo/route_cost_map' if prior_dir and get('scan_wall') == 'true' else '/map'
+        if studio_guard:
+            extra_ap.setdefault('excluded_marker_id', 0)
     if clutter_navigation:
         prepare_transit = run_path(str(HERE / 'make_params.py'))['prepare_transit']
-        nav_params, extra_ap['transit_tree'] = prepare_transit(run, nav_params, bt_xml)
+        nav_params, extra_ap['transit_tree'] = prepare_transit(run, nav_params, bt_xml, prefer_unvisited)
         extra_ap['reposition_turn_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
 
     for pkg, name, remaps in SERVERS:
@@ -136,7 +147,16 @@ def setup(context):
                         parameters=[{"autostart": True, "use_sim_time": False, "bond_timeout": 15.0,
                                      "node_names": [s[1] for s in SERVERS]}]))
     out = str(run)
-    detector = Node(package="osp_tb4", executable="aruco_depth", name="aruco_depth", output="screen",
+    mac_nano = extra_ap.pop('mac_aruco_nano', False)
+    if type(mac_nano) is not bool:
+        raise ValueError('mac_aruco_nano must be a boolean')
+    if mac_nano:
+        extra_ap['strict_marker_tf'] = True
+        detector_exec = dict(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                             arguments=[str(HERE / "mac_aruco/mac_aruco_depth.py")])
+    else:
+        detector_exec = dict(package="osp_tb4", executable="aruco_depth")
+    detector = Node(**detector_exec, name="aruco_depth", output="screen",
                     parameters=[{"use_sim_time": False, "output_dir": out,
                                  "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
                                  "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
@@ -193,16 +213,32 @@ def setup(context):
         actions.append(Node(package="rviz2", executable="rviz2", name="rviz2",
                             arguments=["-d", str(HERE / "demo.rviz")], output="log", additional_env=soft))
     if get("record") == "true":
+        bag_qos = HERE / "bag_qos.yaml"
+        if os.environ.get("TB4_WIRED") == "1":
+            import yaml
+            profiles = yaml.safe_load(bag_qos.read_text()) or {}
+            for topic in (record_rgb, record_depth, info):
+                profiles[topic] = {"reliability": "reliable", "durability": "volatile",
+                                   "history": "keep_last", "depth": 5}
+            bag_qos = run / "bag_qos_applied.yaml"
+            bag_qos.write_text(yaml.safe_dump(profiles))
         actions.append(ExecuteProcess(
             cmd=["ros2", "bag", "record", "-o", str(run / "bag"),
-                 "--qos-profile-overrides-path", str(HERE / "bag_qos.yaml"),
+                 "--include-hidden-topics", "--qos-profile-overrides-path", str(bag_qos),
                  "/scan", "/demo/scan_walled", "/odom", "/tf", "/tf_static", "/map", "/plan", "/cmd_vel",
                  "/aruco/observations", "/aruco_average_positions", "/mission/status",
                  "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info,
                  # Post-run safety review (2026-11-20): every command source, the estop, Create3 reflexes and power.
                  "/demo/recovery_cmd", "/demo/mission_stop_twist", "/demo/estop", "/demo/scan_wall_active",
                  "/demo/request_mac_view", "/demo/mac_view_advice", "/demo/mac_view_candidate",
-                 "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status"],
+                 "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status",
+                 record_rgb, record_depth, "/oakd/stereo/camera_info", "/diagnostics",
+                 "/imu", "/mouse", "/cmd_vel_unstamped", "/demo/nav_raw", "/rosout",
+                 "/navigate_to_pose/_action/status", "/follow_path/_action/status",
+                 "/compute_path_to_pose/_action/status"],
+            output="log", sigterm_timeout="30", sigkill_timeout="10"))
+        actions.append(ExecuteProcess(
+            cmd=[os.environ.get("TB4_DEMO_PYTHON", "python3"), str(HERE / "vm_telemetry.py"), str(run)],
             output="log"))
     return actions
 

@@ -20,6 +20,7 @@
 #                --no-scan-wall (dev guard without the scan wall) --room-scope glass|glass_lockers|room|zone (zone: prior/make_zone.py band)
 #                --view-rules auto|field|v13 (explorer camera rules; auto = field with --dev-glass-guard, v13 without)
 set -eo pipefail
+export TB4_MAC_ADVISOR=0
 DEMO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$DEMO/demo_env.bash"
 RUNS="${TB4_DEMO_RUNS:-$HOME/tb4_demo/runs}"
@@ -167,6 +168,8 @@ print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     echo $! > "$RUNS/current.pid"
     echo "Started: $RUN (log: $RUN/launch.log). Waiting for SLAM map and Nav2..."
     if "$PY" "$DEMO/wait_ready.py" "${TB4_READY_TIMEOUT:-90}"; then
+      # Refresh an existing dashboard after the new ROS graph is ready.
+      systemctl --user try-restart tb4-field-dashboard.service 2>/dev/null || true
       echo "READY. Give the start signal with:  demo.sh go"
     else
       echo "Not ready after ${TB4_READY_TIMEOUT:-90} s; check $RUN/launch.log (stack left running; demo.sh stop to end)." >&2; exit 2
@@ -185,7 +188,7 @@ print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     if running; then
       PID="$(cat "$RUNS/current.pid")"
       kill -INT -- "-$PID" 2>/dev/null || kill -INT "$PID"
-      for _ in $(seq 1 40); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+      for _ in $(seq 1 80); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
       kill -0 "$PID" 2>/dev/null && kill -TERM -- "-$PID" 2>/dev/null || true
       sleep 1
     fi

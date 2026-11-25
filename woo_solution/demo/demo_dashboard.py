@@ -62,7 +62,7 @@ main{grid-template-columns:minmax(300px,1.4fr) minmax(220px,.83fr) minmax(235px,
 <section><h2>02　카메라</h2><img id="cam" alt="카메라 수신 대기"><h2>링크 품질 · 수신율 / 샘플 나이</h2><table id="sensors"></table><h2 style="margin-top:12px">인식 단계</h2><table id="perc"></table></section>
 <section><h2>03　시간 예산</h2><p id="eta"></p><div class="bar" id="bar"></div><p id="budget"></p><h2>속도 · 선속도 / 각속도</h2><table id="speed"></table><h2 style="margin-top:12px">안전 검사</h2><table id="guard"></table></section></main>
 <script>
-let mapImg=new Image(),mapVer=-1,S={};const TOKEN='__DASHBOARD_TOKEN__';
+let mapImg=null,mapMeta=null,mapLoading=false,S={};const TOKEN='__DASHBOARD_TOKEN__';
 async function act(a){let t;try{const r=await fetch('/action/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Dashboard-Token':TOKEN},body:'{}'});t=(await r.json()).message;}catch(e){t='요청 실패: '+e}document.getElementById('msg').textContent=t||'';}
 function cls(e,c){e.className='pill '+c}
 // Values come from this robot's own ROS topics on a 127.0.0.1-only server; strings are still escaped.
@@ -86,7 +86,7 @@ async function tick(){
  el('budget').textContent=parts.map(([k,v])=>labels[k]+' '+Math.round(v)+'초').join(' · ')||'이벤트 수신 대기';
  el('speed').innerHTML=[['명령',g.command],['실측',S.measured],['상한',[args.speed,args.max_w]]].map(([k,p])=>row('',[k,fix(p?.[0])+' m/s',fix(p?.[1])+' rad/s'])).join('');
  const ep=S.explore, goal=ep?.goal||S.goal, ca=S.candidates?.candidates;
- el('explore').textContent='목표: '+(goal?`${goal.kind} (${fix(goal.x)}, ${fix(goal.y)})`:'없음')+'　·　탐색 계획: '+(ep?`${ep.waypoints?.length||0}점 / `+(ep.scan_skipped?'스캔 생략':(ep.scan_sectors||[]).map(p=>p.join('~')+'°').join(', ')||'섹터 없음'):'데이터 없음');
+ el('explore').textContent='목표: '+(goal?.kind==='marker_pending'?`ID ${goal.id} 우선 · 이전 경로 취소 중`:goal?.kind==='marker_observe'?`ID ${goal.id} 정지 관측 중`:goal?`${goal.kind} (${fix(goal.x)}, ${fix(goal.y)})`:'없음')+'　·　탐색 계획: '+(ep?`${ep.waypoints?.length||0}점 / `+(ep.scan_skipped?'스캔 생략':(ep.scan_sectors||[]).map(p=>p.join('~')+'°').join(', ')||'섹터 없음'):'데이터 없음');
  el('cand').textContent='마커 후보: '+(ca?(ca.map(c=>`ID ${c.id??'?'} · 점수 ${fix(c.score)} · ${fix(c.range)} m`).join(' / ')||'0개'):'데이터 없음');
  if(!tg.length)el('markers').innerHTML=row('',['아직 관측된 마커 없음']);
  const blocked=esc(g.blocked||'');
@@ -98,14 +98,21 @@ async function tick(){
   (S.prior_room&&S.prior_room.scope?row('',['개발 모드',S.prior_room.locked?'<span class="pill warn">거울·유리 = 벽 처리 중</span>':'<span class="pill">거울·유리 벽: 지도 정합 대기</span>']):'');
  document.getElementById('sensors').innerHTML=Object.entries(S.sensors||{}).map(([k,v])=>row('',[esc(k),v.rate==null?'수신 없음':v.rate.toFixed(1)+' Hz',v.age_ms==null?'-':Math.round(v.age_ms)+' ms'])).join('');
  document.getElementById('perc').innerHTML=Object.entries(S.perception||{}).filter(([k])=>['paired','candidates','observations','tf_failed'].includes(k)).map(([k,v])=>row('',[esc(k),esc(v)])).join('')||row('',['인식 통계 수신 대기']);
- if(S.map&&S.map.version!==mapVer){mapVer=S.map.version;mapImg.src='/map.png?v='+mapVer;}
+ const nextMap=S.map;
+ if(nextMap?.image_png&&!mapLoading&&nextMap.version!==mapMeta?.version){
+  const image=new Image();
+  mapLoading=true;
+  image.onload=()=>{mapImg=image;mapMeta=nextMap;mapLoading=false;draw();};
+  image.onerror=()=>{mapLoading=false;};
+  image.src='data:image/png;base64,'+nextMap.image_png;
+ }
  draw(); document.getElementById('cam').src='/camera.jpg?t='+Date.now();
 }
 function draw(){
- const c=document.getElementById('map'),x=c.getContext('2d');if(!S.map||!mapImg.complete||!mapImg.width)return;
+ const c=document.getElementById('map'),x=c.getContext('2d');if(!mapImg||!mapMeta)return;
  const sc=Math.max(1,Math.floor(560/Math.max(mapImg.width,mapImg.height)));c.width=mapImg.width*sc;c.height=mapImg.height*sc;
  x.imageSmoothingEnabled=false;x.drawImage(mapImg,0,0,c.width,c.height);
- const M=S.map,P=(px,py)=>[(px-M.origin[0])/M.resolution*sc,c.height-(py-M.origin[1])/M.resolution*sc];
+ const M=mapMeta,P=(px,py)=>[(px-M.origin[0])/M.resolution*sc,c.height-(py-M.origin[1])/M.resolution*sc];
  const line=(pts,color,close=false)=>{if(!pts?.length)return;x.strokeStyle=color;x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...P(...p)):x.moveTo(...P(...p)));if(close)x.closePath();x.stroke()};
  for(const [key,L] of Object.entries(S.costs||{})){if(!document.getElementById(key).checked)continue;
  const raw=atob(L.data),d=L.resolution*sc/M.resolution;x.save();x.translate(...P(...L.origin));x.rotate(-L.yaw);
@@ -119,11 +126,13 @@ function draw(){
  ((S.prior_room&&S.prior_room.boundary)||[]).forEach(ring=>{x.strokeStyle='#16a34a';x.lineWidth=2;x.beginPath();ring.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.stroke();});
  ((S.prior_room&&S.prior_room.walls)||[]).forEach(p=>{const q=P(p[0],p[1]);x.fillStyle='#dc2626';x.fillRect(q[0]-1.5,q[1]-1.5,3,3);});
  (S.blocked&&S.blocked.zones||[]).forEach(z=>{const q=P(z.x,z.y),r=(z.radius_m||S.blocked.radius_m)/M.resolution*sc;x.fillStyle='rgba(239,68,68,0.18)';x.strokeStyle='#ef4444';x.lineWidth=1.5;x.beginPath();x.arc(q[0],q[1],r,0,7);x.fill();x.stroke();});
- if(S.plan&&S.plan.length>1){x.strokeStyle='#22d3ee';x.lineWidth=2;x.beginPath();S.plan.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();}
+ if(!['marker_pending','marker_observe'].includes(ep.goal?.kind)&&S.plan?.length>1){x.strokeStyle='#22d3ee';x.lineWidth=2;x.beginPath();S.plan.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();}
  (S.mission&&S.mission.targets||[]).forEach(t=>{const q=P(t.x,t.y);x.fillStyle=t.confirmed?'#22c55e':'#eab308';x.beginPath();x.arc(q[0],q[1],7,0,7);x.fill();x.fillStyle='#172032';x.font='bold 13px sans-serif';x.fillText('ID '+t.id,q[0]+9,q[1]-6);});
  if(S.robot){const q=P(S.robot[0],S.robot[1]),a=S.robot[2];x.fillStyle='#ef4444';x.beginPath();x.arc(q[0],q[1],6,0,7);x.fill();x.strokeStyle='#ef4444';x.lineWidth=3;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]+14*Math.cos(a),q[1]-14*Math.sin(a));x.stroke();}
 }
-mapImg.onload=draw;setInterval(tick,700);tick();
+for(const id of ['global','local'])document.getElementById(id).addEventListener('change',draw);
+function poll(){tick().finally(()=>setTimeout(poll,700));}
+poll();
 </script></body></html>"""
 
 
@@ -375,7 +384,9 @@ class Dashboard(Node):
                         settings=args,budget=budget,goal=goal,mission=self.mission, guard=self.guard, plan=self.plan, robot=robot, sensors=sensors,
                         blocked=self.blocked, prior_room=self.prior_room,
                         perception=perception,
-                        map=None if self.map_info is None else dict(self.map_info, version=self.map_version))
+                        map=None if self.map_info is None else dict(
+                            self.map_info, version=self.map_version,
+                            image_png=base64.b64encode(self.map_png).decode("ascii")))
 
     def log_operator(self, event, **fields):
         """Append to the current run's operator_events.jsonl (also written by demo_relay.py)."""

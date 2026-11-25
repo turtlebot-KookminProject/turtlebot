@@ -1,0 +1,24 @@
+{
+  "mission_mode": "adaptive",
+  "surface_memory_cells": 1304,
+  "timings_ms": {
+    "surface_route_planning": {
+      "calls": 10,
+      "median": 32.5034279958345,
+      "p95": 53.004040764062665,
+      "total": 331.30829903529957
+    },
+    "local_view_planning": {
+      "calls": 7,
+      "median": 69.5202749921009,
+      "p95": 285.6418859853873,
+      "total": 775.4248189157806
+    },
+    "scan_planning": {
+      "calls": 10,
+      "median": 11.361398472217843,
+      "p95": 28.375459252856665,
+      "total": 144.70076782163233
+    }
+  }
+}

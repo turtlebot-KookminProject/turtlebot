@@ -1,0 +1,77 @@
+{
+  "state": "finished",
+  "reason": "timeout",
+  "elapsed_sec": 600.2223942279816,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 5,
+      "x": -4.695750980321857,
+      "y": -0.746238763205317,
+      "z": 0.1468975904898935,
+      "confirmed": false,
+      "observations": 15,
+      "closest_m": 3.2216492970134176,
+      "quality_observations": 15,
+      "odom_xyz": [
+        -4.695750980321857,
+        -0.746238763205317,
+        0.1468975904898935
+      ],
+      "observation_span_sec": 8.39998173713684
+    },
+    {
+      "id": 7,
+      "x": 2.545953189705503,
+      "y": 5.721227402306448,
+      "z": 0.411990258488662,
+      "confirmed": true,
+      "observations": 60,
+      "closest_m": 1.0468822706465077,
+      "quality_observations": 60,
+      "odom_xyz": [
+        2.545953189705503,
+        5.721227402306448,
+        0.411990258488662
+      ],
+      "observation_span_sec": 15.700052261352539
+    },
+    {
+      "id": 42,
+      "x": 6.5558093141804,
+      "y": -3.0911699042693073,
+      "z": 0.26668365896516216,
+      "confirmed": true,
+      "observations": 43,
+      "closest_m": 1.0336309998914608,
+      "quality_observations": 43,
+      "odom_xyz": [
+        6.5558093141804,
+        -3.0911699042693073,
+        0.26668365896516216
+      ],
+      "observation_span_sec": 69.50025868415833
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      -0.06978222492742756,
+      -0.1503970961282237,
+      0.13059448178102745
+    ],
+    "quaternion_xyzw": [
+      -0.0013345013936723014,
+      0.0030124783091141825,
+      0.026268477090063753,
+      0.9996494941687493
+    ]
+  }
+}

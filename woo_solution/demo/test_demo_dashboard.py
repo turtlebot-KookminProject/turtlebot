@@ -76,19 +76,29 @@ class DashboardTest(unittest.TestCase):
 
     def render(self,state):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
-        script = PAGE.split('<script>')[1].split('</script>')[0].split('mapImg.onload=draw')[0]
+        script = PAGE.split('<script>')[1].split('</script>')[0].removesuffix('poll();\n')
         ids=re.findall(r'id="([^"]+)"',PAGE)
         pre='const data='+json.dumps(state)+';const ids='+json.dumps(ids)+';'
         pre+="""
         let drawn=0; const ctx=new Proxy({}, {get:()=>()=>{drawn++}});
-        const nodes=Object.fromEntries(ids.map(i=>[i,{checked:true,getContext:()=>ctx}]));
-        const document={getElementById:i=>nodes[i]}; class Image{width=4;height=4;complete=true;}
+        const nodes=Object.fromEntries(ids.map(i=>[i,{checked:true,getContext:()=>ctx,
+          addEventListener(type, handler){this[type]=handler;}}]));
+        const document={getElementById:i=>nodes[i]};
+        const images=[]; class Image{width=4;height=4;constructor(){images.push(this);}}
         const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}}; const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
         """
         assertions={'speed':'0.23','markers':'17','clock':'20 / 180','found':'1','eta':'60초','budget':'복구 3초','guard':'bumper','sensors':'Hz','perc':'11','explore':'0~90','cand':'42','bar':'<i','state':'running','cam':'camera.jpg'}
         post='await tick();const expected='+json.dumps(assertions)+';'+"""
         for(const [k,v] of Object.entries(expected))if(!String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src).includes(v))throw Error(k);
-        if(drawn<20)throw Error('overlays not drawn');data.candidates=data.explore=null;await tick();
+        if(images.length!==1||!images[0].src.startsWith('data:image/png;base64,'))throw Error('missing map');
+        await tick();if(images.length!==1)throw Error('same pending image reloaded');
+        images[0].onload();if(drawn<20)throw Error('overlays not drawn');
+        data.map={...data.map,version:data.map.version+1};await tick();
+        if(images.length!==2)throw Error('new map skipped');
+        images[1].onload();if(mapMeta.version!==data.map.version)throw Error('wrong map metadata');
+        const prior=drawn;nodes.global.checked=false;nodes.global.change();
+        if(drawn<=prior)throw Error('layer toggle did not redraw');
+        data.candidates=data.explore=null;await tick();
         if(!nodes.cand.textContent.includes('데이터 없음')||!nodes.explore.textContent.includes('데이터 없음'))throw Error('missing topics');
         await act('estop');const [u,o]=calls.at(-1);
         if(u!=='/action/estop'||o.method!=='POST'||o.headers['Content-Type']!=='application/json'||o.headers['X-Dashboard-Token']!==TOKEN)throw Error('button request lacks token/JSON');

@@ -1,0 +1,21 @@
+{
+  "rgb_received": 6855,
+  "depth_received": 6938,
+  "paired": 6805,
+  "tf_failed": 75,
+  "candidates": 702,
+  "observations": 254,
+  "provisional": 2,
+  "rgb_width": 1280,
+  "rgb_height": 720,
+  "depth_width": 640,
+  "depth_height": 360,
+  "rgb_decode_failed": 0,
+  "motion_rgb_image_gate": 5479,
+  "motion_rgb_retry": 1008,
+  "unmatched_dropped": 164,
+  "monitoring_interval_s": 3802.3269633969758,
+  "pending_rgb": 10,
+  "pending_depth": 9,
+  "synchronization": "Exact acquisition stamp and optical frame; either arrival order"
+}

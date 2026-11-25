@@ -191,11 +191,15 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
     return out
 
 
-def prepare_transit(directory, nav_yaml, inspection_tree):
+def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False):
     """Give a plain frontier leg its own arrival heading tolerance."""
     import xml.etree.ElementTree as ET
 
     config = yaml.safe_load(Path(nav_yaml).read_text())
+    if prefer_unvisited:
+        cm = config['global_costmap']['global_costmap']['ros__parameters']
+        cm['static_layer']['map_topic'] = '/demo/exploration_cost_map'
+        cm['trinary_costmap'] = False
     controller = config['controller_server']['ros__parameters']
     controller['goal_checker_plugins'].append('transit_goal_checker')
     controller['transit_goal_checker'] = dict(controller['general_goal_checker'],
