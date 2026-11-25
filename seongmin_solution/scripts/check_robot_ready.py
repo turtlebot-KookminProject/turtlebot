@@ -53,6 +53,8 @@ def main():
                 rgb_size=(frame.shape[1],frame.shape[0]) if frame is not None else (0,0)
             else:
                 rgb_size=(rgb.width,rgb.height)
+            report['rgb_size'] = list(rgb_size)
+            report['depth_size'] = [depth.width, depth.height]
             shape=compatible_depth_grid(rgb_size,(depth.width,depth.height),
                                         (info.width,info.height),args.rgb_compressed)
             if args.rgb_compressed:

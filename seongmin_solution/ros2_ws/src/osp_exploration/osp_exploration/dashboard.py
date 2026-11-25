@@ -310,7 +310,7 @@ class Dashboard(Node):
 
     def on_camera(self,msg):
         self.sample_rate('camera',msg)
-        if time.monotonic()-self.last_camera<.4:return
+        if not self.rgb_compressed and time.monotonic()-self.last_camera<.2:return
         received=time.monotonic()
         try:
             if self.rgb_compressed:
@@ -394,6 +394,12 @@ class Dashboard(Node):
         try:
             state=self.snapshot()
             with self.lock:grid=self.map_grid;camera=self.camera if self.camera_stamp and time.time()-self.camera_stamp['received_wall']<2. else None
+            self.record_rollout(state['mission'], 'sensor_transport.jsonl', {
+                'elapsed_s': state['mission'].get('elapsed', 0.),
+                'wall_utc': state['wall_utc'],
+                'sensors': state['sensors'],
+                'perception': state.get('perception', {}),
+            })
             self.store.sample(state,grid,camera)
         except Exception as exc:self.store.error=str(exc);self.get_logger().error(f'Recording: {exc}')
 

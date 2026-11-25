@@ -233,7 +233,10 @@ function render(){
         sensorNames[key]||key,s.fresh?metric(s.hz,'Hz',1):'수신 없음',metric(s.age_ms,'ms',0)]));
     const stages={received:'짝지은 프레임',processed:'TF 확인',tf_deferred:'TF 대기',
         tf_expired:'TF 만료',queue_skipped:'대기 중 건너뜀'};
-    cells('perc',Object.entries(S.perception||{}).map(([key,count])=>[stages[key]||key,count]));
+    const perception=S.perception||{};
+    cells('perc',[...Object.entries(stages).filter(([key])=>key in perception)
+        .map(([key,label])=>[label,perception[key]]),
+        ['RGB-D 짝 도착 지연',metric(perception.last_pair_arrival_delay_ms,'ms',0)]]);
     const phases={drive:['주행','#34d399'],scan:['회전','#60a5fa'],idle:['정지','#94a3b8'],unknown:['실측 없음','#555']};
     const budget=Object.entries(S.budget||{});
     $('budgetBar').replaceChildren(...budget.map(([key,seconds])=>{
@@ -260,8 +263,6 @@ function render(){
     if(S.map&&S.map.version!==mapVersion){
         needsFit=mapVersion<0;mapVersion=S.map.version;mapImage.src='/map.png?v='+mapVersion;
     }
-    if(S.sensors?.camera?.fresh)$('cam').src='/camera/annotated.jpg?t='+Date.now();
-    else $('cam').removeAttribute('src');
     renderRecording();draw();
 }
 async function tick(){
@@ -276,5 +277,15 @@ async function tick(){
         for(const name of ['go','estop','release','abort'])$(name).disabled=true;
     }finally{busy=false;}
 }
+const cameraPreview = $('cam');
+function refreshCamera(){
+    if(!S?.sensors?.camera?.fresh){
+        cameraPreview.removeAttribute('src');
+        return;
+    }
+    if(cameraPreview.hasAttribute('src') && !cameraPreview.complete)return;
+    cameraPreview.src='/camera/annotated.jpg?t='+Date.now();
+}
+setInterval(refreshCamera,200);
 setInterval(tick,700);tick();
 </script></body></html>

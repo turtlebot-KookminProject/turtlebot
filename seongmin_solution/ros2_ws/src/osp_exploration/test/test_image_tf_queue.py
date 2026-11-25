@@ -46,7 +46,8 @@ def test_new_images_do_not_starve_an_older_frame_waiting_for_tf(detector):
     assert detector.pending_frame['rgb'] is rgb and detector.frame_pipeline['queue_skipped']==1
 
 
-def test_wired_mjpeg_uses_registered_depth_on_rgb_grid(detector):
+@pytest.mark.parametrize("depth_size", [(640, 360), (320, 180)])
+def test_wired_mjpeg_uses_registered_depth_on_rgb_grid(detector, depth_size):
     import numpy as np
     from cv_bridge import CvBridge
     from osp_exploration.rgbd_input import compatible_depth_grid
@@ -54,7 +55,7 @@ def test_wired_mjpeg_uses_registered_depth_on_rgb_grid(detector):
     frame = np.zeros((720, 1280, 3), np.uint8)
     bridge = CvBridge()
     rgb = bridge.cv2_to_compressed_imgmsg(frame)
-    depth = bridge.cv2_to_imgmsg(np.full((360, 640), 1800, np.uint16), '16UC1')
+    depth = bridge.cv2_to_imgmsg(np.full(depth_size[::-1], 1800, np.uint16), '16UC1')
     for msg in (rgb, depth):
         msg.header.frame_id = detector.info.header.frame_id
         msg.header.stamp.sec = 5

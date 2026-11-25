@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TurtleBot4 실기 주행 기록</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#101617;color:#eff6f3;--panel:#182122;--line:#344445;--soft:#a7bfba;--accent:#83dfbd}
+*{box-sizing:border-box}body{margin:0}header{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:1.4rem clamp(1rem,4vw,3.6rem);border-bottom:1px solid var(--line);background:#141d1e}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.25rem,3vw,1.8rem);letter-spacing:-.035em}h2{font-size:1.5rem;letter-spacing:-.025em}h3{font-size:1rem}a{color:var(--accent);text-underline-offset:.2em}button,select{font:inherit;color:inherit;background:#1e2b2b;border:1px solid var(--line);border-radius:.55rem;padding:.5rem .7rem}button{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.layout{display:grid;grid-template-columns:17.5rem minmax(0,1fr);min-height:calc(100vh - 75px)}aside{padding:1.25rem;border-right:1px solid var(--line);background:#141d1e}aside h2{font-size:1rem}aside .controls{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:1rem}aside select{font-size:.875rem}.runs{display:grid;gap:.35rem}.run{display:grid;grid-template-columns:1fr auto;text-align:left;gap:.1rem .5rem;background:transparent;border-color:transparent}.run:hover{background:#213031}.run[aria-current]{background:#263a35;border-color:#497361;color:#dbf8eb}.run time{grid-column:1/-1}.run time,.meta,.summary{font-size:.875rem;color:var(--soft)}main{padding:clamp(1rem,3.5vw,3rem);max-width:95rem;width:100%;margin:auto;align-self:start}.heading{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;margin-bottom:1.2rem}.heading .meta{margin-top:.35rem}.status{font-size:.875rem;padding:.35rem .6rem;border:1px solid #466a60;border-radius:.4rem;color:#b8e6d6}.videos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.player,.panel{background:var(--panel);border:1px solid var(--line);border-radius:.7rem;overflow:hidden}.player h3{padding:.75rem .9rem}video{width:100%;height:clamp(185px,24vw,398px);display:block;object-fit:contain;background:#080d0d}.empty{min-height:7rem;display:grid;place-items:center;color:var(--soft);padding:1rem}.panel{margin-top:1rem;padding:1rem}.panel>summary{font-weight:650;cursor:pointer}.links{display:flex;gap:.8rem;flex-wrap:wrap;margin:.85rem 0 0}.file-list,.events{max-height:25rem;overflow:auto;margin:.8rem 0 0;padding:0;list-style:none}.file-list li{padding:.45rem 0;display:flex;gap:1rem;justify-content:space-between;border-bottom:1px solid var(--line)}.file-list li>a:first-child{overflow-wrap:anywhere}.file-list .tools{white-space:nowrap;font-size:.875rem;color:var(--soft)}.events details{padding:.55rem 0;border-bottom:1px solid var(--line)}.events summary{cursor:pointer}.events time{display:inline-block;color:var(--accent);width:5rem;font-variant-numeric:tabular-nums}.events pre{white-space:pre-wrap;color:var(--soft);font-size:.85rem;overflow-wrap:anywhere}.thumbnail{display:block;object-fit:contain;width:min(12rem,100%);max-height:8rem;border:1px solid var(--line);border-radius:.4rem;margin-bottom:.3rem}.gallery{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.85rem}[hidden]{display:none!important}
+@media(max-width:790px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}.runs{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));max-height:12rem;overflow:auto}header{padding:1rem}.heading{flex-wrap:wrap}}@media(max-width:540px){.videos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>TurtleBot4 실기 주행 기록</h1><a href="http://127.0.0.1:8771/">실시간 대시보드</a></header>
+<div class="layout">
+  <aside><div class="controls"><h2>주행 타임라인</h2><select id="order" aria-label="주행 정렬"><option value="new">최신순</option><option value="old">시간순</option></select></div>
+    <nav id="runs" class="runs" aria-label="주행 기록 목록"></nav>
+  </aside>
+  <main>
+    <div class="heading"><div><h2 id="title">주행 기록</h2><p id="meta" class="meta" role="status">기록을 불러오는 중입니다.</p></div><span id="status" class="status" hidden></span></div>
+    <div class="videos" id="videos" hidden></div>
+    <section class="panel" id="artifacts" hidden><h3>주행 지도와 촬영 사진</h3><div id="links" class="links"></div><div id="gallery" class="gallery"></div></section>
+    <details class="panel" id="events-panel" hidden open><summary id="event-title">주행 중 이벤트</summary><ol class="events" id="events"></ol></details>
+    <details class="panel" id="files-panel" hidden><summary id="file-title">원본 파일</summary><ul class="file-list" id="files"></ul></details>
+    <details class="panel" id="shared-panel" hidden><summary>공용 센서 점검 및 웹 기록</summary><ul class="file-list" id="shared"></ul></details>
+  </main>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const el=(tag,text,klass)=>{const item=document.createElement(tag);if(text!=null)item.textContent=text;if(klass)item.className=klass;return item};
+const link=(text,url)=>{const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener';return a};
+const size=bytes=>bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.round(bytes/1024)+' KiB';
+const time=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+const date=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Seoul'});
+const labels={timeout:'시간 제한',operator_stop:'운영자 중단',shutdown:'시스템 종료',all_targets_captured:'촬영 완료'};
+let runs=[],selected='',request=0;
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error(r.status);return r.json()}
+function files(list,prefix=''){
+ return list.map(f=>{
+  const li=el('li'), actions=el('span',size(f.bytes)+' · ','tools');
+  const download=el('a','다운로드');download.href=f.url+'?download';download.download='';
+  actions.append(download);li.append(link(f.name.replace(prefix,''),f.url),actions);return li;
+ });
+}
+function player(title,url,message){
+ const panel=el('section',null,'player');panel.append(el('h3',title));
+ if(url){const v=el('video');v.controls=true;v.preload='metadata';v.playsInline=true;v.src=url;v.setAttribute('aria-label',title);panel.append(v)}
+ else panel.append(el('p',message,'empty'));
+ return panel;
+}
+const videoStatusText={
+ recording:'녹화 중 · 주행을 종료하면 재생용 영상을 만듭니다.',
+ converting:'브라우저용 영상 변환 중',
+ failed:'영상 변환에 실패했습니다. 원본 파일을 확인해 주세요.',
+ missing:'이 실행에는 녹화 영상이 없습니다.'
+};
+function timeline(){
+ const ordered=$('order').value==='old'?runs:[...runs].reverse();
+ $('runs').replaceChildren(...ordered.map(run=>{
+  const b=el('button',null,'run');if(run.id===selected)b.setAttribute('aria-current','page');
+  b.append(el('strong',run.id),el('span',run.hasVideo?'영상':run.state?'기록':'준비','meta'),el('time',date.format(new Date(run.created))));
+  b.onclick=()=>open(run.id);
+  return b;
+ }));
+}
+async function open(id){
+ const run=runs.find(x=>x.id===id);if(!run)return;
+ const version=++request;selected=id;timeline();history.replaceState(null,'','#'+id);
+ $('videos').replaceChildren();for(const panel of ['videos','artifacts','events-panel','files-panel'])$(panel).hidden=true;
+ $('title').textContent=id;$('meta').textContent=date.format(new Date(run.created));
+ $('status').hidden=!run.state;$('status').textContent=labels[run.reason]||run.state||'';
+ if(Number.isFinite(run.duration)){
+  $('meta').textContent+=' · '+time(run.duration)+' · 검출 '+(run.found??0)+' · 촬영 '+(run.captured??0)+' / '+(run.target??3);
+ }
+ try{
+  const data=await json('/api/run/'+id);if(version!==request)return;
+  const item=name=>data.files.find(f=>f.name===id+'/'+name);
+  const rviz=item('rviz.webm');
+  const preview=(key,current)=>{
+   const title=key==='rgb'?'로봇 RGB':'깊이 영상';
+   const panel=player(title,current[key],videoStatusText[current[key+'Status']]||videoStatusText.missing);
+   if(key==='depth'&&current.depth)panel.append(el('p','파란색 쪽이 가까움 · 빨간색 쪽이 멂 · 검정은 측정값 없음 · 0.25–5m','meta'));
+   return panel;
+  };
+  const panels={rgb:preview('rgb',data),depth:preview('depth',data)};
+  $('videos').replaceChildren(panels.rgb,player('RViz',data.rviz||rviz?.url,'이 실행에는 RViz 영상이 없습니다.'),panels.depth);
+  $('videos').hidden=false;
+  const pending=['rgb','depth'].filter(key=>['recording','converting'].includes(data[key+'Status']));
+  if(pending.length){
+   const refreshVideo=async()=>{
+    if(version!==request)return;
+    try{
+     const updated=await json('/api/run/'+id);
+     if(version!==request)return;
+     for(const key of pending.slice()){
+      const status=updated[key+'Status'];
+      if(['recording','converting'].includes(status)){
+       panels[key].querySelector('.empty').textContent=videoStatusText[status];
+      }else{
+       panels[key].replaceWith(preview(key,updated));
+       pending.splice(pending.indexOf(key),1);
+      }
+     }
+    }catch{}
+    if(version===request&&pending.length)setTimeout(refreshVideo,4000);
+   };
+   setTimeout(refreshVideo,4000);
+  }
+  $('links').replaceChildren(...[['rollout_map.html','인터랙티브 주행 지도'],['map.pgm','SLAM 지도 원본'],['mission.json','임무 요약'],['prior_alignment.json','외벽 정합 기록']]
+      .filter(([name])=>item(name)).map(([name,label])=>link(label,item(name).url)));
+  $('gallery').replaceChildren(...data.files.filter(f=>/\/captures\/[^/]+\.png$/i.test(f.name)).map(f=>{
+   const a=link('',f.url),img=el('img',null,'thumbnail');img.src=f.url;img.loading='lazy';img.alt=f.name.split('/').at(-1);
+   a.append(img,document.createTextNode(img.alt));return a;
+  }));
+  $('artifacts').hidden=!($('links').childElementCount||$('gallery').childElementCount);
+  $('event-title').textContent='주행 중 이벤트 · '+data.events.length+'건';
+  $('events').replaceChildren(...data.events.map(event=>{
+   const li=el('li'),detail=el('details'),line=el('summary');
+   line.append(el('time',time(event.time)),document.createTextNode(event.name));
+   detail.append(line,el('pre',JSON.stringify(event.data,null,2)));li.append(detail);return li;
+  }));
+  $('events-panel').hidden=!data.events.length;
+  $('file-title').textContent='원본 파일 · '+data.files.length+'개';
+  $('files').replaceChildren(...files(data.files,id+'/'));$('files-panel').hidden=false;
+ }catch(error){if(version===request)$('meta').textContent='기록을 읽지 못했습니다 ('+error.message+').';}
+}
+$('order').onchange=timeline;
+window.addEventListener('hashchange',()=>refreshRuns());
+async function refreshRuns(){
+ try{
+  const data=await json('/api/runs');
+  const former=runs.find(run=>run.id===selected);
+  runs=data.runs;timeline();
+  $('shared').replaceChildren(...files(data.shared));$('shared-panel').hidden=!data.shared.length;
+  const requested=location.hash.slice(1);
+  const initial=requested?runs.find(run=>run.id===requested):runs.filter(run=>run.hasVideo).at(-1)||runs.at(-1);
+  if(requested&&!initial){$('meta').textContent=requested+' 기록이 아직 목록에 없습니다.';return;}
+  if(initial&&(initial.id!==selected||former?.state!==initial.state))await open(initial.id);
+  else if(!initial)$('meta').textContent='저장된 실기 주행이 없습니다.';
+ }catch(error){$('meta').textContent='기록 목록을 읽지 못했습니다 ('+error.message+').';}
+ }
+refreshRuns();setInterval(refreshRuns,5000);
+</script>
+</body>
+</html>

@@ -45,7 +45,7 @@ class MarkerDetector(Node):
         cv2.setNumThreads(1)
         defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
                   'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
-                  'rgb_compressed':False,'rectify_registered_rgbd':False,'min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+                  'rgb_compressed':False,'rectify_registered_rgbd':False,'marker_backend':'opencv','min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
         self.rectification_cache=None
@@ -59,7 +59,15 @@ class MarkerDetector(Node):
         self.dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
         self.parameters=cv2.aruco.DetectorParameters_create() if hasattr(cv2.aruco,'DetectorParameters_create') else cv2.aruco.DetectorParameters()
         self.parameters.errorCorrectionRate=0.0
-        self.detector=cv2.aruco.ArucoDetector(self.dictionary,self.parameters) if hasattr(cv2.aruco,'ArucoDetector') else None
+        backend = self.p('marker_backend')
+        if backend == 'nano':
+            from .aruco_nano import ArucoNanoDetector
+            self.detector = ArucoNanoDetector()
+        elif backend == 'opencv':
+            self.detector=cv2.aruco.ArucoDetector(self.dictionary,self.parameters) if hasattr(cv2.aruco,'ArucoDetector') else None
+        else:
+            raise ValueError(f'Unknown marker backend: {backend}')
+        self.get_logger().info(f'ArUco detector: {backend}')
         self.sub_info=self.create_subscription(CameraInfo,self.p('camera_info_topic'),self.on_info,qos_profile_sensor_data)
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.sub_status=self.create_subscription(String,'mission/status',self.on_status,qos)
@@ -180,6 +188,9 @@ class MarkerDetector(Node):
     def on_images(self,rgb,depth):
         if not self.running or self.info is None:return
         self.frame_pipeline['received']+=1
+        stamp_ns = Time.from_msg(rgb.header.stamp).nanoseconds
+        self.frame_pipeline['last_pair_stamp'] = stamp_ns / 1e9
+        self.frame_pipeline['last_pair_arrival_delay_ms'] = (self.get_clock().now().nanoseconds - stamp_ns) / 1e6
         if self.pending_frame is None:
             self.pending_frame={'rgb':rgb,'depth':depth,'received_wall':time.monotonic(),'waited':False}
         else:self.frame_pipeline['queue_skipped']+=1
@@ -388,7 +399,11 @@ class MarkerDetector(Node):
                 image=cv2.remap(image,*maps,cv2.INTER_LINEAR)
                 z=cv2.remap(z,*maps,cv2.INTER_NEAREST,borderValue=float('nan'))
             gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
-            corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
+            try:
+                corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
+            except RuntimeError as exc:
+                self.warn_once('marker_detection',str(exc))
+                return
             self.camera_evidence(rgb,z,K,tf)
             centers = [polygon.reshape(4,2).mean(axis=0) for polygon in corners]
             stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9

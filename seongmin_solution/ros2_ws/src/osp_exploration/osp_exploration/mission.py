@@ -23,7 +23,7 @@ from .rollout_viewer import export_rollout
 class Mission(Node):
     def __init__(self):
         super().__init__('mission')
-        for k,v in {'duration':600.0,'target_count':3,'output_dir':'results','auto_start':False,'require_captures':True,'start_footprint_radius':0.0,'start_delay':0.0}.items():self.declare_parameter(k,v)
+        for k,v in {'duration':600.0,'target_count':3,'output_dir':'results','auto_start':False,'require_captures':True,'start_footprint_radius':0.0,'start_delay':0.0,'marker_backend':'opencv'}.items():self.declare_parameter(k,v)
         self.seen_markers={};self.last_visual=0.;self.perception_pipeline={}
         self.phase='MAPPING';self.mapping_snapshot_saved=False;self.state='WAITING';self.reason='';self.run_id=uuid.uuid4().hex[:12];self.started=None;self.finished_elapsed=None;self.start_pose=None;self.map=None;self.markers={};self.captures={};self.last_save=0
         self.output=allocate_experiment_directory(self.get_parameter('output_dir').value,self.run_id)
@@ -261,7 +261,7 @@ class Mission(Node):
                     'elapsed_seconds':self.elapsed(),'start_pose_map':self.start_pose,'found':len(records),
                     'captured':len(self.captures),'captures':list(self.captures.values()),
                     'target_count':self.get_parameter('target_count').value,'time_basis':'steady_wall_clock',
-                    'map_available':self.map is not None,'perception_pipeline':self.perception_pipeline})
+                    'map_available':self.map is not None,'marker_backend':self.get_parameter('marker_backend').value,'perception_pipeline':self.perception_pipeline})
 
     def draw(self):
         self.visual.publish(target_annotations(self.seen_markers,set(self.captures),self.get_clock().now().to_msg()))

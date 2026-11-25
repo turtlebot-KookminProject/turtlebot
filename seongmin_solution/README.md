@@ -159,14 +159,41 @@ Ubuntu ROS 2 Jazzy에서 최초 한 번 `bash ../woo_solution/install_laptop.sh 
 ```bash
 scripts/field.sh net
 scripts/field.sh link
-scripts/field.sh cam       # 기본 720p MJPEG + 360p 등록 깊이
+TB4_IR_EXTERNAL_POWER=1 TB4_IR_DOT=50 scripts/field.sh cam  # 720p MJPEG + 320×180 정합 깊이, 50mA는 형식 예시
 scripts/field.sh clean     # 이전 주행 스택을 종료한 뒤 실행
 scripts/field.sh start     # 정지 상태에서 odometry 초기화 후 실기 정책 실행
 ```
 
-이미 카메라가 360p raw로 설정됐다면 `TB4_RGB_RES=360 scripts/field.sh start`를 사용합니다. 카메라 전환이나 정리가 SSH 인증 때문에 실패하면 터틀봇 터미널에서 `bash ~/tb4_demo_wireless/robot_demo.bash camera-720`과 `bash ~/tb4_demo_wireless/robot_demo.bash trim`을 실행합니다. 실행 중인 Nav2가 있으면 먼저 해당 스택을 종료합니다.
+실기 `start`와 `check`는 기본으로 로봇의 `/oakd/stereo/image_raw/compressedDepth`를 받고, 노트북에서 ROS `image_transport`로 깊이 픽셀과 촬영 시각을 복원합니다. 노트북과 Pi에 `ros-jazzy-compressed-depth-image-transport` 패키지가 필요합니다. Pi에 패키지를 새로 설치했다면 카메라 프로필을 다시 로드해야 압축 토픽이 생깁니다. 원본 깊이 전송과 비교할 때는 `TB4_DEPTH_TRANSPORT=raw`를 지정합니다.
 
-다른 터미널에서 같은 카메라 설정으로 `scripts/field.sh check`를 실행하고 `scripts/field.sh status` 및 [대시보드](http://127.0.0.1:8771/)에서 준비 상태를 확인합니다. 현장에서 출발을 확인한 뒤 `scripts/field.sh go`로 시작하고 `scripts/field.sh stop`으로 임무를 종료·저장합니다. RGB와 깊이는 같은 광학 프레임 및 촬영 시각으로 짝짓고, 720p RGB의 등록된 360p 깊이는 최근접 보간으로 RGB 픽셀 격자에 맞춥니다.
+ArUco Nano 서브실험은 노트북에서 한 번 빌드한 뒤 실행할 때 선택합니다. 실기 실행 폴더의 `mission.json`에 `marker_backend`가 기록됩니다.
+
+```bash
+bash scripts/build_aruco_nano.sh                # C++17, pkg-config, libopencv-dev
+scripts/field.sh start marker_backend:=nano
+# 스택을 종료한 뒤 기본 검출기로 다시 시작
+scripts/field.sh start marker_backend:=opencv
+```
+
+이미 RGB 카메라가 360p raw로 설정됐다면 `TB4_RGB_RES=360 scripts/field.sh start`를 사용합니다. 카메라 전환이나 정리가 SSH 인증 때문에 실패하면 터틀봇 터미널에서 `bash ~/tb4_demo_wireless/robot_demo.bash camera-720`과 `bash ~/tb4_demo_wireless/robot_demo.bash trim`을 실행합니다. 실행 중인 Nav2가 있으면 먼저 해당 스택을 종료합니다.
+
+다른 터미널에서 같은 카메라 설정으로 `scripts/field.sh check`를 실행하고 `scripts/field.sh status` 및 [대시보드](http://127.0.0.1:8771/)에서 준비 상태를 확인합니다. 현장에서 출발을 확인한 뒤 `scripts/field.sh go`로 시작하고 `scripts/field.sh stop`으로 임무를 종료·저장합니다. RGB와 깊이는 같은 광학 프레임 및 촬영 시각으로 짝짓고, 720p RGB의 등록된 깊이는 최근접 보간으로 RGB 픽셀 격자에 맞춥니다.
+
+### OAK-D Pro 적외선 깊이 설정
+
+`scripts/field.sh cam`은 기본 720p MJPEG 및 320×180 정합 깊이에 IR 점 투사기를 사용합니다. 외부 OAK-D 전원이 연결된 것을 현장에서 확인하고 주행 스택을 종료한 뒤 카메라를 설정합니다. `TB4_IR_DOT`에는 시험할 전류를 직접 지정하며, 투광기는 0으로 유지됩니다. 50mA는 실행 형식을 보여주는 예시입니다. 기존 640×360 깊이로 비교하려면 카메라 설정에 `TB4_DEPTH_GRID=640x360`을 추가합니다. `scripts/field.sh check`의 `depth_size`에서 실제 수신 해상도를 확인할 수 있습니다.
+
+```bash
+TB4_IR_EXTERNAL_POWER=1 TB4_IR_DOT=50 scripts/field.sh cam
+scripts/field.sh check
+TB4_IR_MODE=off scripts/field.sh cam
+```
+
+`camera-ir-on`과 `camera-ir-off`는 현재 RGB 프로필에 IR 설정을 다시 적용합니다. 720p 프로필의 깊이 크기는 `TB4_DEPTH_GRID` 설정을 따릅니다. 카메라 명령은 로봇에 설치된 최신 Woo 카메라 헬퍼를 호출합니다. Seongmin의 RGB-D 토픽은 기존 설정을 사용합니다. [전원 조건 및 실기 기록](../woo_solution/demo/wireless/README_camera720.md)
+
+### 실기 기록 재생
+
+스택을 준비한 뒤 주행 폴더를 확인하고, 별도 터미널에서 `bash scripts/field.sh record-depth results/exNNN_r`을 실행하면 압축 깊이 원본을 ROS bag에 저장합니다. 주행 종료 후 녹화 터미널에서 Ctrl+C로 bag을 마무리합니다. `python3 scripts/drive_archive/server.py`로 [로컬 기록 페이지](http://127.0.0.1:8772/)를 열면 종료된 주행의 RGB AVI와 깊이 bag을 재생용 WebM으로 변환합니다. [2026-11-25 실기 변경 기록](docs/FIELD_UPDATE_2026-11-25.md)
 
 ### 1. 정지 상태에서 센서 확인
 

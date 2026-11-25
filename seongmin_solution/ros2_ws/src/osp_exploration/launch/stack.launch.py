@@ -16,6 +16,12 @@ def setup(context):
     sim=value('use_sim_time').lower()=='true';rviz=value('rviz').lower()=='true'
     if not all(value(k) for k in ['rgb_topic','depth_topic','camera_info_topic']):
         raise RuntimeError('Specify rectified RGB, RGB-registered depth, and matching CameraInfo topics. See README for physical robot setup.')
+    marker_backend = value('marker_backend')
+    if marker_backend not in ('opencv', 'nano'):
+        raise RuntimeError('marker_backend must be opencv or nano.')
+    if marker_backend == 'nano':
+        from osp_exploration.aruco_nano import ArucoNanoDetector
+        ArucoNanoDetector()
     robot_radius = float(value('robot_radius'))
     if not sim and robot_radius < .20:
         raise RuntimeError('Real TurtleBot4 radius must be at least 0.20 m.')
@@ -81,9 +87,22 @@ def setup(context):
         'depth_topic':value('depth_topic'),
         'camera_info_topic':value('camera_info_topic'),
     }
+    compressed_depth = value('compressed_depth_topic')
+    if compressed_depth:
+        camera['depth_topic'] = '/seongmin/camera/depth'
+        actions.append(Node(
+            package='image_transport', executable='republish', name='seongmin_depth_decoder',
+            parameters=[{
+                'in_transport': 'compressedDepth',
+                'out_transport': 'raw',
+                f'qos_overrides.{compressed_depth}.subscription.reliability': 'best_effort',
+            }],
+            remappings=[('in/compressedDepth', compressed_depth), ('out', camera['depth_topic'])],
+            output='screen',
+        ))
     actions.extend([
-        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{**camera,'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
-        Node(package='osp_exploration',executable='mission',parameters=[common,{'duration':float(value('duration')),'output_dir':value('output_dir'),'start_footprint_radius':0.0 if sim else robot_radius,'start_delay':0.0 if sim else 8.0,'auto_start':value('auto_start').lower()=='true'}],output='screen'),
+        Node(package='osp_exploration',executable='marker_detector',parameters=[common,{**camera,'marker_backend':marker_backend,'rectify_registered_rgbd':value('rectify_registered_rgbd').lower()=='true'}],output='screen'),
+        Node(package='osp_exploration',executable='mission',parameters=[common,{'marker_backend':marker_backend,'duration':float(value('duration')),'output_dir':value('output_dir'),'start_footprint_radius':0.0 if sim else robot_radius,'start_delay':0.0 if sim else 8.0,'auto_start':value('auto_start').lower()=='true'}],output='screen'),
         Node(package='osp_exploration',executable='explorer',parameters=[common,{'prior_enabled':prior,'forward_escape':not sim,'drive_by_search':drive_by_search,'minimum_search_marker_m':float(value('minimum_search_marker_m')),'revisit_weight':revisit_weight,'coverage_dispersion_weight':float(value('coverage_dispersion_weight')),'clearance_radius':max(.32,robot_radius+.07) if sim else robot_radius+.07}],output='screen'),
         Node(package='osp_exploration',executable='velocity_gate',parameters=[common,{'stamped_output':value('stamped_output').lower()=='true'}],output='screen')])
     if value('dashboard').lower()=='true':
@@ -94,5 +113,5 @@ def setup(context):
 
 def generate_launch_description():
     defaults={'rectify_registered_rgbd':'false','drive_by_search':'auto','max_sim_speed':'false','revisit_weight':'auto','coverage_dispersion_weight':'0.18','minimum_search_marker_m':'0.0','wall_prior':'false','prior_yaw_hint':'','dashboard':'false','dashboard_port':'8771','base_frame':'base_link','robot_radius':'0.25','use_sim_time':'false','rviz':'true','auto_start':'false','duration':'600.0','output_dir':os.path.abspath('results'),
-              'stamped_output':'true','rgb_compressed':'false','rgb_topic':'','depth_topic':'','camera_info_topic':''}
+              'marker_backend':'opencv','stamped_output':'true','rgb_compressed':'false','rgb_topic':'','depth_topic':'','compressed_depth_topic':'','camera_info_topic':''}
     return LaunchDescription([*[DeclareLaunchArgument(k,default_value=v) for k,v in defaults.items()],OpaqueFunction(function=setup)])
