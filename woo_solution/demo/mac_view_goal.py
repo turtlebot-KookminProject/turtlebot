@@ -10,7 +10,7 @@ from osp_tb4.core import transform_point
 from tf2_ros import TransformException
 
 
-def turn_space(msg, targets, radius, tf_buffer):
+def turn_space(msg, targets, radius, tf_buffer, *, arrival_tolerance=GOAL_XY_TOLERANCE):
     """Check the full turn disk in the local grid at its acquisition time."""
     grid = msg.info
     if (not msg.header.frame_id or not 0.01 <= grid.resolution <= 0.2
@@ -32,7 +32,7 @@ def turn_space(msg, targets, radius, tf_buffer):
     # lethal/unknown cells, and require the center to pass the cost threshold.
     # Nav2 can report arrival anywhere inside its XY tolerance disk.
     free = interior((costs >= 0) & (costs < 100), grid.resolution,
-                    radius + .035 + GOAL_XY_TOLERANCE)
+                    radius + .035 + arrival_tolerance)
     for r, c in cell(points, grid.resolution, origin):
         if not (0 <= r < grid.height and 0 <= c < grid.width):
             yield {'layer': 'local_costmap', 'cause': 'outside'}

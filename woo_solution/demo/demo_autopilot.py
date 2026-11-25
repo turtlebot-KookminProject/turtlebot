@@ -943,11 +943,13 @@ class DemoAutopilot(Autopilot):
         xy, clr = spot
         self.repos_from.append(here)
         self.scan_repositions += 1
-        self.event("scan_reposition", n=self.scan_repositions, x=float(xy[0]), y=float(xy[1]),
+        # The next scan chooses its heading from the arrival pose.
+        position_only = getattr(self, "visits", None) is not None and bool(self.transit_tree)
+        self.event("scan_reposition", n=self.scan_repositions, position_only=position_only, x=float(xy[0]), y=float(xy[1]),
                    from_x=float(here[0]), from_y=float(here[1]), clearance_m=round(clr, 2),
                    here_clearance_m=round(float(self._clearance_at(here[None], grid, res, origin)[0]), 2))
         self.visited.append(np.asarray(xy, float))
-        self.navigate(xy, pose[2], "coverage", near_terminal=False)
+        self.navigate(xy, pose[2], "coverage", near_terminal=False, position_only=position_only)
 
     def _off_raised(self, points, key=lambda p: p):
         """Drop camera viewpoints on or next to a raised object (e.g. under a desk)."""
@@ -1550,6 +1552,9 @@ class DemoAutopilot(Autopilot):
         if (event == 'scan' and getattr(self, 'scan_policy', None) == 'sector'
                 and (getattr(self, 'perimeter_initial', False) or not self.sweep_initial)):
             return  # actual commands logged by send(), not the legacy request
+        if event == 'inspection':
+            # The native planner emits this immediately before sending its approach.
+            self._inspection_id = kwargs['id']
         if event == 'mac_view_requested':
             self._reset_idle_evidence()
         if event == 'scan_skipped' and self.idle_escapes == 1:
@@ -1689,7 +1694,8 @@ class DemoAutopilot(Autopilot):
             return None
         return xy
 
-    def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False):
+    def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False, position_only=False):
+        preserve_viewpoint = preserve_viewpoint or position_only
         self._reset_idle_evidence()  # a real choice ends the streak even if dispatch later fails
         transit = getattr(self, 'transit', None)
         if transit is not None:
@@ -1840,8 +1846,9 @@ class DemoAutopilot(Autopilot):
             self.event('weave_leg', stops=stops)
         if transit is not None:
             transit.plain_leg = not preserve_viewpoint and kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
-        if (self.transit_tree and kind == 'explore'
-                and not (checked or preserve_viewpoint or stops or self.face_goal or furniture)):
+        plain_frontier = (kind == 'explore'
+                          and not (checked or preserve_viewpoint or stops or self.face_goal or furniture))
+        if self.transit_tree and (position_only or plain_frontier):
             super().navigate(xy, yaw, kind, behavior_tree=self.transit_tree)
         elif near_seq is None:
             super().navigate(xy, yaw, kind)
@@ -2350,9 +2357,11 @@ class DemoAutopilot(Autopilot):
                 return
             self.step_left = 0.0
         try:
-            status = future.result().status
+            reply = future.result()
+            status = reply.status
+            error_code = getattr(getattr(reply, 'result', None), 'error_code', None)
         except Exception:
-            status = -1
+            status, error_code = -1, None
         kind, elapsed = self.action_kind, self.now() - self.action_start
         reason = BlockedZones.is_failure(kind, status, elapsed, self.action_timeout)
         leg, self.perimeter_goal = self.perimeter_goal, None
@@ -2402,7 +2411,20 @@ class DemoAutopilot(Autopilot):
                        radius_m=radius)
             if radius:
                 self._publish_blocked()
+        field_mode = getattr(self, 'visits', None) is not None
+        inspection_id = getattr(self, '_inspection_id', None) if kind == 'approach' else None
+        self._inspection_id = None
+        track_hold = (field_mode and inspection_id is not None and not self.marker_reacquire
+                      and status == 4 and not cancelled and not self.finished and self.rec is None)
+        if track_hold:
+            previous_hold, previously_forced = self.observe_until, self.force_scan
         super().result(future)
+        if track_hold:
+            # The base approach requests two seconds and a forced sweep. Only
+            # retire its own hold, and only when the same marker is confirmed.
+            self._inspection_wait = (inspection_id, self.observe_until, previous_hold, previously_forced)
+            self.observe_until = max(self.observe_until, previous_hold)
+            self._release_confirmed_inspection()
         if marker_view is not None and status == 4 and not cancelled and not self.finished and self.rec is None:
             mid = marker_view[0]
             if not self.tracks[mid]["confirmed"]:
@@ -2421,11 +2443,24 @@ class DemoAutopilot(Autopilot):
             except TransformException:
                 pass
         route_view = self._surface_route_result(status, cancelled)
+        if (field_mode and status == 6 and not cancelled and not self.finished and not offline
+                and self.rec is None and not self.force_scan and self.need_scan
+                and kind in ('explore', 'coverage') and marker_view is None
+                and not route_view and leg is None and self.furniture_goal is None
+                and self._blocked_scan_at_current_pose()):
+            # The base result schedules an arrival scan even if travel failed.
+            self.need_scan = False
+            self.event('scan_deferred', reason='travel_aborted_no_turn_space', kind=kind, moved_m=round(moved_now, 2))
         if route_view and status == 4 and not cancelled and not self.finished and self.rec is None:
             from surface_route import DWELL_S
             self.observe_until = max(self.observe_until, self.now()+DWELL_S)
             self.need_scan = self.force_scan
         if kind == 'arrival_face':
+            if (field_mode and status == 6 and not cancelled and not self.finished
+                    and self.rec is None and not self.force_scan and self.need_scan
+                    and error_code == Spin.Result.COLLISION_AHEAD):
+                self.need_scan = False
+                self.event('scan_deferred', reason='turn_collision', kind=kind)
             dwell = max(DWELL_MIN,self.scan_dwell) if status == 4 and not self._arrival_priority() else 0.
             self.observe_until = max(self.observe_until,self.now()+dwell)
             if getattr(self, 'visits', None) is not None and dwell > 0 and not cancelled:
@@ -2475,6 +2510,38 @@ class DemoAutopilot(Autopilot):
         if (kind == "scan" and status == 6 and not ending_scan and not self.finished and self.rec is None
                 and self.scan_repositions < self.repos_max and not (self.goal or self.pending)):
             self._scan_reposition()
+
+    def _blocked_scan_at_current_pose(self):
+        from mac_view_goal import turn_space
+        grid = self.local_costmap
+        if grid is None or self.reposition_turn_radius <= 0:
+            return False
+        stamp = grid.header.stamp
+        if not 0 <= self.now() - (stamp.sec + stamp.nanosec * 1e-9) <= 1.5:
+            return False
+        try:
+            check, = turn_space(grid, [self._pose()[:2]], self.reposition_turn_radius,
+                                self.tf, arrival_tolerance=0.)
+        except (ValueError, TransformException):
+            return False
+        return check is not None and check['cause'] == 'turn_clearance'
+
+    def _release_confirmed_inspection(self):
+        wait = getattr(self, '_inspection_wait', None)
+        if wait is None:
+            return
+        mid, deadline, previous_hold, previously_forced = wait
+        now = self.now()
+        if self.observe_until != deadline:
+            self._inspection_wait = None
+        elif self.tracks.get(mid, {}).get('confirmed'):
+            self.observe_until = max(now, previous_hold)
+            self.force_scan = previously_forced
+            self.need_scan = previously_forced
+            self._inspection_wait = None
+            self.event('inspection_complete', id=mid, remaining_hold_s=round(max(0., deadline-now), 3))
+        elif now >= deadline:
+            self._inspection_wait = None
 
     def _surface_route_result(self, status, cancelled=False):
         route = getattr(self, "surface_route", None)
@@ -2760,6 +2827,7 @@ class DemoAutopilot(Autopilot):
                 if getattr(self, 'weak_holder', None) is not None:
                     self.weak_holder.finish(self.now(), 'nav_unavailable')
                 return          # Nav2 is being reset: wait (v13 checks the time limit itself)
+            self._release_confirmed_inspection()
             if getattr(self, 'visits', None) is not None and self._prioritize_marker():
                 return
         # Reprice queued stops on the live map after each dwell. Use the same Nav2/guard path.

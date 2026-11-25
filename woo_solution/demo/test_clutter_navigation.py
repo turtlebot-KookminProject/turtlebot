@@ -38,7 +38,7 @@ class ClutterTests(unittest.TestCase):
                 self.assertEqual(config[checker]['xy_goal_tolerance'], .12)
                 self.assertEqual(config[checker]['yaw_goal_tolerance'], yaw)
 
-    def test_only_plain_frontier_action_selects_transit(self):
+    def test_plain_frontier_and_scan_reposition_select_transit(self):
         n = DemoAutopilot.__new__(DemoAutopilot)
         n._idle_pairs, n.plan, n.sweep_queue = [], {}, []
         n._strike_at = n.perimeter_choice = n.surface_route = n.pull_choice = None
@@ -50,13 +50,14 @@ class ClutterTests(unittest.TestCase):
         n.get_clock.return_value.now.return_value.to_msg.return_value = Time()
         n.frontier_streak, n.nav = 0, object()
         n.transit_tree = 'navigate_transit.xml'
-        for kind, preserve, checked, expected in [
-            ('explore', False, False, n.transit_tree), ('explore', True, False, ''),
-            ('explore', False, True, ''), ('coverage', False, False, ''),
+        for kind, preserve, checked, position_only, expected in [
+            ('explore', False, False, False, n.transit_tree), ('explore', True, False, False, ''),
+            ('explore', False, True, False, ''), ('coverage', False, False, False, ''),
+            ('coverage', True, False, False, ''), ('coverage', False, False, True, n.transit_tree),
         ]:
-            with self.subTest(kind=kind, preserve=preserve, checked=checked):
+            with self.subTest(kind=kind, preserve=preserve, checked=checked, position_only=position_only):
                 n.tiers = SimpleNamespace(consume=lambda xy: checked)
-                n.navigate((1., 2.), .4, kind, preserve_viewpoint=preserve)
+                n.navigate((1., 2.), .4, kind, preserve_viewpoint=preserve, position_only=position_only)
                 goal = n.send.call_args.args[1]
                 self.assertEqual(goal.behavior_tree, expected)
                 self.assertEqual(goal.pose.pose.position.x, 1.)
@@ -73,6 +74,7 @@ class ClutterTests(unittest.TestCase):
         n.scan_clearance = n.virtual_clearance = n.reposition_turn_radius = 0.
         n._goal_mask = lambda pts, *args, **kwargs: np.ones(len(pts), dtype=bool)
         n._clearance_at = lambda pts, *args: np.ones(len(pts))
+        n.visits, n.transit_tree = object(), "navigate_transit.xml"
         n.repos_from, n.visited, n.scan_repositions = [], [], 0
         n.event, n.navigate = Mock(), Mock()
         original, _ = n._reposition_spot(here, *n.grid_info())
@@ -91,6 +93,7 @@ class ClutterTests(unittest.TestCase):
         self.assertEqual(n.repos_from, [])
         msg.header.stamp.sec = 100
         n._scan_reposition()
+        self.assertTrue(n.navigate.call_args.kwargs["position_only"])
         candidate = n.navigate.call_args.args[0]
         self.assertGreater(np.linalg.norm(original - candidate), .30)
         self.assertEqual(n.scan_repositions, 1)
