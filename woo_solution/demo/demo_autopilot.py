@@ -593,7 +593,11 @@ class DemoAutopilot(Autopilot):
         self.create_timer(1.0, self._publish_virtual, clock=Clock(clock_type=ClockType.STEADY_TIME))
         try:
             from irobot_create_msgs.msg import HazardDetectionVector
-            self.create_subscription(HazardDetectionVector, "/hazard_detection", self._on_hazard, qos_profile_sensor_data)
+            pi_topic = self.declare_parameter('pi_hazard_topic', '').value
+            callback = self._on_wired_hazard if pi_topic else self._on_hazard
+            self.create_subscription(HazardDetectionVector, "/hazard_detection", callback, qos_profile_sensor_data)
+            if pi_topic:
+                self.create_subscription(HazardDetectionVector, pi_topic, callback, qos_profile_sensor_data)
         except ImportError:
             pass
         self.scan_mode = str(self.declare_parameter("scan_mode", "stepped").value)
@@ -1948,6 +1952,20 @@ class DemoAutopilot(Autopilot):
         return None
 
     # --- bumps and virtual obstacles ------------------------------------------
+    def _on_wired_hazard(self, msg):
+        if not any(int(d.type) == 1 for d in msg.detections):
+            return
+        stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
+        # Both stamps come from Create 3. Wall-clock offsets on the operator VM
+        # must not turn an old contact into a fresh one (or hide a live one).
+        since_odom = time.monotonic() - self.odom_wall
+        robot_now = getattr(self, '_odom_source_s', 0.) + since_odom
+        if (stamp <= getattr(self, '_last_wired_bump_ns', 0) or not 0 <= since_odom <= .5
+                or not -.15 <= robot_now - stamp / 1e9 <= .75):
+            return
+        self._last_wired_bump_ns = stamp
+        self._on_hazard(msg)
+
     def _on_hazard(self, msg):
         if self.started is None or self.finished or not self.virtual:
             return
@@ -2179,6 +2197,7 @@ class DemoAutopilot(Autopilot):
     def _on_odom(self, msg):
         twist = msg.twist.twist
         self.odom_w, self.odom_wall = float(twist.angular.z), time.monotonic()
+        self._odom_source_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         if getattr(self, 'weak_holder', None) is not None or getattr(self, 'transit', None) is not None or self.furniture_end_looks or self.abeam_glance or self.surface_route is not None:
             self.odom_v = math.hypot(twist.linear.x, twist.linear.y)
             if self.batch is not None and self.odom_v > .035:

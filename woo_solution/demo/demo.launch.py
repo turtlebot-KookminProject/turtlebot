@@ -161,6 +161,15 @@ def setup(context):
                                  "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
                                  "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
                                  "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
+    motion_session = None
+    if (prefer_unvisited and os.environ.get('TB4_WIRED') == '1'
+            and get('record') == 'true' and get('cmd_topic') == '/cmd_vel'):
+        import uuid
+        motion_session = uuid.uuid4().hex
+        extra_ap['pi_hazard_topic'] = '/woo/trace_' + motion_session + '/hazards'
+        actions.append(ExecuteProcess(
+            cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'wired_motion_trace.py'),
+                 out, motion_session], output='log', sigterm_timeout='12', sigkill_timeout='4'))
     autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                      arguments=[str(HERE / "demo_autopilot.py")], name="autopilot", output="screen",
                      parameters=[{"use_sim_time": False, "output_dir": out, "autostart": False,
@@ -231,6 +240,7 @@ def setup(context):
                  # Post-run safety review (2026-11-20): every command source, the estop, Create3 reflexes and power.
                  "/demo/recovery_cmd", "/demo/mission_stop_twist", "/demo/estop", "/demo/scan_wall_active",
                  "/demo/request_mac_view", "/demo/mac_view_advice", "/demo/mac_view_candidate",
+                 *([extra_ap['pi_hazard_topic']] if motion_session else []),
                  "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status",
                  record_rgb, record_depth, "/oakd/stereo/camera_info", "/diagnostics",
                  "/imu", "/mouse", "/cmd_vel_unstamped", "/demo/nav_raw", "/rosout",
