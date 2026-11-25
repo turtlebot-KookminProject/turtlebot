@@ -1,0 +1,2 @@
+{"time": 1795502668.1195538, "event": "furniture_end_enabled", "raised_depth": true, "max_detour_sec": 8.0, "sweep_after_sec": 420.0, "low_frontiers": 1, "dwell_sec": 0.8}
+{"time": 1795502671.665559, "event": "seen_size_range", "size_m": 0.05, "fx": 1018.5528564453125, "far_m": 2.3148928555575283}

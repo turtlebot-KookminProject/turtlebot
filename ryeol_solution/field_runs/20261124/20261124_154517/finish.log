@@ -1,0 +1,5 @@
+finished all_targets_found
+릴레이 확인 · 비상정지, 속도 명령 0
+{"event": "live", "epoch": 1795503299.7891977, "parameters": [true, 800, 0], "depth_age_s": 0.0}
+{"event": "applied", "epoch": 1795503301.528041, "parameters": [false, 0, 0]}
+{"event": "restored", "epoch": 1795503301.5310986, "parameters": [false, 0, 0]}

@@ -1,0 +1,23 @@
+{
+ "locked": false,
+ "transform": null,
+ "history": [
+  {
+   "stamp": 1795502673.13899,
+   "good": false,
+   "inlier": 0.48484848484848486,
+   "median_m": 0.15394246274412432,
+   "live_cells": 89,
+   "ambiguity": 1.0467222293612635,
+   "yaw_deg": 53.52627354960895,
+   "t": [
+    -11.098948065843093,
+    2.3554983257894357
+   ],
+   "why": null
+  }
+ ],
+ "boundary": [],
+ "scope": "glass",
+ "walls": []
+}

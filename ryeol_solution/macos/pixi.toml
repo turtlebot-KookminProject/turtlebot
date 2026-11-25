@@ -1,0 +1,29 @@
+# ROS 2 Jazzy on macOS (Apple silicon) for woo_solution, from RoboStack (conda-forge builds of ROS).
+# Install: bash woo_solution/install_mac.sh   (runs `pixi install` here, then builds the workspace)
+[workspace]
+name = "tb4-woo-macos"
+channels = ["https://prefix.dev/robostack-jazzy", "https://prefix.dev/conda-forge"]
+platforms = ["osx-arm64"]
+
+[dependencies]
+python = "3.12.*"
+ros-jazzy-desktop = "*"
+ros-jazzy-rmw-fastrtps-cpp = "*"
+ros-jazzy-navigation2 = "*"
+ros-jazzy-nav2-bringup = "*"
+ros-jazzy-slam-toolbox = "*"
+ros-jazzy-irobot-create-msgs = "*"
+ros-jazzy-turtlebot4-msgs = "*"
+ros-jazzy-turtlebot4-description = "*"
+ros-jazzy-cv-bridge = "*"
+ros-jazzy-image-transport-plugins = "*"
+ros-jazzy-sensor-msgs-py = "*"
+ros-jazzy-rosbag2 = "*"
+ros-jazzy-rosbag2-storage-mcap = "*"
+colcon-common-extensions = "*"
+setuptools = "*"
+opencv = "*"
+numpy = "*"
+scipy = "*"
+pyyaml = "*"
+pytest = "*"

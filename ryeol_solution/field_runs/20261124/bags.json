@@ -1,0 +1,22 @@
+[
+  {
+    "path": "20261124_151652/bag/bag_0.mcap",
+    "bytes": 192977723,
+    "sha256": "73740e49d00afb8c97c2c8f7aa12662b708867aa4d3d2bfe9ced71e816ebd746"
+  },
+  {
+    "path": "20261124_154423/bag/bag_0.mcap",
+    "bytes": 1344188,
+    "sha256": "cee7a4993ca185659c0e85628d613785e7333565ccbc022606b249d79400c2db"
+  },
+  {
+    "path": "20261124_154517/bag/bag_0.mcap",
+    "bytes": 180268466,
+    "sha256": "bd82181fb79d93a618933149098d38c7572901902e5b50ded1889d87cabba80b"
+  },
+  {
+    "path": "20261124_160512/bag/bag_0.mcap",
+    "bytes": 51293150,
+    "sha256": "fb9f1d85a4668fe96be7e9927584458b6f1bc9f7414e158fe53a97bfb6dcb086"
+  }
+]

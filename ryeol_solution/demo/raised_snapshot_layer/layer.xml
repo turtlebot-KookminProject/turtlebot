@@ -1,0 +1,1 @@
+<library path="tb4_raised_snapshot"><class type="tb4_raised_snapshot::Layer" base_class_type="nav2_costmap_2d::Layer"><description>Replace, never accumulate, short-lived depth snapshots.</description></class></library>

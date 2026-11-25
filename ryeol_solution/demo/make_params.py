@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Write the demo-run Nav2 and SLAM parameter files from the Isaac-validated base.
+
+The Nav2 base is the Isaac Sim configuration (config/nav2.yaml of
+tb4_isaac_exploration) that produced the simulated three-marker runs. Only the
+items that must differ on the real robot are overridden here: real time,
+stamped velocity, speed limits, real sensor latency tolerances, no reversing,
+and the command routing (velocity smoother -> demo_relay -> /cmd_vel; no guard or collision monitor).
+"""
+
+import argparse
+import copy
+import json
+import math
+import os
+from pathlib import Path
+
+import yaml
+
+HERE = Path(os.path.abspath(__file__)).parent
+NAV_BASE = HERE / "base" / "nav2_isaac.yaml"
+SLAM_BASE = HERE / "base" / "slam_real.yaml"
+# Costmap no-go area for every run (demo.sh start, field.sh, SIL). nav2_isaac.yaml keeps its Isaac-validated
+# robot_radius 0.23 m / inflation 0.45 m / cost_scaling 4.0; the operator found that too wide on the robot.
+# 2026-11-20: inflation 0.45 -> 0.35 (direct demo.sh runs had still used 0.45) -> 0.20/0.28/6.0, and after the
+# practice run's costmap still showed wide blobs around every chair leg, narrowed to
+#   robot_radius 0.175 m  (TurtleBot4's own Nav2 value; Create3 is 0.171 m, so almost no margin)
+#   inflation    0.20 m   (cost fades out 2.5 cm past the robot)
+#   cost_scaling 10.0     (cost falls off fast inside that band)
+# Practice run 20261120_190613 still showed solid blocks over the desk rows and the robot got start-blocked
+# among the chairs after approaching ID 5. Historical profiles use the nominal robot radius as inflation.
+# The improved field profile sets TB4_INFLATION_RADIUS=0.21 to cover Nav2's padded footprint.
+GOAL_XY_TOLERANCE = .12
+GOAL_YAW_TOLERANCE = .15
+DEFAULT_ROBOT_RADIUS = 0.175
+DEFAULT_INFLATION_RADIUS = DEFAULT_ROBOT_RADIUS
+DEFAULT_COST_SCALING = 10.0
+SERVERS = [
+    "controller_server",
+    "planner_server",
+    "smoother_server",
+    "behavior_server",
+    "bt_navigator",
+    "velocity_smoother",
+]
+
+EXPLORATION_DEFAULTS = dict(explore_strategy="frontier", perimeter_second_loop=False,
+                            perimeter_time_cap=300.0)
+
+
+def exploration_params(overrides):
+    """Resolve and validate the demo's exploration switches before launch."""
+    params = {key: overrides.get(key, default) for key, default in EXPLORATION_DEFAULTS.items()}
+    if params["explore_strategy"] not in ("frontier", "perimeter"):
+        raise ValueError("explore_strategy must be frontier or perimeter")
+    if type(params["perimeter_second_loop"]) is not bool:
+        raise ValueError("perimeter_second_loop must be a boolean")
+    cap = params["perimeter_time_cap"]
+    if type(cap) not in (int, float) or not math.isfinite(cap) or cap <= 0:
+        raise ValueError("perimeter_time_cap must be finite and positive")
+    params["perimeter_time_cap"] = float(cap)
+    return params
+
+
+def _retopic(node, old, new):
+    """Replace every `topic: old` inside a parameter tree (costmap / collision monitor sources)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "topic" and v == old:
+                node[k] = new
+            else:
+                _retopic(v, old, new)
+    elif isinstance(node, list):
+        for v in node:
+            _retopic(v, old, new)
+
+
+def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING):
+    scan_w = max_w if scan_w is None else scan_w
+    base = yaml.safe_load(NAV_BASE.read_text())
+    out = {}
+    for name in SERVERS + ["local_costmap", "global_costmap"]:
+        out[name] = copy.deepcopy(base[name])
+
+    def params(name):
+        node = out[name]
+        if name in ("local_costmap", "global_costmap"):
+            return node[name]["ros__parameters"]
+        return node["ros__parameters"]
+
+    for name in out:
+        p = params(name)
+        p["use_sim_time"] = False
+        p["enable_stamped_cmd_vel"] = True
+
+    c = params("controller_server")
+    c["controller_frequency"] = 20.0
+    c["general_goal_checker"].update(xy_goal_tolerance=GOAL_XY_TOLERANCE, yaw_goal_tolerance=GOAL_YAW_TOLERANCE)
+    c["progress_checker"].update(required_movement_radius=0.08, movement_time_allowance=20.0)
+    rpp = c["FollowPath"]
+    rpp.update(
+        desired_linear_vel=speed,
+        rotate_to_heading_angular_vel=max_w,
+        transform_tolerance=0.5,
+        regulated_linear_scaling_min_speed=min(0.08, speed * 0.6),
+        min_approach_linear_velocity=min(0.05, speed * 0.4),
+        # Keep nav2_isaac.yaml's 10.0: RPP clamps angular vel to
+        # odom_w +/- max_angular_accel * dt (dt=0.05s); 3.0 caps torque below
+        # static caster friction (~0.18 rad/s) and stalls rotation in place.
+        # Smoothness is enforced downstream by velocity_smoother (OPEN_LOOP).
+        max_angular_accel=10.0,
+        allow_reversing=False,
+    )
+
+    for name in ("local_costmap", "global_costmap"):
+        cm = params(name)
+        cm["transform_tolerance"] = 0.5
+        if robot_radius:
+            cm["robot_radius"] = robot_radius
+        if cost_scaling is not None:
+            cm["inflation_layer"]["cost_scaling_factor"] = cost_scaling
+        if inflation_radius is not None:
+            if not math.isfinite(inflation_radius) or inflation_radius < cm["robot_radius"]:
+                raise ValueError("inflation radius must be finite and at least the robot radius")
+            cm["inflation_layer"]["inflation_radius"] = inflation_radius
+        if virtual:
+            # Bumps on LiDAR-invisible obstacles and the locked room boundary (demo_autopilot.py).
+            # Own layer so LiDAR rays through a mirror/glass cannot clear them.
+            cm["plugins"] = [pl for pl in cm["plugins"] if pl != "inflation_layer"] + ["virtual_layer", "inflation_layer"]
+            cm["virtual_layer"] = {
+                "plugin": "nav2_costmap_2d::ObstacleLayer", "enabled": True, "footprint_clearing_enabled": False,
+                "observation_sources": "virtual",
+                "virtual": {"topic": "/demo/virtual_obstacles", "data_type": "PointCloud2", "marking": True,
+                            "clearing": False, "min_obstacle_height": 0.0, "max_obstacle_height": 2.0,
+                            "obstacle_max_range": 200.0, "obstacle_min_range": 0.0,
+                            "expected_update_rate": 0.0, "observation_persistence": 0.0}}
+
+        if type(raised_costmap) is not bool:
+            raise ValueError('raised_costmap must be a boolean')
+        if raised_costmap:
+            cm['plugins'].insert(cm['plugins'].index('inflation_layer'), 'raised_snapshot')
+            cm['raised_snapshot'] = dict(plugin='tb4_raised_snapshot::Layer', enabled=True,
+                footprint_clearing_enabled=False, observation_sources='collision_depth',
+                collision_depth=dict(topic='/demo/raised_obstacles', data_type='PointCloud2',
+                    sensor_frame='base_link', marking=True, clearing=False,
+                    min_obstacle_height=0., max_obstacle_height=2.,
+                    obstacle_max_range=200.,
+                    observation_persistence=.8, expected_update_rate=0.))
+
+    if scan_topic == "/demo/scan_walled":
+        # The studio registration node republishes every SLAM grid, even before lock.
+        cm = params("global_costmap")
+        cm["static_layer"]["map_topic"] = "/demo/route_cost_map"
+        cm["trinary_costmap"] = False
+
+    planner = params("planner_server")
+    # Goals from osp_tb4/core.py are already confined to the observed safe_grid
+    # component; allow_unknown=True matches nav2_isaac.yaml so the few cells
+    # directly under the robot's lidar blind spot do not block departure plans.
+    planner["GridBased"].update(tolerance=0.5, allow_unknown=True)
+
+    b = params("behavior_server")
+    b["behavior_plugins"] = ["spin", "wait"]
+    for key in ("backup", "drive_on_heading", "assisted_teleop"):
+        b.pop(key, None)
+    # Spin (scan) speed is separate from RPP rotate-to-heading: the camera runs
+    # at ~6 fps on the robot and 0.7 rad/s smears small ArUco markers.
+    b.update(transform_tolerance=0.5, max_rotational_vel=scan_w,
+             min_rotational_vel=min(0.15, scan_w), rotational_acc_lim=1.5)
+
+    bt = params("bt_navigator")
+    bt["navigators"] = ["navigate_to_pose"]
+    bt.pop("navigate_through_poses", None)
+    bt["default_nav_to_pose_bt_xml"] = str(HERE / "navigate_no_backup.xml")
+
+    v = params("velocity_smoother")
+    v.update(
+        max_velocity=[speed, 0.0, max_w],
+        min_velocity=[0.0, 0.0, -max_w],
+        max_accel=[0.25 if speed <= 0.25 else 0.45, 0.0, 1.5],
+        max_decel=[-0.5 if speed <= 0.25 else -0.9, 0.0, -1.5],
+        velocity_timeout=0.5,
+        scale_velocities=False,
+    )
+
+    if scan_topic != "/scan":
+        # Development people-wall emulation (glass_scan_wall.py): the costmaps read the scan
+        # with the mirror/glass wall inserted.
+        for name in ("local_costmap", "global_costmap"):
+            _retopic(out[name], "/scan", scan_topic)
+    return out
+
+
+def prepare_transit(directory, nav_yaml, inspection_tree):
+    """Give a plain frontier leg its own arrival heading tolerance."""
+    import xml.etree.ElementTree as ET
+
+    config = yaml.safe_load(Path(nav_yaml).read_text())
+    controller = config['controller_server']['ros__parameters']
+    controller['goal_checker_plugins'].append('transit_goal_checker')
+    controller['transit_goal_checker'] = dict(controller['general_goal_checker'],
+                                             yaw_goal_tolerance=3.15)
+    tree = ET.parse(inspection_tree)
+    follow, = tree.findall('.//FollowPath')
+    follow.set('goal_checker_id', 'transit_goal_checker')
+    path = directory / 'navigate_transit.xml'
+    tree.write(path, encoding='utf-8')
+    params = directory / 'nav2_clutter.yaml'
+    params.write_text(yaml.safe_dump(config, sort_keys=False))
+    return str(params), str(path)
+
+
+def slam_params():
+    # SLAM always reads the raw /scan, also with the development scan wall: a wall drawn from the
+    # pose estimate cannot correct that estimate, and with a lagging transform it dragged SLAM off
+    # by 2.9-9.5 m in SIL (practice mode, start D). Costmaps / collision monitor use --scan-topic.
+    return yaml.safe_load(SLAM_BASE.read_text())
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--speed", type=float, default=0.30)
+    ap.add_argument("--max-w", type=float, default=0.5)
+    ap.add_argument("--scan-w", type=float, default=None, help="Spin (scan) rad/s; default = --max-w")
+    ap.add_argument("--no-virtual-obstacles", action="store_true")
+    ap.add_argument("--robot-radius", type=float, default=DEFAULT_ROBOT_RADIUS, help=f"costmap robot_radius (default {DEFAULT_ROBOT_RADIUS}; base yaml 0.23)")
+    ap.add_argument("--scan-topic", default="/scan",
+                    help="LaserScan for costmaps/collision monitor (dev: /demo/scan_walled); SLAM keeps /scan")
+    ap.add_argument('--create3-full-speed', action='store_true')
+    ap.add_argument('--accept-no-cliff-safety', action='store_true')
+    a = ap.parse_args()
+    if a.create3_full_speed != a.accept_no_cliff_safety:
+        ap.error('full speed requires both --create3-full-speed and --accept-no-cliff-safety')
+    cap = 0.46 if a.create3_full_speed else 0.306
+    a.scan_w = a.max_w if a.scan_w is None else a.scan_w
+    if not 0.15 <= a.scan_w <= a.max_w:
+        raise SystemExit("scan-w must be within 0.15 rad/s and --max-w")
+    if not 0.05 <= a.speed <= cap:
+        raise SystemExit(f"speed must be within 0.05-{cap} m/s")
+    if not 0.2 <= a.max_w <= 1.0:
+        raise SystemExit("max-w must be within 0.2-1.0 rad/s")
+    a.out.mkdir(parents=True, exist_ok=True)
+    inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else DEFAULT_INFLATION_RADIUS
+    (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
+                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius), sort_keys=False))
+    (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(), sort_keys=False))
+    (a.out / "params_meta.json").write_text(json.dumps(
+        dict(create3_full_speed=a.create3_full_speed, speed=a.speed, max_w=a.max_w, scan_w=a.scan_w, virtual=not a.no_virtual_obstacles,
+             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, nav_base=NAV_BASE.name,
+             slam_base=SLAM_BASE.name), indent=2))
+    print(a.out / "nav2_demo.yaml")
+
+
+if __name__ == "__main__":
+    main()

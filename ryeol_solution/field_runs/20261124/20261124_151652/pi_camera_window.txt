@@ -1,0 +1,19 @@
+      i_enable_ir: false
+      i_floodlight_brightness: 0
+      i_laser_dot_brightness: 0
+[INFO] [1795498613.119082938] [oakd]: Starting camera.
+[INFO] [1795498616.829576271] [oakd]: Pipeline type: RGBD
+[INFO] [1795498618.477548200] [oakd]: Camera ready!
+[INFO] [1795498735.983406605] [oakd]: Stopping camera.
+[INFO] [1795498739.582687404] [oakd]: Camera stopped!
+[INFO] [1795500980.793824116] [oakd]: Starting camera.
+[INFO] [1795500983.668482132] [oakd]: Pipeline type: RGBD
+[INFO] [1795500984.940742376] [oakd]: Camera ready!
+[INFO] [1795501672.785842135] [oakd]: Stopping camera.
+[INFO] [1795501675.359841552] [oakd]: Camera stopped!
+-- No entries --
+
+시험 종료 후 같은 /oakd 구성요소에 대한 읽기 전용 상태 조회
+{'container': '/oakd_container', 'components': [(1, '/oakd')]}
+{'pipeline_type': 'RGBD', 'rgbd_resolution': '1280x720', 'ir_enabled': False, 'i_laser_dot_brightness': 0}
+IR dot: 0 mA

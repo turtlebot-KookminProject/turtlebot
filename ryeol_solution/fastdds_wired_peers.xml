@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TB4 wired cable, laptop side. The robot's ROS nodes join multicast only on the interfaces that were up when they
+     started, so with a cable plugged in after boot multicast discovery over eth0 is dead and ROS_STATIC_PEERS reaches only
+     the first 4 participants (ports 7410-7416). List the unicast discovery port of participants 0-39 explicitly. -->
+<dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+    <profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+        <participant profile_name="tb4_wired_peers" is_default_profile="true">
+            <rtps>
+                <builtin>
+                    <initialPeersList>
+            <locator><udpv4><address>239.255.0.1</address><port>7400</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7410</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7412</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7414</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7416</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7418</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7420</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7422</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7424</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7426</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7428</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7430</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7432</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7434</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7436</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7438</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7440</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7442</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7444</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7446</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7448</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7450</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7452</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7454</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7456</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7458</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7460</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7462</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7464</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7466</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7468</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7470</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7472</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7474</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7476</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7478</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7480</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7482</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7484</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7486</port></udpv4></locator>
+            <locator><udpv4><address>192.168.185.3</address><port>7488</port></udpv4></locator>
+                    </initialPeersList>
+                </builtin>
+            </rtps>
+        </participant>
+    </profiles>
+</dds>

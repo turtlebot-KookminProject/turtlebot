@@ -1,0 +1,267 @@
+{
+  "date_kst": "2026-11-24",
+  "commit": "b7e1472bff63c110e498dcfef5086c612733d6ba",
+  "deployment": {
+    "git_file_content_and_executable_bit_verified": 438,
+    "active_paths_verified": 13,
+    "preexisting_entries_backed_up": 11,
+    "workspace_packages_built": 3,
+    "pytest": "50 passed in 1.06s",
+    "field_profile_checks_passed": true,
+    "launch_arguments_loaded": true,
+    "model_launcher": "mac_bridge.vm_command -> ~/tb4_demo/macos/jepa_view/vm_bridge.sh; real stationary RGB-D over telemetry-only wireless bridges in VM domain 186",
+    "previous_mission": "Stopped leftover VM launch for finished timeout run 20261123_195556; recordings preserved, dashboard restored with HTTP 200."
+  },
+  "stationary_windows": [
+    {
+      "seconds": 30,
+      "sensors": {
+        "scan": {
+          "count": 0,
+          "hz": 0.0,
+          "gap_max_s": 30.0,
+          "gaps_gt_05": 1,
+          "age_p50_s": null,
+          "age_p95_s": null
+        },
+        "odom": {
+          "count": 593,
+          "hz": 19.766666666666666,
+          "gap_max_s": 0.21280653402209282,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.078067878,
+          "age_p95_s": 0.17550143319999995
+        },
+        "info": {
+          "count": 292,
+          "hz": 9.733333333333333,
+          "gap_max_s": 0.28424726700177416,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.1386405615,
+          "age_p95_s": 0.34277531355
+        },
+        "rgb": {
+          "count": 300,
+          "hz": 10.0,
+          "gap_max_s": 0.2858306330163032,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.138250447,
+          "age_p95_s": 0.3680454094000001
+        },
+        "depth": {
+          "count": 301,
+          "hz": 10.033333333333333,
+          "gap_max_s": 0.3117759510059841,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.127576944,
+          "age_p95_s": 0.337478001
+        }
+      },
+      "exact_pairs": 300,
+      "sizes": {
+        "depth": [
+          640,
+          360
+        ],
+        "info": [
+          1280,
+          720
+        ],
+        "rgb": [
+          1280,
+          720
+        ]
+      },
+      "readiness": "FAIL",
+      "reasons": [
+        "rgb p95 age > 0.35 s or missing",
+        "scan missing or gap > 1 s",
+        "scan p95 age > 0.25 s or missing",
+        "scan rate 0.00 < 5 Hz"
+      ],
+      "pi_camera_process_pct_of_one_core": 44.00985968257091,
+      "pi_throttled": 0,
+      "mac_model": [
+        {
+          "action": "skip",
+          "ms": 202.85,
+          "round_trip_ms": 232.71
+        },
+        {
+          "action": "skip",
+          "ms": 233.44,
+          "round_trip_ms": 259.78
+        },
+        {
+          "action": "skip",
+          "ms": 257.13,
+          "round_trip_ms": 271.3
+        }
+      ]
+    },
+    {
+      "seconds": 60,
+      "sensors": {
+        "scan": {
+          "count": 0,
+          "hz": 0.0,
+          "gap_max_s": 60.0,
+          "gaps_gt_05": 1,
+          "age_p50_s": null,
+          "age_p95_s": null
+        },
+        "odom": {
+          "count": 1185,
+          "hz": 19.75,
+          "gap_max_s": 0.3783032220089808,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.054968762,
+          "age_p95_s": 0.3769978459999999
+        },
+        "info": {
+          "count": 578,
+          "hz": 9.633333333333333,
+          "gap_max_s": 0.39461789300548844,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.1389290065,
+          "age_p95_s": 0.5169992507
+        },
+        "rgb": {
+          "count": 600,
+          "hz": 10.0,
+          "gap_max_s": 0.39481165798497386,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.13739143450000002,
+          "age_p95_s": 0.5168574112499998
+        },
+        "depth": {
+          "count": 601,
+          "hz": 10.016666666666667,
+          "gap_max_s": 0.3966511159960646,
+          "gaps_gt_05": 0,
+          "age_p50_s": 0.120728361,
+          "age_p95_s": 0.473530595
+        }
+      },
+      "exact_pairs": 600,
+      "sizes": {
+        "depth": [
+          640,
+          360
+        ],
+        "info": [
+          1280,
+          720
+        ],
+        "rgb": [
+          1280,
+          720
+        ]
+      },
+      "readiness": "FAIL",
+      "reasons": [
+        "odom p95 age > 0.25 s or missing",
+        "rgb p95 age > 0.35 s or missing",
+        "scan missing or gap > 1 s",
+        "scan p95 age > 0.25 s or missing",
+        "scan rate 0.00 < 5 Hz"
+      ],
+      "pi_camera_process_pct_of_one_core": 43.71924384864671,
+      "pi_throttled": 0,
+      "mac_model": [
+        {
+          "action": "skip",
+          "ms": 190.1,
+          "round_trip_ms": 224.69
+        },
+        {
+          "action": "skip",
+          "ms": 241.52,
+          "round_trip_ms": 264.56
+        },
+        {
+          "action": "skip",
+          "ms": 181.19,
+          "round_trip_ms": 198.82
+        },
+        {
+          "action": "skip",
+          "ms": 193.31,
+          "round_trip_ms": 217.66
+        },
+        {
+          "action": "skip",
+          "ms": 199.46,
+          "round_trip_ms": 219.83
+        }
+      ]
+    }
+  ],
+  "clock_and_matched_rgb": {
+    "pi": {
+      "min_rtt_ms": 7.489,
+      "clock_offset_from_mac_ms": 4.112896
+    },
+    "vm": {
+      "min_rtt_ms": 0.21,
+      "clock_offset_from_mac_ms": -9.969664
+    },
+    "simultaneous_matched": 649,
+    "pi_rgb_age_p95_ms": 102.6826024,
+    "vm_rgb_age_p95_ms": 494.193238,
+    "estimated_additional_p95_ms": 416.7202248
+  },
+  "detector_cumulative_snapshot": {
+    "rgb_received": 1357,
+    "depth_received": 1357,
+    "paired": 1357,
+    "tf_failed": 0,
+    "candidates": 86,
+    "observations": 0,
+    "provisional": 0,
+    "rgb_width": 1280,
+    "rgb_height": 720,
+    "depth_width": 640,
+    "depth_height": 360,
+    "rgb_decode_failed": 0,
+    "unmatched_dropped": 0,
+    "monitoring_interval_s": 222.0027652090066,
+    "pending_rgb": 0,
+    "pending_depth": 0,
+    "synchronization": "Exact acquisition stamp and optical frame; either arrival order"
+  },
+  "vm_tf_and_odometry": {
+    "tf": {
+      "odom->base_link": true,
+      "base_link->oakd_rgb_camera_optical_frame": true,
+      "base_link->rplidar_link": true
+    },
+    "docked": true,
+    "odom_count": 1159,
+    "max_abs_linear": 0.0,
+    "max_abs_angular": 1.284023221082009e-09,
+    "model_advice_received_first_window": 3,
+    "model_candidate_status_first_window": [
+      "skip",
+      "skip",
+      "skip"
+    ]
+  },
+  "post_test": {
+    "pi_observation": {
+      "odom": 148,
+      "scan": 0,
+      "rgb": 0,
+      "depth": 0,
+      "dock": true,
+      "v": 0.0,
+      "w": 1.2597476395370677e-09,
+      "motion_nodes": []
+    },
+    "pi_throttled": 0,
+    "camera_stop_acknowledged": true,
+    "temporary_bridges_removed": true,
+    "vm_network_restored": "USB Ethernet bridge; temporary guest IPv4 and default route removed",
+    "test_units": "Detector and image decoders reached the configured 4 minute timeout after measurement. No mission or actuator command issued."
+  }
+}

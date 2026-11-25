@@ -1,0 +1,244 @@
+{
+  "commit": "fa485c1a2c3469e21bafdb3fc7e4e20b4748f74f",
+  "mode_checks": {
+    "start": {
+      "params": {
+        "mode": "start",
+        "autopilot": {
+          "autostart": false,
+          "reposition_turn_radius": 0.175,
+          "transit_tree": "/tmp/woo-verify-fa485c1.WbfAOf/start/20261124_151500/navigate_transit.xml",
+          "prior_dir": "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/prior",
+          "target_count": 3,
+          "view_rules": "v13",
+          "scan_angular": 0.4
+        },
+        "controller": {
+          "general_goal_checker.yaw_goal_tolerance": 0.15,
+          "transit_goal_checker.yaw_goal_tolerance": 3.15,
+          "general_goal_checker.xy_goal_tolerance": 0.12,
+          "transit_goal_checker.xy_goal_tolerance": 0.12
+        },
+        "costs": {
+          "local_costmap": {
+            "inflation_layer.inflation_radius": 0.21,
+            "robot_radius": 0.175,
+            "voxel_layer.scan.topic": "/demo/scan_walled",
+            "plugins": [
+              "voxel_layer",
+              "virtual_layer",
+              "raised_snapshot",
+              "inflation_layer"
+            ]
+          },
+          "global_costmap": {
+            "inflation_layer.inflation_radius": 0.21,
+            "robot_radius": 0.175,
+            "obstacle_layer.scan.topic": "/demo/scan_walled",
+            "plugins": [
+              "static_layer",
+              "obstacle_layer",
+              "virtual_layer",
+              "raised_snapshot",
+              "inflation_layer"
+            ]
+          }
+        },
+        "planner": "nav2_navfn_planner::NavfnPlanner"
+      },
+      "motion": {
+        "nonzero": 0,
+        "cmds": 0,
+        "fake_resets": 1
+      },
+      "readiness": {
+        "ready": true,
+        "map_cells": [
+          120,
+          120
+        ],
+        "state": "waiting",
+        "navigation_states": {
+          "controller_server": 3,
+          "planner_server": 3,
+          "behavior_server": 3,
+          "velocity_smoother": 3,
+          "bt_navigator": 3
+        }
+      }
+    },
+    "start-real": {
+      "params": {
+        "mode": "start-real",
+        "autopilot": {
+          "autostart": false,
+          "reposition_turn_radius": 0.175,
+          "transit_tree": "/tmp/woo-verify-fa485c1.WbfAOf/start-real/20261124_151442/navigate_transit.xml",
+          "prior_dir": "",
+          "target_count": 3,
+          "view_rules": "v13",
+          "scan_angular": 0.4
+        },
+        "controller": {
+          "general_goal_checker.yaw_goal_tolerance": 0.15,
+          "transit_goal_checker.yaw_goal_tolerance": 3.15,
+          "general_goal_checker.xy_goal_tolerance": 0.12,
+          "transit_goal_checker.xy_goal_tolerance": 0.12
+        },
+        "costs": {
+          "local_costmap": {
+            "inflation_layer.inflation_radius": 0.21,
+            "robot_radius": 0.175,
+            "voxel_layer.scan.topic": "/scan",
+            "plugins": [
+              "voxel_layer",
+              "virtual_layer",
+              "raised_snapshot",
+              "inflation_layer"
+            ]
+          },
+          "global_costmap": {
+            "inflation_layer.inflation_radius": 0.21,
+            "robot_radius": 0.175,
+            "obstacle_layer.scan.topic": "/scan",
+            "plugins": [
+              "static_layer",
+              "obstacle_layer",
+              "virtual_layer",
+              "raised_snapshot",
+              "inflation_layer"
+            ]
+          }
+        },
+        "planner": "nav2_navfn_planner::NavfnPlanner"
+      },
+      "motion": {
+        "nonzero": 0,
+        "cmds": 0,
+        "fake_resets": 1
+      },
+      "readiness": {
+        "ready": true,
+        "map_cells": [
+          120,
+          120
+        ],
+        "state": "waiting",
+        "navigation_states": {
+          "controller_server": 3,
+          "planner_server": 3,
+          "behavior_server": 3,
+          "velocity_smoother": 3,
+          "bt_navigator": 3
+        }
+      }
+    }
+  },
+  "physical_preflight": {
+    "checks": {
+      "scan": {
+        "count": 61,
+        "rate_hz": 7.8,
+        "age_ms_median": 2.7,
+        "age_ms_p95": 13.3,
+        "ok": true
+      },
+      "odom": {
+        "count": 158,
+        "rate_hz": 20.1,
+        "age_ms_median": 40.0,
+        "age_ms_p95": 57.4,
+        "ok": true
+      },
+      "rgb": {
+        "count": 79,
+        "rate_hz": 10.06,
+        "age_ms_median": 78.5,
+        "age_ms_p95": 88.8,
+        "ok": true
+      },
+      "depth": {
+        "count": 75,
+        "rate_hz": 9.54,
+        "age_ms_median": 78.0,
+        "age_ms_p95": 93.7,
+        "ok": true
+      },
+      "info": {
+        "count": 79,
+        "rate_hz": 10.07,
+        "age_ms_median": 90.7,
+        "age_ms_p95": 101.8,
+        "ok": true
+      },
+      "rgbd_exact_pairs": {
+        "pairs": 75,
+        "with_info": 0,
+        "ok": true
+      },
+      "tf": {
+        "chain": {
+          "odom->base_link": true,
+          "base_link->rplidar_link": true,
+          "base_link->oakd_rgb_camera_optical_frame": true
+        },
+        "ok": true
+      },
+      "create3": {
+        "battery": 0.62,
+        "docked": false,
+        "wheels": true,
+        "ok": true
+      },
+      "reset_pose_service": {
+        "ok": true
+      },
+      "cmd_vel": {
+        "types": [
+          "geometry_msgs/msg/TwistStamped"
+        ],
+        "subscribers": 1,
+        "publishers": 0,
+        "ok": true
+      },
+      "no_leftovers": {
+        "clock_publishers": 0,
+        "map_publishers": 0,
+        "ok": true
+      }
+    },
+    "warnings": [],
+    "meta": {
+      "wheels": true,
+      "info": [
+        "",
+        1280,
+        720,
+        [
+          1018.55,
+          639.6,
+          387.57
+        ]
+      ],
+      "scan": [
+        "rplidar_link",
+        720
+      ],
+      "depth": [
+        "oakd_rgb_camera_optical_frame",
+        640,
+        360,
+        "16UC1"
+      ],
+      "rgb": [
+        "oakd_rgb_camera_optical_frame",
+        1280,
+        720,
+        "jpeg"
+      ],
+      "docked": false,
+      "battery": 0.62
+    },
+    "ready": true
+  }
+}

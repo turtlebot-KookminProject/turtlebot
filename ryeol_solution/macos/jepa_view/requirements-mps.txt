@@ -1,0 +1,7 @@
+# Tested on arm64 macOS with CPython 3.13.
+torch==2.7.0
+transformers==5.2.0
+huggingface-hub==1.7.2
+safetensors==0.6.2
+opencv-python==4.13.0.92
+numpy==2.2.6

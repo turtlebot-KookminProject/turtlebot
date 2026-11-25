@@ -1,0 +1,804 @@
+{
+  "central_world_bounds_m": [
+    [
+      2.975,
+      2.275
+    ],
+    [
+      14.325000000000001,
+      8.225
+    ]
+  ],
+  "distance_method": "Odom position increments within mission. Midpoint of each map-frame segment in the registered desk-row envelope. Nearest map-to-odom source stamp within 0.5 s required. Earlier runs also truncated to 557.8 s for common_end.",
+  "runs": {
+    "20261124_151652": {
+      "odom_samples": 11145,
+      "duration_s": 557.82,
+      "odom_m": 73.07,
+      "start_world": [
+        16.26,
+        5.6
+      ],
+      "unlocalized_s": 0.0,
+      "central_m": 24.11,
+      "central_s": 132.76,
+      "central_at_common_end_m": 24.11,
+      "odom_at_common_end_m": 73.07,
+      "repositions": 0,
+      "scan_aborts": 0,
+      "actions": {
+        "scan-4": 16,
+        "coverage-6": 1,
+        "explore-4": 9,
+        "coverage-5": 2,
+        "structure_view-4": 3,
+        "coverage-4": 9,
+        "arrival_face-6": 3,
+        "arrival_face-4": 3
+      },
+      "targets": [
+        5,
+        42
+      ],
+      "central_sensitivity": {
+        "-0.3": 21.13,
+        "0.3": 26.55
+      },
+      "goals": [
+        {
+          "kind": "coverage",
+          "start": 27.48,
+          "end": 63.85,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 1.05
+        },
+        {
+          "kind": "explore",
+          "start": 64.82,
+          "end": 90.55,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.73
+        },
+        {
+          "kind": "coverage",
+          "start": 90.83,
+          "end": 116.66,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 5.63
+        },
+        {
+          "kind": "structure_view",
+          "start": 117.82,
+          "end": 132.66,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.95
+        },
+        {
+          "kind": "structure_view",
+          "start": 134.01,
+          "end": 150.11,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.2
+        },
+        {
+          "kind": "structure_view",
+          "start": 151.41,
+          "end": 173.62,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 3.63
+        },
+        {
+          "kind": "coverage",
+          "start": 175.08,
+          "end": 190.13,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.42
+        },
+        {
+          "kind": "explore",
+          "start": 193.26,
+          "end": 206.76,
+          "status": 4,
+          "central_m": 0.08,
+          "odom_m": 2.47
+        },
+        {
+          "kind": "explore",
+          "start": 212.95,
+          "end": 222.45,
+          "status": 4,
+          "central_m": 2.11,
+          "odom_m": 2.11
+        },
+        {
+          "kind": "explore",
+          "start": 223.76,
+          "end": 242.27,
+          "status": 4,
+          "central_m": 4.67,
+          "odom_m": 4.67
+        },
+        {
+          "kind": "explore",
+          "start": 248.37,
+          "end": 258.82,
+          "status": 4,
+          "central_m": 2.11,
+          "odom_m": 2.11
+        },
+        {
+          "kind": "explore",
+          "start": 269.95,
+          "end": 286.66,
+          "status": 4,
+          "central_m": 1.36,
+          "odom_m": 4.02
+        },
+        {
+          "kind": "coverage",
+          "start": 298.2,
+          "end": 315.45,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.34
+        },
+        {
+          "kind": "explore",
+          "start": 320.93,
+          "end": 357.43,
+          "status": 4,
+          "central_m": 3.86,
+          "odom_m": 8.61
+        },
+        {
+          "kind": "coverage",
+          "start": 368.79,
+          "end": 380.54,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.29
+        },
+        {
+          "kind": "explore",
+          "start": 381.67,
+          "end": 405.91,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 6.33
+        },
+        {
+          "kind": "coverage",
+          "start": 412.98,
+          "end": 420.48,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.22
+        },
+        {
+          "kind": "explore",
+          "start": 435.27,
+          "end": 464.84,
+          "status": 4,
+          "central_m": 1.59,
+          "odom_m": 7.23
+        },
+        {
+          "kind": "coverage",
+          "start": 465.34,
+          "end": 474.7,
+          "status": 4,
+          "central_m": 2.2,
+          "odom_m": 2.2
+        },
+        {
+          "kind": "coverage",
+          "start": 475.83,
+          "end": 489.73,
+          "status": 4,
+          "central_m": 2.47,
+          "odom_m": 2.47
+        },
+        {
+          "kind": "coverage",
+          "start": 491.35,
+          "end": 517.6,
+          "status": 4,
+          "central_m": 3.55,
+          "odom_m": 4.57
+        },
+        {
+          "kind": "coverage",
+          "start": 524.34,
+          "end": 533.14,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.16
+        },
+        {
+          "kind": "coverage",
+          "start": 534.34,
+          "end": 542.75,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.22
+        },
+        {
+          "kind": "coverage",
+          "start": 552.94,
+          "end": 557.84,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 0.76
+        }
+      ]
+    },
+    "20261123_195556": {
+      "odom_samples": 11999,
+      "duration_s": 600.2,
+      "odom_m": 76.58,
+      "start_world": [
+        6.98,
+        9.27
+      ],
+      "unlocalized_s": 0.0,
+      "central_m": 15.38,
+      "central_s": 130.97,
+      "central_at_common_end_m": 15.38,
+      "odom_at_common_end_m": 73.23,
+      "repositions": 6,
+      "scan_aborts": 7,
+      "actions": {
+        "scan-6": 7,
+        "coverage-4": 14,
+        "scan-4": 7,
+        "explore-4": 3,
+        "arrival_face-4": 3,
+        "coverage-6": 2,
+        "explore-6": 3,
+        "coverage-5": 1,
+        "approach-4": 1,
+        "explore-5": 2,
+        "recovery-4": 1
+      },
+      "targets": [
+        42
+      ],
+      "central_sensitivity": {
+        "-0.3": 14.14,
+        "0.3": 16.6
+      },
+      "goals": [
+        {
+          "kind": "coverage",
+          "start": 0.82,
+          "end": 0.87,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.0
+        },
+        {
+          "kind": "coverage",
+          "start": 10.47,
+          "end": 19.03,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.66
+        },
+        {
+          "kind": "explore",
+          "start": 25.24,
+          "end": 41.8,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 3.12
+        },
+        {
+          "kind": "coverage",
+          "start": 43.93,
+          "end": 48.34,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.22
+        },
+        {
+          "kind": "coverage",
+          "start": 56.08,
+          "end": 75.19,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.75
+        },
+        {
+          "kind": "coverage",
+          "start": 78.13,
+          "end": 84.24,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.23
+        },
+        {
+          "kind": "coverage",
+          "start": 92.63,
+          "end": 116.85,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 5.66
+        },
+        {
+          "kind": "explore",
+          "start": 117.26,
+          "end": 138.09,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 4.33
+        },
+        {
+          "kind": "coverage",
+          "start": 139.65,
+          "end": 156.42,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 3.45
+        },
+        {
+          "kind": "approach",
+          "start": 156.61,
+          "end": 163.72,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.1
+        },
+        {
+          "kind": "explore",
+          "start": 174.95,
+          "end": 217.58,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 9.29
+        },
+        {
+          "kind": "explore",
+          "start": 219.17,
+          "end": 258.24,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 6.66
+        },
+        {
+          "kind": "explore",
+          "start": 259.34,
+          "end": 272.36,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 2.06
+        },
+        {
+          "kind": "coverage",
+          "start": 274.97,
+          "end": 292.6,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.72
+        },
+        {
+          "kind": "explore",
+          "start": 294.13,
+          "end": 352.22,
+          "status": 5,
+          "central_m": 10.2,
+          "odom_m": 13.63
+        },
+        {
+          "kind": "coverage",
+          "start": 353.41,
+          "end": 364.96,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.75
+        },
+        {
+          "kind": "coverage",
+          "start": 366.76,
+          "end": 374.06,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.25
+        },
+        {
+          "kind": "coverage",
+          "start": 375.27,
+          "end": 392.97,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.16
+        },
+        {
+          "kind": "coverage",
+          "start": 395.03,
+          "end": 397.48,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.22
+        },
+        {
+          "kind": "coverage",
+          "start": 400.98,
+          "end": 413.18,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.34
+        },
+        {
+          "kind": "explore",
+          "start": 414.33,
+          "end": 426.71,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 1.57
+        },
+        {
+          "kind": "coverage",
+          "start": 428.47,
+          "end": 436.87,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.27
+        },
+        {
+          "kind": "coverage",
+          "start": 438.63,
+          "end": 448.2,
+          "status": 6,
+          "central_m": 0.91,
+          "odom_m": 1.23
+        },
+        {
+          "kind": "recovery",
+          "start": 508.65,
+          "end": 546.61,
+          "status": 4,
+          "central_m": 4.27,
+          "odom_m": 7.58
+        },
+        {
+          "kind": "coverage",
+          "start": 548.23,
+          "end": 563.7,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.39
+        },
+        {
+          "kind": "coverage",
+          "start": 570.26,
+          "end": 579.37,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.21
+        },
+        {
+          "kind": "explore",
+          "start": 588.19,
+          "end": 600.22,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 2.24
+        }
+      ]
+    },
+    "20261123_192354": {
+      "odom_samples": 11994,
+      "duration_s": 600.2,
+      "odom_m": 58.83,
+      "start_world": [
+        6.88,
+        9.21
+      ],
+      "unlocalized_s": 48.01,
+      "central_m": 4.2,
+      "central_s": 29.95,
+      "central_at_common_end_m": 4.2,
+      "odom_at_common_end_m": 54.65,
+      "repositions": 6,
+      "scan_aborts": 8,
+      "actions": {
+        "scan-4": 19,
+        "explore-4": 6,
+        "arrival_face-4": 4,
+        "coverage-4": 19,
+        "explore-5": 1,
+        "explore-6": 5,
+        "scan-6": 8,
+        "coverage-6": 1,
+        "arrival_face-6": 2,
+        "coverage-5": 2
+      },
+      "targets": [],
+      "central_sensitivity": {
+        "-0.3": 3.59,
+        "0.3": 5.35
+      },
+      "goals": [
+        {
+          "kind": "explore",
+          "start": 25.04,
+          "end": 32.3,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.5
+        },
+        {
+          "kind": "coverage",
+          "start": 43.05,
+          "end": 51.05,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.88
+        },
+        {
+          "kind": "coverage",
+          "start": 52.87,
+          "end": 70.79,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.63
+        },
+        {
+          "kind": "coverage",
+          "start": 72.41,
+          "end": 74.52,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.18
+        },
+        {
+          "kind": "explore",
+          "start": 75.63,
+          "end": 90.33,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.78
+        },
+        {
+          "kind": "explore",
+          "start": 92.13,
+          "end": 137.22,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 4.1
+        },
+        {
+          "kind": "coverage",
+          "start": 142.33,
+          "end": 154.29,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.79
+        },
+        {
+          "kind": "coverage",
+          "start": 155.28,
+          "end": 165.53,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.81
+        },
+        {
+          "kind": "coverage",
+          "start": 169.34,
+          "end": 182.88,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.71
+        },
+        {
+          "kind": "explore",
+          "start": 187.49,
+          "end": 209.69,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 4.62
+        },
+        {
+          "kind": "explore",
+          "start": 218.56,
+          "end": 233.46,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.91
+        },
+        {
+          "kind": "coverage",
+          "start": 238.54,
+          "end": 251.84,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.49
+        },
+        {
+          "kind": "coverage",
+          "start": 255.1,
+          "end": 267.06,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.44
+        },
+        {
+          "kind": "explore",
+          "start": 269.31,
+          "end": 289.23,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 3.21
+        },
+        {
+          "kind": "explore",
+          "start": 291.02,
+          "end": 308.66,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 3.9
+        },
+        {
+          "kind": "coverage",
+          "start": 315.6,
+          "end": 326.35,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.95
+        },
+        {
+          "kind": "coverage",
+          "start": 331.29,
+          "end": 344.22,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.25
+        },
+        {
+          "kind": "explore",
+          "start": 351.16,
+          "end": 362.63,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 1.36
+        },
+        {
+          "kind": "coverage",
+          "start": 363.94,
+          "end": 379.15,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 2.06
+        },
+        {
+          "kind": "coverage",
+          "start": 386.47,
+          "end": 394.73,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.23
+        },
+        {
+          "kind": "explore",
+          "start": 412.32,
+          "end": 437.89,
+          "status": 4,
+          "central_m": 1.61,
+          "odom_m": 5.1
+        },
+        {
+          "kind": "coverage",
+          "start": 443.2,
+          "end": 465.42,
+          "status": 4,
+          "central_m": 2.58,
+          "odom_m": 3.18
+        },
+        {
+          "kind": "coverage",
+          "start": 468.08,
+          "end": 473.08,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.41
+        },
+        {
+          "kind": "coverage",
+          "start": 474.7,
+          "end": 479.8,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.21
+        },
+        {
+          "kind": "explore",
+          "start": 489.72,
+          "end": 502.94,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 2.35
+        },
+        {
+          "kind": "coverage",
+          "start": 511.21,
+          "end": 526.07,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.34
+        },
+        {
+          "kind": "coverage",
+          "start": 531.76,
+          "end": 540.82,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 0.48
+        },
+        {
+          "kind": "coverage",
+          "start": 544.31,
+          "end": 548.47,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.2
+        },
+        {
+          "kind": "explore",
+          "start": 552.49,
+          "end": 554.6,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 0.0
+        },
+        {
+          "kind": "coverage",
+          "start": 556.01,
+          "end": 573.96,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 2.61
+        },
+        {
+          "kind": "coverage",
+          "start": 577.29,
+          "end": 586.11,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 0.45
+        },
+        {
+          "kind": "explore",
+          "start": 587.75,
+          "end": 589.86,
+          "status": 6,
+          "central_m": 0.0,
+          "odom_m": 0.0
+        },
+        {
+          "kind": "coverage",
+          "start": 591.46,
+          "end": 598.41,
+          "status": 4,
+          "central_m": 0.0,
+          "odom_m": 1.11
+        },
+        {
+          "kind": "coverage",
+          "start": 599.44,
+          "end": 600.22,
+          "status": 5,
+          "central_m": 0.0,
+          "odom_m": 0.01
+        }
+      ]
+    }
+  }
+}

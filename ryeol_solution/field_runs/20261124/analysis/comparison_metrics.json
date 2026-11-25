@@ -1,0 +1,215 @@
+{
+  "off": {
+    "seconds": 557.8,
+    "reason": "aborted",
+    "confirm_s": {
+      "42": 116.6,
+      "5": 362.2
+    },
+    "confirmed": [
+      5,
+      42
+    ],
+    "provisional": [],
+    "scans": {
+      "4": 16
+    },
+    "frontiers": {
+      "4": 9
+    },
+    "outline_verified": 0,
+    "outline_attempts": 20,
+    "bumper_recoveries": 0,
+    "repositions": 0,
+    "monitor_s": 674.8,
+    "rgb": 6369,
+    "depth": 6396,
+    "paired": 6229,
+    "pair_pct_of_rgb": 97.8,
+    "tf_failed": 2103,
+    "observation_count": 115,
+    "start": 1795501057.4391494,
+    "stop": 1795501615.2542984
+  },
+  "on": {
+    "seconds": 546.2,
+    "reason": "all_targets_found",
+    "confirm_s": {
+      "42": 59.7,
+      "5": 341.5,
+      "7": 546.1
+    },
+    "confirmed": [
+      5,
+      7,
+      42
+    ],
+    "provisional": [
+      0
+    ],
+    "scans": {
+      "4": 12,
+      "6": 2
+    },
+    "frontiers": {
+      "4": 6,
+      "5": 1,
+      "6": 1
+    },
+    "outline_verified": 3,
+    "outline_attempts": 7,
+    "bumper_recoveries": 0,
+    "repositions": 2,
+    "monitor_s": 640.6,
+    "rgb": 6234,
+    "depth": 5878,
+    "paired": 5755,
+    "pair_pct_of_rgb": 92.3,
+    "tf_failed": 22,
+    "observation_count": 141,
+    "start": 1795502753.6192126,
+    "stop": 1795503299.8193629
+  },
+  "ir_readbacks_during": 104,
+  "readback_states": [
+    [
+      true,
+      800,
+      0
+    ]
+  ],
+  "ir_readback_gap_max_s": 9.5,
+  "static_windows": [
+    {
+      "event": "window",
+      "epoch": 1795502577.5808632,
+      "dot": 0,
+      "flood": 0,
+      "valid": 0.82025,
+      "jump": 0.2703,
+      "depth_p95_ms": 74.0,
+      "hz": {
+        "depth": 10.0,
+        "rgb": 10.0,
+        "scan": 7.8,
+        "odom": 20.19
+      },
+      "depth_samples": 13
+    },
+    {
+      "event": "window",
+      "epoch": 1795502584.6769352,
+      "dot": 100,
+      "flood": 0,
+      "valid": 0.82165,
+      "jump": 0.26068,
+      "depth_p95_ms": 74.4,
+      "hz": {
+        "depth": 9.72,
+        "rgb": 9.92,
+        "scan": 7.93,
+        "odom": 19.83
+      },
+      "depth_samples": 13
+    },
+    {
+      "event": "window",
+      "epoch": 1795502591.7792423,
+      "dot": 400,
+      "flood": 0,
+      "valid": 0.87788,
+      "jump": 0.24046,
+      "depth_p95_ms": 75.3,
+      "hz": {
+        "depth": 10.2,
+        "rgb": 10.2,
+        "scan": 7.8,
+        "odom": 19.79
+      },
+      "depth_samples": 13
+    },
+    {
+      "event": "window",
+      "epoch": 1795502598.879317,
+      "dot": 800,
+      "flood": 0,
+      "valid": 0.88956,
+      "jump": 0.21333,
+      "depth_p95_ms": 74.3,
+      "hz": {
+        "depth": 10.0,
+        "rgb": 10.2,
+        "scan": 7.8,
+        "odom": 19.99
+      },
+      "depth_samples": 13
+    },
+    {
+      "event": "window",
+      "epoch": 1795502605.9779127,
+      "dot": 100,
+      "flood": 100,
+      "valid": 0.86931,
+      "jump": 0.25989,
+      "depth_p95_ms": 85.5,
+      "hz": {
+        "depth": 9.6,
+        "rgb": 9.99,
+        "scan": 7.8,
+        "odom": 19.99
+      },
+      "depth_samples": 12
+    },
+    {
+      "event": "window",
+      "epoch": 1795502613.0720415,
+      "dot": 400,
+      "flood": 100,
+      "valid": 0.87944,
+      "jump": 0.24178,
+      "depth_p95_ms": 74.9,
+      "hz": {
+        "depth": 9.98,
+        "rgb": 9.98,
+        "scan": 7.78,
+        "odom": 19.96
+      },
+      "depth_samples": 13
+    },
+    {
+      "event": "window",
+      "epoch": 1795502620.1776948,
+      "dot": 0,
+      "flood": 0,
+      "valid": 0.81713,
+      "jump": 0.26057,
+      "depth_p95_ms": 75.1,
+      "hz": {
+        "depth": 10.0,
+        "rgb": 10.2,
+        "scan": 7.8,
+        "odom": 19.99
+      },
+      "depth_samples": 13
+    }
+  ],
+  "running_depth": {
+    "windows": 107,
+    "median_hz": 9.41,
+    "median_of_5s_p95_ms": 87.4,
+    "max_5s_p95_ms": 134.2,
+    "median_center_valid": 0.6447
+  },
+  "off_route": 24.11,
+  "on_route": {
+    "odom_m": 76.36631615252413,
+    "duration_s": 546.2001502513885,
+    "center_m": 19.480766910491667,
+    "center_s": 110.13766860961914,
+    "unlocated_s": 0.0,
+    "world_start": [
+      16.250253371450587,
+      5.5729815472324065
+    ]
+  }
+}

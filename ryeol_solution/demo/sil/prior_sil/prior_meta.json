@@ -1,0 +1,9 @@
+{
+ "world": "sil/world_field.json",
+ "allowed_m2": 221.8,
+ "glass_wall_m": 21.1,
+ "locker_wall_m": 9.2,
+ "people_wall_inset_m": 0.21,
+ "occupied_cells": 7072,
+ "frame": "world"
+}

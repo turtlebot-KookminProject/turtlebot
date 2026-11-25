@@ -1,0 +1,14 @@
+{"time": 1795503916.325921, "event": "recovery_swept_handoff_enabled", "source": "relay"}
+{"time": 1795503917.2103808, "event": "estop", "source": "relay", "command_before": [0.0, 0.0], "source_before": null, "forwarded": 0}
+{"time": 1795503951.7888901, "event": "dashboard_action", "source": "dashboard", "mission_state": "waiting", "action": "estop", "result": "릴레이 확인 · 비상정지, 속도 명령 0"}
+{"time": 1795503955.2592776, "event": "estop_release", "source": "relay", "command_before": [0.0, 0.0], "source_before": null, "forwarded": 0}
+{"time": 1795503955.260279, "event": "dashboard_action", "source": "dashboard", "mission_state": "waiting", "action": "release", "result": "릴레이 확인 · 비상정지 해제"}
+{"time": 1795504121.205337, "event": "dashboard_refused", "source": "dashboard", "mission_state": "running", "reason": "토큰", "path": "/action/estop"}
+{"time": 1795504121.684024, "event": "dashboard_refused", "source": "dashboard", "mission_state": "running", "reason": "토큰", "path": "/action/estop"}
+{"time": 1795504123.2672474, "event": "dashboard_refused", "source": "dashboard", "mission_state": "running", "reason": "토큰", "path": "/action/abort"}
+{"time": 1795504123.7601051, "event": "dashboard_refused", "source": "dashboard", "mission_state": "running", "reason": "토큰", "path": "/action/abort"}
+{"time": 1795504139.9706419, "event": "estop", "source": "relay", "command_before": [0.17955447099255242, 0.04038046910414667], "source_before": "nav2", "forwarded": 3424}
+{"time": 1795504139.9719474, "event": "dashboard_action", "source": "dashboard", "mission_state": "running", "action": "estop", "result": "릴레이 확인 · 비상정지, 속도 명령 0"}
+{"time": 1795504143.218297, "event": "dashboard_action", "source": "dashboard", "mission_state": "running", "action": "abort", "result": "중단 요청: 지도와 마커를 저장합니다."}
+{"time": 1795504143.848333, "event": "dashboard_action", "source": "dashboard", "mission_state": "finished", "action": "estop", "result": "릴레이 확인 · 비상정지, 속도 명령 0"}
+{"time": 1795504146.5128505, "event": "dashboard_action", "source": "dashboard", "mission_state": "finished", "action": "estop", "result": "릴레이 확인 · 비상정지, 속도 명령 0"}

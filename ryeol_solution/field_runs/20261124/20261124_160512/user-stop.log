@@ -1,0 +1,6 @@
+릴레이 확인 · 비상정지, 속도 명령 0
+waiting for service to become available...
+requester: making request: std_srvs.srv.Trigger_Request()
+
+response:
+std_srvs.srv.Trigger_Response(success=True, message='Stopped and saved current results')

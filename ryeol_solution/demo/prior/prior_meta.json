@@ -1,0 +1,56 @@
+{
+  "source_map": "navigation/maps/studio_final.yaml",
+  "floor_plan": "evidence/studio_lap_20261106/final/comparison_inputs/simulation_map_unknown_preserved.yaml",
+  "registration": "evidence/studio_lap_20261106/final/registration_bottom_anchored.json",
+  "room_close_px": 15,
+  "room_dilate_px": 7,
+  "allowed_m2": 223.0,
+  "studio_free_m2": 278.8,
+  "studio_free_outside_room_m2": 75.6,
+  "trajectory_1106_inside": 0.9884,
+  "glass_walls": {
+    "runs": [
+      {
+        "run": "evidence_20261116_run1",
+        "good": true,
+        "inlier": 0.813,
+        "median_m": 0.04
+      },
+      {
+        "run": "evidence_20261116_run2",
+        "good": true,
+        "inlier": 0.814,
+        "median_m": 0.041
+      },
+      {
+        "run": "evidence_20261116_run3",
+        "good": true,
+        "inlier": 0.756,
+        "median_m": 0.06
+      },
+      {
+        "run": "evidence_20261116_run4",
+        "good": true,
+        "inlier": 0.746,
+        "median_m": 0.045
+      },
+      {
+        "run": "evidence_20261116_run5",
+        "good": true,
+        "inlier": 0.79,
+        "median_m": 0.042
+      }
+    ],
+    "phantom_outside_room_m2": 110.4,
+    "wall_m": 23.5,
+    "boundary_m": 83.9,
+    "mirror_m": 16.1,
+    "glass_m": 7.5,
+    "locker_m": 13.0,
+    "unclassified_m": 0.0,
+    "forbidden_outside_room_m2": 199.3,
+    "forbidden_inside_room_m2_margin_0_45": 11.7,
+    "rule": "development only (people wall at mirror and glass at the demo); the final demo runs with no prior"
+  },
+  "people_wall_inset_m": 0.3
+}

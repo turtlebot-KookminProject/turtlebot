@@ -1,0 +1,12 @@
+{"time": 1795501016.8612175, "event": "recovery_swept_handoff_enabled", "source": "relay"}
+{"time": 1795501090.9982245, "event": "dashboard_action", "source": "dashboard", "mission_state": null, "action": "estop", "result": "비상정지를 걸었습니다. 해제 전까지 로봇에 명령이 전달되지 않습니다."}
+{"time": 1795501113.2661788, "event": "dashboard_action", "source": "dashboard", "mission_state": null, "action": "estop", "result": "비상정지를 걸었습니다. 해제 전까지 로봇에 명령이 전달되지 않습니다."}
+{"time": 1795501114.1745725, "event": "dashboard_action", "source": "dashboard", "mission_state": null, "action": "estop", "result": "비상정지를 걸었습니다. 해제 전까지 로봇에 명령이 전달되지 않습니다."}
+{"time": 1795501115.5508146, "event": "dashboard_action", "source": "dashboard", "mission_state": null, "action": "abort", "result": "/mission/abort 서비스가 아직 없습니다 (시연 스택 실행 전)."}
+{"time": 1795501623.9635673, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/release"}
+{"time": 1795501624.8319073, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/release"}
+{"time": 1795501625.9154708, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/go"}
+{"time": 1795501626.7888901, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/go"}
+{"time": 1795501626.9976442, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/go"}
+{"time": 1795501644.0433238, "event": "dashboard_refused", "source": "dashboard", "mission_state": "finished", "reason": "토큰", "path": "/action/go"}
+{"time": 1795501671.5588121, "event": "estop", "source": "relay", "command_before": [0.0, 0.0], "source_before": "nav2", "forwarded": 10642}
