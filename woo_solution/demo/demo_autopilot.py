@@ -118,7 +118,7 @@ from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
 from builtin_interfaces.msg import Time as Stamp
 from std_msgs.msg import Header
-from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
 from nav2_msgs.action import Spin
 from rclpy.clock import Clock, ClockType
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -127,6 +127,7 @@ from tf2_ros import TransformException
 from visualization_msgs.msg import Marker, MarkerArray
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from bumper_escape import BumperEscape, contact_bearing
 from blocked_zones import BlockedZones  # noqa: E402
 from camera_framing import CAM_Z, MAX_STANDOFF, framed_standoff, framing_distance  # noqa: E402
 from camera_framing import decode_band
@@ -448,6 +449,13 @@ class DemoAutopilot(Autopilot):
         self.strict_marker_tf = self.declare_parameter('strict_marker_tf', False).value
         self.ignored_observations = 0
         self.visits = VisitMemory() if self.declare_parameter('prefer_unvisited', False).value else None
+        self.bumper_escape = BumperEscape() if self.declare_parameter('bumper_escape', False).value else None
+        self._pressed_sectors = frozenset()
+        self._bumper_seen = -math.inf
+        self._bumper_cancel_hold = False
+        self._unlocated_bump = None
+        if self.bumper_escape is not None:
+            self.create_subscription(NavPath, '/plan', self._check_bumper_path, qos_profile_sensor_data)
         if self.visits is not None:
             source = self.declare_parameter('visit_map_input', '/map').value
             self.visit_map_pub = self.create_publisher(OccupancyGrid, '/demo/exploration_cost_map', latch)
@@ -678,6 +686,7 @@ class DemoAutopilot(Autopilot):
             if legacy_corner or outline:
                 args["outline_inspection" if outline else "box_corner_probe"] = True
             args["recovery_swept_handoff"] = self.recovery_swept_handoff
+            args["bumper_escape"] = self.bumper_escape is not None
             args["structure_pair_retire"] = self.structure_pair_retire
             args["marker_reacquire"] = bool(getattr(self, "marker_reacquire", False))
             args['weak_visual_cue'] = self.weak_holder is not None
@@ -994,13 +1003,17 @@ class DemoAutopilot(Autopilot):
         return self.room_scope == "zone" and bool(self.prior_dir) and self.room_reg is None
 
     def _restricting(self):
-        return (self.room_reg is not None or self._zone_waiting()
+        escape = getattr(self, 'bumper_escape', None)
+        return (bool(escape and escape.hits) or self.room_reg is not None or self._zone_waiting()
                 or bool(self.bump_walls and self.bump_walls.walls)
                 or (self.fast_escape and bool(self.blocked.contacts or self.blocked.failed_regions)))
 
     def _allowed(self, points):
         pts = np.atleast_2d(np.asarray(points, float))
         ok = np.ones(len(pts), bool)
+        escape = getattr(self, 'bumper_escape', None)
+        if escape and escape.hits:
+            ok &= escape.allowed(pts)
         if self.fast_escape and (self.blocked.contacts or self.blocked.failed_regions):
             start = self.trail.points[-1] if self.trail.points else None
             ok &= self.blocked.approach_mask(pts, start)
@@ -1699,6 +1712,13 @@ class DemoAutopilot(Autopilot):
         return xy
 
     def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False, position_only=False):
+        escape = getattr(self, 'bumper_escape', None)
+        if escape and escape.hits:
+            if not escape.allowed(xy)[0]:
+                self.event('bumper_reentry_skipped', kind=kind, xy=list(map(float, xy)))
+                return
+            # Keep the validated departure point; resume view detours once away.
+            preserve_viewpoint = True
         preserve_viewpoint = preserve_viewpoint or position_only
         self._reset_idle_evidence()  # a real choice ends the streak even if dispatch later fails
         transit = getattr(self, 'transit', None)
@@ -1953,15 +1973,18 @@ class DemoAutopilot(Autopilot):
 
     # --- bumps and virtual obstacles ------------------------------------------
     def _on_wired_hazard(self, msg):
-        if not any(int(d.type) == 1 for d in msg.detections):
-            return
         stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
         # Both stamps come from Create 3. Wall-clock offsets on the operator VM
         # must not turn an old contact into a fresh one (or hide a live one).
         since_odom = time.monotonic() - self.odom_wall
         robot_now = getattr(self, '_odom_source_s', 0.) + since_odom
-        if (stamp <= getattr(self, '_last_wired_bump_ns', 0) or not 0 <= since_odom <= .5
+        if (stamp <= getattr(self, '_last_wired_bump_ns', 0) or stamp < getattr(self, '_last_clear_ns', 0)
+                or not 0 <= since_odom <= .5
                 or not -.15 <= robot_now - stamp / 1e9 <= .75):
+            return
+        if not any(int(d.type) == 1 for d in msg.detections):
+            self._last_clear_ns = stamp
+            self._pressed_sectors = frozenset()
             return
         self._last_wired_bump_ns = stamp
         self._on_hazard(msg)
@@ -1969,42 +1992,87 @@ class DemoAutopilot(Autopilot):
     def _on_hazard(self, msg):
         if self.started is None or self.finished or not self.virtual:
             return
-        if not any(int(d.type) == 1 for d in msg.detections):          # BUMP
-            return
+        sectors = frozenset(d.header.frame_id for d in msg.detections if int(d.type) == 1)
         now = self.now()
-        if now - self.last_bump < 1.5:
+        escape = getattr(self, 'bumper_escape', None)
+        if escape:
+            if now >= self.started + self.limit:
+                return
+            held = sectors == self._pressed_sectors and now - self._bumper_seen <= .75
+            self._pressed_sectors, self._bumper_seen = sectors, now
+            if not sectors or held:
+                return
+        elif not sectors or now - self.last_bump < 1.5:
             return
-        self.last_bump = now
+        if escape:
+            self._stop_bumper_action('contact')
+            self.sweep_queue.clear()
+            self._priority_marker = None
+            self.step_left = 0.
+            if self.step_timer is not None:
+                self._next_step()
         if self.batch is not None and self.furniture_goal is not None:
             self.batch.failure(self,self.furniture_goal,"contact")
-            self.cancel()
+            if not self.cancel_requested:
+                self.cancel()
         try:
-            x, y, yaw = self._pose()
+            pose = self._pose()
         except TransformException:
+            if escape:
+                self._unlocated_bump = msg
             return
+        self._unlocated_bump = None
+        self.last_bump = now
+        self._record_bump(msg, pose, now)
+
+    def _record_bump(self, msg, pose, now):
+        escape = getattr(self, 'bumper_escape', None)
+        x, y, yaw = pose
+        pose_source = 'latest'
+        if escape and (msg.header.stamp.sec or msg.header.stamp.nanosec):
+            try:
+                tr = self.tf.lookup_transform('map', 'base_link', rclpy.time.Time.from_msg(msg.header.stamp)).transform
+                x, y, yaw = tr.translation.x, tr.translation.y, _yaw_from_quat(tr.rotation)
+                pose_source = 'contact_stamp'
+            except TransformException:
+                pass
+        bearing = contact_bearing(msg.detections) if escape else 0.
+        contact_yaw = yaw + bearing
         front = None
         try:
             front = json.loads(self.guard_state_raw).get("front") if getattr(self, "guard_state_raw", None) else None
         except (TypeError, ValueError):
             front = None
-        c, s_ = math.cos(yaw), math.sin(yaw)
+        if escape and time.monotonic() - getattr(self, "_guard_at", -math.inf) > 1.5:
+            front = None
+        c, s_ = math.cos(contact_yaw), math.sin(contact_yaw)
         hit = (x + 0.22 * c, y + 0.22 * s_)
+        if escape:
+            escape.update(pose)
+            radius = escape.record(hit)
         # LiDAR said the way ahead was open: treat it as a planar invisible wall (mirror/glass).
-        half = 0.6 if (front is None or front > 0.6) else 0.15
-        if self.fast_escape and front is not None and front > 0.6:
+        open_front = front is None or front > .6
+        if escape:
+            # A missing or forward-only range does not establish a glass wall at the side.
+            open_front = front is not None and front > .6 and abs(bearing) < .10
+        half = .6 if open_front else .15
+        if self.fast_escape and front is not None and front > 0.6 and open_front:
             if all(math.dist(hit, p) > 0.10 for p in self.blocked.contacts):
                 self.blocked.contacts.append(hit)
         seg = [(hit[0] - k * s_, hit[1] + k * c) for k in np.arange(-half, half + 1e-6, 0.05)]
         self.bumps.append(seg)
-        self.event("bump", x=hit[0], y=hit[1], lidar_front=front, wall_half_m=half)
+        self.event("bump", x=hit[0], y=hit[1], lidar_front=front, wall_half_m=half,
+                   bearing_deg=round(math.degrees(bearing), 1), pose_source=pose_source,
+                   exclusion_m=radius if escape else None)
         if half > 0.3 and self.bump_walls is not None:
-            wall = self.bump_walls.add(hit, yaw, occupied=self._occupied, trail=list(self.trail.points),
+            wall = self.bump_walls.add(hit, contact_yaw, occupied=self._occupied, trail=list(self.trail.points),
                                        solid=lambda p: self._occupied(p, outside=False))
             if wall is not None:
                 self.event("bump_wall", p0=[round(float(v), 2) for v in wall["p0"]],
                            p1=[round(float(v), 2) for v in wall["p1"]], length_m=round(wall["length"], 2),
                            members=wall["members"])
-        if self.goal_xy is not None and self.rec is None:
+        if (self.goal_xy is not None and self.rec is None
+                and (not escape or ((self.goal or self.pending) and self.action_kind in (*NAV_KINDS, 'approach')))):
             gx, gy = self.goal_xy
             if (gx - x) * c + (gy - y) * s_ > 0.3:            # goal lies beyond the bump
                 r = self.blocked.add(self.goal_xy, "bumped", self.action_kind or "explore",
@@ -2014,7 +2082,41 @@ class DemoAutopilot(Autopilot):
                     self._publish_blocked()
         self._publish_virtual()
         if self.retrace_enabled and self.rec is None and self.bump_recoveries < 8:
-            self._start_recovery("bump", (x, y, yaw), now)
+            self._start_recovery("bump", pose, now)
+
+    def _bumper_pressed(self, now):
+        return bool(self._pressed_sectors) and now - self._bumper_seen <= .75
+
+    def _stop_bumper_action(self, reason):
+        self._send_recovery()
+        if self.goal or self.pending:
+            self._bumper_cancel_hold = True
+            if not self.cancel_requested:
+                self.cancel()
+        if self.rec is not None:
+            self.rec['contact_interrupt'] = reason
+
+    def _check_bumper_path(self, msg):
+        escape = self.bumper_escape
+        if (not escape.hits or self.finished or self.cancel_requested or not (self.goal or self.pending)
+                or self.goal_xy is None or self.action_kind not in (*NAV_KINDS, 'approach', 'recovery')
+                or msg.header.frame_id != 'map' or not msg.poses):
+            return
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        if stamp < self.action_start or not 0 <= self.now() - stamp <= 1.5:
+            return
+        points = [(p.pose.position.x, p.pose.position.y) for p in msg.poses]
+        if math.dist(points[-1], self.goal_xy) > .5:
+            return
+        try:
+            escape.update(self._pose())
+        except TransformException:
+            return
+        if escape.hits and escape.path_conflict(points):
+            escape.rejected_goals.add(tuple(self.goal_xy))
+            self._stop_bumper_action('path')
+            self.sweep_queue.clear()
+            self.event('bumper_path_cancelled', kind=self.action_kind, xy=list(self.goal_xy))
 
     def _trim_virtual_near_robot(self, pose, near=0.40, radius=0.45):
         """Goals abort at once and a bump-derived virtual wall passes next to the robot: drop the bump /
@@ -2066,6 +2168,9 @@ class DemoAutopilot(Autopilot):
         if not self.virtual:
             return
         pts = [(float(p[0]), float(p[1]), 0.1) for seg in self.bumps for p in seg]
+        escape = getattr(self, 'bumper_escape', None)
+        if escape:
+            pts += [(x, y, .1) for x, y in escape.hits]
         pts += [(float(p[0]), float(p[1]), 0.1) for p in self.room_ring_pts]
         if self.bump_walls is not None:
             pts += [(float(p[0]), float(p[1]), 0.1) for p in self.bump_walls.points()]
@@ -2526,7 +2631,7 @@ class DemoAutopilot(Autopilot):
                 pass
         if kind == "scan" and status == 6 and not self.finished:
             self._save_scan_abort()
-        if (kind == "scan" and status == 6 and not ending_scan and not self.finished and self.rec is None
+        if (kind == "scan" and status == 6 and not cancelled and not ending_scan and not self.finished and self.rec is None
                 and self.scan_repositions < self.repos_max and not (self.goal or self.pending)):
             self._scan_reposition()
 
@@ -2948,7 +3053,22 @@ class DemoAutopilot(Autopilot):
             pose = self._pose()
         except TransformException:
             self._reset_idle_evidence()
-            return self.rec is not None
+            return now < self.started + self.limit and (self.rec is not None or
+                getattr(self, '_unlocated_bump', None) is not None or getattr(self, '_bumper_cancel_hold', False))
+        escape = getattr(self, 'bumper_escape', None)
+        if escape:
+            escape.update(pose)
+            if self._unlocated_bump is not None and now < self.started + self.limit:
+                msg, self._unlocated_bump = self._unlocated_bump, None
+                self.last_bump = now
+                self._record_bump(msg, pose, now)
+            if self._bumper_cancel_hold and now < self.started + self.limit:
+                if self.goal or self.pending:
+                    return True
+                self._bumper_cancel_hold = False
+            if self.rec is None and self._bumper_pressed(now) and now < self.started + self.limit:
+                self._send_recovery()
+                return True
         if self.rec is None:
             if getattr(self, 'visits', None) is not None:
                 self.visits.add(pose[:2])
@@ -2997,7 +3117,7 @@ class DemoAutopilot(Autopilot):
             self.unblocks += 1
         else:
             self.recoveries += 1
-        if self.goal or self.pending:
+        if (self.goal or self.pending) and not self.cancel_requested:
             self.cancel()
         wps = self.trail.back(pose[:2], self.reverse_max)
         self.rec = dict(phase="reverse" if wps else "retrace", why=why, t0=now, wps=wps, i=0,
@@ -3029,6 +3149,11 @@ class DemoAutopilot(Autopilot):
 
     def _recovery_tick(self):
         r = self.rec
+        if not self.finished and (getattr(self, '_unlocated_bump', None) is not None or
+                (getattr(self, '_bumper_cancel_hold', False) and (self.goal or self.pending))):
+            self._send_recovery()
+            return
+        self._bumper_cancel_hold = False
         if r is None:
             return
         if self.finished:
@@ -3041,6 +3166,14 @@ class DemoAutopilot(Autopilot):
         except TransformException:
             self._send_recovery()
             return
+        escape = getattr(self, 'bumper_escape', None)
+        if escape:
+            escape.update(pose)
+            interrupt = r.pop('contact_interrupt', None)
+            if interrupt:
+                r.update(phase="retrace", phase_t=now, sent=False)
+                r.pop("nav_status", None)
+                self.event("bumper_retrace_handoff", reason=interrupt)
         # Turning in place to line the rear up with the trail is progress too
         # (run 4: the reverse phase gave up after 5 s while it was still turning).
         if math.dist(pose[:2], r["last_xy"]) > 0.03 or abs(math.remainder(pose[2] - r["last_yaw"], 2 * math.pi)) > 0.1:
@@ -3060,16 +3193,23 @@ class DemoAutopilot(Autopilot):
                     or (moved >= 0.30 and roomy))
             if not done:
                 tight = self.guard_radial is not None and self.guard_radial < 0.30
-                # No room to turn: back straight out the way the robot drove in.
-                # Only accelerate in roomy space along recorded breadcrumbs. All commands
-                # still pass through the guard's rear-stop and max_reverse checks.
                 vmax = 0.08 if self.fast_escape and roomy else 0.06
-                self._send_recovery(*((-0.06, 0.0) if tight else reverse_command(pose, wps[r["i"]], v_max=vmax)))
+                waypoint = wps[r["i"]]
+                v, w = (-0.06, 0.0) if tight else reverse_command(pose, waypoint, v_max=vmax)
+                if escape and escape.hits:
+                    rear = (pose[0] - .10 * math.cos(pose[2]), pose[1] - .10 * math.sin(pose[2]))
+                    if escape.crosses(pose[:2], waypoint) or (v < 0 and escape.crosses(pose[:2], rear)):
+                        self._send_recovery()
+                        r["phase"], r["phase_t"] = "retrace", now
+                        self.event("bumper_retrace_handoff", reason="towards_contact")
+                        return
+                self._send_recovery(v, w)
                 return
             self._send_recovery()
             self.event("recovery_reversed", moved_m=round(moved, 2), reached=r["i"], of=len(wps),
                        sec=round(now - r["phase_t"], 1), radial=self.guard_radial)
-            if r["why"] == "bump" and roomy and moved >= 0.15:
+            if (r["why"] == "bump" and roomy and moved >= 0.15
+                    and (escape is None or escape.backed_clear())):
                 # Hit an invisible wall in open space: backing off is enough (the wall is now a
                 # virtual obstacle). Retracing 1.5 m is for dead ends.
                 self._end_recovery("backed_off", pose, now)
@@ -3083,11 +3223,25 @@ class DemoAutopilot(Autopilot):
                     self._end_recovery("old_goal_not_cancelled", pose, now)
                 return
             back = self.trail.back(pose[:2], self.retrace_distance)
-            if not back or math.dist(pose[:2], back[-1]) < 0.5:
+            if escape and escape.hits and back:
+                back = [p for p, ok in zip(back, escape.allowed(back)) if ok]
+            if escape and self._bumper_pressed(now):
+                self._send_recovery()
+                return
+            if back and math.dist(pose[:2], back[-1]) >= .5:
+                target = back[-1]
+            elif escape and escape.hits and self.map_msg is not None and self.reposition_turn_radius > 0:
+                spot = self._reposition_spot(np.asarray(pose[:2]), *self.grid_info(), lo=.45)
+                if spot is None:
+                    self._end_recovery("no_clear_departure", pose, now)
+                    return
+                target, clearance = spot
+                self.event("bumper_escape_waypoint", xy=list(map(float, target)), clearance_m=round(clearance, 2))
+            else:
                 self._end_recovery("no_trail_to_retrace", pose, now)
                 return
-            target = back[-1]
-            self.navigate(target, math.atan2(target[1] - r["start"][1], target[0] - r["start"][0]), "recovery")
+            self.navigate(target, math.atan2(target[1] - r["start"][1], target[0] - r["start"][0]), "recovery",
+                          position_only=bool(escape and escape.hits))
             r["sent"] = True
             return
         if self.goal or self.pending:
@@ -3220,6 +3374,10 @@ class DemoAutopilot(Autopilot):
         """Drop a goal request with no response after goal_response_timeout s."""
         fut = self._req_future
         if fut is None or fut.done() or not self.pending:
+            return False
+        # A lost request may still be accepted later. Keep the stop latched until
+        # accepted() cancels it and a terminal result arrives, or the mission ends.
+        if getattr(self, '_bumper_cancel_hold', False) and self.cancel_requested:
             return False
         waited = time.monotonic() - self._req_wall
         if waited < self.goal_response_timeout:
