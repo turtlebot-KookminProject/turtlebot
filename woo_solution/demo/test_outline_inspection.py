@@ -289,16 +289,16 @@ class OutlineTests(unittest.TestCase):
         self.r.paired(self.n,h)
         self.r.paired(self.n,h)
         self.assertEqual(len(self.r.hits),1)
-        h=header(102.5,'cam')
-        self.n.t=102.6
+        h=header(101.5,'cam')
+        self.n.t=101.6
         self.r.paired(self.n,h)
         self.r.measured(self.n,h,pts+[0,0,.65],v.xy,v.yaw,.35)
         self.assertIsNotNone(self.r.waiting)
-        depth(102.6,h)
+        depth(101.6,h)
         self.assertEqual(len(self.r.hits),2)
         self.assertIsNone(self.r.waiting)
         self.assertTrue(self.n.events[-1][1]['verified'])
-        self.assertEqual(self.n.observe_until,102.6)
+        self.assertEqual(self.n.observe_until,101.6)
         self.r.result(self.n,v,4,False)
         self.n.t=self.r.until
         self.r.tick_dwell(self.n)
@@ -315,6 +315,8 @@ class OutlineTests(unittest.TestCase):
         env=dict(Node=mk,IncludeLaunchDescription=mk,PythonLaunchDescriptionSource=mk,
                  get_package_share_directory=lambda _:'.',RegisterEventHandler=mk,OnProcessExit=mk,
                  LaunchConfiguration=lambda k:NS(perform=lambda ctx:ctx.get(k,'false')),
+                 run_path=lambda _:dict(transit_replan_mode=lambda _:'periodic',
+                                        prepare_transit=lambda _r,nav,*_:(nav,'navigate_transit.xml')),
                  SERVERS=[],HERE=HERE,Path=Path,os=os,json=json)
         build=extract('demo.launch.py','setup',env)
         with tempfile.TemporaryDirectory() as td:
@@ -338,6 +340,14 @@ class OutlineTests(unittest.TestCase):
             self.assertEqual(params['autopilot']['prior_dir'], td)
             self.assertTrue(params['autopilot']['outline_inspection'])
             self.assertTrue(params['demo_relay']['recovery_swept_handoff'])
+            clutter_flags = dict(outline_inspection=True, clutter_navigation=True)
+            with patch.dict(os.environ, TB4_PRIOR_DIR=td, TB4_AUTOPILOT_PARAMS=json.dumps(clutter_flags)):
+                actions = build(dict(ctx, prior_room='true', room_scope='glass', scan_wall='true'))
+            cparams = {a['name']: a['parameters'][0] for a in actions if 'parameters' in a}
+            self.assertIn('glass_scan_wall', cparams)
+            self.assertEqual(cparams['autopilot']['prior_dir'], td)
+            self.assertTrue(cparams['autopilot']['outline_inspection'])
+            self.assertFalse(cparams['demo_relay']['recovery_swept_handoff'])
             for flags,prior in (({'outline_inspection':'true'},'false'),({'outline_inspection':True},'true'),
                                 ({'outline_inspection':True,'prior_dir':'studio'},'false'),
                                 ({'outline_inspection':True,'box_corner_probe':True},'false')):

@@ -11,7 +11,7 @@
 # Raised arms also require the installed tb4_raised_snapshot Nav2 plugin. Example:
 # TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720NearFace bash ~/tb4_demo/field.sh start-real
 _tb4_load_profile() {
-  local close=0.05 arm='' extra=''
+  local close=0.05 t1_clear=0.23 arm='' extra=''
   local face='"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0'
   local track='"marker_reacquire":true,"reverse_scan_guard":true'
   local raised='"raised_costmap":true,"raised_min_z":0.3'
@@ -30,7 +30,7 @@ _tb4_load_profile() {
     R720OpticalShortLocal) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1' ;;
     R720ShortLocalNear) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true' ;;
     R720ShortLocalNearPublishedRetry) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true' ;;
-    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"recovery_swept_handoff":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"scan_goal_clearance":0.40,"goal_prefilter":"all"' ;;
+    R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":true,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all"' ;;
     *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
   esac
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
@@ -42,7 +42,7 @@ _tb4_load_profile() {
   elif [[ ${TB4_RGB_RES-} == 360 ]]; then
     close=0.10
   fi
-  export TB4_AUTOPILOT_PARAMS='{"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":'"$close"',"end_size_m":'"$close"',"tiered_seen":true,"tier1_raised_clearance_m":0.23'"$extra"'}'
+  export TB4_AUTOPILOT_PARAMS='{"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":'"$close"',"end_size_m":'"$close"',"tiered_seen":true,"tier1_raised_clearance_m":'"$t1_clear$extra"'}'
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
     printf 'TB4_RESEARCH_PROFILE=%s TB4_AUTOPILOT_PARAMS=%s\n' "$TB4_RESEARCH_PROFILE" "$TB4_AUTOPILOT_PARAMS" >&2
   fi
@@ -50,10 +50,10 @@ _tb4_load_profile() {
 _tb4_load_profile || { unset -f _tb4_load_profile; return 2; }
 unset -f _tb4_load_profile
 if [[ ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedGuard ]]; then
-  # Jazzy computes a padded inscribed radius of about 0.181 m for this base.
+  # Keep 0.21 m inflation clearance to avoid raised locker corners cleanly while staying maneuverable.
   export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.21}"
 else
   export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"
 fi
-# Use Create 3's normal-mode straight-line limit. Scan turns keep the lower camera rate of rotation.
-TB4_IMPROVED_RUN=(--speed 0.306 --max-w 0.35 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
+# Use Create 3's normal-mode straight-line limit, <0.45 rad/s blur threshold, and 0.30 rad/s scan spin.
+TB4_IMPROVED_RUN=(--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)

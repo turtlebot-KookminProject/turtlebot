@@ -10,7 +10,17 @@ from marker_pulls import PullLedger
 
 
 class FollowPathHandoffTests(unittest.TestCase):
-    def test_waits_for_cancel_ack_and_terminal_status(self):
+    def test_inactive_follow_path_starts_without_blocking_or_cancel(self):
+        node = Mock()
+        client = node.create_client.return_value
+        guard = FollowPathHandoff(node)
+        with patch('demo_autopilot.time.monotonic', return_value=10.):
+            guard.start()
+            self.assertFalse(guard.pending)
+            self.assertFalse(guard.wait())
+        client.call_async.assert_not_called()
+
+    def test_active_follow_path_sends_cancel_and_completes_when_inactive(self):
         node = Mock()
         client = node.create_client.return_value
         client.service_is_ready.return_value = True
@@ -20,31 +30,34 @@ class FollowPathHandoffTests(unittest.TestCase):
         guard.on_status(SimpleNamespace(status_list=[SimpleNamespace(status=2)]))
         with patch('demo_autopilot.time.monotonic', return_value=10.):
             guard.start()
+            self.assertTrue(guard.pending)
+            client.call_async.assert_called_once()
             self.assertTrue(guard.wait())
         future.done.return_value = True
         future.result.return_value = SimpleNamespace(return_code=0)
-        with patch('demo_autopilot.time.monotonic', return_value=10.6):
-            self.assertTrue(guard.wait())
+        with patch('demo_autopilot.time.monotonic', return_value=10.1):
             guard.on_status(SimpleNamespace(status_list=[SimpleNamespace(status=5)]))
             self.assertFalse(guard.wait())
         self.assertFalse(guard.pending)
 
-    def test_unavailable_or_rejected_cancel_keeps_handoff_pending(self):
+    def test_unavailable_or_rejected_cancel_times_out_at_max_wait(self):
         node = Mock()
         client = node.create_client.return_value
         client.service_is_ready.return_value = False
         guard = FollowPathHandoff(node)
+        guard.on_status(SimpleNamespace(status_list=[SimpleNamespace(status=2)]))
         with patch('demo_autopilot.time.monotonic', return_value=10.):
             guard.start()
             self.assertTrue(guard.wait())
         client.service_is_ready.return_value = True
         client.call_async.return_value.done.return_value = True
         client.call_async.return_value.result.return_value = SimpleNamespace(return_code=1)
-        with patch('demo_autopilot.time.monotonic', return_value=11.):
+        with patch('demo_autopilot.time.monotonic', return_value=10.6):
             self.assertTrue(guard.wait())
-        with patch('demo_autopilot.time.monotonic', return_value=12.):
-            self.assertTrue(guard.wait())
-        self.assertTrue(guard.pending)
+        with patch('demo_autopilot.time.monotonic', return_value=11.5):
+            self.assertFalse(guard.wait())
+        self.assertFalse(guard.pending)
+        node.event.assert_any_call('follow_path_handoff_timeout', active=True, acknowledged=False)
 
 
 class FieldStops(unittest.TestCase):
@@ -108,6 +121,22 @@ class FieldStops(unittest.TestCase):
         self.assertFalse(n.sweep_queue)
         n.local_costmap.header.stamp.sec = 95
         self.assertFalse(n._defer_blocked_scan())
+
+    def test_pre_spin_clearance_ignores_inflated_or_distant_lethal_cells(self):
+        n = self.node
+        n._scan_reposition = Mock()
+        n.goal = n.pending = None
+        # Ordinary inflation cost at robot pose (cell 20,20) must not defer spin.
+        n.local_costmap.data[20 * 40 + 20] = 65
+        # Distant lethal cell 0.35 m (7 cells) away must not defer spin.
+        n.local_costmap.data[20 * 40 + 27] = 100
+        self.assertFalse(n._defer_blocked_scan())
+        n._scan_reposition.assert_not_called()
+        # Genuine inscribed/lethal cell (>=99) at robot pose still defers.
+        n.local_costmap.data[20 * 40 + 20] = 99
+        n.scan_repositions, n.repos_max = 0, 6
+        self.assertTrue(n._defer_blocked_scan())
+        n._scan_reposition.assert_called_once()
 
     def test_only_collision_from_optional_turn_defers_scan(self):
         self.result('arrival_face', 6, Spin.Result.TIMEOUT)

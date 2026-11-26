@@ -145,6 +145,7 @@ from local_views import (camera_view_goals, coverage_view_goals, frontier_goals_
                          local_camera_views, marker_pull_goal)
 from retrace import StuckMonitor, Trail, reverse_command  # noqa: E402
 import sweep_planner as sweep
+from tsp_planner import plan_tsp_order
 from prior_room import PriorRoom  # noqa: E402
 
 NAV_KINDS = ("explore", "coverage", "structure_view")
@@ -212,6 +213,8 @@ def _cells(xy, res, origin):
 class FollowPathHandoff:
     """Cancel a controller goal that outlives a failed NavigateToPose action."""
 
+    MAX_WAIT_S = 1.5
+
     def __init__(self, node):
         from action_msgs.msg import GoalStatusArray
         from action_msgs.srv import CancelGoal
@@ -226,6 +229,7 @@ class FollowPathHandoff:
         self.active = False
         self.pending = False
         self.future = None
+        self.started_at = 0.0
         self.sent_at = 0.0
         self.acknowledged = False
 
@@ -233,10 +237,20 @@ class FollowPathHandoff:
         self.active = any(item.status in (1, 2, 3) for item in msg.status_list)
 
     def start(self):
+        self.started_at = time.monotonic()
+        if not self.active:
+            self.pending = False
+            self.future = None
+            self.acknowledged = False
+            return
         self.pending = True
         self.future = None
         self.acknowledged = False
+        self.sent_at = 0.0
         self.node.event('follow_path_handoff_started', active=self.active)
+        if self.client.service_is_ready():
+            self.future = self.client.call_async(self.request_type())
+            self.sent_at = self.started_at
 
     def wait(self):
         if not self.pending:
@@ -249,13 +263,17 @@ class FollowPathHandoff:
             except Exception:
                 self.acknowledged = False
             self.future = None
-        if self.acknowledged and not self.active and now - self.sent_at >= .5:
+        if not self.active:
             self.pending = False
             self.node.event('follow_path_handoff_complete')
             return False
-        if self.future is not None and now - self.sent_at >= 2.0:
+        if now - self.started_at >= self.MAX_WAIT_S:
+            self.pending = False
+            self.node.event('follow_path_handoff_timeout', active=self.active, acknowledged=self.acknowledged)
+            return False
+        if self.future is not None and now - self.sent_at >= 1.0:
             self.future = None
-        if self.future is None and (not self.acknowledged or self.active) and now - self.sent_at >= 1.0:
+        if self.future is None and now - self.sent_at >= 0.5:
             if self.client.service_is_ready():
                 self.future = self.client.call_async(self.request_type())
                 self.sent_at = now
@@ -484,6 +502,13 @@ class DemoAutopilot(Autopilot):
         self.local_radius = float(self.declare_parameter("local_view_radius", 3.0).value)
         self.local_max_streak = int(self.declare_parameter("local_view_max_streak", 3).value)
         self.local_min_gain = int(self.declare_parameter("local_view_min_gain", 4).value)
+        self.tsp_exploration = bool(self.declare_parameter("tsp_exploration", False).value)
+        self.tsp_local_radius = float(self.declare_parameter("tsp_local_radius", 0.0).value)
+        self.tsp_local_max_streak = int(self.declare_parameter("tsp_local_max_streak", -1).value)
+        self.tsp_frontier_only = bool(self.declare_parameter("tsp_frontier_only", False).value)
+        self.tsp_local_first = bool(self.declare_parameter("tsp_local_first", False).value)
+        self.tsp_coverage = bool(self.declare_parameter("tsp_coverage", False).value)
+        self.frontier_split_span = float(self.declare_parameter("frontier_split_span", 0.0).value)
         self.global_after = float(self.declare_parameter("global_view_after", 90.0).value)
         # 0 = off: no gain in the SIL field replica (A 2,2,2 / D 3,2 / E 3 vs 2,2,3 / 2,3 / 3,3 without)
         self.global_every = int(self.declare_parameter("global_view_every", 0).value)
@@ -666,7 +691,7 @@ class DemoAutopilot(Autopilot):
             pass
         self.scan_mode = str(self.declare_parameter("scan_mode", "stepped").value)
         self.scan_step = float(self.declare_parameter("scan_step", 0.9).value)
-        self.scan_dwell = float(self.declare_parameter("scan_dwell", 0.8).value)
+        self.scan_dwell = float(self.declare_parameter("scan_dwell", 0.75).value)
         self.exploration = exploration_params({
             key: self.declare_parameter(key, default).value
             for key, default in EXPLORATION_DEFAULTS.items()
@@ -764,6 +789,14 @@ class DemoAutopilot(Autopilot):
                         perimeter_inner_offset_m=boundary_search.INNER_OFFSET,
                         perimeter_yaw_deg=boundary_search.YAW_DEG,
                         perimeter_dwell_sec=max(boundary_search.MIN_DWELL, self.scan_dwell),
+                        tsp_exploration=self.tsp_exploration,
+                        tsp_local_radius=self.tsp_local_radius,
+                        tsp_local_max_streak=self.tsp_local_max_streak,
+                        tsp_frontier_only=self.tsp_frontier_only,
+                        tsp_local_first=self.tsp_local_first,
+                        tsp_coverage=self.tsp_coverage,
+                        frontier_split_span=self.frontier_split_span,
+                        irls_marker_fusion=self.irls_marker_fusion,
                         **self.exploration)
             tmp = args_file.with_suffix('.scan.tmp')
             tmp.write_text(json.dumps(args)+'\n')
@@ -785,12 +818,6 @@ class DemoAutopilot(Autopilot):
             self.event("furniture_end_enabled", raised_depth=self.raised is not None,
                        max_detour_sec=self.furniture_detour_sec, sweep_after_sec=self.furniture_sweep_after,
                        low_frontiers=self.furniture_low_frontiers, dwell_sec=max(DWELL_MIN, self.scan_dwell))
-
-    def destroy_node(self):
-        tiers = getattr(self, 'tiers', None)
-        if tiers and tiers.probe:
-            tiers.probe.close()
-        return super().destroy_node()
 
     # --- run-local blocked zones --------------------------------------------
     def _publish_visit_costs(self, msg):
@@ -839,16 +866,32 @@ class DemoAutopilot(Autopilot):
                     return self.tiers.select(self, lambda vis: viewpoint_goals(grid, res, origin, robot, attempted, vis))
                 planner = self.visibility
             memory = getattr(self, 'visits', None)
+            use_tsp_cov = bool(getattr(self, 'tsp_exploration', False)) and bool(getattr(self, 'tsp_coverage', False))
+            view_limit = 8 if use_tsp_cov else 5
             if self._prefilter_active() or memory is not None:
                 out = self._eligible_first(lambda elig: camera_view_goals(
-                    planner, grid, res, origin, robot, attempted, eligible=elig, memory=memory), grid, res, origin)
+                    planner, grid, res, origin, robot, attempted, eligible=elig, limit=view_limit, memory=memory), grid, res, origin)
             else:
                 fn = viewpoints if planner is self.visibility else planner.goals
                 out = fn(grid, res, origin, robot, attempted)
             out = self._off_raised(self._in_room(self.blocked.filter(out)))
             if self.tiers:
                 out = self.tiers.safe_hops(self, robot, out)
-            return self._rank_faces(out, (grid,res,origin), robot) if self.face_coverage else out
+            if self.face_coverage:
+                return self._rank_faces(out, (grid, res, origin), robot)
+            if use_tsp_cov and len(out) >= 2:
+                try:
+                    yaw = self._pose()[2]
+                    cands = [dict(xy=xy, kind='coverage') for xy in out]
+                    ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                        grid, res, origin, robot, yaw, cands,
+                        v_max=self.travel_speed, w_max=self.max_w, min_sep=1.2, max_k=10))
+                    if ordered:
+                        self.event("tsp_plan", phase="coverage", chosen_kind="coverage", **stats)
+                        return [c["xy"] for c in ordered]
+                except TransformException:
+                    pass
+            return out
 
         v13.coverage_goals = lambda *a, **k: coverage_goals(*a, **k)
         self.visibility.goals = lambda *a, **k: viewpoint_goals(*a, **k)
@@ -966,8 +1009,8 @@ class DemoAutopilot(Autopilot):
         if not ok.any():
             return None
         pts, d = pts[ok], d[ok]
-        mask = self._goal_mask(pts, grid, res, origin, max(self.scan_clearance, 0.45),
-                               max(self.virtual_clearance, 0.45), soft=True)
+        mask = self._goal_mask(pts, grid, res, origin, max(self.scan_clearance, 0.32),
+                               max(self.virtual_clearance, 0.32), soft=True)
         if not mask.any():
             return None
         pts, d = pts[mask], d[mask]
@@ -1117,7 +1160,8 @@ class DemoAutopilot(Autopilot):
             if self.perimeter_choice is not None:
                 return [np.asarray(self.perimeter_choice.xy)]
         points = frontier_goals_outside(self.blocked.zones, grid, res, origin, robot, visited,
-                                        allowed=self._allowed if self._restricting() else None, memory=getattr(self, "visits", None))
+                                        allowed=self._allowed if self._restricting() else None, memory=getattr(self, "visits", None),
+                                        split_span=getattr(self, "frontier_split_span", 0.0))
         points = self._prefer_interior(points)
         if pull is not None:
             self.pull_choice = pull
@@ -1269,6 +1313,36 @@ class DemoAutopilot(Autopilot):
                 continue
         return False
 
+    def _select_local_views(self, vis, tiers, memory, grid, res, origin, robot, visited,
+                            max_path, min_gain, limit=3):
+        views = self.measured("local_view_planning", lambda: local_camera_views(
+            vis, grid, res, origin, robot, visited, max_path=max_path,
+            min_gain=min_gain, limit=limit, memory=memory,
+            eligible=self._view_eligible(grid, res, origin)))
+        views = [v for v in views if not self.blocked.blocks(v[1]) and self._allowed(v[1])[0]]
+        views = self._off_raised(views, key=lambda v: v[1])
+        if tiers:
+            views = tiers.safe_hops(self, robot, views, key=lambda v: v[1])
+            tiers.count[tiers.tier-1] += len(views)
+        return views
+
+    def _order_frontiers_tsp(self, grid, res, origin, robot, points, phase):
+        front_cands = [dict(xy=np.asarray(p, float)[:2], kind='frontier', extra=None) for p in points[:6]]
+        if len(front_cands) >= 2:
+            try:
+                yaw = self._pose()[2]
+                ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                    grid, res, origin, robot, yaw, front_cands,
+                    v_max=self.travel_speed, w_max=self.max_w, min_sep=1.0, max_k=10))
+                if ordered:
+                    self.event("tsp_plan", phase=phase, chosen_kind="frontier",
+                               n_frontiers=len(front_cands), n_views=0, **stats)
+                    front_ordered = [c["xy"] for c in ordered]
+                    return front_ordered + list(points[6:])
+            except TransformException:
+                pass
+        return points
+
     def _frontier_views(self, grid, res, origin, robot, visited, points):
         memory = getattr(self, 'visits', None)
         tiers = getattr(self, "tiers", None)
@@ -1291,16 +1365,55 @@ class DemoAutopilot(Autopilot):
             self.local_streak = 0
             self.event('local_view_yield', reason='search_wider_map')
             return []
+        use_tsp = bool(getattr(self, 'tsp_exploration', False))
+        if use_tsp and points:
+            if getattr(self, 'tsp_local_first', False):
+                if self.local_radius > 0 and self.local_streak < self.local_max_streak:
+                    views = self._select_local_views(
+                        vis, tiers, memory, grid, res, origin, robot, visited,
+                        self.local_radius, self.local_min_gain)
+                    if views:
+                        score, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
+                        self.local_choice = (xy, path_m, gain)
+                        return [xy] + list(points)
+                return self._order_frontiers_tsp(grid, res, origin, robot, points, phase="frontier_local_first")
+            if getattr(self, 'tsp_frontier_only', False):
+                return self._order_frontiers_tsp(grid, res, origin, robot, points, phase="frontier_only")
+            views = []
+            max_streak = self.local_max_streak if self.tsp_local_max_streak < 0 else self.tsp_local_max_streak
+            eff_radius = self.local_radius if self.tsp_local_radius <= 0 else self.tsp_local_radius
+            if eff_radius > 0 and self.local_streak < max_streak:
+                views = self._select_local_views(
+                    vis, tiers, memory, grid, res, origin, robot, visited,
+                    eff_radius, max(self.local_min_gain, 5), limit=4)
+            candidates = [dict(xy=np.asarray(p, float)[:2], kind='frontier', extra=None) for p in points[:6]]
+            candidates += [dict(xy=np.asarray(v[1], float)[:2], kind='local_view', extra=(v[1], v[2], v[3])) for v in views[:4]]
+            if len(candidates) >= 2:
+                try:
+                    yaw = self._pose()[2]
+                    ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                        grid, res, origin, robot, yaw, candidates,
+                        v_max=self.travel_speed, w_max=self.max_w, min_sep=1.0, max_k=10))
+                    if ordered:
+                        self.event("tsp_plan", phase="frontier_local", chosen_kind=ordered[0]["kind"],
+                                   n_frontiers=min(len(points), 6), n_views=min(len(views), 4), **stats)
+                        if ordered[0]["kind"] == "local_view":
+                            self.local_choice = ordered[0]["extra"]
+                            return [ordered[0]["xy"]] + list(points)
+                        front_ordered = [c["xy"] for c in ordered if c["kind"] == "frontier"]
+                        return front_ordered + list(points[6:])
+                except TransformException:
+                    pass
+            if views:
+                _, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
+                self.local_choice = (xy, path_m, gain)
+                return [xy] + list(points)
+            return points
         if self.local_radius <= 0 or (points and self.local_streak >= self.local_max_streak):
             return points
-        views = self.measured("local_view_planning", lambda: local_camera_views(
-            vis, grid, res, origin, robot, visited, max_path=self.local_radius,
-            min_gain=self.local_min_gain, memory=memory, eligible=self._view_eligible(grid, res, origin)))
-        views = [v for v in views if not self.blocked.blocks(v[1]) and self._allowed(v[1])[0]]
-        views = self._off_raised(views, key=lambda v: v[1])
-        if tiers:
-            views = tiers.safe_hops(self, robot, views, key=lambda v: v[1])
-            tiers.count[tiers.tier-1] += len(views)
+        views = self._select_local_views(
+            vis, tiers, memory, grid, res, origin, robot, visited,
+            self.local_radius, self.local_min_gain)
         if not views:
             return points
         score, xy, path_m, gain = self._prefer_interior(views, key=lambda v: v[1])[0]
@@ -2546,7 +2659,8 @@ class DemoAutopilot(Autopilot):
         handoff = getattr(self, 'follow_path_handoff', None)
         if handoff is not None and kind in (*NAV_KINDS, 'approach') and status != 4 and not self.finished:
             handoff.start()
-            self._send_recovery()
+            if handoff.pending:
+                self._send_recovery()
         reason = BlockedZones.is_failure(kind, status, elapsed, self.action_timeout)
         leg, self.perimeter_goal = self.perimeter_goal, None
         cancelled, initial_scan = self.cancel_requested, self.perimeter_scan
@@ -2696,19 +2810,36 @@ class DemoAutopilot(Autopilot):
             self._scan_reposition()
 
     def _blocked_scan_at_current_pose(self):
-        from mac_view_goal import turn_space
-        grid = self.local_costmap
+        grid = getattr(self, 'local_costmap', None)
         if grid is None or self.reposition_turn_radius <= 0:
             return False
         stamp = grid.header.stamp
         if not 0 <= self.now() - (stamp.sec + stamp.nanosec * 1e-9) <= 1.5:
             return False
-        try:
-            check, = turn_space(grid, [self._pose()[:2]], self.reposition_turn_radius,
-                                self.tf, arrival_tolerance=0.)
-        except (ValueError, TransformException):
+        info = grid.info
+        q = info.origin.orientation
+        if (not grid.header.frame_id or info.width < 1 or info.height < 1
+                or not math.isfinite(info.resolution) or info.resolution <= 0
+                or info.width * info.height != len(grid.data)
+                or not all(map(math.isfinite, (info.origin.position.x, info.origin.position.y,
+                                               q.x, q.y, q.z, q.w)))
+                or abs(q.x) + abs(q.y) > .001 or abs(math.hypot(q.z, q.w) - 1.) > .001):
             return False
-        return check is not None and check['cause'] == 'turn_clearance'
+        try:
+            x, y = self._pose()[:2]
+            if grid.header.frame_id != 'map':
+                tr = self.tf.lookup_transform(
+                    grid.header.frame_id, 'map', rclpy.time.Time.from_msg(stamp)).transform
+                t, rot = tr.translation, tr.rotation
+                pt = transform_point([x, y, 0.0], [t.x, t.y, t.z], [rot.x, rot.y, rot.z, rot.w])
+                x, y = float(pt[0]), float(pt[1])
+        except (TransformException, ValueError, TypeError, AttributeError):
+            return False
+        origin = (info.origin.position.x, info.origin.position.y, 2.0 * math.atan2(q.z, q.w))
+        row, col = world_to_cell((x, y), info.resolution, origin)
+        if not (0 <= row < info.height and 0 <= col < info.width):
+            return False
+        return int(grid.data[row * info.width + col]) >= 99
 
     def _release_confirmed_inspection(self):
         wait = getattr(self, '_inspection_wait', None)
@@ -2842,7 +2973,10 @@ class DemoAutopilot(Autopilot):
         track["points"].extend(point for _, point in history)
         track["stamps"].clear()
         track["stamps"].extend(t for t, _ in history)
-        for key in ("quality_points", "quality_stamps", "normals", "sizes", "quality_ranges"):
+        for key in (
+            "quality_points", "quality_stamps", "normals", "sizes", "size_ranges", "quality_ranges",
+            "point_ranges", "point_reproj", "quality_reproj", "normal_ranges", "normal_reproj",
+        ):
             if key in track:
                 track[key].clear()          # measured against the old position; confirmation starts over
         try:

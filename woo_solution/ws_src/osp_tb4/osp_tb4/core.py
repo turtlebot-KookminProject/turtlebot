@@ -1,5 +1,6 @@
 """ROS-independent geometry and frontier routines, shared with meaningful tests."""
 import math
+import os
 import numpy as np
 from scipy import ndimage
 from scipy.sparse import coo_matrix
@@ -37,6 +38,13 @@ def aruco_components():
     dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
     params = (cv2.aruco.DetectorParameters_create() if hasattr(cv2.aruco, 'DetectorParameters_create')
               else cv2.aruco.DetectorParameters())
+    if os.environ.get('TB4_ARUCO_SUBPIX', '0') == '1' and hasattr(cv2.aruco, 'CORNER_REFINE_SUBPIX'):
+        params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+        params.cornerRefinementWinSize = 5
+        params.cornerRefinementMaxIterations = 30
+    min_perim = os.environ.get('TB4_ARUCO_MIN_PERIM', '')
+    if min_perim:
+        params.minMarkerPerimeterRate = float(min_perim)
     detector = cv2.aruco.ArucoDetector(dictionary, params) if hasattr(cv2.aruco, 'ArucoDetector') else None
     return dictionary, params, detector
 
@@ -51,13 +59,35 @@ def depth_grid(rgb_shape, depth_shape, k):
     return scale,dk
 
 
-def project_depth(corners, depth, k):
+def project_depth(corners, depth, k, surface_normal=None):
     """Use aligned optical-axis depth, never physical marker size, to lift its centre."""
     import cv2
     c = np.asarray(corners, dtype=np.float32).reshape(4, 2)
     # Projective centre: intersection of diagonals, rather than mean of image corners.
     h = cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), c)
     uv = cv2.perspectiveTransform(np.float32([[[.5, .5]]]), h)[0, 0]
+    fx, fy, cx, cy = float(k[0, 0]), float(k[1, 1]), float(k[0, 2]), float(k[1, 2])
+    if surface_normal is not None:
+        n = np.asarray(surface_normal, dtype=float).reshape(3)
+        n_norm = float(np.linalg.norm(n))
+        if np.isfinite(n).all() and n_norm > 1e-8 and fx > 0 and fy > 0:
+            n = n / n_norm
+            r_c = np.array([(uv[0] - cx) / fx, (uv[1] - cy) / fy, 1.0], dtype=float)
+            denom = float(np.dot(r_c, n))
+            if abs(denom) >= 0.25:
+                mask = np.zeros(depth.shape, np.uint8)
+                cv2.fillConvexPoly(mask, np.round(uv + .65 * (c - uv)).astype(np.int32), 1)
+                ys, xs = np.nonzero((mask != 0) & np.isfinite(depth) & (depth > .15) & (depth < 10.))
+                if len(xs) >= 9:
+                    z_vals = depth[ys, xs].astype(float)
+                    d_vals = z_vals * (
+                        ((xs - cx) / fx) * n[0] + ((ys - cy) / fy) * n[1] + n[2]
+                    )
+                    d_med = float(np.median(d_vals))
+                    z_c = d_med / denom
+                    mad = float(np.median(np.abs((d_vals - d_med) / denom)))
+                    if 0.15 < z_c < 10.0 and mad <= max(.12, z_c * .08):
+                        return z_c * r_c
     mask = np.zeros(depth.shape, np.uint8)
     cv2.fillConvexPoly(mask, np.round(uv + .45 * (c - uv)).astype(np.int32), 1)
     valid = (mask != 0) & np.isfinite(depth) & (depth > .15) & (depth < 10.)
@@ -67,8 +97,154 @@ def project_depth(corners, depth, k):
     med = float(np.median(z))
     if float(np.median(np.abs(z - med))) > max(.12, med * .08):
         return None
-    fx, fy, cx, cy = k[0, 0], k[1, 1], k[0, 2], k[1, 2]
     return np.array([(uv[0] - cx) * med / fx, (uv[1] - cy) * med / fy, med])
+
+
+def ippe_square_pose(corners, size_m, k, rgb_d_normal=None, optical_up=None):
+    """Estimate planar marker surface normal via SOLVEPNP_IPPE_SQUARE, disambiguated by RGB-D."""
+    import cv2
+    c64 = np.asarray(corners, dtype=np.float64).reshape(4, 2)
+    k64 = np.asarray(k, dtype=np.float64).reshape(3, 3)
+    if (not np.isfinite(c64).all() or not np.isfinite(k64).all()
+            or not math.isfinite(size_m) or size_m <= 0.0):
+        return None
+    half = max(float(size_m), 0.05) * 0.5
+    obj_pts = np.array(
+        [[-half, half, 0.0], [half, half, 0.0], [half, -half, 0.0], [-half, -half, 0.0]],
+        dtype=np.float64,
+    )
+    try:
+        n_sol, rvecs, tvecs, _ = cv2.solvePnPGeneric(
+            obj_pts, c64, k64, None, flags=cv2.SOLVEPNP_IPPE_SQUARE
+        )
+    except cv2.error:
+        return None
+    if not n_sol:
+        return None
+    candidates = []
+    for rv, tv in zip(rvecs, tvecs):
+        t = np.asarray(tv, dtype=np.float64).reshape(3)
+        if not np.isfinite(t).all() or t[2] <= 0.1:
+            continue
+        rot, _ = cv2.Rodrigues(rv)
+        normal = rot[:, 2].astype(np.float64)
+        n_norm = float(np.linalg.norm(normal))
+        if not np.isfinite(normal).all() or n_norm <= 1e-8:
+            continue
+        normal /= n_norm
+        if float(np.dot(normal, t)) > 0.0:
+            normal = -normal
+        proj, _ = cv2.projectPoints(obj_pts, rv, tv, k64, None)
+        err = float(np.sqrt(np.mean(np.sum((proj.reshape(4, 2) - c64) ** 2, axis=1))))
+        if math.isfinite(err):
+            candidates.append((err, normal, t))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: item[0])
+    ratio = candidates[1][0] / max(candidates[0][0], 1e-6) if len(candidates) >= 2 else float('inf')
+    chosen = candidates[0]
+    if len(candidates) >= 2 and candidates[1][0] <= 1.8 * max(candidates[0][0], 0.25) and rgb_d_normal is not None:
+        rgbd_n = np.asarray(rgb_d_normal, dtype=np.float64).reshape(3)
+        rgbd_norm = float(np.linalg.norm(rgbd_n))
+        if np.isfinite(rgbd_n).all() and rgbd_norm > 1e-8:
+            rgbd_n = rgbd_n / rgbd_norm
+            up = None
+            if optical_up is not None:
+                up = np.asarray(optical_up, dtype=np.float64).reshape(3)
+                unorm = float(np.linalg.norm(up))
+                up = up / unorm if np.isfinite(up).all() and unorm > 1e-8 else None
+
+            def score(item):
+                err, n, _ = item
+                val = float(np.dot(n, rgbd_n)) - 0.15 * err
+                if up is not None:
+                    val -= 0.3 * abs(float(np.dot(n, up)))
+                return val
+
+            chosen = max(candidates[:2], key=score)
+    return dict(normal=chosen[1], tvec=chosen[2], reproj_err_px=float(chosen[0]), ambiguity_ratio=float(ratio))
+
+
+def _fusion_weights(n, ranges=None, reproj_errs=None):
+    w0 = np.ones(n, dtype=np.float64)
+    if ranges is not None and len(ranges) == n:
+        r = np.asarray(ranges, dtype=np.float64).reshape(n)
+        r = np.where(np.isfinite(r) & (r > 0.0), r, 2.5)
+        w0 = w0 / (np.maximum(r, 0.5) ** 4)
+    if reproj_errs is not None and len(reproj_errs) == n:
+        e = np.asarray(reproj_errs, dtype=np.float64).reshape(n)
+        e = np.where(np.isfinite(e) & (e >= 0.0), e, 1.5)
+        w0 = w0 / (1.0 + (e / 2.0) ** 2)
+    total = float(np.sum(w0))
+    return (w0 / total) if total > 0.0 else np.full(n, 1.0 / n, dtype=np.float64)
+
+
+def _weighted_median_vec(values, weights):
+    out = np.empty(values.shape[1], dtype=np.float64)
+    half = 0.5 * float(np.sum(weights))
+    for col in range(values.shape[1]):
+        order = np.argsort(values[:, col], kind='mergesort')
+        cdf = np.cumsum(weights[order])
+        idx = int(np.searchsorted(cdf, half, side='left'))
+        out[col] = values[order[min(idx, len(order) - 1)], col]
+    return out
+
+
+def cauchy_irls_point(points, ranges=None, reproj_errs=None, scale=0.08, iters=6):
+    """Inverse-variance stereo (1/d^4) + Cauchy-IRLS robust 3D marker centre fusion."""
+    pts = np.asarray(points, dtype=np.float64).reshape(-1, 3)
+    if len(pts) == 1:
+        return pts[0].copy()
+    w0 = _fusion_weights(len(pts), ranges, reproj_errs)
+    mu = _weighted_median_vec(pts, w0)
+    scale = max(float(scale), 1e-4)
+    for _ in range(iters):
+        res = np.linalg.norm(pts - mu, axis=1)
+        w = w0 / (1.0 + (res / scale) ** 2)
+        w_sum = float(np.sum(w))
+        if w_sum <= 1e-18:
+            break
+        mu_new = np.sum(w[:, None] * pts, axis=0) / w_sum
+        if float(np.linalg.norm(mu_new - mu)) < 1e-5:
+            mu = mu_new
+            break
+        mu = mu_new
+    return mu
+
+
+def weighted_unit_normal(normals, ranges=None, reproj_errs=None, ang_scale=0.15, iters=4):
+    """Inverse-variance weighted Cauchy-IRLS unit surface normal fusion."""
+    raw = np.asarray(normals, dtype=np.float64).reshape(-1, 3)
+    norms = np.linalg.norm(raw, axis=1)
+    keep = np.isfinite(raw).all(axis=1) & (norms > 1e-8)
+    if not np.any(keep):
+        return np.array([1.0, 0.0, 0.0], dtype=np.float64)
+    ns = raw[keep] / norms[keep, None]
+    r_sub = np.asarray(ranges)[keep] if ranges is not None and len(ranges) == len(raw) else None
+    e_sub = np.asarray(reproj_errs)[keep] if reproj_errs is not None and len(reproj_errs) == len(raw) else None
+    if len(ns) == 1:
+        return ns[0].copy()
+    w0 = _fusion_weights(len(ns), r_sub, e_sub)
+    n = _weighted_median_vec(ns, w0)
+    n_norm = float(np.linalg.norm(n))
+    if n_norm <= 1e-8:
+        n = ns[int(np.argmax(w0))].copy()
+    else:
+        n = n / n_norm
+    ang_scale = max(float(ang_scale), 1e-3)
+    for _ in range(iters):
+        dots = np.clip(ns @ n, -1.0, 1.0)
+        w = w0 / (1.0 + ((1.0 - dots) / ang_scale) ** 2)
+        vec = np.sum(w[:, None] * ns, axis=0)
+        vnorm = float(np.linalg.norm(vec))
+        if vnorm <= 1e-8:
+            break
+        n_new = vec / vnorm
+        if float(np.linalg.norm(n_new - n)) < 1e-5:
+            n = n_new
+            break
+        n = n_new
+    return n
 
 
 def marker_geometry(corners, depth, k, scale=None):
@@ -436,7 +612,21 @@ class VisibilityPlanner:
     def __init__(self, cell_size=.15, max_range=2.0):
         self.cell_size, self.max_range = cell_size, max_range
         self.seen = set()
-        self.angles = np.arange(72)*2*math.pi/72
+        self._angles = np.arange(72)*2*math.pi/72
+        self._ray_cache = None
+        self._mask_dirty = True
+        self._mask_seen_len = 0
+        self._dilated_mask = None
+        self._mask_origin = (0, 0)
+
+    @property
+    def angles(self):
+        return self._angles
+
+    @angles.setter
+    def angles(self, value):
+        self._angles = np.asarray(value, dtype=np.float64)
+        self._ray_cache = None
 
     def observe_points(self, points):
         points = np.asarray(points)
@@ -444,29 +634,78 @@ class VisibilityPlanner:
             return
         keys = np.floor(points[:, :2]/self.cell_size).astype(int)
         self.seen.update(map(tuple, keys))
+        self._mask_dirty = True
+
+    def _ensure_dilated_mask(self):
+        if not self.seen:
+            self._dilated_mask = None
+            self._mask_seen_len = 0
+            self._mask_dirty = False
+            return
+        if not self._mask_dirty and len(self.seen) == self._mask_seen_len and self._dilated_mask is not None:
+            return
+        arr = np.array(tuple(self.seen), dtype=np.int32)
+        ox = int(arr[:, 0].min()) - 1
+        oy = int(arr[:, 1].min()) - 1
+        h = int(arr[:, 0].max()) - ox + 2
+        w = int(arr[:, 1].max()) - oy + 2
+        grid = np.zeros((h, w), dtype=bool)
+        grid[arr[:, 0] - ox, arr[:, 1] - oy] = True
+        self._dilated_mask = ndimage.binary_dilation(grid, structure=np.ones((3, 3), dtype=bool))
+        self._mask_origin = (ox, oy)
+        self._mask_seen_len = len(self.seen)
+        self._mask_dirty = False
 
     def novel_mask(self, points):
-        if not self.seen:return np.ones(len(points),dtype=bool)
-        keys = np.floor(np.asarray(points)/self.cell_size).astype(int)
-        return np.array([not any((x+dx, y+dy) in self.seen
-                                for dx in (-1, 0, 1) for dy in (-1, 0, 1))
-                         for x, y in keys], dtype=bool)
+        pts = np.asarray(points, dtype=np.float64)
+        if not len(pts):
+            return np.ones(0, dtype=bool)
+        if not self.seen:
+            return np.ones(len(pts), dtype=bool)
+        self._ensure_dilated_mask()
+        mask = self._dilated_mask
+        ox, oy = self._mask_origin
+        if pts.ndim == 2 and pts.shape[1] >= 2:
+            pts = pts[:, :2]
+        keys = np.floor(pts / self.cell_size).astype(np.int32)
+        rx = keys[:, 0] - ox
+        ry = keys[:, 1] - oy
+        mh, mw = mask.shape
+        in_b = (rx >= 0) & (rx < mh) & (ry >= 0) & (ry < mw)
+        out = np.ones(len(keys), dtype=bool)
+        out[in_b] = ~mask[rx[in_b], ry[in_b]]
+        return out
 
     def surfaces(self, grid, resolution, origin, robot):
-        steps = np.arange(.20, self.max_range, resolution*.8)
-        directions = np.column_stack((np.cos(self.angles), np.sin(self.angles)))
-        rays = np.asarray(robot)[None, None, :]+directions[:, None, :]*steps[None, :, None]
-        delta = rays-np.asarray(origin[:2])
-        cs, sn = math.cos(origin[2]), math.sin(origin[2])
-        cols = np.floor((cs*delta[:, :, 0]+sn*delta[:, :, 1])/resolution).astype(int)
-        rows = np.floor((-sn*delta[:, :, 0]+cs*delta[:, :, 1])/resolution).astype(int)
-        inside = (rows >= 0)&(rows < grid.shape[0])&(cols >= 0)&(cols < grid.shape[1])
+        angles = self._angles
+        if not len(angles):
+            return np.empty(0, dtype=np.float64), np.empty((0, 2), dtype=np.float64)
+        res_f = float(resolution)
+        yaw_f = float(origin[2])
+        key = (res_f, yaw_f, float(self.max_range), len(angles), float(angles[0]), float(angles[-1]))
+        if self._ray_cache is None or self._ray_cache[0] != key:
+            steps = np.arange(.20, self.max_range, res_f * .8)
+            dirs = np.column_stack((np.cos(angles), np.sin(angles)))
+            offsets = dirs[:, None, :] * steps[None, :, None]
+            cs, sn = math.cos(yaw_f), math.sin(yaw_f)
+            dcol = (cs * offsets[:, :, 0] + sn * offsets[:, :, 1]) / res_f
+            drow = (-sn * offsets[:, :, 0] + cs * offsets[:, :, 1]) / res_f
+            self._ray_cache = (key, offsets, cs, sn, dcol, drow)
+        _, offsets, cs, sn, dcol, drow = self._ray_cache
+        robot_xy = np.asarray(robot, dtype=np.float64)[:2]
+        dx = float(robot_xy[0] - origin[0])
+        dy = float(robot_xy[1] - origin[1])
+        c0 = (cs * dx + sn * dy) / res_f
+        r0 = (-sn * dx + cs * dy) / res_f
+        cols = np.floor(c0 + dcol).astype(np.int32)
+        rows = np.floor(r0 + drow).astype(np.int32)
+        inside = (rows >= 0) & (rows < grid.shape[0]) & (cols >= 0) & (cols < grid.shape[1])
         values = np.full(rows.shape, -1, dtype=np.int16)
         values[inside] = grid[rows[inside], cols[inside]]
-        blocked = (values < 0)|(values >= 65)
+        blocked = (values < 0) | (values >= 65)
         first = np.argmax(blocked, axis=1)
-        hit = blocked.any(axis=1)&(values[np.arange(len(first)), first] >= 65)
-        return self.angles[hit], rays[np.arange(len(first)), first][hit]
+        hit = blocked.any(axis=1) & (values[np.arange(len(first)), first] >= 65)
+        return angles[hit], robot_xy + offsets[hit, first[hit]]
 
     def scan_angle(self, grid, resolution, origin, robot, yaw):
         angles, points = self.surfaces(grid, resolution, origin, robot)

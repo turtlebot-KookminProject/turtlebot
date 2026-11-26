@@ -13,7 +13,8 @@ from cv_bridge import CvBridge
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from visualization_msgs.msg import Marker, MarkerArray
 from tf2_ros import Buffer, TransformListener, TransformException
-from .core import project_depth, transform_point, aruco_components, square_marker_candidate, quiet_zone_sides, marker_geometry
+from .core import (project_depth, transform_point, aruco_components, square_marker_candidate,
+                   quiet_zone_sides, marker_geometry, ippe_square_pose)
 from .core import phone_bezel, phone_view, depth_grid
 from .sync import ExactPairBuffer
 from .core import MIN_CONFIRM_EDGE_PX
@@ -264,7 +265,20 @@ class ArucoDepth(Node):
                         name.with_suffix('.json').write_text(json.dumps(dict(id=int(mid),corners=c.tolist(),
                             intrinsics=self.k.tolist(),stamp=timestamp,reason='RGB-D shape / vertical surface / white quiet-zone gate')))
                     continue
-                p = project_depth(c*scale, depth, dk)
+                ippe = ippe_square_pose(
+                    c, geometry['size_m'], self.k, rgb_d_normal=geometry['normal'], optical_up=optical_up
+                )
+                ippe_used = bool(
+                    ippe is not None
+                    and ippe['reproj_err_px'] < 3.5
+                    and float(np.dot(ippe['normal'], geometry['normal'])) > 0.5
+                    and abs(float(np.dot(ippe['normal'], optical_up))) <= 0.45
+                )
+                surface_normal = ippe['normal'] if ippe_used else geometry['normal']
+                reproj_err_px = float(ippe['reproj_err_px']) if ippe_used else 2.0
+                p = project_depth(
+                    c * scale, depth, dk, surface_normal=surface_normal if ippe_used else None
+                )
                 if p is None:
                     continue
                 xyz = transform_point(p, [t.x, t.y, t.z], [q.x, q.y, q.z, q.w])
@@ -278,14 +292,15 @@ class ArucoDepth(Node):
                     for key,flag in [('phone_candidate',phone),('phone_multiview',qualified)]:
                         if flag:
                             self._metric_inc(key)
-                normal = transform_point(geometry['normal'], [0,0,0], [q.x,q.y,q.z,q.w])
+                normal = transform_point(surface_normal, [0,0,0], [q.x,q.y,q.z,q.w])
                 if timestamp-self.last_sample.get(int(mid), -100.) >= 1.:
                     self.last_sample[int(mid)] = timestamp
                     with (self.output_dir/'observation_samples.jsonl').open('a') as handle:
                         handle.write(json.dumps(dict(stamp=timestamp, id=int(mid),
                             optical_xyz=p.tolist(), odom_xyz=xyz.tolist(), corners=c.tolist(),
                             estimated_size_m=geometry['size_m'],minimum_edge_px=geometry['minimum_edge_px'],
-                            quiet_sides=quiet_sides))+'\n')
+                            quiet_sides=quiet_sides, reproj_err_px=reproj_err_px, ippe_used=ippe_used,
+                            depth_z_m=float(p[2])))+'\n')
                 m = Marker()
                 m.header.frame_id, m.header.stamp = 'odom', header.stamp
                 m.ns, m.id, m.type, m.action = 'raw_aruco', int(mid), Marker.SPHERE, Marker.ADD
@@ -295,6 +310,7 @@ class ArucoDepth(Node):
                 m.color.r, m.color.a = 1., 1.
                 m.text = json.dumps(dict(minimum_edge_px=geometry['minimum_edge_px'],
                     size_m=geometry['size_m'], normal_odom=normal.tolist(),
+                    reproj_err_px=reproj_err_px, ippe_used=ippe_used, depth_z_m=float(p[2]),
                     phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides))
                 out.markers.append(m)
                 self._metric_inc('observations')

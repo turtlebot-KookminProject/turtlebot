@@ -52,6 +52,20 @@ for name, res in [('typo','720'), ('R720FaceRaised',None), ('R720FaceRaised','36
                   ('R720OutlineBounded',None), ('R720OutlineBounded','360'), ('R720OutlineBounded','1080')]:
     r = load(name, res)
     assert r.returncode == 2 and name in r.stderr and not r.stdout
+
+r = load('R720ShortLocalNearPublishedGuard', '720')
+assert r.returncode == 0, r.stderr
+params, camera, radius = r.stdout.splitlines()
+gp = json.loads(params)
+assert camera == '720' and radius == '0.21', (camera, radius)
+assert gp['tier1_raised_clearance_m'] == 0.23 and gp['raised_clearance_max_z'] == 0.45, gp
+assert gp['raised_clearance_path_check'] is True and gp['tiered_soft_fallback'] is True and gp['raised_clearance_starve_s'] == 30.0, gp
+assert gp['tsp_exploration'] is True and gp['tsp_frontier_only'] is True and gp['irls_marker_fusion'] is True, gp
+assert gp.get('tsp_coverage', False) is False and gp.get('tsp_local_first', False) is False, gp
+assert gp['frontier_split_span'] == 2.5 and gp['scan_dwell'] == 0.75, gp
+assert gp['scan_goal_clearance'] == 0.40 and gp['goal_prefilter'] == 'all', gp
+for removed in ('recovery_swept_handoff', 'optical_structure_alignment'):
+    assert removed not in gp, removed
 PY
 
 # Run the normal wrapper branches, intercepting the installed path and the final start command.
@@ -59,7 +73,7 @@ PY
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 ln -s "$demo/improved_profile.bash" "$scratch/improved_profile.bash"
-start_args=(--speed 0.306 --max-w 0.35 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
+start_args=(--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
 check_start() {
   [[ $# == ${#expected[@]} ]] || exit 1
   local word

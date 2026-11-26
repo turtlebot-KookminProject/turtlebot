@@ -57,6 +57,9 @@ def setup(context):
     handoff = extra_ap.get("recovery_swept_handoff", False)
     if type(handoff) is not bool:
         raise ValueError("recovery_swept_handoff must be a JSON boolean")
+    clutter_navigation = extra_ap.pop('clutter_navigation', False)
+    if type(clutter_navigation) is not bool:
+        raise ValueError('clutter_navigation must be a boolean')
     weak_visual_cue = extra_ap.get("weak_visual_cue", False)
     if type(weak_visual_cue) is not bool:
         raise ValueError("weak_visual_cue must be a JSON boolean")
@@ -67,7 +70,7 @@ def setup(context):
     if type(outline) is not bool:
         raise ValueError('outline_inspection must be a JSON boolean')
     # Studio goals still pass the registered room mask, and Nav2 uses the glass-wall scan.
-    studio_guard = (handoff and get('room_scope') == 'glass' and get('scan_wall') == 'true'
+    studio_guard = ((handoff or clutter_navigation) and get('room_scope') == 'glass' and get('scan_wall') == 'true'
                     and bool(prior_dir))
     if outline and (corner or extra_ap.get('prior_dir') or (get('prior_room') == 'true' and not studio_guard)):
         raise ValueError('outline_inspection requires exclusive outline routing and a supported glass-wall configuration')
@@ -117,9 +120,6 @@ def setup(context):
     if optical:
         prepare = run_path(str(HERE / 'optical_alignment.py'))['prepare_controller']
         nav_params = prepare(run, nav_params, bt_xml)
-    clutter_navigation = extra_ap.pop('clutter_navigation', False)
-    if type(clutter_navigation) is not bool:
-        raise ValueError('clutter_navigation must be a boolean')
     prefer_unvisited = extra_ap.get('prefer_unvisited', False)
     if type(prefer_unvisited) is not bool:
         raise ValueError('prefer_unvisited must be a boolean')
@@ -153,7 +153,6 @@ def setup(context):
     if type(mac_nano) is not bool:
         raise ValueError('mac_aruco_nano must be a boolean')
     if mac_nano:
-        extra_ap['strict_marker_tf'] = True
         detector_exec = dict(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                              arguments=[str(HERE / "mac_aruco/mac_aruco_depth.py")])
     else:

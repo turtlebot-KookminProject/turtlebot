@@ -32,7 +32,8 @@ from visualization_msgs.msg import Marker, MarkerArray
 from osp_tb4.core import (frontier_goals, approach_goal, occupancy_to_pgm, transform_point,
                           coverage_goals, VisibilityPlanner, safe_grid, geodesic_field, world_to_cell,
                           cells_to_world, line_of_sight,
-                          MIN_CONFIRM_EDGE_PX, observation_standoff, needs_inspection,structure_viewpoints)
+                          MIN_CONFIRM_EDGE_PX, observation_standoff, needs_inspection, structure_viewpoints,
+                          cauchy_irls_point, weighted_unit_normal)
 from osp_tb4.readiness import LifecycleReadiness
 
 
@@ -102,6 +103,7 @@ class Autopilot(Node):
         self.structure_pair_retire = self.declare_parameter('structure_pair_retire', False).value
         if type(self.structure_pair_retire) is not bool:
             raise ValueError('structure_pair_retire must be a boolean')
+        self.irls_marker_fusion = bool(self.declare_parameter('irls_marker_fusion', False).value)
         self._dispatch_pair = None
         self._structure_action = None
         self.capture_ranges = {}
@@ -248,6 +250,17 @@ class Autopilot(Node):
         return [i for i, r in enumerate(ranges) if r <= max_range]
 
     def point_estimate(self, track):
+        if getattr(self, 'irls_marker_fusion', False):
+            qpts = track.get('quality_points') or ()
+            qranges = track.get('quality_ranges') or ()
+            if len(qpts) >= 3 and len(qranges) == len(qpts):
+                qreproj = track.get('quality_reproj')
+                return cauchy_irls_point(qpts, qranges, qreproj if qreproj and len(qreproj) == len(qpts) else None)
+            pts = track.get('points') or ()
+            pranges = track.get('point_ranges') or ()
+            if len(pts) >= 2 and len(pranges) == len(pts):
+                preproj = track.get('point_reproj')
+                return cauchy_irls_point(pts, pranges, preproj if preproj and len(preproj) == len(pts) else None)
         near_idx = self._near_quality_indices(track)
         if len(near_idx) >= 3:
             pts = np.asarray(track['quality_points'])
@@ -255,14 +268,43 @@ class Autopilot(Node):
         points = track['quality_points'] if len(track['quality_points']) >= 5 else track['points']
         return np.median(points, axis=0)
 
+    def _size_estimate(self, track):
+        if not track.get('sizes'):
+            return 0.0
+        size = float(np.median(track['sizes']))
+        if (getattr(self, 'irls_marker_fusion', False) and len(track['sizes']) >= 2
+                and len(track.get('size_ranges', ())) == len(track['sizes'])):
+            s_arr = np.asarray(track['sizes'], dtype=np.float64)
+            r_arr = np.asarray(track['size_ranges'], dtype=np.float64)
+            w0 = 1.0 / np.square(np.maximum(r_arr, 0.4))
+            if float(w0.sum()) > 1e-12:
+                est = float(np.sum(w0 * s_arr) / np.sum(w0))
+                for _ in range(3):
+                    residuals = np.abs(s_arr - est)
+                    weights = w0 / (1.0 + np.square(residuals / 0.02))
+                    w_sum = float(weights.sum())
+                    if w_sum <= 1e-12:
+                        break
+                    est = float(np.sum(weights * s_arr) / w_sum)
+                size = est
+        return size
+
     def target_view(self, track):
         position = self.tf_point(self.point_estimate(track))
         normal = None
         if track['normals']:
-            vector = np.median(track['normals'], axis=0)
+            nranges = track.get('normal_ranges')
+            if (getattr(self, 'irls_marker_fusion', False) and nranges is not None
+                    and len(nranges) == len(track['normals'])):
+                nreproj = track.get('normal_reproj')
+                vector = weighted_unit_normal(
+                    track['normals'], nranges, nreproj if nreproj and len(nreproj) == len(track['normals']) else None
+                )
+            else:
+                vector = np.median(track['normals'], axis=0)
             normal = (self.tf_point(vector)-self.tf_point([0.,0.,0.]))[:2]
             normal /= max(np.linalg.norm(normal), 1e-8)
-        size = float(np.median(track['sizes'])) if track['sizes'] else 0.
+        size = self._size_estimate(track)
         # Infer the clearance needed for the whole marker/paper in a horizontal
         # camera's vertical FOV; marker size is measured from RGB-D, not provided.
         focal=float(self.camera_k[0,0]) if self.camera_k is not None else 640.
@@ -338,7 +380,10 @@ class Autopilot(Node):
             xyz = np.array([p.x, p.y, p.z])
             tr = self.tracks.setdefault(m.id, dict(points=deque(maxlen=60), stamps=deque(maxlen=60),
                 quality_points=deque(maxlen=60), quality_stamps=deque(maxlen=60),
-                quality_ranges=deque(maxlen=60), normals=deque(maxlen=30), sizes=deque(maxlen=30),
+                quality_ranges=deque(maxlen=60), point_ranges=deque(maxlen=60),
+                point_reproj=deque(maxlen=60), quality_reproj=deque(maxlen=60),
+                normals=deque(maxlen=30), normal_ranges=deque(maxlen=30),
+                normal_reproj=deque(maxlen=30), sizes=deque(maxlen=30), size_ranges=deque(maxlen=30),
                 confirmed=False, closest=float('inf'), quality_closest=float('inf'),attempt_count=0))
             if tr['points'] and np.linalg.norm(xyz-np.median(tr['points'], axis=0)) > .6:
                 continue
@@ -352,11 +397,27 @@ class Autopilot(Node):
                 metadata=json.loads(m.text)
             except (ValueError,TypeError):
                 metadata={}
+            reproj_err = 1.5
+            obs_range = float(np.linalg.norm(xyz[:2] - robot_odom[:2]))
+            if isinstance(metadata, dict):
+                raw_reproj = metadata.get('reproj_err_px', 1.5)
+                if isinstance(raw_reproj, (int, float)) and math.isfinite(raw_reproj) and raw_reproj >= 0:
+                    reproj_err = float(raw_reproj)
+                raw_z = metadata.get('depth_z_m', 0.0)
+                if isinstance(raw_z, (int, float)) and math.isfinite(raw_z) and raw_z > 0.15:
+                    obs_range = float(raw_z)
+            tr.setdefault('point_ranges', deque(maxlen=60)).append(obs_range)
+            tr.setdefault('point_reproj', deque(maxlen=60)).append(reproj_err)
             if isinstance(metadata,dict):
                 normal=np.asarray(metadata.get('normal_odom',[]),float)
                 size=metadata.get('size_m',0.)
-                if normal.shape==(3,) and np.isfinite(normal).all():tr['normals'].append(normal)
-                if isinstance(size,(int,float)) and math.isfinite(size) and size>0:tr['sizes'].append(size)
+                if normal.shape==(3,) and np.isfinite(normal).all():
+                    tr['normals'].append(normal)
+                    tr.setdefault('normal_ranges', deque(maxlen=30)).append(obs_range)
+                    tr.setdefault('normal_reproj', deque(maxlen=30)).append(reproj_err)
+                if isinstance(size,(int,float)) and math.isfinite(size) and size>0:
+                    tr['sizes'].append(size)
+                    tr.setdefault('size_ranges', deque(maxlen=30)).append(obs_range)
                 edge=metadata.get('minimum_edge_px',0.)
                 if (isinstance(edge,(int,float)) and math.isfinite(edge) and edge>=MIN_CONFIRM_EDGE_PX
                         and metadata.get('quiet_zone_passed',False)):
@@ -374,6 +435,7 @@ class Autopilot(Node):
                         if distance <= 1.9:
                             tr['near_quality_stamp'] = ts
                     tr.setdefault('quality_ranges', deque(maxlen=60)).append(distance)
+                    tr.setdefault('quality_reproj', deque(maxlen=60)).append(reproj_err)
                     tr['quality_closest'] = min(tr['quality_closest'], distance)
             if not tr['confirmed'] and len(tr['quality_points']) >= 5:
                 confirm_obs = None
@@ -485,7 +547,7 @@ class Autopilot(Node):
             scene, res, origin = grid
             if getattr(self, 'raised', None) is not None:
                 scene = self.raised.augment(scene, res, origin, key=self.map_version)
-            size = float(np.median(track['sizes'])) if track['sizes'] else 0.
+            size = self._size_estimate(track)
 
             def eligible(pts):
                 if hasattr(self, '_goal_mask'):

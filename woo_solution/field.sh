@@ -90,9 +90,8 @@ dash_down() {
   systemctl --user stop tb4-field-dashboard 2>/dev/null || true
   pkill -u "$(id -u)" -f "[d]emo/demo_dashboard.py" 2>/dev/null || true
 }
-gate() {  # read-only preflight, report only: NOT READY no longer refuses the start (2026-11-20, safety-value gates
-  # removed at the operator's request). TB4_SKIP_PRE=1 skips the check.
-  [ "${TB4_SKIP_PRE:-0}" = 1 ] && return 0
+gate() {  # read-only preflight, report only: skipped by default at start; TB4_SKIP_PRE=0 or `field.sh pre` runs it.
+  [ "${TB4_SKIP_PRE:-1}" = 1 ] && return 0
   echo "출발 전 점검(읽기 전용, 약 10초, 참고용)..."
   ./demo.sh preflight | tail -2 || echo "출발 전 점검: NOT READY 항목이 있지만 시작합니다." >&2
 }

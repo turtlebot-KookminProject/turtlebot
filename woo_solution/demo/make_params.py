@@ -75,7 +75,19 @@ def _retopic(node, old, new):
             _retopic(v, old, new)
 
 
-def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING):
+NAV2_STACKS = ("default", "smac_rpp", "theta_rpp", "smac_rot_rpp", "smac_mppi")
+
+
+def nav2_stack_mode():
+    mode = os.environ.get("TB4_NAV2_STACK", "default")
+    if mode not in NAV2_STACKS:
+        raise ValueError(f"TB4_NAV2_STACK must be one of {NAV2_STACKS}")
+    return mode
+
+
+def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING, nav2_stack="default"):
+    if nav2_stack not in NAV2_STACKS:
+        raise ValueError(f"nav2_stack must be one of {NAV2_STACKS}")
     scan_w = max_w if scan_w is None else scan_w
     base = yaml.safe_load(NAV_BASE.read_text())
     out = {}
@@ -111,6 +123,96 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         max_angular_accel=10.0,
         allow_reversing=False,
     )
+    if nav2_stack == "smac_mppi":
+        c["FollowPath"] = {
+            "plugin": "nav2_mppi_controller::MPPIController",
+            "time_steps": 40,
+            "model_dt": 0.05,
+            "batch_size": 1000,
+            "ax_max": 0.25 if speed <= 0.25 else 0.45,
+            "ax_min": -0.5 if speed <= 0.25 else -0.9,
+            "ay_max": 0.0,
+            "ay_min": 0.0,
+            "az_max": 1.5,
+            "vx_std": min(0.18, speed * 0.6),
+            "vy_std": 0.0,
+            "wz_std": max(0.35, min(0.6, float(max_w))),
+            "vx_max": float(speed),
+            "vx_min": 0.0,
+            "vy_max": 0.0,
+            "wz_max": float(max_w),
+            "iteration_count": 1,
+            "prune_distance": 1.5,
+            "transform_tolerance": 0.5,
+            "temperature": 0.3,
+            "gamma": 0.015,
+            "motion_model": "DiffDrive",
+            "visualize": False,
+            "regenerate_noises": True,
+            "critics": [
+                "ConstraintCritic",
+                "CostCritic",
+                "GoalCritic",
+                "GoalAngleCritic",
+                "PathAlignCritic",
+                "PathFollowCritic",
+                "PathAngleCritic",
+                "PreferForwardCritic",
+            ],
+            "ConstraintCritic": {"enabled": True, "cost_power": 1, "cost_weight": 4.0},
+            "GoalCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 1.4},
+            "GoalAngleCritic": {"enabled": True, "cost_power": 1, "cost_weight": 3.0, "threshold_to_consider": 0.5},
+            "PreferForwardCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 0.5},
+            "CostCritic": {
+                "enabled": True,
+                "cost_power": 1,
+                "cost_weight": 3.81,
+                "near_collision_cost": 253,
+                "critical_cost": 300.0,
+                "consider_footprint": False,
+                "collision_cost": 1000000.0,
+                "near_goal_distance": 1.0,
+                "trajectory_point_step": 2,
+            },
+            "PathAlignCritic": {
+                "enabled": True,
+                "cost_power": 1,
+                "cost_weight": 14.0,
+                "max_path_occupancy_ratio": 0.05,
+                "trajectory_point_step": 4,
+                "threshold_to_consider": 0.5,
+                "offset_from_furthest": 20,
+                "use_path_orientations": False,
+            },
+            "PathFollowCritic": {
+                "enabled": True,
+                "cost_power": 1,
+                "cost_weight": 5.0,
+                "offset_from_furthest": 5,
+                "threshold_to_consider": 1.4,
+            },
+            "PathAngleCritic": {
+                "enabled": True,
+                "cost_power": 1,
+                "cost_weight": 2.0,
+                "offset_from_furthest": 4,
+                "threshold_to_consider": 0.5,
+                "max_angle_to_furthest": 1.0,
+                "mode": 0,
+            },
+        }
+    elif nav2_stack == "smac_rot_rpp":
+        c["FollowPath"].update(
+            plugin="nav2_rotation_shim_controller::RotationShimController",
+            primary_controller="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController",
+            angular_dist_threshold=0.785,
+            forward_sampling_distance=0.5,
+            rotate_to_heading_angular_vel=float(max_w),
+            max_angular_accel=10.0,
+            simulate_ahead_time=1.0,
+            rotate_to_goal_heading=False,
+            closed_loop=True,
+        )
 
     for name in ("local_costmap", "global_costmap"):
         cm = params(name)
@@ -157,7 +259,37 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
     # Goals from osp_tb4/core.py are already confined to the observed safe_grid
     # component; allow_unknown=True matches nav2_isaac.yaml so the few cells
     # directly under the robot's lidar blind spot do not block departure plans.
-    planner["GridBased"].update(tolerance=0.5, allow_unknown=True)
+    if nav2_stack in ("smac_rpp", "smac_rot_rpp", "smac_mppi"):
+        planner["GridBased"] = {
+            "plugin": "nav2_smac_planner::SmacPlanner2D",
+            "tolerance": 0.5,
+            "downsample_costmap": False,
+            "downsampling_factor": 1,
+            "allow_unknown": True,
+            "max_iterations": 1000000,
+            "max_on_approach_iterations": 1000,
+            "max_planning_time": 2.0,
+            "cost_travel_multiplier": 2.0,
+            "use_final_approach_orientation": False,
+            "smoother": {
+                "max_iterations": 1000,
+                "w_smooth": 0.3,
+                "w_data": 0.2,
+                "tolerance": 1.0e-10,
+                "do_refinement": True,
+            },
+        }
+    elif nav2_stack == "theta_rpp":
+        planner["GridBased"] = {
+            "plugin": "nav2_theta_star_planner::ThetaStarPlanner",
+            "how_many_corners": 8,
+            "w_euc_cost": 1.0,
+            "w_traversal_cost": 2.0,
+            "allow_unknown": True,
+            "use_final_approach_orientation": False,
+        }
+    else:
+        planner["GridBased"].update(tolerance=0.5, allow_unknown=True)
 
     b = params("behavior_server")
     b["behavior_plugins"] = ["spin", "wait"]
@@ -165,7 +297,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         b.pop(key, None)
     # Spin (scan) speed is separate from RPP rotate-to-heading: the camera runs
     # at ~6 fps on the robot and 0.7 rad/s smears small ArUco markers.
-    b.update(transform_tolerance=0.5, max_rotational_vel=scan_w,
+    b.update(transform_tolerance=0.5, simulate_ahead_time=0.5, max_rotational_vel=scan_w,
              min_rotational_vel=min(0.15, scan_w), rotational_acc_lim=1.5)
 
     bt = params("bt_navigator")
@@ -259,7 +391,9 @@ def main():
                     help="LaserScan for costmaps/collision monitor (dev: /demo/scan_walled); SLAM keeps /scan")
     ap.add_argument('--create3-full-speed', action='store_true')
     ap.add_argument('--accept-no-cliff-safety', action='store_true')
+    ap.add_argument('--nav2-stack', default=None, choices=NAV2_STACKS)
     a = ap.parse_args()
+    stack = a.nav2_stack if a.nav2_stack is not None else nav2_stack_mode()
     if a.create3_full_speed != a.accept_no_cliff_safety:
         ap.error('full speed requires both --create3-full-speed and --accept-no-cliff-safety')
     cap = 0.46 if a.create3_full_speed else 0.306
@@ -273,11 +407,11 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else DEFAULT_INFLATION_RADIUS
     (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
-                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius), sort_keys=False))
+                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius, nav2_stack=stack), sort_keys=False))
     (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(), sort_keys=False))
     (a.out / "params_meta.json").write_text(json.dumps(
         dict(create3_full_speed=a.create3_full_speed, speed=a.speed, max_w=a.max_w, scan_w=a.scan_w, virtual=not a.no_virtual_obstacles,
-             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, nav_base=NAV_BASE.name,
+             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, nav2_stack=stack, nav_base=NAV_BASE.name,
              slam_base=SLAM_BASE.name), indent=2))
     print(a.out / "nav2_demo.yaml")
 

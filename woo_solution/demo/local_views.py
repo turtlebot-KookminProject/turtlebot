@@ -14,7 +14,26 @@ from osp_tb4.core import cells_to_world, geodesic_field, safe_grid, sample_reach
 from scipy import ndimage
 
 
-def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=(), allowed=None, memory=None):
+def _split_frontier_cells(cells: np.ndarray, resolution: float, split_span: float, depth: int = 0):
+    """PCA-bisect overly wide frontier components (FUEL-style) into localized sub-frontiers."""
+    if split_span <= 0.0 or depth >= 2 or len(cells) < 6:
+        return [cells]
+    pts = cells.astype(np.float64) * resolution
+    centered = pts - pts.mean(axis=0)
+    _, vecs = np.linalg.eigh(centered.T @ centered)
+    proj = centered @ vecs[:, 1]
+    if float(proj.max() - proj.min()) <= split_span:
+        return [cells]
+    med = float(np.median(proj))
+    left = cells[proj <= med]
+    right = cells[proj > med]
+    if len(left) < 3 or len(right) < 3:
+        return [cells]
+    return (_split_frontier_cells(left, resolution, split_span, depth + 1)
+            + _split_frontier_cells(right, resolution, split_span, depth + 1))
+
+
+def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=(), allowed=None, memory=None, split_span=0.0):
     """osp_tb4.core.frontier_goals (v13) with blocked-zone cells made ineligible.
 
     v13 keeps one best cell per frontier component. Filtering that single
@@ -32,27 +51,37 @@ def frontier_goals_outside(zones, grid, resolution, origin, robot_xy, visited=()
     gain = ndimage.uniform_filter(unknown.astype(float), size=21)
     candidates = []
     for label in range(1, n + 1):
-        cells = np.argwhere(labels == label)
-        if len(cells) < 3:
+        comp_cells = np.argwhere(labels == label)
+        if len(comp_cells) < 3:
             continue
-        points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
-        distances = path_distance[cells[:, 0], cells[:, 1]]
-        eligible = np.isfinite(distances) & (distances >= .55)
-        for v in visited:
-            eligible &= np.linalg.norm(points - np.asarray(v), axis=1) >= .55
-        for x, y, _, r in zones:
-            eligible &= np.hypot(points[:, 0] - x, points[:, 1] - y) >= r
-        if allowed is not None and np.any(eligible):
-            eligible &= allowed(points)
-        if not np.any(eligible):
-            continue
-        scores = (1 + 5 * gain[cells[:, 0], cells[:, 1]] + min(len(cells), 150) / 100.) / (1 + .45 * distances)
-        if memory is not None:
-            scores *= memory.weights(points)
-        scores[~eligible] = -np.inf
-        best = int(np.argmax(scores))
-        candidates.append((float(scores[best]), points[best]))
+        for cells in _split_frontier_cells(comp_cells, resolution, split_span):
+            if len(cells) < 3:
+                continue
+            points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
+            distances = path_distance[cells[:, 0], cells[:, 1]]
+            eligible = np.isfinite(distances) & (distances >= .55)
+            for v in visited:
+                eligible &= np.linalg.norm(points - np.asarray(v), axis=1) >= .55
+            for x, y, _, r in zones:
+                eligible &= np.hypot(points[:, 0] - x, points[:, 1] - y) >= r
+            if allowed is not None and np.any(eligible):
+                eligible &= allowed(points)
+            if not np.any(eligible):
+                continue
+            scores = (1 + 5 * gain[cells[:, 0], cells[:, 1]] + min(len(cells), 150) / 100.) / (1 + .45 * distances)
+            if memory is not None:
+                scores *= memory.weights(points)
+            scores[~eligible] = -np.inf
+            best = int(np.argmax(scores))
+            candidates.append((float(scores[best]), points[best]))
     return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)]
+
+
+def _unique_cell_count(points: np.ndarray, cell_size: float) -> int:
+    if not len(points):
+        return 0
+    keys = np.floor(points / cell_size).astype(np.int64)
+    return int(np.unique(keys[:, 0] * 1048576 + keys[:, 1]).size)
 
 
 def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), max_path=3.0,
@@ -81,7 +110,7 @@ def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), m
         unseen = surfaces[planner.novel_mask(surfaces)] if len(surfaces) else surfaces
         if not len(unseen):
             continue
-        gain = len(np.unique(np.floor(unseen / planner.cell_size).astype(int), axis=0))
+        gain = _unique_cell_count(unseen, planner.cell_size)
         if gain >= min_gain:
             out.append((weight * gain / (1. + .5 * d), np.asarray(xy, float), float(d), int(gain)))
     out.sort(key=lambda v: v[0], reverse=True)
@@ -145,7 +174,7 @@ def camera_view_goals(planner, grid, resolution, origin, robot, attempted=(), el
         unseen = surfaces[planner.novel_mask(surfaces)]
         if not len(unseen):
             continue
-        gain = len(np.unique(np.floor(unseen / planner.cell_size).astype(int), axis=0))
+        gain = _unique_cell_count(unseen, planner.cell_size)
         if gain >= 3:
             candidates.append((weight * gain / (1. + .5 * dist), xy))
     return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)[:limit]]
