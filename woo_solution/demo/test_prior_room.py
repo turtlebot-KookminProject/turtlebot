@@ -68,11 +68,20 @@ for name, (reg_full, pts) in full.items():
               f"amb {reg.get('ambiguity', 0):.2f} good {good} agrees_with_full {agrees}")
 check("no partial map passes the gate with a wrong answer", false_locks == 0)
 
-# lock needs two agreeing good registrations
-lock = RoomLock()
-reg, _ = full["run1"]
-check("one good registration does not lock", lock.update(reg, 0) is None)
-check("second agreeing registration locks", lock.update(reg, 1) is not None)
+# Model an early fit with a higher historical score but a poorer fit to the full map.
+lock = RoomLock(pr)
+reg, pts = full["run1"]
+early = dict(reg, t=(np.asarray(reg["t"]) + [0.18, 0.0]).tolist(), inlier=0.99)
+check("one good registration does not lock", lock.update(early, 0, pts) is None)
+check("second agreeing registration locks", lock.update(early, 1, pts) is early)
+check("one better registration keeps the locked transform", lock.update(reg, 2, pts) is early)
+check("a rejected registration retains the lock", lock.update({"ok": False}, 3, pts) is early)
+check("agreement starts over after a rejected registration", lock.update(reg, 4, pts) is early)
+check("repeated better fit to the current map replaces the early lock", lock.update(reg, 5, pts) is reg)
+
+worse = dict(early, **pr.score(pts, early["R"], early["t"]))  # Scores of the displaced fit on the current map.
+lock.update(worse, 6, pts)
+check("the poorer fit cannot reclaim the lock", lock.update(worse, 7, pts) is reg)
 
 # allowed(): run1 mirror goals outside, room goals inside
 ev = [json.loads(line) for line in (EV / "evidence_20261116_run1/events.jsonl").read_text().splitlines()]

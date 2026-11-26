@@ -47,7 +47,7 @@ class PriorRoomNode(Node):
         self.room = PriorRoom(self.prior_dir, scope=self.scope)
         self.walls = self.room.wall_points(0.05)
         fixed = str(self.declare_parameter("fixed_transform", "").value).split()
-        self.lock = RoomLock()
+        self.lock = RoomLock(self.room)
         self.map, self.map_seen, self.last_run = None, 0, 0.0
         self.boundary = self._boundary_studio()
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -121,9 +121,10 @@ class PriorRoomNode(Node):
         reg = self.room.register(pts)
         reg["sec"] = round(time.monotonic() - t0, 2)
         was = self.lock.locked
-        locked = self.lock.update(reg, time.time())
-        if locked is not None and was is None:
-            self.get_logger().info(f"room restriction locked: inlier {locked['inlier']:.2f} "
+        locked = self.lock.update(reg, time.time(), pts)
+        if locked is not None and locked is not was:
+            action = "locked" if was is None else "updated"
+            self.get_logger().info(f"room restriction {action}: inlier {locked['inlier']:.2f} "
                                    f"yaw {locked['yaw_deg']:.1f} t {np.round(locked['t'], 2).tolist()}")
         self.publish()
 

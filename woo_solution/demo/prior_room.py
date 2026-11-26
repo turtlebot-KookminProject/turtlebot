@@ -208,10 +208,14 @@ class PriorRoom:
             dist, j = self.tree.query(moved)
             keep = dist < max(0.05, np.percentile(dist, 70))
             R, t = rigid(full[keep], self.ref[j[keep]])
-        dist, _ = self.tree.query(full @ R.T + t)
         return dict(ok=True, R=R.tolist(), t=t.tolist(), yaw_deg=math.degrees(math.atan2(R[1, 0], R[0, 0])),
-                    inlier=float(np.mean(dist < 0.15)), median_m=float(np.median(dist)),
-                    live_cells=int(len(live)), ambiguity=float(sweep[0][0] / max(second, 1e-6)))
+                    live_cells=int(len(live)), ambiguity=float(sweep[0][0] / max(second, 1e-6)),
+                    **self.score(full, R, t))
+
+    def score(self, live_points, R, t):
+        """Measure a transform against the occupied cells of the supplied live map."""
+        dist, _ = self.tree.query(np.asarray(live_points) @ np.asarray(R).T + t)
+        return dict(inlier=float(np.mean(dist < 0.15)), median_m=float(np.median(dist)))
 
     @staticmethod
     def good(reg, min_inlier=0.70, max_median=0.08, min_cells=400, min_ambiguity=1.10):
@@ -274,21 +278,31 @@ class PriorRoom:
 
 
 class RoomLock:
-    """Two consecutive good, agreeing registrations -> locked. Keeps re-checking."""
+    """Lock on two agreeing good results and compare replacements on the current map."""
 
-    def __init__(self):
-        self.last_good, self.locked, self.history = None, None, []
+    def __init__(self, room):
+        self.room = room
+        self.pending, self.locked, self.history = None, None, []
 
-    def update(self, reg, stamp):
-        good = PriorRoom.good(reg)
-        self.history.append(dict(stamp=stamp, good=good, **{k: reg.get(k) for k in
-                                                            ("inlier", "median_m", "live_cells", "ambiguity", "yaw_deg", "t", "why")}))
-        if not good:
-            return self.locked
-        if self.last_good is not None and PriorRoom.agree(self.last_good, reg):
-            if self.locked is None or not PriorRoom.agree(self.locked, reg, 0.5, 5.0) or reg["inlier"] >= self.locked["inlier"]:
-                self.locked = reg
-        self.last_good = reg
+    def update(self, reg, stamp, live_points):
+        good = self.room.good(reg)
+        locked_fit = None
+        if good and self.locked is not None:
+            locked_fit = self.room.score(live_points, self.locked["R"], self.locked["t"])
+        self.history.append(dict(stamp=stamp, good=good, locked_fit=locked_fit,
+                                 **{k: reg.get(k) for k in ("inlier", "median_m", "live_cells",
+                                                           "ambiguity", "yaw_deg", "t", "why")}))
+        # Ignore near-tied fits so the virtual walls stay stable.
+        improves = good and (locked_fit is None or reg["inlier"] >= locked_fit["inlier"] + 0.01 or (
+            reg["inlier"] >= locked_fit["inlier"] and reg["median_m"] <= locked_fit["median_m"] - 0.01
+        ))
+        if not improves:
+            self.pending = None
+        elif self.pending is not None and self.room.agree(self.pending, reg):
+            self.locked = reg
+            self.pending = None
+        else:
+            self.pending = reg
         return self.locked
 
     def as_json(self):
