@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline Jazzy dashboard acceptance: synthetic ROS messages + actual page JS (gjs)."""
 import base64
+import concurrent.futures
 import http.client
 import json
 import os
@@ -12,6 +13,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ.update(ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST', ROS_DOMAIN_ID='92')
@@ -73,6 +75,44 @@ class DashboardTest(unittest.TestCase):
             rows=[json.loads(l) for l in Path(root,'operator_events.jsonl').read_text().splitlines()]
             self.assertEqual([(r['event'],r['action'],r['source'],r['mission_state']) for r in rows],
                              [('dashboard_action','estop','dashboard','running'),('dashboard_action','nonsense','dashboard','running')])
+
+    def test_restart_on_finished_and_trigger_feedback(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as fake_home:
+            d = Dashboard(root, '/synthetic/rgb')
+            self.addCleanup(d.destroy_node)
+            Path(root, 'run_args.json').write_text(json.dumps(dict(dev_glass_guard=True)))
+            d.set('mission', dict(state='finished'))
+            spawned = []
+            d.spawn = lambda cmd: spawned.append(cmd)
+            d.unit_active = lambda _unit: False
+            with patch('demo_dashboard.FilePath.home', return_value=Path(fake_home)):
+                msg = d.action('go')
+            self.assertIn('새 주행', msg)
+            self.assertIn('field.sh undock', msg)
+            self.assertEqual(len(spawned), 1)
+            script = spawned[0][-1]
+            self.assertIn('field.sh stop', script)
+            self.assertIn('field.sh start ', script)
+            self.assertNotIn('start-real', script)
+            self.assertIn('field.sh go', script)
+
+            d.unit_active = lambda _unit: True
+            msg_busy = d.action('go')
+            self.assertEqual(msg_busy, '재시작이 이미 진행 중입니다.')
+            self.assertEqual(len(spawned), 1)
+
+            d.set('mission', dict(state='running'))
+            fut = concurrent.futures.Future()
+            fut.set_result(SimpleNamespace(success=False, message='already finished'))
+            d.start = SimpleNamespace(
+                srv_name='/mission/start',
+                service_is_ready=lambda: True,
+                call_async=lambda _req: fut,
+            )
+            msg_reject = d.action('go')
+            self.assertTrue(msg_reject.startswith('시작 거부'), msg_reject)
 
     def render(self,state):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.

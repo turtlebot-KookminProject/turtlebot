@@ -7,12 +7,16 @@ and the command guard. Buttons: start, emergency stop, release, abort+save.
 Read-only except for those four buttons, which need the per-process page token.
 """
 
-import base64
 import argparse
+import base64
 import hmac
 import json
 import math
+import os
 import secrets
+import shlex
+import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path as FilePath
@@ -143,6 +147,15 @@ def read_object(path):
         return {}
 
 
+def restart_script(mode, home=None):
+    """Build the shell command that stops the finished stack and starts a new run."""
+    if mode not in ("start", "start-real"):
+        raise ValueError(f"unsupported restart mode: {mode}")
+    base = FilePath(home) if home is not None else FilePath.home()
+    field = shlex.quote(str(base / "tb4_demo" / "field.sh"))
+    return f"bash {field} stop; TB4_NO_BROWSER=1 bash {field} {mode} && bash {field} go"
+
+
 def read_budget(path, elapsed):
     totals = dict(drive=0., scan=0., recovery=0., idle=0.)
     start = goal = None
@@ -213,7 +226,35 @@ class Dashboard(Node):
         self.estop = self.create_publisher(Bool, "/demo/estop", latch)
         self.start = self.create_client(Trigger, "/mission/start")
         self.abort = self.create_client(Trigger, "/mission/abort")
+        self.spawn = self._spawn_restart
+        self.unit_active = self._unit_active
         self.last_cam = 0.0
+
+    @staticmethod
+    def _unit_active(unit):
+        if shutil.which("systemctl") is None:
+            return False
+        return subprocess.run(
+            ["systemctl", "--user", "is-active", "--quiet", unit],
+            check=False,
+        ).returncode == 0
+
+    @staticmethod
+    def _spawn_restart(cmd):
+        env = os.environ.copy()
+        if os.name == "posix" and os.uname().sysname == "Linux":
+            env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+        if cmd[0] == "systemd-run":
+            subprocess.run(cmd, check=True, env=env)
+        else:
+            subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+                env=env,
+            )
 
     def set(self, key, value):
         with self.lock:
@@ -402,6 +443,36 @@ class Dashboard(Node):
         self.log_operator("dashboard_action", action=name, result=msg)
         return msg
 
+    def _restart_finished(self):
+        if os.environ.get("TB4_DASH_RESTART") == "0":
+            return "이번 주행은 종료됨: field.sh stop → start → go 필요"
+        if self.unit_active("tb4-field-restart"):
+            return "재시작이 이미 진행 중입니다."
+        args = read_object(FilePath(self.run_link) / "run_args.json")
+        mode = "start" if args.get("dev_glass_guard") else "start-real"
+        home = FilePath.home()
+        runs_dir = home / "tb4_demo" / "runs"
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        log_path = runs_dir / f"restart_{time.strftime('%Y%m%d_%H%M%S')}.log"
+        wrapped = f"{restart_script(mode, home)} > {shlex.quote(str(log_path))} 2>&1"
+        if shutil.which("systemd-run") is not None:
+            cmd = [
+                "systemd-run", "--user", "--unit=tb4-field-restart",
+                "--collect", "/bin/bash", "-lc", wrapped,
+            ]
+        elif shutil.which("setsid") is not None:
+            cmd = ["setsid", "/bin/bash", "-lc", wrapped]
+        else:
+            cmd = ["/bin/bash", "-lc", wrapped]
+        try:
+            self.spawn(cmd)
+        except Exception as exc:
+            return f"재시작 실패: {exc}"
+        return (
+            "이전 주행이 종료되어 새 주행을 시작합니다 (정리 → 준비 → 시작, 약 1~2분). "
+            f"도크 위라면 먼저 언도킹(field.sh undock)하세요. 로그: {log_path}"
+        )
+
     def _action(self, name):
         if name == "estop":
             self.estop.publish(Bool(data=True))
@@ -409,13 +480,32 @@ class Dashboard(Node):
         if name == "release":
             self.estop.publish(Bool(data=False))
             return "비상정지를 해제했습니다."
+        if name == "go":
+            with self.lock:
+                finished = self.mission.get("state") == "finished"
+            if finished:
+                return self._restart_finished()
         client = {"go": self.start, "abort": self.abort}.get(name)
         if client is None:
             return "알 수 없는 동작"
         if not client.service_is_ready():
             return f"{client.srv_name} 서비스가 아직 없습니다 (시연 스택 실행 전)."
-        client.call_async(Trigger.Request())
-        return {"go": "시작 신호를 보냈습니다.", "abort": "중단 요청: 지도와 마커를 저장합니다."}[name]
+        done = threading.Event()
+        future = client.call_async(Trigger.Request())
+        future.add_done_callback(lambda _f: done.set())
+        if future.done():
+            done.set()
+        if not done.wait(3.0):
+            return "응답 없음 (3초)"
+        try:
+            res = future.result()
+        except Exception as exc:
+            return f"서비스 오류: {exc}"
+        if not getattr(res, "success", False):
+            prefix = "시작 거부" if name == "go" else "중단 거부"
+            return f"{prefix}: {res.message}"
+        fallback = {"go": "시작 신호를 보냈습니다.", "abort": "중단 요청: 지도와 마커를 저장합니다."}[name]
+        return res.message or fallback
 
 
 def make_server(node, port, token, extra_hosts=()):
