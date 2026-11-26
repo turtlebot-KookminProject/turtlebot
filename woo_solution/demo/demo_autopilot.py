@@ -209,6 +209,60 @@ def _cells(xy, res, origin):
     return rows, cols
 
 
+class FollowPathHandoff:
+    """Cancel a controller goal that outlives a failed NavigateToPose action."""
+
+    def __init__(self, node):
+        from action_msgs.msg import GoalStatusArray
+        from action_msgs.srv import CancelGoal
+
+        self.node = node
+        self.request_type = CancelGoal.Request
+        self.client = node.create_client(CancelGoal, '/follow_path/_action/cancel_goal')
+        qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE,
+                         durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.subscription = node.create_subscription(
+            GoalStatusArray, '/follow_path/_action/status', self.on_status, qos)
+        self.active = False
+        self.pending = False
+        self.future = None
+        self.sent_at = 0.0
+        self.acknowledged = False
+
+    def on_status(self, msg):
+        self.active = any(item.status in (1, 2, 3) for item in msg.status_list)
+
+    def start(self):
+        self.pending = True
+        self.future = None
+        self.acknowledged = False
+        self.node.event('follow_path_handoff_started', active=self.active)
+
+    def wait(self):
+        if not self.pending:
+            return False
+        now = time.monotonic()
+        if self.future is not None and self.future.done():
+            try:
+                response = self.future.result()
+                self.acknowledged = response is not None and response.return_code == 0
+            except Exception:
+                self.acknowledged = False
+            self.future = None
+        if self.acknowledged and not self.active and now - self.sent_at >= .5:
+            self.pending = False
+            self.node.event('follow_path_handoff_complete')
+            return False
+        if self.future is not None and now - self.sent_at >= 2.0:
+            self.future = None
+        if self.future is None and (not self.acknowledged or self.active) and now - self.sent_at >= 1.0:
+            if self.client.service_is_ready():
+                self.future = self.client.call_async(self.request_type())
+                self.sent_at = now
+                self.acknowledged = False
+        return True
+
+
 class DemoAutopilot(Autopilot):
     def create_subscription(self, msg_type, topic, callback, qos_profile, **kwargs):
         if os.environ.get("TB4_WIRED") == "1" and topic in (
@@ -449,6 +503,7 @@ class DemoAutopilot(Autopilot):
         self.strict_marker_tf = self.declare_parameter('strict_marker_tf', False).value
         self.ignored_observations = 0
         self.visits = VisitMemory() if self.declare_parameter('prefer_unvisited', False).value else None
+        self.follow_path_handoff = FollowPathHandoff(self) if self.visits is not None else None
         self.bumper_escape = BumperEscape() if self.declare_parameter('bumper_escape', False).value else None
         self._pressed_sectors = frozenset()
         self._bumper_seen = -math.inf
@@ -2487,6 +2542,10 @@ class DemoAutopilot(Autopilot):
         except Exception:
             status, error_code = -1, None
         kind, elapsed = self.action_kind, self.now() - self.action_start
+        handoff = getattr(self, 'follow_path_handoff', None)
+        if handoff is not None and kind in (*NAV_KINDS, 'approach') and status != 4 and not self.finished:
+            handoff.start()
+            self._send_recovery()
         reason = BlockedZones.is_failure(kind, status, elapsed, self.action_timeout)
         leg, self.perimeter_goal = self.perimeter_goal, None
         cancelled, initial_scan = self.cancel_requested, self.perimeter_scan
@@ -2902,6 +2961,9 @@ class DemoAutopilot(Autopilot):
             if getattr(self, "tiers", None):
                 self.tiers.tick(self, self.now()-self.started)
             self._check_goal_request()
+            handoff = getattr(self, 'follow_path_handoff', None)
+            if handoff is not None and self.now() - self.started < self.limit and handoff.wait():
+                return
             if (getattr(self,'arrival_enabled',False) and self.goal and self.action_kind=='arrival_face'
                     and not self.cancel_requested and self._arrival_priority()): self.cancel()
             self._start_perimeter()
@@ -3149,6 +3211,10 @@ class DemoAutopilot(Autopilot):
 
     def _recovery_tick(self):
         r = self.rec
+        handoff = getattr(self, 'follow_path_handoff', None)
+        if handoff is not None and handoff.pending and not self.finished:
+            self._send_recovery()
+            return
         if not self.finished and (getattr(self, '_unlocated_bump', None) is not None or
                 (getattr(self, '_bumper_cancel_hold', False) and (self.goal or self.pending))):
             self._send_recovery()
@@ -3425,17 +3491,34 @@ class DemoAutopilot(Autopilot):
         self.last_nav = self.now()            # an outage is not "nothing to do": no idle escape
         return True
 
+    def _defer_blocked_scan(self):
+        # A fresh local costmap can already show that Spin will collide.
+        if getattr(self, 'visits', None) is None or not self._blocked_scan_at_current_pose():
+            return False
+        self.need_scan = False
+        self.sweep_queue.clear()
+        self.step_left = 0.0
+        self.sweep_initial = False
+        self.event('scan_deferred', reason='pre_spin_turn_clearance', kind='scan')
+        if self.scan_repositions < self.repos_max and not (self.goal or self.pending):
+            self._scan_reposition()
+        return True
+
     def _sector_turn(self, delta):
+        if abs(delta) >= .07 and self._defer_blocked_scan():
+            return
         if abs(delta)<.07:
             self.need_scan = False
             self.observe_until = self.now()+self.scan_dwell
             return
         goal = Spin.Goal()
         goal.target_yaw = float(delta)
-        goal.time_allowance.sec = int(max(25, math.ceil(abs(delta)/max(.1,self.scan_w)*1.6+6)))
+        goal.time_allowance.sec = int(max(8, math.ceil(abs(delta)/max(.1,self.scan_w)*1.6+6)))
         super().send(self.spin, goal, 'scan')
 
     def send(self, client, goal, kind, timeout=45.0):
+        if client is self.spin and kind == 'scan' and self._defer_blocked_scan():
+            return
         if client is self.spin and kind == "scan" and self.perimeter_initial and self.started is not None:
             self._start_perimeter()
             self.perimeter_initial = False

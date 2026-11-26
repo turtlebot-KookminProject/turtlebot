@@ -169,6 +169,9 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
              min_rotational_vel=min(0.15, scan_w), rotational_acc_lim=1.5)
 
     bt = params("bt_navigator")
+    # The 20 ms default timed out while FollowPath was accepted later, leaving
+    # the controller running after NavigateToPose aborted on a loaded VM.
+    bt["default_server_timeout"] = 2000
     bt["navigators"] = ["navigate_to_pose"]
     bt.pop("navigate_through_poses", None)
     bt["default_nav_to_pose_bt_xml"] = str(HERE / "navigate_no_backup.xml")
