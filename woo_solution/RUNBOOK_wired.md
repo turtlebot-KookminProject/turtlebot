@@ -11,7 +11,7 @@
 | VM 주소 | 유선 `tb4-wired` = 192.168.185.5/24. Shared `netplan-enp0s5` = 10.211.55.9 (DHCP) |
 | 로봇 | `ubuntu@192.168.185.3`. VM에서 SSH 별칭 `tb4` + `-o HostName=192.168.185.3`. 로봇 쪽 파일은 `~/tb4_demo_wireless` |
 | DDS | FastDDS, domain 0, `ROS_STATIC_PEERS=192.168.185.3` (`field.sh`가 `demo_env.bash`로 설정) |
-| 카메라 | E11 기본값은 1280×720 RGB JPEG Q80, 정렬 깊이 640×360, 10 Hz, IR 꺼짐. 11월 23일 마지막 주행에서 CameraInfo 10.00 Hz 확인. 원본 RGB·깊이의 개별 수신율은 해당 bag에서 측정할 수 없음 |
+| 카메라 | 기본값은 1280×720 RGB JPEG Q80, 정렬 깊이 640×360, 20 Hz, IR 꺼짐. 11월 26일 정지 상태에서 RGB·깊이 수신과 Mac 판독기를 확인했다. 주행 중 20 Hz의 안정성은 별도 확인이 필요하다. |
 
 Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM 안에서** 실행한다. Mac 터미널에서 `ssh ubuntu@192.168.185.3`을 하면 시간 초과가 난다.
 

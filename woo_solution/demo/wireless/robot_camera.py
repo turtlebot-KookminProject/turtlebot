@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Swap the OAK-D component inside turtlebot4.service's /oakd_container.
 
-  robot_camera.py rgbd     load aligned RGB-D (720p at 10 fps, other profiles at 6 fps) (TB4_RGB_RES, default 360p raw RGB; 720/1080 use MJPEG RGB)
+  robot_camera.py rgbd     load aligned RGB-D (720p at 20 fps, other profiles at 6 fps) (TB4_RGB_RES, default 360p raw RGB; 720/1080 use MJPEG RGB)
   robot_camera.py rgbd --rgb-res 360   raw RGB fallback (aliases: --rgb-360p / --rgb-720p)
   robot_camera.py rgbd --ir-dot MA    0 (off) or 2–1200 mA after confirming external power with TB4_IR_EXTERNAL_POWER=1
   robot_camera.py --check-only rgbd ...   validate options without contacting ROS

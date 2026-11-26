@@ -37,7 +37,7 @@ class Profiles(unittest.TestCase):
                 for stream in ("rgb", "stereo"):
                     self.assertIs(params[stream]["i_synced"], True)
                 for stream in ("rgb", "left", "right"):
-                    self.assertEqual(params[stream]["i_fps"], 10.0 if res == "720" else 6.0)
+                    self.assertEqual(params[stream]["i_fps"], 20.0 if res == "720" else 6.0)
                 self.assertIs(params["rgb"]["i_low_bandwidth"], quality is not None)
                 self.assertIs(params["rgb"].get("i_publish_compressed", False), quality is not None)
                 self.assertEqual(params["rgb"].get("i_low_bandwidth_quality"), quality)
