@@ -50,7 +50,7 @@ if ! grep -qsE '^[[:space:]]*Host[[:space:]]+(.*[[:space:]])?tb4([[:space:]]|$)'
   echo "Added SSH alias 'tb4' (ubuntu@192.168.185.3) to ~/.ssh/config."
 fi
 if [ -n "$WIRED" ]; then
-  printf '%s\n' 'net.core.rmem_max = 4194304' 'net.core.rmem_default = 4194304' | sudo tee "$CONF" >/dev/null
+  printf '%s\n' 'net.core.rmem_max = 4194304' 'net.core.rmem_default = 4194304' 'net.core.wmem_max = 4194304' 'net.core.wmem_default = 4194304' | sudo tee "$CONF" >/dev/null
   sudo sysctl -p "$CONF"
   if nmcli -t -f NAME con show | grep -qx tb4-wired; then
     echo "NetworkManager profile tb4-wired already exists; left unchanged."

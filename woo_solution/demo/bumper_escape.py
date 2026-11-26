@@ -36,7 +36,7 @@ class BumperEscape:
         return .30
 
     def _unsafe_segments(self, starts, ends):
-        """Segments entering a disk or moving closer while already inside it."""
+        """Segments entering a disk or moving further inside it when already within it."""
         starts, ends = np.asarray(starts, float), np.asarray(ends, float)
         direction = ends - starts
         length2 = np.sum(direction**2, axis=-1)
@@ -46,7 +46,13 @@ class BumperEscape:
             dot = np.sum(direction * to_hit, axis=-1)
             t = np.clip(dot / np.maximum(length2, 1e-12), 0., 1.)
             nearest = direction * t[..., None] - to_hit
-            unsafe |= (dot > 0.) & (np.sum(nearest**2, axis=-1) < radius**2)
+            d_start = np.linalg.norm(to_hit, axis=-1)
+            d_min = np.linalg.norm(nearest, axis=-1)
+            # Outside the exclusion disk, forbid entering within `radius`. When `start`
+            # already lies inside (e.g. a bumper hit placed at 0.22 m vs 0.30 m radius),
+            # tolerate < 2 cm inward grid discretization wobble on lateral escape steps.
+            limit = np.where(d_start < radius, np.maximum(0.15, d_start - 0.02), radius)
+            unsafe |= (dot > 0.) & (d_min < limit)
         return unsafe
 
     def allowed(self, points):

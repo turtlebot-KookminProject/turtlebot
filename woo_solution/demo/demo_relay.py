@@ -154,7 +154,8 @@ class Relay(Node):
             else:
                 self.last_reverse_stamp_ns = stamp_ns
                 until = time.monotonic() + self.reverse_scan.SCAN_TTL - age
-                self.reverse_evidence = (self.reverse_scan.rear_scan_reason(msg, tr), until)
+                self.reverse_evidence = (self.reverse_scan.rear_scan_reason(
+                    msg, tr, max_gap_m=0.025, max_unknown_ratio=0.15), until)
             self.check_reverse()
             if not all(math.isfinite(x) for x in (msg.angle_min, msg.angle_increment)):
                 return
@@ -185,7 +186,7 @@ class Relay(Node):
 
     def stop_reverse(self):
         self.stop()
-        if self.recovery_swept_handoff and self.source == "recovery":
+        if self.recovery_swept_handoff and self.source == "recovery" and self.recovery_stamp is not None:
             self.reverse_veto.publish(self.recovery_stamp)
 
     def stop(self):

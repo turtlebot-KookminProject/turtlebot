@@ -1,5 +1,7 @@
 """DICT_ARUCO_ORIGINAL detection from synchronised RGB + aligned metric depth."""
+from collections import deque
 from pathlib import Path
+from threading import Lock
 import json
 import time
 import cv2
@@ -31,9 +33,19 @@ class ArucoDepth(Node):
         self.phone_gate = self.declare_parameter('phone_gate', False).value
         self.rgb_compressed = self.declare_parameter('rgb_compressed', False).value
         self.restore = None
+        self._metrics_lock = Lock()
+        self._odom_rates = deque(maxlen=64)
+        self._odom_lock = Lock()
+        self._last_motion_retry = -float('inf')
+        self.motion_retry_min_interval = float(self.declare_parameter('motion_retry_min_interval_s', 0.20).value)
         if self.declare_parameter('motion_published_retry', False).value:
             from .motion_rgb import restore_bgr
             self.restore = restore_bgr
+            try:
+                from nav_msgs.msg import Odometry
+                self.create_subscription(Odometry, '/odom', self._on_odom, qos_profile_sensor_data)
+            except ImportError:
+                pass
         self.saved_restored_ids = set()
         self.restored_rejected = set()
         self.phone_history = {}
@@ -50,6 +62,13 @@ class ArucoDepth(Node):
         # The shared factory handles OpenCV 4.6's required factory constructor.
         self.dictionary, self.params, self.detector = aruco_components()
         self.pub = self.create_publisher(MarkerArray, '/aruco/observations', 10)
+        self._depth_relay_pub = None
+        self._last_depth_relay = -float('inf')
+        if self.declare_parameter('depth_local_relay', False).value:
+            from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+            self._depth_relay_pub = self.create_publisher(
+                Image, '/demo/depth_for_autopilot',
+                QoSProfile(depth=2, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE))
         self.corner_pair_pub = None
         if self.declare_parameter('box_corner_probe', False).value:
             from std_msgs.msg import Header
@@ -74,43 +93,80 @@ class ArucoDepth(Node):
         self.last_sample = {}
         self.create_timer(2.,self.save_metrics)
 
+    def _metric_inc(self, key, delta=1):
+        with self._metrics_lock:
+            self.metrics[key] = self.metrics.get(key, 0) + delta
+
+    def _metric_set(self, **kwargs):
+        with self._metrics_lock:
+            self.metrics.update(**kwargs)
+
+    def _on_odom(self, msg):
+        ts_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+        wz = float(msg.twist.twist.angular.z)
+        with self._odom_lock:
+            self._odom_rates.append((ts_ns, time.monotonic(), wz))
+
+    def _yaw_rate_at(self, stamp, max_age=0.25):
+        with self._odom_lock:
+            samples = list(self._odom_rates)
+        if not samples:
+            return None
+        target_ns = (stamp.sec * 1_000_000_000 + stamp.nanosec) if hasattr(stamp, 'sec') else int(stamp)
+        if target_ns > 0:
+            max_ns = int(max_age * 1_000_000_000)
+            stamped = [(abs(ts_ns - target_ns), -idx, wz) for idx, (ts_ns, _, wz) in enumerate(samples) if ts_ns > 0]
+            if stamped:
+                diff_ns, _, wz = min(stamped, key=lambda item: (item[0], item[1]))
+                return wz if diff_ns <= max_ns else None
+        now = time.monotonic()
+        _, mono, wz = samples[-1]
+        return wz if now - mono <= max_age else None
+
     def info(self, msg):
         self.k = np.array(msg.k).reshape(3, 3)
 
     def depth(self, msg):
-        self.metrics['depth_received'] += 1
-        self.metrics.update(depth_width=msg.width, depth_height=msg.height)
+        with self._metrics_lock:
+            self.metrics['depth_received'] += 1
+            self.metrics.update(depth_width=msg.width, depth_height=msg.height)
+        if self._depth_relay_pub is not None:
+            now = time.monotonic()
+            if now - self._last_depth_relay >= 0.18:
+                self._last_depth_relay = now
+                self._depth_relay_pub.publish(msg)
         self.receive('depth', msg.header, msg)
 
     def rgb(self, msg):
-        self.metrics['rgb_received'] += 1
+        self._metric_inc('rgb_received')
         if self.rgb_compressed:
             try:
                 image = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_COLOR)
             except cv2.error:
                 image = None
             if image is None:
-                self.metrics['rgb_decode_failed'] += 1
+                self._metric_inc('rgb_decode_failed')
                 return
             height, width = image.shape[:2]
         else:
             image = msg  # Keep raw conversion deferred until an exact pair is available.
             height, width = msg.height, msg.width
-        self.metrics.update(rgb_width=width, rgb_height=height)
+        self._metric_set(rgb_width=width, rgb_height=height)
         self.receive('rgb', msg.header, (msg.header, image))
 
     def receive(self, kind, header, payload):
         key = (header.stamp.sec, header.stamp.nanosec, header.frame_id)
         pair = self.pairs.push(kind, key, payload)
         if pair is not None:
-            self.metrics['paired']+=1
+            self._metric_inc('paired')
             self.process_pair(*pair)
 
     def save_metrics(self):
-        data=dict(self.metrics,unmatched_dropped=self.pairs.dropped,
-                  monitoring_interval_s=time.monotonic() - self.monitoring_start,
-                  pending_rgb=len(self.pairs.rgb),pending_depth=len(self.pairs.depth),
-                  synchronization='Exact acquisition stamp and optical frame; either arrival order')
+        with self._metrics_lock:
+            data=dict(self.metrics,unmatched_dropped=self.pairs.dropped,
+                      monitoring_interval_s=time.monotonic() - self.monitoring_start,
+                      pending_rgb=len(self.pairs.rgb),pending_depth=len(self.pairs.depth),
+                      synchronization='Exact acquisition stamp and optical frame; either arrival order')
         temp=self.output_dir/'perception_metrics.tmp.json'
         temp.write_text(json.dumps(data,indent=2));temp.replace(self.output_dir/'perception_metrics.json')
 
@@ -175,12 +231,12 @@ class ArucoDepth(Node):
                 self._publish_weak_cue(header, gray, corners, rejected)
             return
         if ids is not None:
-            self.metrics['candidates'] += len(ids)
+            self._metric_inc('candidates', len(ids))
         try:
             tf = self.tf.lookup_transform('odom', header.frame_id,
                                           rclpy.time.Time.from_msg(header.stamp))
         except TransformException:
-            self.metrics['tf_failed']+=1
+            self._metric_inc('tf_failed')
             if self.weak_cue_pub is not None:
                 self._publish_weak_cue(header, gray, corners, rejected)
             return
@@ -188,7 +244,7 @@ class ArucoDepth(Node):
         if can_retry:
             quat = np.array([q.x, q.y, q.z, q.w])
             if not np.isfinite([t.x, t.y, t.z]).all() or not np.isclose(np.linalg.norm(quat), 1., atol=.001):
-                self.metrics['tf_failed'] += 1
+                self._metric_inc('tf_failed')
                 return
         optical_up=transform_point([0.,0.,1.],[0.,0.,0.],[-q.x,-q.y,-q.z,q.w])
         def validate(corners, ids, gray, rejected_ids, reject_prefix):
@@ -220,7 +276,8 @@ class ArucoDepth(Node):
                     qualified_quads.append(c)
                 if self.phone_gate:
                     for key,flag in [('phone_candidate',phone),('phone_multiview',qualified)]:
-                        self.metrics[key]=self.metrics.get(key,0)+int(flag)
+                        if flag:
+                            self._metric_inc(key)
                 normal = transform_point(geometry['normal'], [0,0,0], [q.x,q.y,q.z,q.w])
                 if timestamp-self.last_sample.get(int(mid), -100.) >= 1.:
                     self.last_sample[int(mid)] = timestamp
@@ -240,8 +297,9 @@ class ArucoDepth(Node):
                     size_m=geometry['size_m'], normal_odom=normal.tolist(),
                     phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides))
                 out.markers.append(m)
-                self.metrics['observations']+=1
-                self.metrics['provisional']+=int(quiet_sides<3 or geometry['minimum_edge_px']<21.)
+                self._metric_inc('observations')
+                if quiet_sides<3 or geometry['minimum_edge_px']<21.:
+                    self._metric_inc('provisional')
                 if float(p[2]) < self.best_depth.get(int(mid), float('inf')):
                     self.best_depth[int(mid)] = float(p[2])
                     cv2.imwrite(str(self.output_dir/f'detection_{mid}.png'), annotated)
@@ -257,36 +315,45 @@ class ArucoDepth(Node):
             # The native depth lift needs nine valid pixels even for one candidate.
             usable = np.isfinite(depth) & (depth > .15) & (depth < 10.)
             if np.count_nonzero(usable) >= 9:
-                started = time.monotonic()
-                restored, gate = self.restore(image, self.k)
-                key = 'motion_rgb_' + gate['status']
-                self.metrics[key] = self.metrics.get(key, 0) + 1
-                if restored is not None:
-                    alt_gray = cv2.cvtColor(restored, cv2.COLOR_BGR2GRAY)
-                    alt_corners, alt_ids, alt_rejected = detect(alt_gray)
-                    if alt_ids is not None:
-                        self.metrics['candidates'] += len(alt_ids)
-                        alternate = validate(alt_corners, alt_ids, alt_gray, self.restored_rejected,
-                                             'motion_rgb_rejected')
-                        published = alternate[0].markers
-                        retry = dict(stamp=timestamp, raw=alt_ids.flatten().tolist(), gate=gate,
-                                     processing_ms=(time.monotonic()-started)*1000,
-                                     published=[m.id for m in published], quality=[])
-                        for m in published:
-                            meta = json.loads(m.text)
-                            if meta['quiet_zone_passed'] and meta['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX:
-                                retry['quality'].append(m.id)
-                            if m.id not in self.saved_restored_ids:
-                                name = self.output_dir / f'motion_rgb_original_{m.id}'
-                                if not cv2.imwrite(str(name.with_suffix('.png')), image):
-                                    raise OSError(f'Could not save {name}.png')
-                                np.save(str(name.with_suffix('.npy')), depth)
-                                self.saved_restored_ids.add(m.id)
-                        with (self.output_dir/'motion_rgb.jsonl').open('a') as handle:
-                            handle.write(json.dumps(retry)+'\n')
-                        if published or result is None:
-                            result = alternate
-                            gray, corners, rejected = alt_gray, alt_corners, alt_rejected
+                yaw_rate_z = self._yaw_rate_at(header.stamp)
+                now_mono = time.monotonic()
+                gyro_skip = (yaw_rate_z is not None
+                             and not (4. <= abs(yaw_rate_z) * float(self.k[0, 0]) * 0.025 <= 32.))
+                if (not gyro_skip and self.motion_retry_min_interval > 0
+                        and now_mono - self._last_motion_retry < self.motion_retry_min_interval):
+                    self._metric_inc('motion_rgb_throttled')
+                else:
+                    started = now_mono
+                    restored, gate = self.restore(image, self.k, yaw_rate_z=yaw_rate_z)
+                    if not gyro_skip:
+                        self._last_motion_retry = time.monotonic()
+                    self._metric_inc('motion_rgb_' + gate['status'])
+                    if restored is not None:
+                        alt_gray = cv2.cvtColor(restored, cv2.COLOR_BGR2GRAY)
+                        alt_corners, alt_ids, alt_rejected = detect(alt_gray)
+                        if alt_ids is not None:
+                            self._metric_inc('candidates', len(alt_ids))
+                            alternate = validate(alt_corners, alt_ids, alt_gray, self.restored_rejected,
+                                                 'motion_rgb_rejected')
+                            published = alternate[0].markers
+                            retry = dict(stamp=timestamp, raw=alt_ids.flatten().tolist(), gate=gate,
+                                         processing_ms=(time.monotonic()-started)*1000,
+                                         published=[m.id for m in published], quality=[])
+                            for m in published:
+                                meta = json.loads(m.text)
+                                if meta['quiet_zone_passed'] and meta['minimum_edge_px'] >= MIN_CONFIRM_EDGE_PX:
+                                    retry['quality'].append(m.id)
+                                if m.id not in self.saved_restored_ids:
+                                    name = self.output_dir / f'motion_rgb_original_{m.id}'
+                                    if not cv2.imwrite(str(name.with_suffix('.png')), image):
+                                        raise OSError(f'Could not save {name}.png')
+                                    np.save(str(name.with_suffix('.npy')), depth)
+                                    self.saved_restored_ids.add(m.id)
+                            with (self.output_dir/'motion_rgb.jsonl').open('a') as handle:
+                                handle.write(json.dumps(retry)+'\n')
+                            if published or result is None:
+                                result = alternate
+                                gray, corners, rejected = alt_gray, alt_corners, alt_rejected
         if result is None:
             if self.weak_cue_pub is not None:
                 self._publish_weak_cue(header, gray, corners, rejected)

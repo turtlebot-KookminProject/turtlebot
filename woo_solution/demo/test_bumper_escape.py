@@ -264,3 +264,31 @@ class BumperTests(unittest.TestCase):
         n.now.return_value = n.started + n.limit
         n._on_hazard(hazard('bump_right'))
         self.assertEqual(len(n.bumps), 1)
+
+    def test_lateral_escape_grid_step_from_inside_disk_not_falsely_cancelled(self):
+        e = self.n.bumper_escape
+        e.record((.22, 0.))
+        e.update((0., 0.))
+        # Lateral 5 cm grid step sideways from hit is allowed; stepping >= 2 cm inward is still blocked.
+        self.assertTrue(e.allowed((.01, .05))[0])
+        self.assertFalse(e.allowed((.05, .05))[0])
+
+    def test_failed_bumper_recovery_waypoint_is_rejected_for_next_retry(self):
+        n = self.n
+        n._on_hazard(hazard('bump_front_center'))
+        n._on_hazard(hazard())
+        r = self.recovery('retrace')
+        n.trail.back.return_value = []
+        n.map_msg, n.reposition_turn_radius = object(), .175
+        n.grid_info = Mock(return_value=(None, .05, (0., 0., 0.)))
+        first, second = (.303, -.530), (-.45, -.40)
+        n._reposition_spot = Mock(return_value=(first, .48))
+        n.navigate = Mock()
+        n._recovery_tick()
+        self.assertEqual(r['target'], first)
+        r['nav_status'] = 6
+        n._recovery_tick()
+        self.assertIn(first, n.bumper_escape.rejected_goals)
+        self.assertEqual(n._end_recovery.call_args.args[0], 'nav_status_6')
+        self.assertFalse(n.bumper_escape.allowed(first)[0])
+        self.assertTrue(n.bumper_escape.allowed(second)[0])

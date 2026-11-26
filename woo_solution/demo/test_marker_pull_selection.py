@@ -84,6 +84,15 @@ class MarkerPullSelectionTest(unittest.TestCase):
         self.arrived()
         self.assertIsNone(p.stale_view(42, self.weak))
 
+    def test_quality_track_without_new_acquisition_requires_different_viewpoint(self):
+        self.node.tracks = {23: dict(self.good, points=[self.target])}
+        self.node.pulls.dispatched(23, self.first)
+        self.node.pulls.finished(4, False, arrived_at=35.24)
+        self.candidates = [self.first, self.target + [1.7, 0]]
+        self.assertIsNone(self.select())
+        self.candidates = [self.first, self.other]
+        np.testing.assert_array_equal(self.select()[1], self.other)
+
 
 if __name__ == "__main__":
     unittest.main()

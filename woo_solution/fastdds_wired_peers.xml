@@ -4,8 +4,32 @@
      the first 4 participants (ports 7410-7416). List the unicast discovery port of participants 0-39 explicitly. -->
 <dds xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
     <profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+        <transport_descriptors>
+            <transport_descriptor>
+                <transport_id>tb4_shm</transport_id>
+                <type>SHM</type>
+                <segment_size>16777216</segment_size>
+                <maxMessageSize>4194304</maxMessageSize>
+            </transport_descriptor>
+            <transport_descriptor>
+                <transport_id>tb4_udp</transport_id>
+                <type>UDPv4</type>
+                <sendBufferSize>4194304</sendBufferSize>
+                <receiveBufferSize>4194304</receiveBufferSize>
+                <non_blocking_send>true</non_blocking_send>
+                <interfaceWhiteList><address>192.168.185.5</address></interfaceWhiteList>
+            </transport_descriptor>
+        </transport_descriptors>
         <participant profile_name="tb4_wired_peers" is_default_profile="true">
             <rtps>
+                <useBuiltinTransports>false</useBuiltinTransports>
+                <userTransports>
+                    <transport_id>tb4_shm</transport_id>
+                    <transport_id>tb4_udp</transport_id>
+                </userTransports>
+                <sendSocketBufferSize>4194304</sendSocketBufferSize>
+                <listenSocketBufferSize>4194304</listenSocketBufferSize>
+                <netmask_filter>OFF</netmask_filter>
                 <builtin>
                     <initialPeersList>
             <locator><udpv4><address>239.255.0.1</address><port>7400</port></udpv4></locator>

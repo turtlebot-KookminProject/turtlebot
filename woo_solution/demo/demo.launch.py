@@ -158,11 +158,15 @@ def setup(context):
                              arguments=[str(HERE / "mac_aruco/mac_aruco_depth.py")])
     else:
         detector_exec = dict(package="osp_tb4", executable="aruco_depth")
+    detector_params = {"use_sim_time": False, "output_dir": out,
+                       "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
+                       "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
+                       "rgb_compressed": transport == "rgbjpeg"}
+    depth_local_relay = os.environ.get("TB4_WIRED") == "1" and transport != "compressed"
+    if depth_local_relay:
+        detector_params["depth_local_relay"] = True
     detector = Node(**detector_exec, name="aruco_depth", output="screen",
-                    parameters=[{"use_sim_time": False, "output_dir": out,
-                                 "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
-                                 "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
-                                 "rgb_compressed": transport == "rgbjpeg"}], remappings=camera_remaps)
+                    parameters=[detector_params], remappings=camera_remaps)
     motion_session = None
     if (prefer_unvisited and os.environ.get('TB4_WIRED') == '1'
             and get('record') == 'true' and get('cmd_topic') == '/cmd_vel'):
@@ -172,6 +176,9 @@ def setup(context):
         actions.append(ExecuteProcess(
             cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'wired_motion_trace.py'),
                  out, motion_session], output='log', sigterm_timeout='12', sigkill_timeout='4'))
+    autopilot_remaps = ([(src, "/demo/depth_for_autopilot" if src == "/oakd/stereo/image_raw" else dst)
+                         for src, dst in camera_remaps]
+                        if depth_local_relay else camera_remaps)
     autopilot = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                      arguments=[str(HERE / "demo_autopilot.py")], name="autopilot", output="screen",
                      parameters=[{"use_sim_time": False, "output_dir": out, "autostart": False,
@@ -182,7 +189,7 @@ def setup(context):
                                   "debug_force_recovery_at": float(os.environ.get("TB4_FORCE_RECOVERY_AT", "-1")),
                                   "prior_dir": prior_dir, "room_scope": get("room_scope"),
                                   "view_rules": get("view_rules"), **extra_ap}],
-                     remappings=camera_remaps + [("/cmd_vel", "/demo/mission_stop_twist")])
+                     remappings=autopilot_remaps + [("/cmd_vel", "/demo/mission_stop_twist")])
     scan_wall = bool(prior_dir) and get("scan_wall") == "true"
     if get("prior_room") == "true" and get("scan_wall") == "true" and not prior_dir:
         raise RuntimeError("glass protection requested but studio prior map is unavailable")

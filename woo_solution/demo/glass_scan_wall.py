@@ -22,6 +22,7 @@ import json
 import math
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import rclpy
@@ -74,7 +75,7 @@ class GlassScanWall(Node):
         scan_in = str(self.declare_parameter("scan_in", "/scan").value)
         scan_out = str(self.declare_parameter("scan_out", "/demo/scan_walled").value)
         self.walls, self.locked_at = None, None
-        self.stats = dict(scans=0, walled_scans=0, clipped_beams=0, tf_exact=0, tf_latest=0, tf_failed=0, errors=0)
+        self.stats = dict(scans=0, walled_scans=0, clipped_beams=0, tf_exact=0, tf_composed=0, tf_latest=0, tf_failed=0, errors=0)
         self.tf = Buffer()
         self.tfl = TransformListener(self.tf, self)
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -99,18 +100,32 @@ class GlassScanWall(Node):
             self.walls = None
 
     def _map_laser(self, msg):
-        """(R, t) of the laser in map: at the scan stamp if already known, else the latest one.
+        """(R, t) of the laser in map: at the scan stamp if known, else map->odom(latest)*odom->laser(stamp), else latest.
 
         No waiting: the guard and the costmaps read this scan, and waiting for the transform at
-        the scan stamp added ~70 ms to every scan (VM node test). The latest pose is at most one
-        odom period (50 ms) old; a straight wall rotated about the laser keeps its distance, and
-        0.25 m/s x 50 ms is ~1 cm. The costmaps also hold the exact wall in the virtual layer.
+        the scan stamp added ~70 ms to every scan (VM node test). When SLAM has not yet published
+        map->odom for `msg.header.stamp`, composing the latest slow-changing map->odom with the
+        exact odom->laser at scan time eliminates turning smear without blocking.
         """
         frame = msg.header.frame_id
+        scan_stamp = rclpy.time.Time.from_msg(msg.header.stamp)
         try:
-            tr = self.tf.lookup_transform("map", frame, rclpy.time.Time.from_msg(msg.header.stamp))
+            tr = self.tf.lookup_transform("map", frame, scan_stamp)
             self.stats["tf_exact"] += 1
             return _rot(tr.transform.rotation), tr.transform.translation
+        except TransformException:
+            pass
+        try:
+            tr_mo = self.tf.lookup_transform("map", "odom", rclpy.time.Time()).transform
+            tr_ol = self.tf.lookup_transform("odom", frame, scan_stamp).transform
+            R_mo, R_ol = _rot(tr_mo.rotation), _rot(tr_ol.rotation)
+            R = R_mo @ R_ol
+            t_ol = np.array([tr_ol.translation.x, tr_ol.translation.y, tr_ol.translation.z])
+            t_mo = np.array([tr_mo.translation.x, tr_mo.translation.y, tr_mo.translation.z])
+            t_vec = R_mo @ t_ol + t_mo
+            self.stats["tf_exact"] += 1
+            self.stats["tf_composed"] += 1
+            return R, SimpleNamespace(x=float(t_vec[0]), y=float(t_vec[1]), z=float(t_vec[2]))
         except TransformException:
             pass
         try:
@@ -151,9 +166,11 @@ class GlassScanWall(Node):
 
     def save(self):
         try:
-            (self.out_dir / "scan_wall.json").write_text(json.dumps(dict(
+            tmp = self.out_dir / "scan_wall.tmp.json"
+            tmp.write_text(json.dumps(dict(
                 self.stats, active=self.walls is not None, wall_points=0 if self.walls is None else len(self.walls),
                 locked_at=self.locked_at)))
+            tmp.replace(self.out_dir / "scan_wall.json")
         except OSError:
             pass
 

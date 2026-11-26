@@ -169,7 +169,79 @@ def composed_case():
              bool(errs) and float(np.median(errs)) < 0.05),
             (f"delay with wall {np.median(lat) * 1000 if lat else -1:.0f} ms vs pass-through "
              f"{np.median(base_lat) * 1000 if base_lat else -1:.0f} ms (median)",
-             bool(lat) and bool(base_lat) and float(np.median(lat) - np.median(base_lat)) < 0.015)]
+             bool(lat) and bool(base_lat) and float(np.median(lat) - np.median(base_lat)) < 0.015),
+    ] + stale_map_odom_case()
+
+
+def stale_map_odom_case():
+    """When SLAM's map->odom updates slower than odom->laser, composition uses exact odom rotation."""
+    rclpy.init()
+    node = rclpy.create_node("scan_wall_tester3")
+    dtf = TransformBroadcaster(node)
+    latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    room_pub = node.create_publisher(String, "/demo/prior_room", latch)
+    scan_pub = node.create_publisher(LaserScan, "/scan", qos_profile_sensor_data)
+    got = []
+    node.create_subscription(LaserScan, "/demo/scan_walled", lambda m: got.append(m), qos_profile_sensor_data)
+    Path("/tmp/scan_wall.json").unlink(missing_ok=True)
+    proc = subprocess.Popen([sys.executable, str(HERE / "glass_scan_wall.py"), "--ros-args", "-p", "output_dir:=/tmp"])
+    walls = [[-2.0, y] for y in np.arange(-4.0, 4.01, 0.05)]
+    n, inc = 720, 2 * math.pi / 720
+    beams = -math.pi + inc * np.arange(n)
+    errs = []
+    sent_yaws = {}
+    try:
+        room_pub.publish(String(data=json.dumps(dict(locked=True, scope="glass", walls=walls))))
+        t0 = time.time()
+        while time.time() - t0 < 8.0:
+            now = time.time()
+            dt = now - t0
+            yaw = 0.7 * dt
+            now_ns = node.get_clock().now().nanoseconds
+            stamp = rclpy.time.Time(nanoseconds=now_ns).to_msg()
+            # Keep map->odom 1.0 s behind latest odom->laser_test so direct map->laser exact lookup
+            # requires extrapolation, forcing composition of map->odom(latest) * odom->laser(stamp).
+            mo = TransformStamped()
+            mo.header.stamp = rclpy.time.Time(nanoseconds=max(0, now_ns - 1_000_000_000)).to_msg()
+            mo.header.frame_id, mo.child_frame_id = "map", "odom"
+            mo.transform.rotation.w = 1.0
+            ol = TransformStamped()
+            ol.header.stamp = stamp
+            ol.header.frame_id, ol.child_frame_id = "odom", "laser_test"
+            ol.transform.rotation.z, ol.transform.rotation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+            dtf.sendTransform([mo, ol])
+            if dt > 2.5:
+                sent_yaws[now_ns] = yaw
+                m = LaserScan()
+                m.header.frame_id = "laser_test"
+                m.header.stamp = stamp
+                m.angle_min, m.angle_max, m.angle_increment = -math.pi, math.pi - inc, inc
+                m.range_min, m.range_max = 0.15, 12.0
+                m.ranges = [8.0] * n
+                scan_pub.publish(m)
+            rclpy.spin_once(node, timeout_sec=0.02)
+            while got:
+                s = got.pop(0)
+                r = np.asarray(s.ranges)
+                if np.any(r < 7.9):
+                    s_ns = s.header.stamp.sec * 1_000_000_000 + s.header.stamp.nanosec
+                    # Estimate scan send yaw via closest scan dt: recompute from exact test origin not needed if
+                    # we store sent timestamps in a dict.
+                    s_yaw = sent_yaws.get(s_ns)
+                    if s_yaw is not None:
+                        i = int(np.argmin(abs(((beams - (math.pi - s_yaw)) + math.pi) % (2 * math.pi) - math.pi)))
+                        errs.append(abs(r[i] - 2.0))
+            time.sleep(0.05)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+        node.destroy_node()
+        rclpy.try_shutdown()
+    st = json.loads(Path("/tmp/scan_wall.json").read_text()) if Path("/tmp/scan_wall.json").exists() else {}
+    return [(f"stale map->odom composed {st.get('tf_composed', 0)} of {st.get('walled_scans', 0)} scans "
+             f"(err {float(np.median(errs)) if errs else -1:.3f} m)",
+             st.get("tf_composed", 0) > 0 and st.get("tf_composed", 0) <= st.get("tf_exact", 0)
+             and bool(errs) and float(np.median(errs)) < 0.05)]
 
 
 if __name__ == "__main__":

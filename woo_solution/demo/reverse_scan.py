@@ -14,8 +14,15 @@ SCAN_TTL = 0.30
 REVERSE_DISTANCE = 0.09
 
 
-def rear_scan_reason(scan, transform):
-    """Empty string if each rear-sweep ray has a measured return past the envelope."""
+def rear_scan_reason(scan, transform, *, max_gap_m=0.0, max_unknown_ratio=0.0):
+    """Empty string if each rear-sweep ray has a measured return past the envelope.
+
+    When both `max_gap_m` and `max_unknown_ratio` are positive, narrow isolated
+    bad/missing returns inside the rear arc (never at the arc boundary, and only
+    when both adjacent beams report clear space at least 5 cm beyond the sweep
+    limit) are bridged up to `max_gap_m` provided total unknown rear rays stay
+    within `max_unknown_ratio`.
+    """
     q, tr = transform.rotation, transform.translation
     step = scan.angle_increment
     if not all(math.isfinite(x) for x in (
@@ -36,7 +43,7 @@ def rear_scan_reason(scan, transform):
     # From the scanner, intersect each ray with the outside of the padded
     # rear semicircle at the endpoint and its two tangent sides up to x=0.
     cx, cy = -REVERSE_DISTANCE - tr.x, -tr.y
-    unknown = False
+    rear_rays = []
     for i, measured in enumerate(scan.ranges):
         a = start + i*delta
         dx, dy = math.cos(a), math.sin(a)
@@ -52,10 +59,48 @@ def rear_scan_reason(scan, transform):
                 limit = max(t, limit)
         if limit <= 0:
             continue
+        theta = math.atan2(-dy, -dx)  # continuous angular coordinate centered on base_link rear (-x)
         if not math.isfinite(measured) or not scan.range_min <= measured <= scan.range_max:
-            unknown = True
+            rear_rays.append((theta, limit, False, None, False))
         elif measured <= limit:
             return "return_in_sweep"
         elif scan.range_min >= limit:
-            unknown = True
-    return "unobserved_sweep" if unknown else ""
+            rear_rays.append((theta, limit, False, None, True))
+        else:
+            rear_rays.append((theta, limit, True, float(measured), False))
+    unknown_count = sum(1 for _, _, clear, _, _ in rear_rays if not clear)
+    if not unknown_count:
+        return ""
+    if max_gap_m <= 0 or max_unknown_ratio <= 0 or not rear_rays:
+        return "unobserved_sweep"
+    if any(unbridgeable for _, _, clear, _, unbridgeable in rear_rays if not clear):
+        return "unobserved_sweep"
+    if unknown_count / len(rear_rays) > max_unknown_ratio:
+        return "unobserved_sweep"
+    rear_rays.sort(key=lambda item: item[0])
+    adj_limit = 1.5 * abs(step)
+    i = 0
+    while i < len(rear_rays):
+        if rear_rays[i][2]:
+            i += 1
+            continue
+        j = i
+        max_lim = rear_rays[i][1]
+        while (j + 1 < len(rear_rays) and not rear_rays[j + 1][2]
+               and (rear_rays[j + 1][0] - rear_rays[j][0]) <= adj_limit):
+            j += 1
+            max_lim = max(max_lim, rear_rays[j][1])
+        # Do not bridge across the open boundary of the rear sweep or a non-adjacent jump.
+        if i == 0 or j == len(rear_rays) - 1:
+            return "unobserved_sweep"
+        prev_ray, next_ray = rear_rays[i - 1], rear_rays[j + 1]
+        if ((rear_rays[i][0] - prev_ray[0]) > adj_limit
+                or (next_ray[0] - rear_rays[j][0]) > adj_limit):
+            return "unobserved_sweep"
+        if prev_ray[3] <= prev_ray[1] + 0.05 or next_ray[3] <= next_ray[1] + 0.05:
+            return "unobserved_sweep"
+        span = next_ray[0] - prev_ray[0]
+        if max_lim * span > max_gap_m:
+            return "unobserved_sweep"
+        i = j + 1
+    return ""

@@ -40,3 +40,18 @@ class CaptureTests(unittest.TestCase):
             self.assertIs(self.local.detectMarkers.call_args.args[0],self.gray)
         self.assertEqual(self.metrics['nano_requests_ok'],0)
         self.assertEqual(self.metrics['opencv_fallback_calls'],2)
+
+    def test_timeout_deadline_and_single_timeout_soft_backoff(self):
+        deadlines = []
+        def fake_exchange(meta, gray, end):
+            deadlines.append(end)
+            raise TimeoutError()
+        with patch('mac_aruco_depth.exchange', side_effect=fake_exchange):
+            t0 = __import__('time').monotonic()
+            self.detector.detectMarkers(self.gray)
+            self.assertGreaterEqual(deadlines[0] - t0, 0.22)
+            # First TimeoutError falls back once without locking out the next capture.
+            self.assertLessEqual(self.detector.retry_at, __import__('time').monotonic() + 0.01)
+            self.detector.begin(self.header)
+            self.detector.detectMarkers(self.gray)
+            self.assertGreater(self.detector.retry_at, __import__('time').monotonic() + 0.05)

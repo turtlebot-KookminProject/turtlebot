@@ -278,7 +278,8 @@ class DemoAutopilot(Autopilot):
         self.max_w = float(self.declare_parameter("max_angular", 0.5).value)
         self.origin_checked = False
         self.scan_w = float(self.declare_parameter("scan_angular", 0.0).value) or self.max_w
-        self.blur_w = float(self.declare_parameter("blur_angular", 0.35).value)
+        blur_param = float(self.declare_parameter("blur_angular", -1.0).value)
+        self.blur_w = min(0.45, max(0.35, self.max_w + 0.07)) if blur_param < 0 else blur_param
         self.seen_range = float(self.declare_parameter("camera_seen_range", 3.0).value)
         # Inspection distance from the real camera_info (camera_framing.py); False = v13's 30 deg framing.
         self.real_framing = bool(self.declare_parameter("real_camera_framing", True).value)
@@ -2807,7 +2808,9 @@ class DemoAutopilot(Autopilot):
             m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.2, 0.2, 0.25
             arr.markers.append(m)
         self.blocked_viz.publish(arr)
-        (self.out / "blocked_zones.json").write_text(json.dumps(data, indent=2))
+        tmp_zones = self.out / "blocked_zones.tmp.json"
+        tmp_zones.write_text(json.dumps(data, indent=2))
+        tmp_zones.replace(self.out / "blocked_zones.json")
 
     # --- marker tracks in the map frame -------------------------------------
     def tf_point(self, xyz, source="odom", target="map"):
@@ -2839,8 +2842,9 @@ class DemoAutopilot(Autopilot):
         track["points"].extend(point for _, point in history)
         track["stamps"].clear()
         track["stamps"].extend(t for t, _ in history)
-        for key in ("quality_points", "quality_stamps", "normals", "sizes"):
-            track[key].clear()          # measured against the old position; confirmation starts over
+        for key in ("quality_points", "quality_stamps", "normals", "sizes", "quality_ranges"):
+            if key in track:
+                track[key].clear()          # measured against the old position; confirmation starts over
         try:
             robot = np.asarray(self.robot(), dtype=float)
             track["closest"] = float(min(np.linalg.norm(p[:2] - robot) for p in cluster))
@@ -2930,7 +2934,7 @@ class DemoAutopilot(Autopilot):
             self.outline_route.tick_dwell(self)
         # Hang watchdog: if the executor stops calling tick() for `hang_dump_after` s, write every
         # thread's stack to hang_traceback.txt in the run dir (C-level timer, no effect otherwise).
-        if self.hang_after > 0:
+        if self.hang_after > 0 and not self.finished:
             if self._hang_file is None:
                 self._hang_file = open(self.out / "hang_traceback.txt", "a")
             faulthandler.dump_traceback_later(self.hang_after, repeat=True, file=self._hang_file)
@@ -3306,6 +3310,7 @@ class DemoAutopilot(Autopilot):
             else:
                 self._end_recovery("no_trail_to_retrace", pose, now)
                 return
+            r["target"] = (float(target[0]), float(target[1]))
             self.navigate(target, math.atan2(target[1] - r["start"][1], target[0] - r["start"][0]), "recovery",
                           position_only=bool(escape and escape.hits))
             r["sent"] = True
@@ -3314,6 +3319,9 @@ class DemoAutopilot(Autopilot):
             if now - self.action_start > self.action_timeout:
                 self.cancel()
             return
+        if r.get("nav_status") != 4 and escape and escape.hits and r.get("target") is not None:
+            escape.rejected_goals.add(r["target"])
+            self.event("bumper_escape_waypoint_rejected", xy=list(r["target"]), nav_status=r.get("nav_status"))
         self._end_recovery("retraced" if r.get("nav_status") == 4 else f"nav_status_{r.get('nav_status')}", pose, now)
 
     def _end_recovery(self, outcome, pose, now):
@@ -3370,7 +3378,35 @@ class DemoAutopilot(Autopilot):
                        too_high_skipped=sorted(int(m) for m in self.too_high_skip),
                        track_reseed=self.track_reseed, track_reseeds=self.track_reseeds,
                        bump_walls=self.bump_walls.as_list() if self.bump_walls else [])
+        if getattr(self, "hang_after", 0) > 0:
+            faulthandler.cancel_dump_traceback_later()
         super().finish(reason)
+
+    def destroy_node(self):
+        faulthandler.cancel_dump_traceback_later()
+        hang_file = getattr(self, "_hang_file", None)
+        if hang_file is not None:
+            self._hang_file = None
+            try:
+                hang_file.close()
+            except OSError:
+                pass
+        step_timer = getattr(self, "step_timer", None)
+        if step_timer is not None:
+            self.step_timer = None
+            try:
+                step_timer.cancel()
+                self.destroy_timer(step_timer)
+            except Exception:
+                pass
+        tiers = getattr(self, "tiers", None)
+        if tiers is not None and getattr(tiers, "probe", None) is not None:
+            try:
+                tiers.probe.close()
+            except Exception:
+                pass
+            tiers.probe = None
+        return super().destroy_node()
 
     # --- speed-aware timeouts -----------------------------------------------
     # --- goal request bookkeeping: lost responses, Nav2 outages -----------------------------------

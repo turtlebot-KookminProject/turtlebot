@@ -34,7 +34,7 @@ def exchange(meta, gray, deadline):
                 if image or time.monotonic() >= deadline:
                     raise TimeoutError('invalid or late reply')
                 return response
-            except FileNotFoundError:
+            except (FileNotFoundError, EOFError):
                 time.sleep(.002)
         raise TimeoutError('Mac marker detection timed out')
     finally:
@@ -56,6 +56,7 @@ class MacNano:
 
     def detectMarkers(self, gray):
         metrics = self.node.metrics
+        lock = getattr(self.node, '_metrics_lock', None)
         self.attempt += 1
         started = time.monotonic()
         if started >= self.retry_at:
@@ -63,7 +64,7 @@ class MacNano:
             variant = 'original' if self.attempt == 1 else 'restored'
             shape = list(gray.shape)
             try:
-                reply = exchange(dict(key=key, variant=variant, shape=shape), gray, started + .15)
+                reply = exchange(dict(key=key, variant=variant, shape=shape), gray, started + .25)
                 if (reply['key'] != key or reply['variant'] != variant or reply['shape'] != shape
                         or len(reply['markers']) > 256):
                     raise ValueError('mismatched frame')
@@ -77,17 +78,34 @@ class MacNano:
                     ids.append(mid)
                 elapsed = (time.monotonic()-started)*1000.
                 self.failures = 0
-                metrics['nano_requests_ok'] += 1
-                metrics['nano_roundtrip_ms_last'] = round(elapsed,2)
-                metrics['nano_roundtrip_ms_max'] = max(metrics['nano_roundtrip_ms_max'], round(elapsed,2))
-                metrics['nano_host_ms_last'] = round(float(reply['ms']),2)
+                if lock is not None:
+                    with lock:
+                        metrics['nano_requests_ok'] += 1
+                        metrics['nano_roundtrip_ms_last'] = round(elapsed,2)
+                        metrics['nano_roundtrip_ms_max'] = max(metrics['nano_roundtrip_ms_max'], round(elapsed,2))
+                        metrics['nano_host_ms_last'] = round(float(reply['ms']),2)
+                else:
+                    metrics['nano_requests_ok'] += 1
+                    metrics['nano_roundtrip_ms_last'] = round(elapsed,2)
+                    metrics['nano_roundtrip_ms_max'] = max(metrics['nano_roundtrip_ms_max'], round(elapsed,2))
+                    metrics['nano_host_ms_last'] = round(float(reply['ms']),2)
                 return corners, np.array(ids,np.int32).reshape(-1,1) if ids else None, []
             except (OSError, EOFError, ValueError, TypeError, KeyError) as exc:
                 self.failures = min(self.failures+1, 5)
-                self.retry_at = time.monotonic() + .08 * 2**(self.failures-1)
-                metrics['nano_request_errors'] += 1
-                metrics['nano_last_error'] = type(exc).__name__
-        metrics['opencv_fallback_calls'] += 1
+                delay = 0.0 if isinstance(exc, TimeoutError) and self.failures == 1 else .08 * 2**(self.failures-1)
+                self.retry_at = time.monotonic() + delay
+                if lock is not None:
+                    with lock:
+                        metrics['nano_request_errors'] += 1
+                        metrics['nano_last_error'] = type(exc).__name__
+                else:
+                    metrics['nano_request_errors'] += 1
+                    metrics['nano_last_error'] = type(exc).__name__
+        if lock is not None:
+            with lock:
+                metrics['opencv_fallback_calls'] += 1
+        else:
+            metrics['opencv_fallback_calls'] += 1
         if self.fallback is not None:
             return self.fallback.detectMarkers(gray)
         return cv2.aruco.detectMarkers(gray, self.node.dictionary, parameters=self.node.params)
@@ -105,9 +123,12 @@ class MacArucoDepth(ArucoDepth):
     def __init__(self):
         super().__init__()
         self.detector = MacNano(self, self.detector)
-        self.metrics.update(detector='mac_aruco_nano', dictionary='DICT_ARUCO_ORIGINAL',
-                            nano_requests_ok=0, nano_request_errors=0, opencv_fallback_calls=0,
-                            nano_roundtrip_ms_max=0., superseded_pairs=0, pairs_processed=0)
+        with self._metrics_lock:
+            self.metrics.update(detector='mac_aruco_nano', dictionary='DICT_ARUCO_ORIGINAL',
+                                nano_requests_ok=0, nano_request_errors=0, opencv_fallback_calls=0,
+                                nano_roundtrip_ms_max=0., nano_roundtrip_ms_last=0., nano_host_ms_last=0.,
+                                nano_last_error=None, superseded_pairs=0, pairs_processed=0,
+                                stale_pairs=0, pair_errors=0)
         self.pending_pair = None
         self.condition = Condition()
         self.closing = False
@@ -119,11 +140,11 @@ class MacArucoDepth(ArucoDepth):
             stamp = rgb[0].stamp.sec + rgb[0].stamp.nanosec * 1e-9
             age = self.get_clock().now().nanoseconds * 1e-9 - stamp
             if age > 0.5:
-                self.metrics["stale_pairs"] = self.metrics.get("stale_pairs", 0) + 1
+                self._metric_inc('stale_pairs')
                 return
         with self.condition:
             if self.pending_pair is not None:
-                self.metrics['superseded_pairs'] += 1
+                self._metric_inc('superseded_pairs')
             self.pending_pair = (rgb, dep)
             self.condition.notify()
 
@@ -138,9 +159,9 @@ class MacArucoDepth(ArucoDepth):
             self.detector.begin(rgb[0])
             try:
                 super().process_pair(rgb, dep)
-                self.metrics['pairs_processed'] += 1
+                self._metric_inc('pairs_processed')
             except Exception as exc:
-                self.metrics['pair_errors'] = self.metrics.get('pair_errors', 0) + 1
+                self._metric_inc('pair_errors')
                 self.get_logger().error(f'RGB-D processing failed: {exc}')
 
     def destroy_node(self):

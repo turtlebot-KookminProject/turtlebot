@@ -58,11 +58,11 @@ def main(run, session):
                 if probe is not None and now >= next_ping:
                     try:
                         probe.stdin.write(b'.')
-                    except BrokenPipeError:
+                    except (BrokenPipeError, OSError):
                         pass  # poll() collects the exit and schedules reconnection
                     next_ping = now+2.
                 if fetch is not None and fetch.poll() is not None:
-                    if fetch.returncode == 0 and tmp.stat().st_size:
+                    if fetch.returncode == 0 and tmp.exists() and tmp.stat().st_size:
                         save_snapshot(run, tmp)
                     else:
                         event('create3_snapshot_failed', code=fetch.returncode)
@@ -80,9 +80,12 @@ def main(run, session):
                 with tmp.open('wb') as out:
                     fetch = subprocess.Popen(FETCH, stdin=subprocess.DEVNULL, stdout=out, stderr=log)
             if probe is not None:
-                probe.stdin.close()
+                try:
+                    probe.stdin.close()
+                except OSError:
+                    pass
             try:
-                if fetch.wait(timeout=7) == 0 and tmp.stat().st_size:
+                if fetch.wait(timeout=7) == 0 and tmp.exists() and tmp.stat().st_size:
                     save_snapshot(run, tmp)
                 else:
                     event('create3_final_snapshot_failed', code=fetch.returncode)

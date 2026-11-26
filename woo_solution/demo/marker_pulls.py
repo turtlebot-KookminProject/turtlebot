@@ -57,8 +57,8 @@ class PullLedger:
         return None
 
     def stale_view(self, mid, track):
-        """Return the reached viewpoint if a weak track has no newer acquisition."""
-        if mid not in self.arrivals or track["quality_points"]:
+        """Return the reached viewpoint if an unconfirmed track has no newer acquisition."""
+        if mid not in self.arrivals:
             return None
         xy, arrived_at = self.arrivals[mid]
         if track["stamps"] and track["stamps"][-1] > arrived_at:

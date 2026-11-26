@@ -152,6 +152,35 @@ class DetectorTest(unittest.TestCase):
         node.process_pair.assert_called_once_with((rgb.header, rgb), self.depth)
         self.assertEqual(node.metrics['rgb_width'], 640)
 
+    def test_motion_retry_uses_odom_gyro_gate_and_rate_cap(self):
+        self.params.update(rgb_compressed=False, motion_published_retry=True, motion_retry_min_interval_s=0.20)
+        odometry = SimpleNamespace(Odometry=object)
+        with patch.dict(sys.modules, {'nav_msgs': SimpleNamespace(msg=odometry), 'nav_msgs.msg': odometry}):
+            node = self.detector()
+        node.info(SimpleNamespace(k=[1000., 0., 640., 0., 1000., 360., 0., 0., 1.]))
+        frame = np.full((720, 1280, 3), 240, np.uint8)
+        depth = SimpleNamespace(header=header(), height=360, width=640, encoding='16UC1')
+        node.bridge.imgmsg_to_cv2.side_effect = lambda msg, desired_encoding=None: (
+            frame if desired_encoding == 'bgr8' else np.full((360, 640), 1000, np.uint16))
+        node.tf.lookup_transform.return_value.transform = SimpleNamespace(
+            translation=SimpleNamespace(x=0., y=0., z=0.), rotation=SimpleNamespace(x=0., y=0., z=0., w=1.))
+        # Stationary robot: gyro gate rejects instantaneously without calling _estimate.
+        h1 = header(ns=500_000_000)
+        dep1 = SimpleNamespace(header=h1, height=360, width=640, encoding='16UC1')
+        node._on_odom(SimpleNamespace(header=h1, twist=SimpleNamespace(twist=SimpleNamespace(angular=SimpleNamespace(z=0.0)))))
+        node.process_pair((h1, SimpleNamespace(header=h1, width=1280, height=720)), dep1)
+        self.assertEqual(node.metrics.get('motion_rgb_gyro_gate'), 1)
+        self.assertEqual(node.metrics.get('motion_rgb_throttled', 0), 0)
+        # Turning robot: passes yaw_rate_z and throttles immediate back-to-back retry at 20 Hz.
+        h2 = header(ns=600_000_000)
+        dep2 = SimpleNamespace(header=h2, height=360, width=640, encoding='16UC1')
+        h3 = header(ns=650_000_000)
+        dep3 = SimpleNamespace(header=h3, height=360, width=640, encoding='16UC1')
+        node._on_odom(SimpleNamespace(header=h2, twist=SimpleNamespace(twist=SimpleNamespace(angular=SimpleNamespace(z=0.30)))))
+        node.process_pair((h2, SimpleNamespace(header=h2, width=1280, height=720)), dep2)
+        node.process_pair((h3, SimpleNamespace(header=h3, width=1280, height=720)), dep3)
+        self.assertEqual(node.metrics.get('motion_rgb_throttled'), 1)
+
 
 class LaunchTest(unittest.TestCase):
     def test_transports_with_custom_base_topics(self):
@@ -191,6 +220,26 @@ class LaunchTest(unittest.TestCase):
                         self.assertIn(('in/compressed', '/custom/rgb/compressed'), nodes['rgb_decompress']['remappings'])
                         self.assertIn(('in/compressedDepth', '/custom/depth/compressedDepth'),
                                       nodes['depth_decompress']['remappings'])
+
+    def test_wired_depth_local_relay(self):
+        modules = {name: Mock() for name in (
+            'ament_index_python.packages', 'launch', 'launch.actions', 'launch.event_handlers',
+            'launch.events', 'launch.launch_description_sources', 'launch.substitutions', 'launch_ros.actions')}
+        modules['ament_index_python.packages'].get_package_share_directory.return_value = '/share/slam_toolbox'
+        modules['launch.substitutions'].LaunchConfiguration.side_effect = lambda key: SimpleNamespace(
+            perform=lambda context: context[key])
+        defaults = {}
+        modules['launch.actions'].DeclareLaunchArgument.side_effect = lambda key, **kw: defaults.update(
+            {key: kw.get('default_value')})
+        make_node = modules['launch_ros.actions'].Node
+        with patch.dict(sys.modules, modules), patch.dict(os.environ, TB4_AUTOPILOT_PARAMS='{}', TB4_WIRED='1'):
+            launch = runpy.run_path(str(Path(__file__).with_name('demo.launch.py')))
+            launch['generate_launch_description']()
+            launch['setup'](dict(defaults, camera_transport='rgbjpeg', run_dir='/tmp/test'))
+            nodes = {call.kwargs['name']: call.kwargs for call in make_node.call_args_list}
+            self.assertIs(nodes['aruco_depth']['parameters'][0]['depth_local_relay'], True)
+            ap_remaps = dict(nodes['autopilot']['remappings'])
+            self.assertEqual(ap_remaps['/oakd/stereo/image_raw'], '/demo/depth_for_autopilot')
 
 
 if __name__ == '__main__':

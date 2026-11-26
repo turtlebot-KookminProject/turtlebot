@@ -48,7 +48,7 @@ def ros_modules():
         'rclpy.clock': 'Clock ClockType', 'rclpy.qos': 'QoSProfile DurabilityPolicy ReliabilityPolicy qos_profile_sensor_data',
         'cv_bridge': 'CvBridge', 'sensor_msgs.msg': 'Image CameraInfo PointCloud2',
         'sensor_msgs_py': 'point_cloud2', 'geometry_msgs.msg': 'PoseStamped Twist TwistStamped',
-        'nav_msgs.msg': 'OccupancyGrid Odometry', 'nav2_msgs.action': 'NavigateToPose Spin',
+        'nav_msgs.msg': 'OccupancyGrid Odometry Path', 'nav2_msgs.action': 'NavigateToPose Spin',
         'std_msgs.msg': 'String Bool Header', 'std_srvs.srv': 'Trigger',
         'tf2_ros': 'Buffer TransformListener TransformException', 'visualization_msgs.msg': 'Marker MarkerArray',
         'lifecycle_msgs.msg': 'State', 'lifecycle_msgs.srv': 'GetState',
@@ -345,6 +345,37 @@ class ReacquireTests(unittest.TestCase):
                 for point in (xy, other):
                     self.assertTrue(line_of_sight(grid, res, origin, point, target[:2]))
                     self.assertTrue(safe_grid(grid, res, observer, origin)[world_to_cell(point, res, origin)])
+
+    def test_far_noisy_quality_views_do_not_corrupt_near_estimate_or_confirm(self):
+        n = self.node()
+        # Robot at origin sees marker at ~5 m with 0.45 m far-range stereo offset (< 0.6 m gate)
+        n.tf.lookup_transform.side_effect = lambda a, b, s: transform()
+        self.feed(n, *(observation(90. + .3 * i, x=5.0, y=.45) for i in range(6)))
+        self.assertFalse(n.tracks[27]['confirmed'])
+        # Robot drives to (3.8, 0.0) so capture range is 1.2 m and gets 5 crisp views at (5.0, 0.0)
+        n.tf.lookup_transform.side_effect = lambda a, b, s: transform(3.8, 0.) if b == 'base_link' else transform()
+        self.feed(n, *(observation(95. + .25 * i, x=5.0, y=0.0) for i in range(5)))
+        t = n.tracks[27]
+        self.assertTrue(t['confirmed'])
+        est = n.point_estimate(t)
+        self.assertAlmostEqual(float(est[0]), 5.0, delta=0.02)
+        self.assertAlmostEqual(float(est[1]), 0.0, delta=0.02)
+
+    def test_approach_cache_holds_multiple_targets_across_robot_motion(self):
+        n = self.node()
+        with patch.object(base, 'approach_goal', side_effect=[np.array([2., 0.]), np.array([0., 2.]), np.array([2., 0.])]) as ag:
+            grid, res, origin = n.grid_info()
+            g1 = base.Autopilot.approach(n, grid, res, origin, np.array([0., 0.]), np.array([3., 0.]))
+            g2 = base.Autopilot.approach(n, grid, res, origin, np.array([0., 0.]), np.array([0., 3.]))
+            # Within 0.45 m motion on same map_version, both targets hit cache without recomputation
+            g1_hit = base.Autopilot.approach(n, grid, res, origin, np.array([0.2, 0.]), np.array([3., 0.]))
+            g2_hit = base.Autopilot.approach(n, grid, res, origin, np.array([0.2, 0.]), np.array([0., 3.]))
+            self.assertEqual(ag.call_count, 2)
+            np.testing.assert_array_equal(g1, g1_hit)
+            np.testing.assert_array_equal(g2, g2_hit)
+            n.map_version += 1
+            base.Autopilot.approach(n, grid, res, origin, np.array([0.2, 0.]), np.array([3., 0.]))
+            self.assertEqual(ag.call_count, 3)
 
 
 if __name__ == '__main__':

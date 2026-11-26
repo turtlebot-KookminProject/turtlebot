@@ -112,7 +112,8 @@ class Autopilot(Node):
         self.last_depth = -100.
         self.last_full_scan = -100.
         self.timings = {}
-        self.approach_cache = None
+        self.approach_cache = {}
+        self._approach_cache_version = -1
         self.map_version = 0
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
@@ -214,20 +215,43 @@ class Autopilot(Node):
         return value
 
     def approach(self, grid, resolution, origin, robot, target, normal=None, standoff=1.1,bearing=0.):
-        geometry_key = (None if normal is None else tuple(np.round(normal, 1)), round(standoff, 1),bearing)
-        if self.approach_cache is not None:
-            version, when, previous_robot, previous_target, previous_geometry, goal = self.approach_cache
-            if (version == self.map_version and self.now()-when < 1.
-                    and np.linalg.norm(robot-previous_robot) < .12
-                    and np.linalg.norm(target-previous_target) < .08 and geometry_key == previous_geometry):
+        if self._approach_cache_version != self.map_version:
+            self.approach_cache.clear()
+            self._approach_cache_version = self.map_version
+        robot_xy = np.asarray(robot, float)
+        target_xy = np.asarray(target, float)
+        geometry_key = (None if normal is None else tuple(np.round(normal, 1)), round(standoff, 1), bearing)
+        cache_key = (round(float(target_xy[0]), 1), round(float(target_xy[1]), 1), geometry_key)
+        now = self.now()
+        entry = self.approach_cache.get(cache_key)
+        if entry is not None:
+            when, previous_robot, previous_target, goal = entry
+            ttl = 2.5 if goal is not None else 1.0
+            max_move = .45 if goal is not None else .25
+            if (now - when < ttl and np.linalg.norm(robot_xy - previous_robot) < max_move
+                    and np.linalg.norm(target_xy - previous_target) < .08):
                 return goal
         goal = self.measured('approach', lambda: approach_goal(
             grid, resolution, origin, robot, target, standoff=standoff,
             require_visibility=self.adaptive, surface_normal=normal,view_bearing=bearing))
-        self.approach_cache = (self.map_version, self.now(), robot.copy(), target.copy(), geometry_key, goal)
+        if len(self.approach_cache) >= 16:
+            self.approach_cache.pop(next(iter(self.approach_cache)))
+        self.approach_cache[cache_key] = (now, robot_xy.copy(), target_xy.copy(), goal)
         return goal
 
+    @staticmethod
+    def _near_quality_indices(track, max_range=2.5):
+        ranges = track.get('quality_ranges')
+        qpts = track.get('quality_points') or ()
+        if not ranges or len(ranges) != len(qpts):
+            return []
+        return [i for i, r in enumerate(ranges) if r <= max_range]
+
     def point_estimate(self, track):
+        near_idx = self._near_quality_indices(track)
+        if len(near_idx) >= 3:
+            pts = np.asarray(track['quality_points'])
+            return np.median(pts[near_idx], axis=0)
         points = track['quality_points'] if len(track['quality_points']) >= 5 else track['points']
         return np.median(points, axis=0)
 
@@ -314,7 +338,7 @@ class Autopilot(Node):
             xyz = np.array([p.x, p.y, p.z])
             tr = self.tracks.setdefault(m.id, dict(points=deque(maxlen=60), stamps=deque(maxlen=60),
                 quality_points=deque(maxlen=60), quality_stamps=deque(maxlen=60),
-                normals=deque(maxlen=30), sizes=deque(maxlen=30),
+                quality_ranges=deque(maxlen=60), normals=deque(maxlen=30), sizes=deque(maxlen=30),
                 confirmed=False, closest=float('inf'), quality_closest=float('inf'),attempt_count=0))
             if tr['points'] and np.linalg.norm(xyz-np.median(tr['points'], axis=0)) > .6:
                 continue
@@ -349,15 +373,30 @@ class Autopilot(Node):
                         distance = max(distance, self.capture_ranges.get((m.id, key), math.inf))
                         if distance <= 1.9:
                             tr['near_quality_stamp'] = ts
+                    tr.setdefault('quality_ranges', deque(maxlen=60)).append(distance)
                     tr['quality_closest'] = min(tr['quality_closest'], distance)
-            if len(tr['quality_points']) >= 5 and tr['quality_stamps'][-1]-tr['quality_stamps'][0] >= .8:
-                points = np.asarray(tr['quality_points'])
-                spread = float(np.median(np.linalg.norm(points-np.median(points, axis=0), axis=1)))
-                # Leave 10 cm for RGB-D/SLAM error and callback timing, rather
-                # than confirming at an estimated 1.997 m but physically 2.005 m.
-                if spread <= .15 and tr['quality_closest'] <= 1.9 and not tr['confirmed']:
+            if not tr['confirmed'] and len(tr['quality_points']) >= 5:
+                confirm_obs = None
+                if tr['quality_stamps'][-1]-tr['quality_stamps'][0] >= .8 and tr['quality_closest'] <= 1.9:
+                    points = np.asarray(tr['quality_points'])
+                    spread = float(np.median(np.linalg.norm(points-np.median(points, axis=0), axis=1)))
+                    # Leave 10 cm for RGB-D/SLAM error and callback timing, rather
+                    # than confirming at an estimated 1.997 m but physically 2.005 m.
+                    if spread <= .15:
+                        confirm_obs = len(points)
+                if confirm_obs is None:
+                    near_idx = self._near_quality_indices(tr)
+                    if len(near_idx) >= 5:
+                        qstamps = np.asarray(tr['quality_stamps'])[near_idx]
+                        qranges = np.asarray(tr['quality_ranges'])[near_idx]
+                        if qstamps[-1] - qstamps[0] >= .8 and float(qranges.min()) <= 1.9:
+                            npts = np.asarray(tr['quality_points'])[near_idx]
+                            nspread = float(np.median(np.linalg.norm(npts - np.median(npts, axis=0), axis=1)))
+                            if nspread <= .15:
+                                confirm_obs = len(npts)
+                if confirm_obs is not None:
                     tr['confirmed'] = True
-                    self.event('target_confirmed', id=m.id, observations=len(points), closest=tr['quality_closest'])
+                    self.event('target_confirmed', id=m.id, observations=confirm_obs, closest=tr['quality_closest'])
                     self.pending_structures.append(m.id)
                     if not (self.action_kind=='scan' and self.scan_is_full and self.now()-self.action_start<30.):
                         self.need_scan=True
@@ -372,7 +411,13 @@ class Autopilot(Node):
             if track['confirmed'] or not stamps:
                 continue
             points = np.asarray(track['quality_points'])
-            if np.median(np.linalg.norm(points - np.median(points, axis=0), axis=1)) <= .15:
+            ok = np.median(np.linalg.norm(points - np.median(points, axis=0), axis=1)) <= .15
+            if not ok:
+                near_idx = self._near_quality_indices(track)
+                if len(near_idx) >= 2:
+                    npts = points[near_idx]
+                    ok = np.median(np.linalg.norm(npts - np.median(npts, axis=0), axis=1)) <= .15
+            if ok:
                 tracks.append(mid)
         return sorted(tracks, key=lambda mid: (-self.tracks[mid]['quality_stamps'][-1], mid))
 

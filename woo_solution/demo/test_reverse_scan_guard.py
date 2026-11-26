@@ -55,6 +55,30 @@ class GeometryTests(unittest.TestCase):
             s.ranges[539] = value
             self.assertEqual(rear_scan_reason(s, mount()), "unobserved_sweep")
 
+    def test_isolated_rear_beam_dropout_bridged_when_flanked_by_clear_space(self):
+        tr = mount()
+        for value in [float("inf"), float("nan"), 0., 13.]:
+            s = scan()
+            for idx in range(538, 541):
+                s.ranges[idx] = value  # ~1.5 cm gap at 0.30 m radius
+            self.assertEqual(rear_scan_reason(s, tr, max_gap_m=0.025, max_unknown_ratio=0.15), "")
+        wide = scan()
+        for idx in range(525, 545):
+            wide.ranges[idx] = float("inf")  # >= 3 cm wide gap stays blocked
+        self.assertEqual(rear_scan_reason(wide, tr, max_gap_m=0.025, max_unknown_ratio=0.15), "unobserved_sweep")
+        near_obs = scan()
+        near_obs.ranges[538] = 0.28  # clear of limit (~0.25) by only 3 cm (< 5 cm safety margin)
+        near_obs.ranges[539] = float("inf")
+        self.assertEqual(rear_scan_reason(near_obs, tr, max_gap_m=0.025, max_unknown_ratio=0.15), "unobserved_sweep")
+        hit = scan()
+        hit.ranges[538] = float("inf")
+        hit.ranges[539] = 0.24
+        self.assertEqual(rear_scan_reason(hit, tr, max_gap_m=0.025, max_unknown_ratio=0.15), "return_in_sweep")
+        noisy = scan()
+        for idx in range(420, 660, 2):  # > 15% of rear rays unknown
+            noisy.ranges[idx] = float("inf")
+        self.assertEqual(rear_scan_reason(noisy, tr, max_gap_m=0.025, max_unknown_ratio=0.15), "unobserved_sweep")
+
     def test_bad_coverage_and_plane(self):
         s = scan()
         s.ranges = [5.] * 200
@@ -119,7 +143,9 @@ class RelayTests(unittest.TestCase):
     def test_disable_or_stop_on_sensor_loss(self):
         node = self.relay(True)
         self.assertEqual(self.request(node), 0.)
-        node.on_scan(scan())
+        isolated = scan()
+        isolated.ranges[539] = float("inf")
+        node.on_scan(isolated)
         self.assertEqual(self.request(node), -.06)
         self.monotonic += .291  # deadline from acquisition, independent of another cmd
         node.check_reverse()
