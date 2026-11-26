@@ -143,6 +143,15 @@ class BumperTests(unittest.TestCase):
         self.assertFalse(e.path_conflict([(0., 0.), (-.20, 0.), (-.8, 0.)]))
         self.assertTrue(e.path_conflict([(0., 0.), (-.20, 0.), (.22, 0.)]))
 
+    def test_outward_path_tolerates_small_start_pose_difference(self):
+        e = self.n.bumper_escape
+        e.record((-.290278, .096101))
+        e.update((-.094, .002))
+        self.assertFalse(e.path_conflict([(-.106, .005), (-.13, -.05), (-.13, -.87)]))
+        self.assertTrue(e.path_conflict([(-.106, .005), (-.13, -.05), (-.29, .096)]))
+        e.update((-.06, .002))
+        self.assertTrue(e.path_conflict([(-.106, .005), (-.13, -.05), (-.13, -.87)]))
+
     def test_actual_rear_direction_checked_even_for_outward_breadcrumb(self):
         n = self.n
         n._on_hazard(hazard('bump_front_center'))

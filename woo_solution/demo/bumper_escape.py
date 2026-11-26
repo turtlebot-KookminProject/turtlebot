@@ -81,7 +81,13 @@ class BumperEscape:
         offset = np.clip(forward, 0., np.minimum(lengths, .35 - along[:count]))
         projections = bases + edges * (offset / lengths)[:, None]
         i = int(np.linalg.norm(projections - current, axis=1).argmin())
-        path = np.vstack((current, projections[i], pts[i+1:]))
+        # Nav2's start pose and the latest TF can differ slightly. Joining those
+        # positions creates an artificial segment that can point into a contact.
+        # Check a real offset, but ignore localization jitter under 3 cm.
+        if np.linalg.norm(current - projections[i]) <= .03:
+            path = np.vstack((projections[i], pts[i+1:]))
+        else:
+            path = np.vstack((current, projections[i], pts[i+1:]))
         return bool(self._unsafe_segments(path[:-1], path[1:]).any())
 
     def backed_clear(self):
