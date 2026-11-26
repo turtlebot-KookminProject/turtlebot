@@ -194,7 +194,16 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
     return out
 
 
-def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False):
+def transit_replan_mode(clutter_navigation):
+    mode = os.environ.get("TB4_TRANSIT_REPLAN", "periodic")
+    if mode not in ("periodic", "valid-path"):
+        raise ValueError("TB4_TRANSIT_REPLAN must be periodic or valid-path")
+    if mode == "valid-path" and clutter_navigation is not True:
+        raise ValueError("TB4_TRANSIT_REPLAN=valid-path requires a profile with clutter_navigation")
+    return mode
+
+
+def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False, replan="periodic"):
     """Give a plain frontier leg its own arrival heading tolerance."""
     import xml.etree.ElementTree as ET
 
@@ -210,6 +219,20 @@ def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False
     tree = ET.parse(inspection_tree)
     follow, = tree.findall('.//FollowPath')
     follow.set('goal_checker_id', 'transit_goal_checker')
+    if replan == "valid-path":
+        # Check at the existing cadence. Refresh periodically for cost changes
+        # that do not invalidate a route, such as updated visit penalties.
+        rate, = tree.findall(".//RateController")
+        planner, = list(rate)
+        rate.remove(planner)
+        fallback = ET.SubElement(rate, "Fallback", name="PlanOrKeepCurrentPath")
+        check = ET.SubElement(fallback, "ReactiveSequence", name="CanReusePath")
+        expiry = ET.SubElement(check, "Inverter")
+        ET.SubElement(expiry, "PathExpiringTimer", seconds="10.0", path="{path}")
+        goal = ET.SubElement(check, "Inverter")
+        ET.SubElement(goal, "GlobalUpdatedGoal")
+        ET.SubElement(check, "IsPathValid", path="{path}")
+        fallback.append(planner)
     path = directory / 'navigate_transit.xml'
     tree.write(path, encoding='utf-8')
     params = directory / 'nav2_clutter.yaml'

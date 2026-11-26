@@ -130,8 +130,10 @@ def setup(context):
         if studio_guard:
             extra_ap.setdefault('excluded_marker_id', 0)
     if clutter_navigation:
-        prepare_transit = run_path(str(HERE / 'make_params.py'))['prepare_transit']
-        nav_params, extra_ap['transit_tree'] = prepare_transit(run, nav_params, bt_xml, prefer_unvisited)
+        transit = run_path(str(HERE / 'make_params.py'))
+        replan = transit['transit_replan_mode'](clutter_navigation)
+        nav_params, extra_ap['transit_tree'] = transit['prepare_transit'](
+            run, nav_params, bt_xml, prefer_unvisited, replan)
         extra_ap['reposition_turn_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
 
     for pkg, name, remaps in SERVERS:

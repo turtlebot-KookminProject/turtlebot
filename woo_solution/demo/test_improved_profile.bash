@@ -59,7 +59,7 @@ PY
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 ln -s "$demo/improved_profile.bash" "$scratch/improved_profile.bash"
-start_args=(--speed 0.30 --max-w 0.30 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
+start_args=(--speed 0.306 --max-w 0.35 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
 check_start() {
   [[ $# == ${#expected[@]} ]] || exit 1
   local word

@@ -55,4 +55,5 @@ if [[ ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedGuard ]]; then
 else
   export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"
 fi
-TB4_IMPROVED_RUN=(--speed 0.30 --max-w 0.30 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
+# Use Create 3's normal-mode straight-line limit. Scan turns keep the lower camera rate of rotation.
+TB4_IMPROVED_RUN=(--speed 0.306 --max-w 0.35 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)

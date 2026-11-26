@@ -104,7 +104,7 @@ print(json.dumps(p))' "$1") || exit 2
     # Promote only the repeated-A/B demo condition; explicit overrides always win.
     TB4_AUTOPILOT_PARAMS=$("$PY" -B -c 'import json,os,sys
 sys.path.insert(0, sys.argv[1])
-from make_params import exploration_params
+from make_params import exploration_params, transit_replan_mode
 p=json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}")
 prior,rules,speed,full=sys.argv[2:6]; p.setdefault("furniture_end_looks",prior=="false" and rules in ("auto","v13") and float(speed)==.30 and full=="false" and (p.get("size_agnostic",False) or (p.get("marker_size_min",.15)==.15 and p.get("marker_size_max",.25)==.25)) and not p.get("face_views",False) and not p.get("fast_escape",False))
 try:
@@ -117,6 +117,7 @@ try:
         else:
             p["perimeter_second_loop"] = name == "--perimeter-second-loop"
     p.update(exploration_params(p))
+    transit_replan_mode(p.get("clutter_navigation", False))
 except ValueError as exc:
     raise SystemExit(str(exc))
 print(json.dumps(p))' "$DEMO" "$PRIOR" "$VIEWRULES" "$SPEED" "$FULL" "${STRATEGY_OPTS[@]}") || exit 2
@@ -145,7 +146,7 @@ print(json.dumps(enabled))') || exit 2
       "$FULL" "$ACCEPT" "$SPEED" "$MAXW" "$SCANW" "$LIMIT" "$CAMERA" "$RGB" "$DEPTH" "$INFO" "$ROS_DOMAIN_ID" "$RMW_IMPLEMENTATION" "$(hostname)" "$CMD_TOPIC" "$TARGETS" "$PRIOR" "$SCOPE" "$SCANWALL" "$VIEWRULES" "$FURNITURELOOKS" |
       "$PY" -B -c 'import json,os,sys
 sys.path.insert(0, sys.argv[1])
-from make_params import exploration_params
+from make_params import exploration_params, transit_replan_mode
 args = json.load(sys.stdin)
 over=json.loads(os.environ["TB4_AUTOPILOT_PARAMS"])
 args.update({k:over.get(k,v) for k,v in dict(phone_gate=False,size_agnostic=False,marker_size_min=.15,marker_size_max=.25,raised_costmap=False,raised_min_z=.30).items()})
@@ -155,6 +156,7 @@ if "reverse_scan_guard" in over:
     args["reverse_scan_guard"] = over["reverse_scan_guard"]
 args["mac_view_advisor"] = os.environ.get("TB4_MAC_ADVISOR") == "1"
 args["motion_published_retry"] = over.get("motion_published_retry", False)
+args["transit_replan"] = transit_replan_mode(over.get("clutter_navigation", False))
 args.update(exploration_params(over))
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."
