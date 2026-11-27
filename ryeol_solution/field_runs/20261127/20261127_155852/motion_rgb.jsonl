@@ -1,0 +1,7 @@
+{"stamp": 1795762900.902014, "raw": [0], "gate": {"status": "retry", "width_px": 7, "edges": 18, "support": 0.6111111111111112, "gyro_width_px": null}, "processing_ms": 138.00755599913828, "published": [], "quality": []}
+{"stamp": 1795762901.7520142, "raw": [0], "gate": {"status": "retry", "width_px": 7, "edges": 20, "support": 0.65, "gyro_width_px": null}, "processing_ms": 106.12600399872463, "published": [], "quality": []}
+{"stamp": 1795763040.40272, "raw": [0], "gate": {"status": "retry", "width_px": 5, "edges": 10, "support": 0.6, "gyro_width_px": null}, "processing_ms": 154.311547999896, "published": [], "quality": []}
+{"stamp": 1795763047.3525436, "raw": [0], "gate": {"status": "retry", "width_px": 5, "edges": 43, "support": 0.6511627906976745, "gyro_width_px": null}, "processing_ms": 146.5029480004887, "published": [], "quality": []}
+{"stamp": 1795763072.4525836, "raw": [0], "gate": {"status": "retry", "width_px": 29, "edges": 20, "support": 0.7, "gyro_width_px": null}, "processing_ms": 212.5423999987106, "published": [], "quality": []}
+{"stamp": 1795763154.65291, "raw": [0, 0], "gate": {"status": "retry", "width_px": 5, "edges": 9, "support": 0.6666666666666666, "gyro_width_px": null}, "processing_ms": 93.55689399853873, "published": [], "quality": []}
+{"stamp": 1795763156.5529096, "raw": [0], "gate": {"status": "retry", "width_px": 9, "edges": 14, "support": 0.7142857142857143, "gyro_width_px": null}, "processing_ms": 103.19239599994035, "published": [], "quality": []}

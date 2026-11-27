@@ -1,0 +1,36 @@
+{
+  "mission_mode": "adaptive",
+  "surface_memory_cells": 2503,
+  "timings_ms": {
+    "surface_route_planning": {
+      "calls": 15,
+      "median": 109.54122399925836,
+      "p95": 235.388877400328,
+      "total": 1856.9099709966395
+    },
+    "local_view_planning": {
+      "calls": 12,
+      "median": 341.31110749967775,
+      "p95": 464.0404431491333,
+      "total": 3894.6426799975598
+    },
+    "scan_planning": {
+      "calls": 12,
+      "median": 76.42071800000849,
+      "p95": 140.12473409875383,
+      "total": 909.4812889979949
+    },
+    "approach": {
+      "calls": 100,
+      "median": 54.06306099939684,
+      "p95": 80.3586578999784,
+      "total": 5755.169010009922
+    },
+    "marker_pull_planning": {
+      "calls": 3,
+      "median": 90.44732800066413,
+      "p95": 96.7301865990521,
+      "total": 277.35866799957876
+    }
+  }
+}
