@@ -157,6 +157,20 @@ if "reverse_scan_guard" in over:
 args["mac_view_advisor"] = os.environ.get("TB4_MAC_ADVISOR") == "1"
 args["motion_published_retry"] = over.get("motion_published_retry", False)
 args["transit_replan"] = transit_replan_mode(over.get("clutter_navigation", False))
+args["research_profile"] = os.environ.get("TB4_RESEARCH_PROFILE") or ""
+args["nav2_stack"] = os.environ.get("TB4_NAV2_STACK") or "default"
+try:
+    args["inflation_radius"] = float(os.environ.get("TB4_INFLATION_RADIUS", 0.175))
+except ValueError:
+    args["inflation_radius"] = 0.175
+for key in (
+    "tsp_exploration", "tsp_frontier_only", "irls_marker_fusion",
+    "frontier_split_span", "scan_dwell", "scan_goal_clearance",
+    "goal_prefilter", "tiered_soft_fallback",
+    "tier1_raised_clearance_m", "raised_clearance_max_z",
+):
+    if key in over:
+        args[key] = over[key]
 args.update(exploration_params(over))
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."

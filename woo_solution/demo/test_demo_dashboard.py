@@ -25,7 +25,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
 from sensor_msgs.msg import LaserScan
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header, String
-from demo_dashboard import Dashboard, PAGE, TOKEN_SLOT, make_server
+from demo_dashboard import Dashboard, PAGE, SERVER_SLOT, TOKEN_SLOT, make_server
 
 
 class DashboardTest(unittest.TestCase):
@@ -39,50 +39,56 @@ class DashboardTest(unittest.TestCase):
             self.assertIsNone(d.state()['candidates'])
             g = OccupancyGrid(); g.header.frame_id = 'map'
             g.info.width = g.info.height = 4; g.info.resolution = .5
-            g.data = [100]+[0]*15
+            g.data = [100] + [0] * 15
             d.on_map(g); d.on_map(g)
             self.assertEqual(d.map_version, 1)
-            self.assertEqual(cv2.imdecode(np.frombuffer(d.map_png,np.uint8),0).shape,(4,4))
-            for key in ('local','global'):
-                d.on_cost(key,g)
-                self.assertEqual(base64.b64decode(d.costs[key]['data']),bytes([100]+[0]*15))  # small grids are not pooled
-            scan = LaserScan(header=Header(frame_id='map'),ranges=[1.,float('inf')],range_max=3.)
-            for _ in range(3): d.on_scan(scan)
-            self.assertEqual(d.layers['scan'],[[1.,0.]])
-            polygon = PolygonStamped(header=g.header); polygon.polygon.points=[Point32(x=1.),Point32(y=1.),Point32()]
-            d.on_polygon(polygon); d.on_cloud(create_cloud_xyz32(g.header,[(1.,2.,0.)]))
-            self.assertEqual(d.layers['virtual'],[[1.,2.]])
-            odom = Odometry(); odom.twist.twist.linear.x=.23
-            with patch.object(d,'pose_in_map',return_value=(1.,2.,0.)): d.on_odom(odom)
-            p=NavPath(header=g.header,poses=[PoseStamped(),PoseStamped()]); d.on_plan(p)
-            d.on_camera(d.bridge.cv2_to_imgmsg(np.zeros((20,30,3),np.uint8),'bgr8'))
-            self.assertEqual(d.camera_bytes()[:2],b'\xff\xd8')
-            target=dict(id=17,x=1.,y=2.,confirmed=True,observations=3,quality_observations=2,closest_m=1.)
-            d.set('mission',dict(state='running',targets=[target],elapsed_sec=20,time_limit_sec=180))
-            d.set('guard',dict(utc=time.time(),blocked='bumper',active=True,command=[.2,0],wheels=True,battery=.88,docked=False))
-            d.on_json('explore',String(data=json.dumps(dict(goal=dict(x=1,y=2,yaw=0,kind='frontier'),waypoints=[[0,0,0],[1,2,0]],scan_sectors=[[0,90]],scan_skipped=False))))
-            d.on_json('candidates',String(data=json.dumps(dict(frame='map',candidates=[dict(id=42,x=1,y=2,score=.8,range=2,bearing=0,px=30)]))))
-            d.set('blocked',dict(zones=[dict(x=1,y=2,radius_m=.2)]))
-            Path(root,'run_args.json').write_text(json.dumps(dict(speed=.3,max_w=.7,targets=3)))
-            Path(root,'perception_metrics.json').write_text('{"paired":11}')
-            Path(root,'events.jsonl').write_text('\n'.join(json.dumps(dict(event=k,time=t)) for t,k in [(10,'started'),(12,'navigate'),(18,'scan'),(22,'recovery_start'),(25,'recovery_end')]))
-            state=d.state(); state['robot']=[1,2,0]
-            self.assertEqual(state['budget'],dict(drive=6,scan=4,recovery=3,idle=7))
-            self.assertEqual(state['measured'],[.23,0.]); self.assertTrue(state['trail'])
-            self.assertEqual(len(state['layers']['footprint']),3)
+            self.assertEqual(cv2.imdecode(np.frombuffer(d.map_png, np.uint8), 0).shape, (4, 4))
+            for key in ('local', 'global'):
+                d.on_cost(key, g)
+                self.assertEqual(base64.b64decode(d.costs[key]['data']), bytes([100] + [0] * 15))  # small grids are not pooled
+            scan = LaserScan(header=Header(frame_id='map'), ranges=[1., float('inf')], range_max=3.)
+            for _ in range(3):
+                d.on_scan(scan)
+            self.assertEqual(d.layers['scan'], [[1., 0.]])
+            polygon = PolygonStamped(header=g.header); polygon.polygon.points = [Point32(x=1.), Point32(y=1.), Point32()]
+            d.on_polygon(polygon); d.on_cloud(create_cloud_xyz32(g.header, [(1., 2., 0.)]))
+            self.assertEqual(d.layers['virtual'], [[1., 2.]])
+            odom = Odometry(); odom.twist.twist.linear.x = .23
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., 0.)):
+                d.on_odom(odom)
+            p = NavPath(header=g.header, poses=[PoseStamped(), PoseStamped()]); d.on_plan(p)
+            d.on_camera(d.bridge.cv2_to_imgmsg(np.zeros((20, 30, 3), np.uint8), 'bgr8'))
+            self.assertEqual(d.camera_bytes()[:2], b'\xff\xd8')
+            target = dict(id=17, x=1., y=2., confirmed=True, observations=3, quality_observations=2, closest_m=1.)
+            d.set('mission', dict(state='running', targets=[target], elapsed_sec=20, time_limit_sec=180))
+            d.set('guard', dict(utc=time.time(), blocked='bumper', active=True, command=[.2, 0], wheels=True, battery=.88, docked=False))
+            d.on_json('explore', String(data=json.dumps(dict(goal=dict(x=1, y=2, yaw=0, kind='frontier'), waypoints=[[0, 0, 0], [1, 2, 0]], scan_sectors=[[0, 90]], scan_skipped=False))))
+            d.on_json('candidates', String(data=json.dumps(dict(frame='map', candidates=[dict(id=42, x=1, y=2, score=.8, range=2, bearing=0, px=30)]))))
+            d.set('blocked', dict(zones=[dict(x=1, y=2, radius_m=.2)]))
+            Path(root, 'run_args.json').write_text(json.dumps(dict(speed=.3, max_w=.7, targets=3)))
+            Path(root, 'perception_metrics.json').write_text('{"paired":11}')
+            Path(root, 'events.jsonl').write_text('\n'.join(json.dumps(dict(event=k, time=t)) for t, k in [(10, 'started'), (12, 'navigate'), (18, 'scan'), (22, 'recovery_start'), (25, 'recovery_end')]))
+            state = d.state(); state['robot'] = [1, 2, 0]
+            self.assertEqual(state['budget'], dict(drive=6, scan=4, recovery=3, idle=7))
+            self.assertEqual(state['measured'], [.23, 0.]); self.assertTrue(state['trail'])
+            self.assertEqual(len(state['layers']['footprint']), 3)
             self.render(state)
             d.action('estop'); d.action('nonsense')
-            rows=[json.loads(l) for l in Path(root,'operator_events.jsonl').read_text().splitlines()]
-            self.assertEqual([(r['event'],r['action'],r['source'],r['mission_state']) for r in rows],
-                             [('dashboard_action','estop','dashboard','running'),('dashboard_action','nonsense','dashboard','running')])
+            rows = [json.loads(l) for l in Path(root, 'operator_events.jsonl').read_text().splitlines()]
+            self.assertEqual([(r['event'], r['action'], r['source'], r['mission_state']) for r in rows],
+                             [('dashboard_action', 'estop', 'dashboard', 'running'), ('dashboard_action', 'nonsense', 'dashboard', 'running')])
 
     def test_restart_on_finished_and_trigger_feedback(self):
         rclpy.init()
         self.addCleanup(rclpy.shutdown)
-        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as fake_home:
-            d = Dashboard(root, '/synthetic/rgb')
+        with tempfile.TemporaryDirectory() as runs_tmp, tempfile.TemporaryDirectory() as fake_home:
+            run_dir = Path(runs_tmp) / '20261127_090000'
+            run_dir.mkdir()
+            cur = Path(runs_tmp) / 'current'
+            cur.symlink_to(run_dir)
+            d = Dashboard(str(cur), '/synthetic/rgb')
             self.addCleanup(d.destroy_node)
-            Path(root, 'run_args.json').write_text(json.dumps(dict(dev_glass_guard=True)))
+            (run_dir / 'run_args.json').write_text(json.dumps(dict(dev_glass_guard=True)))
             d.set('mission', dict(state='finished'))
             spawned = []
             d.spawn = lambda cmd: spawned.append(cmd)
@@ -93,6 +99,7 @@ class DashboardTest(unittest.TestCase):
             self.assertIn('field.sh undock', msg)
             self.assertEqual(len(spawned), 1)
             script = spawned[0][-1]
+            self.assertIn('TB4_KEEP_DASH=1', script)
             self.assertIn('field.sh stop', script)
             self.assertIn('field.sh start ', script)
             self.assertNotIn('start-real', script)
@@ -103,6 +110,28 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(msg_busy, '재시작이 이미 진행 중입니다.')
             self.assertEqual(len(spawned), 1)
 
+            # Stopped stack fallback: mission topic empty and service unavailable, but mission.json says finished.
+            d.unit_active = lambda _unit: False
+            d.set('mission', {})
+            (run_dir / 'mission.json').write_text(json.dumps(dict(state='finished', reason='aborted')))
+            d.start = SimpleNamespace(
+                srv_name='/mission/start',
+                service_is_ready=lambda: False,
+            )
+            with patch('demo_dashboard.FilePath.home', return_value=Path(fake_home)):
+                msg_stopped = d.action('go')
+            self.assertIn('새 주행', msg_stopped)
+            self.assertEqual(len(spawned), 2)
+
+            # Booting stack guard: if current.pid is alive while service is not ready yet, do not respawn.
+            (Path(runs_tmp) / 'current.pid').write_text(str(os.getpid()))
+            msg_boot = d.action('go')
+            self.assertIn('시연 스택이 준비 중입니다', msg_boot)
+            self.assertEqual(len(spawned), 2)
+            (Path(runs_tmp) / 'current.pid').unlink()
+
+            # Reject feedback when running & mission.json is not finished.
+            (run_dir / 'mission.json').unlink()
             d.set('mission', dict(state='running'))
             fut = concurrent.futures.Future()
             fut.set_result(SimpleNamespace(success=False, message='already finished'))
@@ -113,13 +142,108 @@ class DashboardTest(unittest.TestCase):
             )
             msg_reject = d.action('go')
             self.assertTrue(msg_reject.startswith('시작 거부'), msg_reject)
+            self.assertEqual(len(spawned), 2)
 
-    def render(self,state):
+            # Rapid abort -> start race: topic still says running, trigger refuses, mission.json already finished.
+            (run_dir / 'mission.json').write_text(json.dumps(dict(state='finished', reason='aborted')))
+            fut_race = concurrent.futures.Future()
+            fut_race.set_result(SimpleNamespace(success=False, message='Start requested'))
+            d.start = SimpleNamespace(
+                srv_name='/mission/start',
+                service_is_ready=lambda: True,
+                call_async=lambda _req: fut_race,
+            )
+            with patch('demo_dashboard.FilePath.home', return_value=Path(fake_home)):
+                msg_race = d.action('go')
+            self.assertIn('새 주행', msg_race)
+            self.assertEqual(len(spawned), 3)
+
+            # Verify systemd-run resets failed restart unit first.
+            with patch('demo_dashboard.subprocess.run') as mock_run:
+                Dashboard._spawn_restart(['systemd-run', '--user', '--unit=tb4-field-restart', '--collect', '/bin/true'])
+            self.assertEqual(mock_run.call_count, 2)
+            self.assertEqual(mock_run.call_args_list[0].args[0], ['systemctl', '--user', 'reset-failed', 'tb4-field-restart'])
+            self.assertEqual(mock_run.call_args_list[1].args[0][0], 'systemd-run')
+
+    def test_sota_telemetry_events_and_restart_status(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as runs_tmp:
+            run_dir = Path(runs_tmp) / '20261127_100000'
+            run_dir.mkdir()
+            cur = Path(runs_tmp) / 'current'
+            cur.symlink_to(run_dir)
+            d = Dashboard(str(cur), '/synthetic/rgb')
+            self.addCleanup(d.destroy_node)
+            g = OccupancyGrid(); g.header.frame_id = 'map'
+            g.info.width = g.info.height = 4; g.info.resolution = .5
+            g.data = [100] + [0] * 15
+            d.on_map(g)
+            scan = LaserScan(header=Header(frame_id='map'), ranges=[1., float('inf')], range_max=3.)
+            for _ in range(3):
+                d.on_scan(scan)
+            odom = Odometry(); odom.twist.twist.linear.x = .23
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., 0.)):
+                d.on_odom(odom)
+            target = dict(id=17, x=1., y=2., confirmed=True, observations=3, quality_observations=2, closest_m=1.35)
+            d.set('mission', dict(state='running', targets=[target], elapsed_sec=28, time_limit_sec=600))
+            d.set('guard', dict(utc=time.time(), blocked='bumper', active=True, command=[.2, 0], wheels=True, battery=.88, docked=False, radial=.42))
+            d.on_json('explore', String(data=json.dumps(dict(goal=dict(x=1, y=2, yaw=0, kind='frontier'), waypoints=[[0, 0, 0], [1, 2, 0]], scan_sectors=[[0, 90]], scan_skipped=False))))
+            d.on_json('candidates', String(data=json.dumps(dict(frame='map', candidates=[dict(id=42, x=1, y=2, score=.8, range=2, bearing=0, px=30)]))))
+            (run_dir / 'run_args.json').write_text(json.dumps(dict(
+                speed=0.306, max_w=0.40, targets=3,
+                research_profile='R720ShortLocalNearPublishedGuard',
+                tsp_exploration=True, tsp_frontier_only=True,
+                irls_marker_fusion=True, inflation_radius=0.21,
+                nav2_stack='default', scan_dwell=0.75,
+            )))
+            (run_dir / 'perception_metrics.json').write_text(json.dumps(dict(paired=11, candidates=5, observations=3, tf_failed=0, detector='mac_aruco_nano')))
+            events = [
+                dict(event='started', time=10.0),
+                dict(event='navigate', time=11.0, kind='explore', x=1.2, y=3.4),
+                dict(event='tsp_plan', time=12.0, phase='frontier_only', k=4, saved_s=6.5, solve_ms=4.2),
+                dict(event='tiered_stats', time=14.0, tier=1, candidates_t1=3, candidates_t2=0),
+                dict(event='tiered_switch', time=16.0, tier=2, reason='exhausted'),
+                dict(event='tiered_stats', time=17.0, tier=2, candidates_t1=0, candidates_t2=2),
+                dict(event='bump', time=18.0),
+                dict(event='scan_reposition', time=19.0),
+                dict(event='recovery_start', time=20.0, why='stuck'),
+                dict(event='recovery_end', time=23.0, outcome='retraced', moved_m=0.5),
+                dict(event='target_confirmed', time=25.0, id=17, closest=1.35),
+            ]
+            (run_dir / 'events.jsonl').write_text('\n'.join(json.dumps(e) for e in events))
+            (Path(runs_tmp) / 'restart_20261127_100500.log').write_text('Waiting for SLAM map and Nav2...\n')
+
+            state = d.state()
+            state['robot'] = [1, 2, 0]
+            self.assertEqual(state['run_name'], '20261127_100000')
+            tel = state['telemetry']
+            self.assertEqual(tel['tier'], 2)
+            self.assertEqual(tel['tier_reason'], 'exhausted')
+            self.assertEqual(tel['candidates_t2'], 2)
+            self.assertEqual(tel['tsp_plans'], 1)
+            self.assertAlmostEqual(tel['tsp_saved_s'], 6.5)
+            self.assertAlmostEqual(tel['tsp_last_solve_ms'], 4.2)
+            self.assertEqual(tel['bumps'], 1)
+            self.assertEqual(tel['scan_repositions'], 1)
+            self.assertEqual(tel['recoveries'], 1)
+            self.assertEqual(state['recent_events'][0]['event'], 'target_confirmed')
+            self.assertEqual(state['restart']['stage'], 'SLAM · Nav2 준비 대기 중')
+            self.assertEqual(state['restart']['log'], 'restart_20261127_100500.log')
+            self.render(state, extra={
+                'sota': 'Cauchy-IRLS',
+                'events': '확정',
+                'restart_box': 'SLAM',
+                'run_name': '20261127_100000',
+                'tier_pill': 'T2',
+            })
+
+    def render(self, state, extra=None):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
         script = PAGE.split('<script>')[1].split('</script>')[0].removesuffix('poll();\n')
-        ids=re.findall(r'id="([^"]+)"',PAGE)
-        pre='const data='+json.dumps(state)+';const ids='+json.dumps(ids)+';'
-        pre+="""
+        ids = re.findall(r'id="([^"]+)"', PAGE)
+        pre = 'const data=' + json.dumps(state) + ';const ids=' + json.dumps(ids) + ';'
+        pre += """
         let drawn=0; const ctx=new Proxy({}, {get:()=>()=>{drawn++}});
         const nodes=Object.fromEntries(ids.map(i=>[i,{checked:true,getContext:()=>ctx,
           addEventListener(type, handler){this[type]=handler;}}]));
@@ -127,8 +251,14 @@ class DashboardTest(unittest.TestCase):
         const images=[]; class Image{width=4;height=4;constructor(){images.push(this);}}
         const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}}; const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
         """
-        assertions={'speed':'0.23','markers':'17','clock':'20 / 180','found':'1','eta':'60초','budget':'복구 3초','guard':'bumper','sensors':'Hz','perc':'11','explore':'0~90','cand':'42','bar':'<i','state':'running','cam':'camera.jpg'}
-        post='await tick();const expected='+json.dumps(assertions)+';'+"""
+        assertions = {'speed': '0.23', 'markers': '17', 'clock': str(int(state['mission']['elapsed_sec'])) + ' / ' + str(int(state['mission']['time_limit_sec'])),
+                      'found': '1', 'budget': '복구 3초', 'guard': 'bumper', 'sensors': 'Hz', 'perc': '11',
+                      'explore': '0~90', 'cand': '42', 'bar': '<i', 'state': 'running', 'cam': 'camera.jpg'}
+        if state['mission']['elapsed_sec'] == 20:
+            assertions['eta'] = '60초'
+        if extra:
+            assertions.update(extra)
+        post = 'await tick();const expected=' + json.dumps(assertions) + ';' + """
         for(const [k,v] of Object.entries(expected))if(!String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src).includes(v))throw Error(k);
         if(images.length!==1||!images[0].src.startsWith('data:image/png;base64,'))throw Error('missing map');
         await tick();if(images.length!==1)throw Error('same pending image reloaded');
@@ -148,8 +278,9 @@ class DashboardTest(unittest.TestCase):
         if shutil.which('gjs') is None:
             print('SKIP page JS check: gjs not installed (run this test on the operator VM)')
             return
-        with tempfile.NamedTemporaryFile(suffix='.mjs',mode='w') as f:
-            f.write(pre+script+post);f.flush();subprocess.run(['gjs','-m',f.name],check=True,timeout=15)
+        with tempfile.NamedTemporaryFile(suffix='.mjs', mode='w') as f:
+            f.write(pre + script + post); f.flush(); subprocess.run(['gjs', '-m', f.name], check=True, timeout=15)
+
 
 class FakeNode:
     map_png = None
@@ -201,6 +332,35 @@ class ControlCsrfTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertNotIn(self.TOKEN, body.decode())
 
+    def test_server_id_header_and_isolation(self):
+        code, body = self.request('GET', '/')
+        self.assertEqual(code, 200)
+        sid = self.headers['X-Dashboard-Server-Id']
+        self.assertTrue(sid)
+        text = body.decode()
+        self.assertIn(f"const SERVER_ID='{sid}'", text)
+        self.assertNotIn(SERVER_SLOT, text)
+        state_code, state_body = self.request('GET', '/state.json')
+        self.assertEqual((state_code, state_body), (200, b'{"ok": true}'))
+        self.assertEqual(self.headers['X-Dashboard-Server-Id'], sid)
+
+        code_evil, body_evil = self.request('GET', '/', Host=f'evil.example:{self.port}')
+        self.assertEqual(code_evil, 200)
+        self.assertNotIn(self.TOKEN, body_evil.decode())
+        self.assertIn(f"const SERVER_ID='{sid}'", body_evil.decode())
+
+        other = make_server(self.node, 0, self.TOKEN)
+        other_port = other.server_address[1]
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+        conn = http.client.HTTPConnection('127.0.0.1', other_port, timeout=5)
+        self.addCleanup(conn.close)
+        conn.request('GET', '/', headers={'Host': f'127.0.0.1:{other_port}'})
+        r2 = conn.getresponse()
+        r2.read()
+        self.assertNotEqual(r2.headers['X-Dashboard-Server-Id'], sid)
+
     def test_accepts_own_page(self):
         self.assertEqual(self.post(), 200)
         self.assertEqual(self.post(Origin=None, Host=f'localhost:{self.port}'), 200)
@@ -230,4 +390,5 @@ class ControlCsrfTest(unittest.TestCase):
         self.assertEqual(self.node.calls, [])
 
 
-if __name__=='__main__': unittest.main(verbosity=2)
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

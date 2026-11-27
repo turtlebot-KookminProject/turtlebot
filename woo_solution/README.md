@@ -1,8 +1,28 @@
 # woo_solution
 
-현재 연습·실전 기본값은 마커 3개, 600초, RGB 1280×720, 정렬 깊이 640×360이다. 주행은 Create 3 일반 모드에서 직진 상한 0.306 m/s, 주행 회전 상한 0.35 rad/s, 마커 스캔 상한 0.30 rad/s를 사용한다. 11월 25일 실기 주행에서는 유선 ROS 2 VM과 Mac ArUco Nano를 사용했다. 마지막 주행에서 두 마커를 확정했고, 이후 미확정 후보로 경로를 전환하는 동작을 보강했다. [11월 25일 실기 기록과 검증 범위](field_runs/20261125/README.md)
+현재 연습·실전 기본 프로필(`R720ShortLocalNearPublishedGuard`)은 마커 3개, 600초, RGB 1280×720 MJPEG, 정렬 깊이 640×360을 사용한다. 주행은 Create 3 일반 모드에서 직진 상한 0.306 m/s, 주행 회전 상한 0.40 rad/s, 마커 스캔 상한 0.30 rad/s, 코스트맵 팽창 반경 0.21 m(`TB4_INFLATION_RADIUS=0.21`)를 사용한다. 11월 25일 실기 주행 이후(2026-11-27) 마커 3D 추정(IPPE-Square·Cauchy-IRLS), Geodesic Frontier TSP 탐색, 벡터화 가시성 계산, 웹 대시보드 중단 후 원클릭 재시작 및 관측성을 강화했다. [11월 25일 실기 기록과 검증 범위](field_runs/20261125/README.md)
 
-아래 표와 SIL 성적은 11월 20일 스냅샷의 이력이다. `source_manifest.json`에는 해당 스냅샷의 출처와 해시가 있다.
+아래 앞부분의 `최신 SOTA 탐색·인식 개선` 이후부터 나오는 11월 20~22일 표와 SIL 성적은 당시 스냅샷 이력이다. `source_manifest.json`에는 스냅샷의 출처와 해시가 있다.
+
+## 최신 SOTA 탐색·인식 개선 (2026-11-27)
+
+실기 주행·서버·VM SIL 비교를 바탕으로 과도한 감속/폴백을 정리하고, 인식 정확도와 전역 탐색 효율을 개선한 뒤 짝비교 SIL로 검증했다(서버·VM SIL 완료, 실물 로봇 주행 효과는 다음 유선 현장 세션에서 확인 예정).
+
+- **마커 3D 위치·크기 추정 고도화** (`ws_src/osp_tb4/osp_tb4/core.py`, `aruco_depth.py`, `ws_src/autopilot_package/autopilot_package/autopilot.py`):
+  - `SOLVEPNP_IPPE_SQUARE`로 평면 법선과 재투영 오차(`ippe_square_pose`)를 계산하고, 비스듬한 관측에서 깊이 중앙값 왜곡을 보정하는 평면 보상 투영(`project_depth(..., surface_normal=...)`)을 적용한다.
+  - 다중 관측 융합(`irls_marker_fusion=true`)은 거리·재투영 오차 기반 가중치와 Cauchy-IRLS로 3D 중심·법선·크기를 추정한다(`cauchy_irls_point`, `weighted_unit_normal`, `_size_estimate`). 선택형 서브픽셀 보정은 `TB4_ARUCO_SUBPIX`로 제어한다(기본 `0`).
+- **전역 탐색 경로 최적화 및 가시성 고속화** (`demo/tsp_planner.py`, `demo/local_views.py`, `ws_src/osp_tb4/osp_tb4/core.py`, `demo/demo_autopilot.py`):
+  - 넓게 이어진 프런티어를 PCA 주축 기준으로 분할(`frontier_split_span=2.5`)한 뒤 CSR 지오데식 거리 + 회전 비용 행렬 기반 Open-Loop TSP(`tsp_exploration=true`, `tsp_frontier_only=true`, K≤10 Held-Karp 정확해 / K>10 2-opt)로 방문 순서를 최적화한다.
+  - 커버리지·근거리 뷰는 기존 이득 우선 정렬을 유지(`tsp_coverage=false`, `tsp_local_first=false`)하며, `VisibilityPlanner.novel_mask()` NumPy 벡터화와 `surfaces()` 캐싱으로 계획 지연을 줄였다. `FollowPathHandoff` 대기 상한도 1.5초로 정리했다.
+- **기본 프로필 및 Nav2 스택** (`demo/improved_profile.bash`, `demo/make_params.py`):
+  - `R720ShortLocalNearPublishedGuard` 기본값: `--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13`, `TB4_INFLATION_RADIUS=0.21`, `tier1_raised_clearance_m=0.23`, `raised_clearance_max_z=0.45`, `raised_clearance_path_check=true`, `tiered_soft_fallback=true`, `raised_clearance_starve_s=30.0`, `scan_dwell=0.75`, `scan_goal_clearance=0.40`, `goal_prefilter="all"`. 과도한 감속/폴백(`optical_structure_alignment`, `recovery_swept_handoff`)은 제거했다.
+  - `TB4_NAV2_STACK` 환경변수로 5종 플래너/제어기 조합(`default`, `smac_rpp`, `theta_rpp`, `smac_rot_rpp`, `smac_mppi`, 기본 `default`)을 선택할 수 있다.
+
+| 짝비교 검증 환경 | 개선 전 (`before`) | 개선 후 (`final_sota`) | 변화 |
+|---|---|---|---|
+| 서버 14개 월드 (Seed 1, 600s) | 9/14 완주 · 880/1050점 · 388.7 s · 충돌 0 | **12/14 완주 · 985/1050점 · 337.2 s · 충돌 0 · 오확정 0** | 완주 +3 · 점수 +105 · 시간 -51.5 s |
+| 서버 4개 월드 (Seed 2, 600s) | 2/4 완주 · 220/300점 · 514.4 s · 충돌 0 | **4/4 완주 · 300/300점 · 474.9 s · 충돌 0 · 오확정 0** | 완주 +2 · 점수 +80 · 시간 -39.5 s |
+| 운영 VM 6개 월드 (`world_demo`, `p2`, `p5`, `p5_field`, `p6`, `p7`) | 2/6 완주 · 380/450점 · 464.7 s · 59.9 m · 충돌 1 | **6/6 완주 · 450/450점 · 277.4 s · 44.4 m · 충돌 0 · 오확정 0** | 완주 100% · 시간 -40.3% · 거리 -25.9% |
 
 | 항목 | 내용 |
 |---|---|
@@ -251,11 +271,22 @@ bash ~/tb4_demo/field.sh stop
 
 모드는 이 둘뿐이다. `start-demo`는 2026-11-20에 없앴다(`start-real`과 같은 설정).
 
-- 두 명령 모두 부분 회전, 굴곡 주행, 책상 끝 관측, 두 단계 탐색, `--speed 0.30 --max-w 0.7 --scan-w 0.7 --targets 3 --time-limit 600`과 costmap inflation 0.175 m(로봇 반경과 같음)를 사용한다. costmap 로봇 반경은 0.175 m다(TurtleBot4 기본값, Create3 실제 0.171 m).
-- `session.bash mission`은 `mission-improved`, `mission-dev`는 `mission-improved-dev`의 별칭이다. 하위 명령인 `demo.sh start`를 직접 쓰면 공통 탐색 프로필은 자동 적용되지 않는다. costmap의 못 가는 범위는 모든 경로(`demo.sh start`, SIL 포함)에서 로봇 반경 0.175 m, inflation 0.175 m(로봇 반경과 같아 로봇 외곽만 표시), `cost_scaling_factor` 10.0이다(2026-11-20 세 번 줄임, base yaml은 0.23/0.45/4.0). 장애물 점 하나가 지름 0.35 m 원(로봇 중심이 들어갈 수 없는 범위)으로만 막히고 그 밖의 띠는 없다. `TB4_INFLATION_RADIUS`와 `--robot-radius`로 바꾼다.
+- 기본 유선 프로필(`R720ShortLocalNearPublishedGuard`)은 부분 회전(`sector`), 굴곡 주행(`weave`), 책상 끝 관측(`furniture_end_looks`), 두 단계 탐색(`tiered_seen`), Geodesic Frontier TSP(`tsp_exploration`, `tsp_frontier_only`), Cauchy-IRLS 마커 융합(`irls_marker_fusion`), `--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13`, `scan_dwell=0.75`, `scan_goal_clearance=0.40`, costmap 팽창 반경 `0.21 m`(`TB4_INFLATION_RADIUS=0.21`)를 사용한다. costmap 로봇 반경은 0.175 m다(TurtleBot4 기본값, Create3 실제 0.171 m). `0.21 m` 팽창은 사물함·의자 모서리 접촉을 피하면서 기동성을 유지하기 위한 기본값이며, 비가드/직접 `demo.sh start` 경로에서는 기본 0.175 m를 사용한다. `TB4_INFLATION_RADIUS`와 `--robot-radius`, `TB4_NAV2_STACK`(`default`, `smac_rpp`, `theta_rpp`, `smac_rot_rpp`, `smac_mppi`)으로 바꾼다.
+- `session.bash mission`은 `mission-improved`, `mission-dev`는 `mission-improved-dev`의 별칭이다. 하위 명령인 `demo.sh start`를 직접 쓰면 공통 탐색 프로필(`improved_profile.bash`)은 자동 적용되지 않는다.
 - 출발 전 점검은 결과만 보여 준다. NOT READY여도 시작한다(2026-11-20부터). 5분 정지 수신 점검(`check`)은 실행 순서와 `field.sh`에서 뺐다.
 - 안전 값으로 주행을 막는 장치는 없다. 명령 검사기(`demo_guard.py`)와 Nav2 collision monitor를 지웠고, Nav2 명령은 `demo_relay.py`를 거쳐 그대로 `/cmd_vel`로 간다. 남은 정지 수단은 운영자 비상정지(`console`의 k/Space, 대시보드 버튼, `estop`)와 Create3 자체의 범퍼·낭떠러지 반응이다.
-- `start`, `start-real`은 대시보드(http://127.0.0.1:8770/)를 사용자 유닛 `tb4-field-dashboard`로 띄운다. `stop`이 함께 끈다. 따로는 `field.sh dash`/`dash-stop`.
+- `start`, `start-real`은 대시보드(http://127.0.0.1:8770/)를 사용자 유닛 `tb4-field-dashboard`로 띄운다. `stop`이 함께 끈다(`TB4_KEEP_DASH=1`이면 대시보드 유지). 따로는 `field.sh dash`/`dash-stop`.
+
+### 웹 대시보드 (`http://127.0.0.1:8770/`)
+
+- **제어 버튼 및 중단 후 원클릭 재시작**:
+  - `시작` (`주행 종료` 상태에서는 `새 주행 시작`): 대기 중에는 `/mission/start`를 호출해 주행을 시작하고, `중단·저장`이나 시간 만료로 종료(`finished` 또는 스택 정지 상태)된 뒤 다시 누르면 `TB4_KEEP_DASH=1`로 기존 스택을 정리한 뒤 동일 모드(`start` / `start-real`)로 새 주행을 시작한다(`tb4-field-restart` 유닛). 재시작 중에도 대시보드가 닫히지 않으며, `restart_*.log`의 단계(`원점 리셋 중` → `SLAM · Nav2 준비 대기 중` → `출발 신호 전송 중`)와 최근 로그를 상단 배너로 실시간 표시한다. (`TB4_DASH_RESTART=0`으로 비활성화 가능; 도크 위라면 먼저 `field.sh undock` 필요.)
+  - **세션·토큰 자동 갱신**: 새 주행 준비가 끝나 대시보드 프로세스가 재시작되면 `X-Dashboard-Server-Id` 불일치(또는 403 토큰 만료)를 감지해 브라우저 페이지를 자동으로 새로고침하므로 수동 새로고침 없이 새 CSRF 토큰과 ROS 연결을 이어받는다.
+  - `비상정지` / `정지 해제`: `/demo/estop`을 1클릭으로 즉시 발행·해제한다(`비상정지`는 요청 중에도 잠기지 않음).
+  - `중단·저장`: `/mission/abort`를 호출해 현재 지도와 마커를 저장하고 주행을 마친다.
+- **관측성 · 지도 시각화**:
+  - **주행 지도**: 전역·지역 비용지도, LiDAR, 계획 경로·궤적, 탐색점·가상벽·금지구역 레이어를 개별 토글할 수 있으며, 마커 ID 배지와 로봇 헤딩을 고대비로 표시한다.
+  - **SOTA 프로필 · 탐색 요약 & 이벤트**: 현재 프로필/Nav2 스택, T1/T2 단계·후보 수, TSP 호출 수·누적 절감 시간·계산 시간(ms), 복구/범퍼/스캔 재배치 횟수, `events.jsonl` 기반 실시간 주요 이벤트 타임라인, 한국어 인식 통계(`RGB-D 쌍`, `검출 후보`, `유효 관측`, `TF 실패`)를 제공한다.
 - `start`, `start-real`은 먼저 `clean`을 돌린다. VM에 남은 ROS CLI 호출·점검 도구·RViz(`demo/cleanup.bash`)와 로봇의 조이스틱·`diagnostics_updater`·ros2 daemon(`robot_demo.bash trim`)을 멈춘다. `clean --dry-run`은 목록만 보이고 `TB4_NO_CLEANUP=1`은 건너뛴다. 로봇의 `diagnostic_aggregator`는 종료되면 bringup 전체가 꺼지므로 대상이 아니다.
 - READY는 지도와 Nav2가 준비됐다는 뜻이다. 유리 보호 모드(`start`)도 정합을 기다리지 않고 바로 출발한다. 탐색 중 11월 6일 지도와 정합이 기준(일치율 0.70, 0.08 m, 400칸, 모호도 1.10)을 넘으면 그때부터 유리·거울을 벽으로 넣고, 끝까지 넘지 못하면 유리벽 없이 주행한다. 대시보드·`/demo/guard_state`의 `glass_wall`로 적용 여부를 본다. 정지 상태에서 정합이 되지 않으면 계속 대기한다.
 - `net`, `link`는 `tb4-wired` 프로필의 NIC를 쓴다(없으면 운영 VM의 `enp0s5`, `TB4_NIC`로 지정 가능). `net-off`는 Parallels의 `netplan-<NIC>`가 있으면 그쪽으로, 없으면 `tb4-wired`만 내린다. `link`, `cam`, `clean`은 SSH 별칭 `tb4`를 쓰며 `install_laptop.sh`가 없을 때 만든다. SSH 키는 Git에 없으니 `ssh-copy-id tb4`로 등록한다.

@@ -1,4 +1,4 @@
-# 유선 실기 실행 순서 (Mac + Parallels VM, 2026-11-23 기준)
+# 유선 실기 실행 순서 (Mac + Parallels VM, 2026-11-27 기준)
 
 이 문서는 다음 실기 세션에서 바로 시작할 수 있도록 정리한 순서다. 설정 근거와 시험 결과는 [README.md](README.md)에 있다. 이 문서와 README가 다르면 이 문서가 더 최근 상태다.
 
@@ -12,7 +12,7 @@
 | 로봇 | `ubuntu@192.168.185.3`. VM에서 SSH 별칭 `tb4` + `-o HostName=192.168.185.3`. 로봇 쪽 파일은 `~/tb4_demo_wireless` |
 | DDS | FastDDS, domain 0, `ROS_STATIC_PEERS=192.168.185.3` (`field.sh`가 `demo_env.bash`로 설정) |
 | 카메라 | 기본값은 1280×720 RGB JPEG Q80, 정렬 깊이 640×360, 20 Hz, IR 꺼짐. 11월 26일 정지 상태에서 RGB·깊이 수신과 Mac 판독기를 확인했다. 주행 중 20 Hz의 안정성은 별도 확인이 필요하다. |
-| 주행 속도 | 연습·실전 공통으로 Create 3 일반 모드의 직진 상한 0.306 m/s, 주행 회전 상한 0.35 rad/s, 마커 스캔 회전 상한 0.30 rad/s를 사용한다. |
+| 주행 속도 · 프로필 | 기본 프로필 `R720ShortLocalNearPublishedGuard`: 직진 상한 0.306 m/s, 주행 회전 상한 0.40 rad/s, 마커 스캔 상한 0.30 rad/s, `scan_dwell=0.75 s`, 코스트맵 팽창 반경 0.21 m, IPPE-Square·Cauchy-IRLS 마커 추정, Geodesic Frontier TSP 활성화 |
 
 Mac은 로봇 유선망(192.168.185.x)에 없다. 로봇 명령과 `ssh`는 **VM 안에서** 실행한다. Mac 터미널에서 `ssh ubuntu@192.168.185.3`을 하면 시간 초과가 난다.
 
@@ -64,6 +64,8 @@ bash ~/tb4_demo/field.sh stop
 - 5분 정지 수신 점검(`check`)은 2026-11-20에 실행 순서와 `field.sh`에서 뺐다.
 - 출발 전 점검은 참고용이다. NOT READY여도 `start`/`start-real`은 시작한다. 정리 직후에는 scan·카메라가 잠깐 NOT READY로 나올 수 있다.
 - 대시보드는 `start`/`start-real`이 자동으로 띄운다: VM 브라우저에서 http://127.0.0.1:8770/. `stop`이 함께 끈다.
+  - `중단·저장` 또는 시간 종료 뒤 대시보드의 `새 주행 시작` 버튼을 누르면 `TB4_KEEP_DASH=1`로 기존 스택을 정리한 뒤 동일 모드로 새 주행을 시작한다. 재시작 중에는 대시보드 상단에 진행 단계와 로그가 실시간 표시되며, 새 스택 준비가 끝나면 대시보드 세션/토큰이 자동으로 새로고침된다(도크 위라면 먼저 `undock` 필요).
+  - `비상정지`는 1클릭 즉시 발행되며, 지도 레이어 토글·SOTA 프로필(T1/T2·TSP·IRLS)·최근 이벤트 타임라인·한국어 인식 통계를 실시간 확인할 수 있다.
 - **안전 값 차단이 없다.** `demo_guard.py`와 Nav2 collision monitor를 지웠다(2026-11-20). 주행 중 멈추려면 `console`의 k/Space, 대시보드 비상정지 버튼, `field.sh estop`을 쓴다. 유리 보호 모드(`start`)도 바로 출발하고, 탐색 중 지도 정합이 되면 그때부터 유리벽을 넣는다. 정합이 안 되면 유리벽 없이 주행한다.
 
 ## 3. 시작 전 자동 정리 (`clean`)

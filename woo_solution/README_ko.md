@@ -1,5 +1,7 @@
 # 시연 모드 (실물 TurtleBot4 · 실시간 SLAM)
 
+> **안내 (2026-11-27)**: 이 문서는 11월 19일까지의 유·무선 시연 모드 개발·검증 이력을 담고 있습니다. 현재 실전/연습 기본 프로필(`R720ShortLocalNearPublishedGuard`, 0.306 m/s · 0.40 rad/s, 팽창 반경 0.21 m, IPPE-Square·Cauchy-IRLS 마커 추정, Geodesic Frontier TSP)과 최신 SIL/실기 결과는 `woo_solution/README.md`, 현장 실행 순서는 `woo_solution/RUNBOOK_wired.md`가 최신입니다.
+
 Isaac Sim에서 돌리던 v13 탐색·ArUco 인식 코드를 실물 로봇 구성으로 옮긴 실행 묶음이다. 저장된 지도와 AMCL을 쓰지 않는다. 출발 위치에서 odom을 0으로 맞춘 뒤 SLAM을 새로 시작하므로 지도 원점이 출발 위치가 된다.
 
 ## 유선 카메라: 2026-11-19 현장 판정
@@ -23,9 +25,9 @@ Isaac Sim에서 돌리던 v13 탐색·ArUco 인식 코드를 실물 로봇 구�
 |---|---|---|
 | SLAM | slam_toolbox online async (`base/slam_real.yaml`) | 11월 6일 스튜디오 실물 지도를 만든 설정. LAN 주기에 맞춰 처리 간격만 줄임 |
 | Nav2 | NavFn + RPP, Isaac 검증 설정(`base/nav2_isaac.yaml`) | 실시간, TwistStamped, 속도 상한 인자화, 후진·BackUp 제거 |
-| 탐색기 | v13 autopilot (`demo_autopilot.py`) | 속도에 맞춘 스핀·주행 시간 한도, 시작 시 원점 검사, 마커 위치를 odom이 아닌 SLAM 지도 좌표로 누적 |
-| 인식 | `osp_tb4/aruco_depth` (수정 없음) | 실제 OAK-D 토픽으로 연결 |
-| 명령 경로 | Nav2 → 충돌 감시 → `demo_guard.py` → `/cmd_vel` | g 키 15초 허용 없음. 임무 중에만 통과, 자동 검사로 차단 |
+| 탐색기 | v13 autopilot (`demo_autopilot.py`, `tsp_planner.py`, `local_views.py`) | 속도에 맞춘 스핀·주행 시간 한도, 시작 시 원점 검사, 마커 좌표를 SLAM 지도 좌표로 누적, Geodesic Frontier TSP + PCA 분할 |
+| 인식 | `osp_tb4/aruco_depth` + `core.py` (선택형 Mac ArUco Nano 연동) | 실제 OAK-D 토픽 연결, `SOLVEPNP_IPPE_SQUARE` + 평면 보정 깊이 투영 + Cauchy-IRLS 3D 융합 |
+| 명령 경로 | Nav2 → `demo_relay.py` → `/cmd_vel` (현재; 아래는 2026-11-19 당시 `demo_guard.py` 기준) | 2026-11-20 이후 `demo_guard.py`와 collision monitor를 제거하고 비상정지·Create3 범퍼/낭떠러지 반사만 유지 |
 
 `demo_guard.py`의 자동 차단 조건: 임무 미실행, 비상정지, Nav2 명령 0.35초 끊김, LiDAR·odom 0.5초 끊김이나 시각 불일치, 배터리 15% 미만·미수신, 도킹 상태, 바퀴 비활성, 다른 `/cmd_vel` 발행자, 실측 속도 초과, 후진, 범퍼·낭떠러지·바퀴 들림, 전방 여유 부족(0.25 m + 0.6 s × 속도), 회전 여유 0.19 m 미만. 노트북이 멈추거나 LAN이 빠지면 Create3가 0.5초 뒤 스스로 멈춘다.
 

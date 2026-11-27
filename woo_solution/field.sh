@@ -136,7 +136,7 @@ case "${1:-help}" in
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`
-  stop)   ./demo.sh stop; dash_down ;;
+  stop)   ./demo.sh stop; [ "${TB4_KEEP_DASH:-0}" = 1 ] || dash_down ;;
   estop)  source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: true}" ;;
   release) source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: false}" ;;
   console) ./demo.sh console ;;
