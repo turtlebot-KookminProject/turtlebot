@@ -1,5 +1,6 @@
 """Asynchronous wall registration and conservative planning-map fusion."""
 import copy,json,math,time,hashlib,shutil
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -20,7 +21,7 @@ class PriorMapper(Node):
         self.declare_parameter('yaw_hint','')
         text=self.get_parameter('yaw_hint').value;self.hint=float(text) if text else None
         self.prior_path=Path(self.get_parameter('prior_yaml').value);self.prior=WallPrior(self.prior_path);self.mission_elapsed=0.;self.state_received=time.monotonic();self.first_applied=None;self.fused=None;self.pending_events=[];self.last_attempt=None;self.live=None;self.running=False;self.run_id='';self.output=None
-        self.reg=None;self.candidate=None;self.stable=0;self.failures=0;self.coverage=0.;self.last_job=-math.inf;self.future=None;self.latest={'ok':False,'reason':'Waiting for wall observations'}
+        self.reg=None;self.candidates=deque(maxlen=3);self.stable=0;self.coverage=0.;self.last_job=-math.inf;self.future=None;self.latest={'ok':False,'reason':'Waiting for wall observations'}
         self.pool=ThreadPoolExecutor(max_workers=1);q=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.pub=self.create_publisher(OccupancyGrid,'/map',q);self.status=self.create_publisher(String,'/prior/status',q)
         self.create_subscription(OccupancyGrid,'/slam/live_map',self.on_map,q)
@@ -52,23 +53,28 @@ class PriorMapper(Node):
             self.last_attempt={'mission_elapsed_s':self.elapsed(),'ros_time_s':now,'registration':copy.deepcopy(self.latest)}
             self.pending_events.append(dict(self.last_attempt,event='registration_attempt'))
             if self.latest.get('ok'):
-                self.failures=0
-                self.stable=self.stable+1 if self.candidate and self.prior.agree(self.candidate,self.latest) else 1
-                self.candidate=self.latest
-                if self.stable>=3:
-                    if self.reg is None:
+                if not all(self.prior.agree(candidate,self.latest) for candidate in self.candidates):
+                    self.candidates.clear()
+                self.candidates.append(self.latest)
+                self.stable=len(self.candidates)
+                if self.stable==3:
+                    was_locked=self.reg is not None
+                    self.reg=self.blend_registration()
+                    event='prior_adjusted' if was_locked else 'prior_applied'
+                    self.pending_events.append({'event':event,'mission_elapsed_s':self.elapsed(),
+                        'ros_time_s':now,'registration':copy.deepcopy(self.reg),
+                        'stable_observations':self.stable})
+                    if not was_locked:
                         self.get_logger().info('Wall prior locked after three consistent registrations.')
-                        self.pending_events.append({'event':'prior_applied','mission_elapsed_s':self.elapsed(),'ros_time_s':now,'registration':copy.deepcopy(self.latest),'stable_observations':self.stable})
-                    self.reg=self.latest;self.publish_map()
+                    self.publish_map()
             else:
-                self.failures+=1;self.stable=0;self.candidate=None
-                if self.reg is not None and self.failures>=3:
-                    self.get_logger().warning('Wall registration lost; reverting to live SLAM only.');self.pending_events.append({'event':'prior_withdrawn','mission_elapsed_s':self.elapsed(),'ros_time_s':now});self.reg=None;self.publish_map()
+                self.candidates.clear()
+                self.stable=0
         if self.running and self.live is not None and self.future is None and now-self.last_job>=5.:
             m=self.live;o=m.info.origin;grid=np.asarray(m.data,np.int16).reshape(m.info.height,m.info.width)
             pts,axes=long_wall_points(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)))
             self.future=self.pool.submit(self.prior.register,pts,axes,self.hint,grid_points(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation))));self.last_job=now
-        data={'run_id':self.run_id,'locked':self.reg is not None,'stable_observations':self.stable,'required_observations':3,'known_interior_fraction':self.coverage,'registration':self.latest,'source':'wall-only prior; unseen interior remains unknown','heading_hint_rad':self.hint,'mission_elapsed_s':self.elapsed(),'first_applied':self.first_applied}
+        data={'run_id':self.run_id,'locked':self.reg is not None,'stable_observations':self.stable,'required_observations':3,'known_interior_fraction':self.coverage,'registration':self.latest,'applied_registration':self.reg,'source':'wall-only prior; unseen interior remains unknown','heading_hint_rad':self.hint,'mission_elapsed_s':self.elapsed(),'first_applied':self.first_applied}
         self.status.publish(String(data=json.dumps(data)))
         if self.running and self.output:
             try:
@@ -79,7 +85,7 @@ class PriorMapper(Node):
                         shutil.copy2(self.prior_path,d/self.prior_path.name)
                         import yaml
                         prior_meta=yaml.safe_load(self.prior_path.read_text());shutil.copy2(self.prior_path.parent/prior_meta['image'],d/prior_meta['image'])
-                        self.first_applied['thresholds']={'min_wall_cells':120,'nonparallel_axes':2,'min_inlier_fraction':.65,'max_median_error_m':.1,'min_ambiguity_ratio':1.03,'min_contained_fraction':.93,'consecutive_accepts':3,'max_translation_change_m':.25,'max_yaw_change_deg':3}
+                        self.first_applied['thresholds']={'min_wall_cells':120,'nonparallel_axes':2,'min_inlier_fraction':.65,'max_median_error_m':.1,'min_ambiguity_ratio':1.03,'min_contained_fraction':.85,'consecutive_accepts':3,'max_translation_change_m':.25,'max_yaw_change_deg':3}
                         self.first_applied['source_map_sha256']=prior_meta.get('source_map_sha256')
                         for name,msg in [('live_before',self.live),('fused_after',self.fused)]:
                             if msg is not None:
@@ -89,6 +95,23 @@ class PriorMapper(Node):
                 self.pending_events=[];data['first_applied']=self.first_applied
                 atomic_json(self.output/'prior_alignment.json',data)
             except OSError as exc:self.get_logger().warning(str(exc))
+
+    def blend_registration(self):
+        yaw=math.atan2(sum(math.sin(c['yaw']) for c in self.candidates),
+                       sum(math.cos(c['yaw']) for c in self.candidates))
+        translation=np.mean([c['t'] for c in self.candidates],axis=0)
+        if self.reg is not None:
+            previous=np.asarray(self.reg['t'])
+            delta=translation-previous
+            distance=np.linalg.norm(delta)
+            if distance:
+                translation=previous+delta*min(.25,.10/distance)
+            difference=yaw-self.reg['yaw']
+            delta_yaw=math.atan2(math.sin(difference),math.cos(difference))
+            limit=math.radians(.5)
+            yaw=self.reg['yaw']+max(-limit,min(limit,.25*delta_yaw))
+        cosine,sine=math.cos(yaw),math.sin(yaw)
+        return dict(self.latest,yaw=yaw,t=translation.tolist(),R=[[cosine,-sine],[sine,cosine]])
 
     def elapsed(self):return self.mission_elapsed+(time.monotonic()-self.state_received if self.running else 0.)
 

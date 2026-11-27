@@ -24,8 +24,12 @@ def surface_normal(depth,corners,K):
 
 def marker_view_goal(grid,resolution,origin,robot_xy,marker,radius=.32):
     """관측된 면의 바깥쪽 방향에서 마커와 거리를 둔, 도달 가능한 자유 공간을 찾는다."""
-    if not all(k in marker for k in ('normal_x','normal_y')):return None
-    normal=np.array([marker['normal_x'],marker['normal_y']],float)
+    if all(k in marker for k in ('normal_x','normal_y')):
+        normal=np.array([marker['normal_x'],marker['normal_y']],float)
+    elif 'observer_xy' in marker:
+        normal=np.asarray(marker['observer_xy'],float)-np.array([marker['x'],marker['y']],float)
+    else:
+        return None
     if not np.isfinite(normal).all() or np.linalg.norm(normal)<.5:return None
     normal/=np.linalg.norm(normal);a=np.asarray(grid);free=(a>=0)&(a<=25)
     rr,cc=world_to_cell(*robot_xy,origin,resolution)

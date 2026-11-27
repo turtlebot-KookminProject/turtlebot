@@ -445,7 +445,8 @@ class MarkerDetector(Node):
                     self.approach_geometry[mid]={'camera_offset_xy':[float(c*delta[0]+s*delta[1]),float(-s*delta[0]+c*delta[1])],
                         'camera_yaw_offset':float(np.arctan2(np.sin(camera_yaw-byaw),np.cos(camera_yaw-byaw))),
                         'desired_camera_distance':float(np.clip(edge*point[2]/24.,.58,1.05)),
-                        'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z)}
+                        'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z),
+                        'observer_xy':[float(tf.transform.translation.x),float(tf.transform.translation.y)]}
                 except TransformException:pass
                 if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
                 self.confirm_track(mid,history)

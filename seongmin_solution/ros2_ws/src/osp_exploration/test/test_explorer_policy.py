@@ -173,12 +173,14 @@ def test_new_region_schedules_short_sweep_toward_region_center(explorer):
 
 
 def test_failed_far_capture_does_not_preempt_unvisited_regions(explorer):
-    node=explorer;node.capture_failed={248};node.last_robot_xy=(0.,0.)
+    node=explorer;node.capture_failed={248};node.last_robot_xy=(0.,0.);node.now=lambda:10.
     assert not node.retry_is_useful({'id':248,'x':10.,'y':0.})
     assert node.retry_is_useful({'id':86,'x':10.,'y':0.})
-    assert node.retry_is_useful({'id':248,'x':1.,'y':0.})
+    assert node.retry_is_useful({'id':248,'x':1.,'y':0.,'last_seen':9.})
+    node.capture_failures[248]=2
+    assert not node.retry_is_useful({'id':248,'x':1.,'y':0.,'last_seen':9.})
     node.first_pass_complete=True
-    assert node.retry_is_useful({'id':248,'x':10.,'y':0.})
+    assert not node.retry_is_useful({'id':248,'x':10.,'y':0.})
 
 
 def test_prior_lock_switches_to_unknown_interior_mapping(explorer):
@@ -285,3 +287,38 @@ def test_unknown_beyond_seed_search_triggers_bounded_scan(explorer):
     node.send.assert_called_once()
     assert node.send.call_args.args[0] is node.spin
     assert node.send.call_args.args[2]=='spin'
+
+
+def test_unread_hint_near_confirmed_marker_is_not_revisited(explorer):
+    import numpy as np
+    node = explorer
+    node.phase = 'SEARCHING'
+    node.now = lambda: 10.
+    node.capture_positions = {32: [2., 2.]}
+    node.small_hints = [{'id': -1, 'unread': True, 'point': [2.2, 2.1],
+                         'direction': [1., 0.], 'last_seen': 9., 'short_edge_px': 10}]
+    assert node.small_hint_goal(np.zeros((50, 50)), .1, (0., 0., 0.), (1., 1.)) is None
+
+
+def test_marker_without_surface_normal_can_preempt_using_observer(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+    node = explorer
+    node.running = True
+    node.phase = 'MAPPING'
+    node.kind = 'navigate'
+    node.goal_handle = Mock()
+    node.now = lambda: 10.
+    node.progress = NavigationProgress(9.)
+    node.map = OccupancyGrid()
+    node.map.info.width = node.map.info.height = 50
+    node.map.info.resolution = .1
+    node.map.info.origin.orientation.w = 1.
+    node.map.data = [0] * 2500
+    tf = TransformStamped()
+    tf.transform.translation.x = tf.transform.translation.y = 1.
+    node.tf = Mock()
+    node.tf.lookup_transform.return_value = tf
+    node.cues = [{'id': 42, 'x': 2., 'y': 1., 'observer_xy': [1., 1.], 'last_seen': 9.}]
+    node.tick()
+    node.goal_handle.cancel_goal_async.assert_called_once()

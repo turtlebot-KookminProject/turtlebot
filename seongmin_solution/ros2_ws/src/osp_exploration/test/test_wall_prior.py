@@ -51,7 +51,7 @@ def test_repeated_uncertain_marker_is_not_a_reliable_hint():
     assert not reliable_marker_hint({'observations':5,'covariance':(-np.eye(3)*.01).tolist()})
 
 
-def test_registration_needs_three_consistent_results_and_withdraws_on_loss(monkeypatch):
+def test_registration_needs_three_consistent_results_and_holds_on_loss(monkeypatch):
     import rclpy
     from concurrent.futures import Future
     from osp_exploration.prior_mapper import PriorMapper
@@ -63,7 +63,12 @@ def test_registration_needs_three_consistent_results_and_withdraws_on_loss(monke
             assert (node.reg is not None)==(i==2)
         for i in range(3):
             node.future=Future();node.future.set_result({'ok':False});node.tick()
-        assert node.reg is None
+        assert node.reg['t'] == good['t']
+        shifted=dict(good,t=[2.,2.],yaw=math.radians(4))
+        for _ in range(3):
+            node.future=Future();node.future.set_result(shifted);node.tick()
+        assert np.allclose(node.reg['t'],[1.1,2.])
+        assert math.isclose(node.reg['yaw'],math.radians(.5))
     finally:node.close();node.destroy_node();rclpy.shutdown()
 
 

@@ -37,6 +37,8 @@ class Explorer(Node):
         self.declare_parameter('captured_marker_weight', .25)
         self.capture_positions = {}
         self.capture_repositioned = False
+        self.pending_small_goal = None
+        self.capture_failures = {}
         self.last_blocked_scan = -math.inf
         self.frontier_arrivals = []
         self.frontier_focus = None
@@ -103,6 +105,8 @@ class Explorer(Node):
             self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.capture_positions.clear()
+            self.pending_small_goal = None
+            self.capture_failures.clear()
             self.last_blocked_scan = -math.inf
             self.forward_escape_used = False
             self.frontier_arrivals.clear()
@@ -322,7 +326,9 @@ class Explorer(Node):
                 self.inspection_status('capture')
                 self.get_logger().info(f'Stopped for frontal RGB capture: marker {self.inspection_target}')
             else:
-                self.capture_failed.add(self.inspection_target);self.capture_retry[self.inspection_target]=self.now()+10.;self.inspection_status('idle')
+                self.capture_failed.add(self.inspection_target)
+                self.capture_failures[self.inspection_target]=self.capture_failures.get(self.inspection_target,0)+1
+                self.capture_retry[self.inspection_target]=self.now()+10.;self.inspection_status('idle')
                 self.inspection_target=None;self.inspection_stage=''
         elif self.kind=='navigate':
             self.need_spin=succeeded and self.scan_after_goal and self.now()-self.last_spin>=self.get_parameter('scan_interval').value
@@ -349,8 +355,13 @@ class Explorer(Node):
                 continue
             if hint.get('unread'):
                 x,y = hint['point']
+                known_positions = list(self.capture_positions.values()) + [
+                    (cue['x'], cue['y']) for cue in self.cues
+                    if cue.get('confirmed') and 'x' in cue and 'y' in cue
+                ]
                 if (self.phase!='SEARCHING' or len(self.unread_checked)>=6 or
-                        any(math.hypot(x-px,y-py)<.6 for px,py in self.unread_checked)):
+                        any(math.hypot(x-px,y-py)<.6 for px,py in self.unread_checked) or
+                        any(math.hypot(x-px,y-py)<.8 for px,py in known_positions)):
                     continue
                 dx,dy = hint['direction']
                 bearing_normal = (-dx,-dy)
@@ -392,9 +403,11 @@ class Explorer(Node):
                 self.coverage_sweep={'pose':(p['x'],p['y'],p['yaw']),'angle':math.copysign(math.pi/2,delta)}
 
     def retry_is_useful(self,cue):
-        if cue['id'] not in self.capture_failed or self.first_pass_complete:return True
+        if cue['id'] not in self.capture_failed:return True
         # 촬영 실패 때문에 방을 가로질러 같은 지점으로 계속 돌아가지 않게 한다.
-        return (self.last_robot_xy is not None and 'x' in cue and 'y' in cue and
+        return (self.capture_failures.get(cue['id'], 0) < 2 and
+                self.last_robot_xy is not None and 'x' in cue and 'y' in cue and
+                0. <= self.now()-cue.get('last_seen', 0.) < 3. and
                 math.hypot(cue['x']-self.last_robot_xy[0],cue['y']-self.last_robot_xy[1])<2.5)
 
     def tick(self):
@@ -438,19 +451,22 @@ class Explorer(Node):
                 if self.inspection_target not in self.captured:
                     self.get_logger().warning(f'Frontal capture not yet valid for {self.inspection_target}; repositioning later.')
                     self.capture_failed.add(self.inspection_target)
+                    self.capture_failures[self.inspection_target]=self.capture_failures.get(self.inspection_target,0)+1
                     self.capture_retry[self.inspection_target]=self.now()+60.
                 self.inspection_status('idle');self.inspection_stage='';self.inspection_target=None
             else:
                 self.inspection_status('capture');return
         # 새로 관측한 마커를 프런티어 이동보다 우선한다.
-        available=[m for m in self.cues if m['id'] not in self.captured and 'normal_x' in m and self.now()>=self.capture_retry.get(m['id'],0.) and self.retry_is_useful(m)]
+        available=[m for m in self.cues if m['id'] not in self.captured
+                   and ('normal_x' in m or ('observer_xy' in m and 0. <= self.now()-m.get('last_seen',0.) < 3.))
+                   and self.now()>=self.capture_retry.get(m['id'],0.) and self.retry_is_useful(m)]
         if self.goal_handle and self.inspection_target is None and available and not self.cancel_requested:
             preemption=self.reachable_marker_preemption(available)
             if preemption is not None:
                 self.planning_event('marker_preemption',preemption);self.marker_preempt=True
                 self.goal_handle.cancel_goal_async();self.cancel_requested=True
         if (self.goal_handle and self.kind=='navigate' and self.inspection_target is None
-                and not self.cancel_requested and self.small_hints and self.map is not None
+                and not self.cancel_requested and self.pending_small_goal is None and self.small_hints and self.map is not None
                 and (self.active_goal or {}).get('reason')!='small_marker_reobserve'):
             try:
                 position=self.tf.lookup_transform('map','base_link',Time()).transform.translation
@@ -463,6 +479,7 @@ class Explorer(Node):
                     (o.position.x,o.position.y,yaw_of(o.orientation)),(position.x,position.y))
                 if hint_goal is not None:
                     self.planning_event('small_marker_preemption',hint_goal)
+                    self.pending_small_goal = hint_goal
                     self.goal_handle.cancel_goal_async()
                     self.cancel_requested=True
         if self.goal_handle or self.pending:
@@ -538,6 +555,7 @@ class Explorer(Node):
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
                 self.navigate(p);return
             self.capture_retry[cue['id']]=self.now()+5.
+        self.pending_small_goal = None
         reobserve = self.small_hint_goal(grid,m.info.resolution,origin,(t.x,t.y))
         if reobserve is not None:
             self.small_retry[reobserve['marker_id']] = self.now()+15.
@@ -610,6 +628,11 @@ class Explorer(Node):
             camera=self.last_camera_evidence or {}
             readability=self.surface_readability(grid,camera.get('focal_px'))
             from scipy.ndimage import label
+            from scipy.spatial import cKDTree
+            spacing = self.travel_history.spacing
+            trail = [((col+.5)*spacing,(row+.5)*spacing)
+                     for col,row in self.travel_history.counts] if self.drive_by_search else []
+            trail_tree = cKDTree(trail) if trail else None
             reachable, _ = label(safe)
             def usable(view):
                 r,c=world_to_cell(view['x'],view['y'],origin,m.info.resolution)
@@ -621,6 +644,9 @@ class Explorer(Node):
                            for x, y in self.completed_transits)
                 ):
                     return False
+                if view.get('space_probe') and trail_tree is not None:
+                    if trail_tree.query((view['x'],view['y']))[0]<1.6:
+                        return False
                 return (0<=r<grid.shape[0] and 0<=c<grid.shape[1]
                         and reachable[r,c]==reachable[cell] and
                         (view.get('space_probe') or bool(view['surface_keys']-self.observed_surfaces)))
@@ -629,22 +655,11 @@ class Explorer(Node):
                 self.surface_route.pop(0)
             if not self.surface_route:
                 camera=self.last_camera_evidence or {}
-                regional_travel={}
-                trail=[]
-                if self.drive_by_search:
-                    spacing=self.travel_history.spacing
-                    sector_size=self.get_parameter('search_sector_size').value
-                    for col,row in self.travel_history.counts:
-                        point=((col+.5)*spacing,(row+.5)*spacing)
-                        trail.append(point)
-                        sector=sector_key(*point,sector_size)
-                        regional_travel[sector]=regional_travel.get(sector,0)+1
                 self.surface_route, metrics=coverage_route(
                     grid,m.info.resolution,origin,(t.x,t.y),self.observed_surfaces,
                     safe=safe,start_cell=cell,multipliers=multipliers,dispersion_weight=self.get_parameter('coverage_dispersion_weight').value,radius=self.get_parameter('clearance_radius').value,
                     blocked=[v[:3] for v in self.failed_views],completed=self.completed_views,
                     excluded_xy=self.completed_transits,region_visits=self.coverage_sector_visits,
-                    regional_travel=regional_travel if self.drive_by_search and not trail else None,
                     trail=trail,
                     focus_xy=self.frontier_focus if self.frontier_focus_remaining else None,
                     view_range=self.get_parameter('camera_view_range').value,
@@ -656,10 +671,10 @@ class Explorer(Node):
             options=[]
             while self.surface_route and not usable(self.surface_route[0]):
                 self.surface_route.pop(0)
+            if self.drive_by_search:
+                self.surface_route = [view for view in self.surface_route if usable(view)]
             if self.surface_route:
-                if (self.drive_by_search and multipliers is not None and
-                        not any(v.get('space_probe') for v in self.surface_route)):
-                    self.surface_route = [view for view in self.surface_route if usable(view)]
+                if self.drive_by_search and multipliers is not None:
                     distance_grid = grid_travel_distances(
                         safe,cell,m.info.resolution,multipliers=multipliers)
                     for view in self.surface_route:
@@ -667,12 +682,14 @@ class Explorer(Node):
                         travel_cost=float(distance_grid[dest])
                         local_cost=float(multipliers[dest]-1.)
                         gain=len(view['surface_keys']-self.observed_surfaces)
-                        # 이동이 짧아도 이미 밟은 경로 옆이라면 다음 후보 점수를 낮춘다.
+                        gap=float(trail_tree.query((view['x'],view['y']))[0]) if trail_tree is not None else 0.
                         visits=self.coverage_sector_visits.get(tuple(view['sector']),0)
+                        # An unvisited free-space probe has value even without a predicted wall observation.
+                        benefit=gain+4.*min(gap,3.)
                         view.update(travel_cost=travel_cost, local_revisit_cost=local_cost,
-                                    coverage_sector_visits=visits,
-                                    score=gain/(1.+.08*travel_cost+local_cost+.5*visits))
-                    self.surface_route.sort(key=lambda view:(view.get('regional_probe',False),view['score']),reverse=True)
+                                    trail_gap_m=gap, coverage_sector_visits=visits,
+                                    score=benefit/(1.+.20*travel_cost+2.*local_cost+.5*visits))
+                    self.surface_route.sort(key=lambda view:view['score'],reverse=True)
                 index=0
                 if self.frontier_focus_remaining:
                     fx,fy=self.frontier_focus
