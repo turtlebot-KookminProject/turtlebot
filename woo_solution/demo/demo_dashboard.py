@@ -43,6 +43,11 @@ from tf2_ros import Buffer, TransformListener
 
 TOKEN_SLOT = "__DASHBOARD_TOKEN__"
 SERVER_SLOT = "__DASHBOARD_SERVER_ID__"
+RAW_CAMERA_MIN_INTERVAL_S = 1.0 / 15.0
+DEBUG_CAMERA_MIN_INTERVAL_S = 1.0 / 15.0
+DEBUG_HOLD_S = 1.5
+UNIT_STATUS_CACHE_S = 2.0
+MJPEG_BOUNDARY = b"frame"
 
 PAGE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TB4·OPS // Mission Console</title>
 <style>
@@ -199,7 +204,7 @@ td:not(:first-child){text-align:right;color:var(--txt)}
  </div>
 </main>
 <script>
-let mapImg=null,mapMeta=null,mapLoading=false,camLoading=false,camLoadAt=0,busy=false,reloading=false,S={};
+let mapImg=null,mapMeta=null,mapLoading=false,camStarted=false,camRetryTimer=null,busy=false,reloading=false,S={};
 const TOKEN='__DASHBOARD_TOKEN__';const SERVER_ID='__DASHBOARD_SERVER_ID__';
 const el=id=>document.getElementById(id), fix=n=>Number.isFinite(n)?n.toFixed(2):'—';
 function cls(e,c){if(e)e.className='tag'+(c?' '+c:'')}
@@ -242,13 +247,21 @@ function updateButtons(){
  if(ab){ab.disabled=busy||fin||rAct;}
  if(rel){rel.className=g.estop?'lit':'';rel.disabled=busy;}
 }
-function updateCam(){
- const cam=el('cam');if(!cam)return;
- const now=Date.now();
- if(camLoading&&now-camLoadAt<2500)return;
- camLoading=true;camLoadAt=now;
- cam.onload=()=>{camLoading=false;};cam.onerror=()=>{camLoading=false;};
- cam.src='/camera.jpg?t='+now;
+function startCamStream(force){
+ const cam=el('cam');if(!cam||(camStarted&&!force))return;
+ if(camRetryTimer){clearTimeout(camRetryTimer);camRetryTimer=null;}
+ camStarted=true;
+ cam.onerror=()=>{
+  camStarted=false;
+  if(!camRetryTimer)camRetryTimer=setTimeout(()=>{camRetryTimer=null;startCamStream(true);},1000);
+ };
+ cam.src='/camera.mjpg?t='+Date.now();
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('beforeunload',()=>{
+  if(camRetryTimer){clearTimeout(camRetryTimer);camRetryTimer=null;}
+  const cam=el('cam');if(cam)cam.src='';
+ });
 }
 async function tick(){
  let r;
@@ -387,14 +400,16 @@ async function tick(){
   el('map_res').textContent=S.map?`${S.map.width}×${S.map.height} · ${Number(rVal||0).toFixed(2)} m/px`:'-';
  }
  const nextMap=S.map;
- if(nextMap?.image_png&&!mapLoading&&nextMap.version!==mapMeta?.version){
+ if(!nextMap){
+  mapImg=null;mapMeta=null;mapLoading=false;
+ }else if(!mapLoading&&nextMap.version!==mapMeta?.version){
   const image=new Image();
   mapLoading=true;
   image.onload=()=>{mapImg=image;mapMeta=nextMap;mapLoading=false;draw();};
   image.onerror=()=>{mapLoading=false;};
-  image.src='data:image/png;base64,'+nextMap.image_png;
+  image.src='/map.png?v='+nextMap.version;
  }
- updateButtons();draw();drawTrend();updateCam();
+ updateButtons();draw();drawTrend();startCamStream();
 }
 function drawTrend(){
  const c=el('trend');if(!c)return;
@@ -474,7 +489,7 @@ function draw(){
  }
 }
 for(const id of ['global','local','show_scan','show_plan','show_explore'])el(id).addEventListener('change',draw);
-function poll(){tick().finally(()=>setTimeout(poll,700));}
+function poll(){startCamStream();tick().finally(()=>setTimeout(poll,700));}
 poll();
 </script></body></html>"""
 
@@ -666,9 +681,11 @@ class Dashboard(Node):
     def __init__(self, run_link, camera_topic):
         super().__init__("demo_dashboard")
         self.lock = threading.Lock()
+        self.cam_cond = threading.Condition(self.lock)
         self.bridge = CvBridge()
         self.run_link = run_link
         self._events_cache = None
+        self._unit_active_cache = {}
         self._last_run_name = ""
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                            durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -677,6 +694,8 @@ class Dashboard(Node):
         self.mission, self.guard, self.plan, self.blocked, self.prior_room = {}, {}, [], {}, {}
         self.map_png, self.map_info, self.map_version = None, None, 0
         self.cam_jpg, self.debug_jpg, self.debug_t = None, None, 0.0
+        self.cam_seq, self.debug_seq = 0, 0
+        self.last_cam, self.last_debug = -math.inf, -math.inf
         self.samples = {k: deque(maxlen=40) for k in ("scan", "odom", "camera", "aruco")}
         self.create_subscription(String, "/mission/status", lambda m: self.set("mission", json.loads(m.data)), latch)
         self.create_subscription(String, "/demo/guard_state", lambda m: self.set("guard", json.loads(m.data)), latch)
@@ -707,7 +726,6 @@ class Dashboard(Node):
         self.spawn = self._spawn_restart
         self.unit_active = self._unit_active
         self.restart_log_path = None
-        self.last_cam = 0.0
 
     @staticmethod
     def _unit_active(unit):
@@ -761,8 +779,19 @@ class Dashboard(Node):
     def _mission_file_finished(self):
         return read_object(FilePath(self.run_link) / "mission.json").get("state") == "finished"
 
+    def _unit_active_cached(self, unit):
+        now = time.monotonic()
+        with self.lock:
+            cached = self._unit_active_cache.get(unit)
+        if cached is not None and (now - cached[0]) < UNIT_STATUS_CACHE_S:
+            return cached[1]
+        active = bool(self.unit_active(unit))
+        with self.lock:
+            self._unit_active_cache[unit] = (now, active)
+        return active
+
     def _restart_status(self):
-        active = self.unit_active("tb4-field-restart")
+        active = self._unit_active_cached("tb4-field-restart")
         runs_dir = FilePath(self.run_link).parent
         log_path = self.restart_log_path
         if log_path is None:
@@ -921,34 +950,91 @@ class Dashboard(Node):
 
     def on_camera(self, msg):
         self.sample("camera", msg)
-        if time.monotonic() - self.last_cam < 0.3:
-            return
-        self.last_cam = time.monotonic()
+        now = time.monotonic()
         if isinstance(msg, CompressedImage):
-            if "jpeg" in msg.format or "jpg" in msg.format:
-                self.set("cam_jpg", bytes(msg.data))  # already JPEG: pass through
+            fmt = (msg.format or "").lower()
+            if "jpeg" in fmt or "jpg" in fmt:
+                data = bytes(msg.data)
+                if data:
+                    with self.cam_cond:
+                        self.cam_jpg = data
+                        self.cam_seq += 1
+                        self.cam_cond.notify_all()
                 return
+            if now - self.last_cam < RAW_CAMERA_MIN_INTERVAL_S:
+                return
+            self.last_cam = now
             img = cv2.imdecode(np.frombuffer(bytes(msg.data), np.uint8), cv2.IMREAD_COLOR)
+            if img is None:
+                return
         else:
+            if now - self.last_cam < RAW_CAMERA_MIN_INTERVAL_S:
+                return
+            self.last_cam = now
             img = self.bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
-        ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 70])
+        ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])
         if ok:
-            self.set("cam_jpg", jpg.tobytes())
+            with self.cam_cond:
+                self.cam_jpg = jpg.tobytes()
+                self.cam_seq += 1
+                self.cam_cond.notify_all()
 
     def on_debug(self, msg):
         self.sample("aruco", msg)
+        now = time.monotonic()
+        if now - self.last_debug < DEBUG_CAMERA_MIN_INTERVAL_S:
+            return
+        self.last_debug = now
         img = self.bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
         cv2.putText(img, "ArUco detected", (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
         ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])
         if ok:
-            with self.lock:
-                self.debug_jpg, self.debug_t = jpg.tobytes(), time.monotonic()
+            with self.cam_cond:
+                self.debug_jpg = jpg.tobytes()
+                self.debug_t = time.monotonic()
+                self.debug_seq += 1
+                self.cam_cond.notify_all()
+
+    def _camera_frame_locked(self, now):
+        if self.debug_jpg and (now - self.debug_t) < DEBUG_HOLD_S:
+            return ("debug", self.debug_seq), self.debug_jpg
+        if self.cam_jpg:
+            return ("cam", self.cam_seq), self.cam_jpg
+        return None, None
+
+    def camera_frame(self):
+        with self.lock:
+            return self._camera_frame_locked(time.monotonic())
 
     def camera_bytes(self):
+        return self.camera_frame()[1]
+
+    def map_bytes(self):
         with self.lock:
-            if self.debug_jpg and time.monotonic() - self.debug_t < 1.5:
-                return self.debug_jpg
-            return self.cam_jpg
+            return self.map_png
+
+    def notify_camera_shutdown(self):
+        with self.cam_cond:
+            self.cam_cond.notify_all()
+
+    def wait_camera_frame(self, last_key, stop_event=None, timeout=1.0):
+        deadline = time.monotonic() + timeout
+        with self.cam_cond:
+            while stop_event is None or not stop_event.is_set():
+                now = time.monotonic()
+                key, jpg = self._camera_frame_locked(now)
+                if jpg is not None and key != last_key:
+                    return key, jpg
+                remaining = deadline - now
+                if remaining <= 0:
+                    return last_key, None
+                wait_for = remaining
+                if self.debug_jpg and self.cam_jpg and key is not None and key[0] == "debug":
+                    hold_left = DEBUG_HOLD_S - (now - self.debug_t)
+                    if hold_left > 0:
+                        wait_for = min(wait_for, max(0.01, hold_left))
+                self.cam_cond.wait(timeout=wait_for)
+            return last_key, None
 
     def _events_summary(self, path, elapsed):
         try:
@@ -1001,7 +1087,7 @@ class Dashboard(Node):
         args = read_object(run_path / "run_args.json")
         with self.lock:
             elapsed = self.mission.get("elapsed_sec", 0)
-            aruco_active = bool(self.debug_jpg and (now - self.debug_t) < 1.5)
+            aruco_active = bool(self.debug_jpg and (now - self.debug_t) < DEBUG_HOLD_S)
         telemetry, recent_events, budget, goal = self._events_summary(run_path / "events.jsonl", elapsed)
         restart = self._restart_status()
         with self.lock:
@@ -1032,7 +1118,6 @@ class Dashboard(Node):
                 map=None if self.map_info is None else dict(
                     self.map_info,
                     version=self.map_version,
-                    image_png=base64.b64encode(self.map_png).decode("ascii"),
                 ),
             )
 
@@ -1076,6 +1161,8 @@ class Dashboard(Node):
             self.spawn(cmd)
         except Exception as exc:
             return f"재시작 실패: {exc}"
+        with self.lock:
+            self._unit_active_cache.pop("tb4-field-restart", None)
         return (
             "이전 주행이 종료되어 새 주행을 시작합니다 (정리 → 준비 → 시작, 약 1~2분). "
             f"도크 위라면 먼저 언도킹(field.sh undock)하세요. 로그: {log_path}"
@@ -1125,6 +1212,23 @@ class Dashboard(Node):
         return res.message or fallback
 
 
+class _DashboardHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, server_address, RequestHandlerClass, node):
+        self._closing = threading.Event()
+        self._node = node
+        super().__init__(server_address, RequestHandlerClass)
+
+    def shutdown(self):
+        self._closing.set()
+        notify = getattr(self._node, "notify_camera_shutdown", None)
+        if callable(notify):
+            notify()
+        super().shutdown()
+
+
 def make_server(node, port, token, extra_hosts=()):
     """Loopback HTTP server. Control POSTs need an allowed Host, a matching Origin (when sent),
     a JSON content type (forces a CORS preflight) and the per-process page token."""
@@ -1137,6 +1241,7 @@ def make_server(node, port, token, extra_hosts=()):
         def send(self, code, body, ctype):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Dashboard-Server-Id", server_id)
             # No framing: a hostile page must not overlay the real buttons (clickjacking).
@@ -1147,6 +1252,50 @@ def make_server(node, port, token, extra_hosts=()):
 
         def host_ok(self):
             return self.headers.get("Host", "").lower() in allowed
+
+        def _stream_camera(self):
+            boundary = MJPEG_BOUNDARY.decode("ascii")
+            try:
+                self.request.settimeout(5.0)
+            except OSError:
+                pass
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", f"multipart/x-mixed-replace; boundary={boundary}")
+                self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+                self.send_header("Pragma", "no-cache")
+                self.send_header("X-Dashboard-Server-Id", server_id)
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+                self.end_headers()
+                self.wfile.flush()
+                last_key = None
+                while not self.server._closing.is_set():
+                    if hasattr(node, "wait_camera_frame"):
+                        key, jpg = node.wait_camera_frame(last_key, stop_event=self.server._closing, timeout=0.5)
+                    else:
+                        jpg = node.camera_bytes()
+                        if jpg is not None and jpg is not last_key:
+                            key = jpg
+                        else:
+                            self.server._closing.wait(0.05)
+                            continue
+                    if self.server._closing.is_set():
+                        break
+                    if jpg is None:
+                        continue
+                    header = (
+                        b"--" + MJPEG_BOUNDARY + b"\r\n"
+                        b"Content-Type: image/jpeg\r\n"
+                        + f"Content-Length: {len(jpg)}\r\n\r\n".encode("ascii")
+                    )
+                    self.wfile.write(header)
+                    self.wfile.write(jpg)
+                    self.wfile.write(b"\r\n")
+                    self.wfile.flush()
+                    last_key = key
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
+                return
 
         def do_GET(self):
             path = self.path.split("?")[0]
@@ -1160,10 +1309,20 @@ def make_server(node, port, token, extra_hosts=()):
                 self.send(200, page.encode(), "text/html; charset=utf-8")
             elif path == "/state.json":
                 self.send(200, json.dumps(node.state()).encode(), "application/json")
-            elif path == "/map.png" and node.map_png:
-                self.send(200, node.map_png, "image/png")
-            elif path == "/camera.jpg" and node.camera_bytes():
-                self.send(200, node.camera_bytes(), "image/jpeg")
+            elif path == "/map.png":
+                png = node.map_bytes() if hasattr(node, "map_bytes") else getattr(node, "map_png", None)
+                if png:
+                    self.send(200, png, "image/png")
+                else:
+                    self.send(404, b"", "text/plain")
+            elif path == "/camera.jpg":
+                jpg = node.camera_bytes()
+                if jpg:
+                    self.send(200, jpg, "image/jpeg")
+                else:
+                    self.send(404, b"", "text/plain")
+            elif path == "/camera.mjpg":
+                self._stream_camera()
             else:
                 self.send(404, b"", "text/plain")
 
@@ -1195,7 +1354,7 @@ def make_server(node, port, token, extra_hosts=()):
             msg = node.action(name)
             self.send(200, json.dumps({"message": msg}).encode(), "application/json")
 
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = _DashboardHTTPServer(("127.0.0.1", port), Handler, node)
     bound = server.server_address[1]
     allowed = {f"127.0.0.1:{bound}", f"localhost:{bound}"} | {h.lower() for h in extra_hosts}
     return server
@@ -1216,13 +1375,16 @@ def main():
     a = ap.parse_args(remove_ros_args()[1:])
     rclpy.init()
     node = Dashboard(a.run_link, a.camera)
-    threading.Thread(target=serve, args=(node, a.port, secrets.token_urlsafe(32), a.allow_host), daemon=True).start()
+    server = make_server(node, a.port, secrets.token_urlsafe(32), a.allow_host)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     print(f"dashboard http://127.0.0.1:{a.port}/", flush=True)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
+        server.shutdown()
+        server.server_close()
         node.destroy_node()
         rclpy.try_shutdown()
 

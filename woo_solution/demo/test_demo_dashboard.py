@@ -22,7 +22,7 @@ import numpy as np
 import rclpy
 from geometry_msgs.msg import Point32, PolygonStamped, PoseStamped
 from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import CompressedImage, LaserScan
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header, String
 import demo_dashboard
@@ -340,8 +340,182 @@ class DashboardTest(unittest.TestCase):
             d.on_map(g_map)
             self.assertEqual(d.state()['map']['version'], 2)
 
+    def test_compressed_camera_no_throttle_and_mjpeg_stream(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as root:
+            d = Dashboard(root, '/synthetic/rgb/compressed')
+            self.addCleanup(d.destroy_node)
+
+            # Hardware MJPEG CompressedImage frames bypass the throttle without sleep.
+            frames = []
+            for i in range(5):
+                img = np.full((12, 16, 3), i * 45, np.uint8)
+                ok, buf = cv2.imencode('.jpg', img)
+                self.assertTrue(ok)
+                jpg = buf.tobytes()
+                frames.append(jpg)
+                msg = CompressedImage(header=Header(frame_id='oakd_rgb_optical_frame'),
+                                      format='rgb8; jpeg compressed bgr8',
+                                      data=list(jpg))
+                d.on_camera(msg)
+            self.assertEqual(d.cam_seq, 5)
+            self.assertEqual(d.camera_bytes(), frames[-1])
+
+            g = OccupancyGrid(); g.header.frame_id = 'map'
+            g.info.width = g.info.height = 4; g.info.resolution = .5
+            g.data = [100] + [0] * 15
+            d.on_map(g)
+
+            server = make_server(d, 0, 'stream-token')
+            port = server.server_address[1]
+            closed = False
+
+            def cleanup_server():
+                if not closed:
+                    server.shutdown()
+                    server.server_close()
+
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(cleanup_server)
+
+            # Snapshot endpoints remain functional with Content-Length.
+            snap = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+            self.addCleanup(snap.close)
+            snap.request('GET', '/camera.jpg', headers={'Host': f'127.0.0.1:{port}'})
+            r_jpg = snap.getresponse()
+            body_jpg = r_jpg.read()
+            self.assertEqual(r_jpg.status, 200)
+            self.assertEqual(r_jpg.getheader('Content-Type'), 'image/jpeg')
+            self.assertEqual(r_jpg.getheader('Content-Length'), str(len(frames[-1])))
+            self.assertEqual(body_jpg, frames[-1])
+
+            snap2 = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+            self.addCleanup(snap2.close)
+            snap2.request('GET', '/map.png', headers={'Host': f'127.0.0.1:{port}'})
+            r_png = snap2.getresponse()
+            body_png = r_png.read()
+            self.assertEqual(r_png.status, 200)
+            self.assertEqual(r_png.getheader('Content-Type'), 'image/png')
+            self.assertEqual(r_png.getheader('Content-Length'), str(len(d.map_png)))
+            self.assertEqual(body_png, d.map_png)
+
+            # Live MJPEG stream delivers current frame, sequential updates, debug overlay, and timeout revert.
+            stream = http.client.HTTPConnection('127.0.0.1', port, timeout=5)
+            self.addCleanup(stream.close)
+            stream.request('GET', '/camera.mjpg', headers={'Host': f'127.0.0.1:{port}'})
+            resp = stream.getresponse()
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.getheader('Content-Type'), 'multipart/x-mixed-replace; boundary=frame')
+
+            def read_part():
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        self.fail('MJPEG stream closed unexpectedly')
+                    if line.strip() == b'--frame':
+                        break
+                headers = {}
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        self.fail('MJPEG part header truncated')
+                    if line in (b'\r\n', b'\n'):
+                        break
+                    k, _, v = line.decode('ascii').partition(':')
+                    headers[k.strip().lower()] = v.strip()
+                length = int(headers['content-length'])
+                payload = resp.read(length)
+                self.assertEqual(len(payload), length)
+                self.assertEqual(resp.read(2), b'\r\n')
+                return headers.get('content-type'), payload
+
+            ctype, part0 = read_part()
+            self.assertEqual(ctype, 'image/jpeg')
+            self.assertEqual(part0, frames[-1])
+
+            pushed = []
+            for val in (210, 230):
+                _, buf = cv2.imencode('.jpg', np.full((12, 16, 3), val, np.uint8))
+                jpg = buf.tobytes()
+                pushed.append(jpg)
+                d.on_camera(CompressedImage(header=Header(frame_id='oakd_rgb_optical_frame'),
+                                            format='jpeg', data=list(jpg)))
+                ctype, part = read_part()
+                self.assertEqual(ctype, 'image/jpeg')
+                self.assertEqual(part, jpg)
+
+            # ArUco debug overlay supersedes live RGB immediately and holds over incoming camera frames.
+            d.on_debug(d.bridge.cv2_to_imgmsg(np.zeros((24, 32, 3), np.uint8), 'bgr8'))
+            ctype, debug_part = read_part()
+            self.assertEqual(ctype, 'image/jpeg')
+            self.assertEqual(debug_part, d.debug_jpg)
+            self.assertEqual(debug_part[:2], b'\xff\xd8')
+
+            _, buf_hold = cv2.imencode('.jpg', np.full((12, 16, 3), 245, np.uint8))
+            hold_jpg = buf_hold.tobytes()
+            seq_before = d.cam_seq
+            d.on_camera(CompressedImage(header=Header(frame_id='oakd_rgb_optical_frame'),
+                                        format='jpeg', data=list(hold_jpg)))
+            self.assertEqual(d.cam_seq, seq_before + 1)
+            self.assertEqual(d.camera_bytes(), d.debug_jpg)
+
+            # Once DEBUG_HOLD_S expires, the stream automatically switches back to live cam_jpg.
+            with d.lock:
+                d.debug_t = time.monotonic() - (demo_dashboard.DEBUG_HOLD_S + 0.1)
+            ctype, reverted_part = read_part()
+            self.assertEqual(ctype, 'image/jpeg')
+            self.assertEqual(reverted_part, hold_jpg)
+
+            # Closing server unblocks open MJPEG stream promptly.
+            t0 = time.monotonic()
+            server.shutdown()
+            server.server_close()
+            closed = True
+            self.assertLess(time.monotonic() - t0, 1.5)
+
+    def test_restart_status_caches_unit_active(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as runs_tmp:
+            run_dir = Path(runs_tmp) / '20261127_120000'
+            run_dir.mkdir()
+            (run_dir / 'run_args.json').write_text(json.dumps(dict(dev_glass_guard=False)))
+            cur = Path(runs_tmp) / 'current'
+            cur.symlink_to(run_dir)
+            d = Dashboard(str(cur), '/synthetic/rgb')
+            self.addCleanup(d.destroy_node)
+
+            active_value = False
+            calls = []
+
+            def fake_unit_active(unit):
+                calls.append(unit)
+                return active_value
+
+            d.unit_active = fake_unit_active
+            d.state()
+            d.state()
+            self.assertEqual(calls, ['tb4-field-restart'])
+
+            # action('go') always performs live checks and invalidates cache on restart spawn.
+            d.set('mission', dict(state='finished'))
+            d.spawn = lambda _cmd: None
+            d.action('go')
+            after_go = len(calls)
+            self.assertGreater(after_go, 1)
+
+            active_value = True
+            st = d.state()
+            self.assertEqual(len(calls), after_go + 1)
+            self.assertTrue(st['restart']['active'])
+            d.state()
+            self.assertEqual(len(calls), after_go + 1)
+
     def render(self, state, extra=None):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
+        if state.get('map') is not None:
+            self.assertNotIn('image_png', state['map'])
         script = PAGE.split('<script>')[1].split('</script>')[0].removesuffix('poll();\n')
         ids = re.findall(r'id="([^"]+)"', PAGE)
         pre = 'const data=' + json.dumps(state) + ';const ids=' + json.dumps(ids) + ';'
@@ -351,22 +525,25 @@ class DashboardTest(unittest.TestCase):
           addEventListener(type, handler){this[type]=handler;}}]));
         const document={getElementById:i=>nodes[i]};
         const images=[]; class Image{width=4;height=4;constructor(){images.push(this);}}
-        const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}}; const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
+        const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}};
+        const atob=t=>typeof imports!=='undefined'?String.fromCharCode(...imports.gi.GLib.base64_decode(t)):Buffer.from(t,'base64').toString('latin1');
         """
         assertions = {'speed': '0.23', 'kpi_v': '0.23', 'markers': '17', 'clock': str(int(state['mission']['elapsed_sec'])) + ' / ' + str(int(state['mission']['time_limit_sec'])),
                       'found': '1', 'budget': '복구 3초', 'guard': 'bumper', 'sensors': 'Hz', 'perc': '11',
-                      'explore': '0~90', 'cand': '42', 'bar': '<i', 'state': 'running', 'cam': 'camera.jpg'}
+                      'explore': '0~90', 'cand': '42', 'bar': '<i', 'state': 'running', 'cam': 'camera.mjpg'}
         if state['mission']['elapsed_sec'] == 20:
             assertions['eta'] = '60초'
         if extra:
             assertions.update(extra)
         post = 'await tick();const expected=' + json.dumps(assertions) + ';' + """
         for(const [k,v] of Object.entries(expected))if(!String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src).includes(v))throw Error(k);
-        if(images.length!==1||!images[0].src.startsWith('data:image/png;base64,'))throw Error('missing map');
+        if(images.length!==1||images[0].src!=='/map.png?v='+data.map.version)throw Error('missing map');
+        const camSrcBefore=nodes.cam.src;
         await tick();if(images.length!==1)throw Error('same pending image reloaded');
+        if(nodes.cam.src!==camSrcBefore)throw Error('camera stream restarted on state poll');
         images[0].onload();if(drawn<20)throw Error('overlays not drawn');
         data.map={...data.map,version:data.map.version+1};await tick();
-        if(images.length!==2)throw Error('new map skipped');
+        if(images.length!==2||images[1].src!=='/map.png?v='+data.map.version)throw Error('new map skipped');
         images[1].onload();if(mapMeta.version!==data.map.version)throw Error('wrong map metadata');
         const prior=drawn;nodes.global.checked=false;nodes.global.change();
         if(drawn<=prior)throw Error('layer toggle did not redraw');
@@ -375,13 +552,13 @@ class DashboardTest(unittest.TestCase):
         await act('estop');const [u,o]=calls.at(-1);
         if(u!=='/action/estop'||o.method!=='POST'||o.headers['Content-Type']!=='application/json'||o.headers['X-Dashboard-Token']!==TOKEN)throw Error('button request lacks token/JSON');
         """
-        # The page-JS check needs gjs (GNOME desktop, present on the operator VM). Headless servers such as
-        # the DEV chroot lack it: run the Python half there and print the skip instead of failing.
-        if shutil.which('gjs') is None:
-            print('SKIP page JS check: gjs not installed (run this test on the operator VM)')
+        runner = shutil.which('gjs') or shutil.which('node')
+        if runner is None:
+            print('SKIP page JS check: neither gjs nor node installed')
             return
         with tempfile.NamedTemporaryFile(suffix='.mjs', mode='w') as f:
-            f.write(pre + script + post); f.flush(); subprocess.run(['gjs', '-m', f.name], check=True, timeout=15)
+            cmd = [runner, '-m', f.name] if Path(runner).name == 'gjs' else [runner, f.name]
+            f.write(pre + script + post); f.flush(); subprocess.run(cmd, check=True, timeout=15)
 
 
 class FakeNode:
