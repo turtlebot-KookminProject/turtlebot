@@ -44,91 +44,89 @@ from tf2_ros import Buffer, TransformListener
 TOKEN_SLOT = "__DASHBOARD_TOKEN__"
 SERVER_SLOT = "__DASHBOARD_SERVER_ID__"
 
-PAGE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TurtleBot4 // Mission Workbench</title>
+PAGE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TB4·OPS // Mission Console</title>
 <style>
-:root{--bg:#0b0b0d;--pane:#111114;--head:#17171b;--sub:#151519;--line:#26262c;--line2:#1d1d22;--txt:#e4e4e7;--dim:#a1a1aa;--muted:#71717a;--ok:#22c55e;--warn:#eab308;--bad:#ef4444;--sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+:root{--bg:#050505;--card:#111111;--card2:#161616;--line:#1f1f1f;--line2:#2a2a2a;--txt:#ededed;--dim:#a3a3a3;--muted:#6b6b6b;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,"D2Coding","Noto Sans Mono CJK KR",Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--txt);font-size:12px;line-height:1.35}
-header{display:flex;align-items:center;min-height:42px;background:var(--head);border-bottom:1px solid var(--line);padding:0 12px;gap:10px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;padding-right:10px;border-right:1px solid var(--line)}
-h1{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0;color:var(--txt)}
-.sep{height:18px;width:1px;background:var(--line)}
-.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:2px;font-family:var(--mono);font-size:11px;font-weight:500;border:1px solid var(--line);background:var(--sub);color:var(--dim);white-space:nowrap}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:12px;line-height:1.4}
+header{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 20px;flex-wrap:wrap}
+.logo{font-size:17px;font-weight:700;letter-spacing:.18em;color:#fff;margin-right:4px}
+.actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;background:var(--card2);border:1px solid var(--line2);border-radius:2px;font-size:11px;color:var(--dim);white-space:nowrap}
+.tag::before{content:"";width:5px;height:5px;background:currentColor;display:inline-block}
+.tag.ok::before{background:var(--ok)}.tag.warn::before{background:var(--warn)}.tag.bad::before{background:var(--bad)}
 .tag.muted{color:var(--muted)}
-.tag.ok{color:#4ade80;border-color:rgba(34,197,94,.32);background:rgba(34,197,94,.06)}
-.tag.warn{color:#fbbf24;border-color:rgba(234,179,8,.35);background:rgba(234,179,8,.07)}
-.tag.bad{color:#f87171;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.10)}
-.tag.info{color:var(--txt);border-color:#34343c;background:#1a1a1f}
-.dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
-.clock{font-family:var(--mono);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:#fafafa;letter-spacing:-.02em}
-.actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
-button{font-family:var(--sans);font-size:12px;font-weight:600;padding:5px 11px;border-radius:3px;border:1px solid #383840;cursor:pointer;background:#1c1c21;color:var(--txt);transition:background .12s,border-color .12s}
-button:hover:not(:disabled){background:#25252b;border-color:#52525b}
-button:disabled{opacity:.4;cursor:not-allowed}
-#go{background:#e4e4e7;color:#09090b;border-color:#fafafa;font-weight:700}
+button{height:30px;padding:0 12px;border-radius:3px;font-family:var(--mono);font-size:12px;background:#161616;border:1px solid #2e2e2e;color:#d4d4d4;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover:not(:disabled){background:#202020;border-color:#4a4a4a}
+button:disabled{opacity:.35;cursor:not-allowed}
+#go{background:#f5f5f5;color:#0a0a0a;border-color:#f5f5f5;font-weight:600}
 #go:hover:not(:disabled){background:#ffffff}
-#go:disabled{background:#27272a;color:var(--muted);border-color:#32323a;opacity:1}
-#abort{color:#f59e0b;border-color:#423620}
-#release.lit{background:#d97706;color:#09090b;border-color:#f59e0b;font-weight:700}
-#estop{background:#b91c1c;color:#ffffff;border-color:#ef4444;font-weight:700;letter-spacing:.02em}
-#estop:hover{background:#dc2626}
-.subbar{background:#121216;border-bottom:1px solid var(--line);padding:6px 12px;display:flex;flex-direction:column;gap:6px}
-#msg{font-family:var(--mono);font-size:11px;color:#fbbf24}
-.banner{padding:6px 10px;background:#16161b;border:1px solid var(--line);border-left:3px solid #3f83f8;border-radius:2px;font-family:var(--mono);font-size:11px;color:var(--txt)}
-.banner.err{border-left-color:var(--bad);background:#1c1214;color:#fecaca}
-.banner pre{margin:5px 0 0;font-family:var(--mono);font-size:11px;white-space:pre-wrap;color:var(--dim);max-height:92px;overflow:auto;line-height:1.4}
-main{display:grid;grid-template-columns:minmax(520px,1.42fr) minmax(460px,1fr);gap:1px;background:var(--line);min-height:calc(100vh - 43px)}
-.col{display:flex;flex-direction:column;gap:1px;background:var(--line);min-width:0}
-.pane{background:var(--pane);display:flex;flex-direction:column;min-width:0}
-.pane.grow{flex:1}
-.pane-head{min-height:30px;background:var(--head);border-bottom:1px solid var(--line);padding:4px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.pane-title{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:0}
-.pane-body{padding:8px 10px}
-.pane-body.flush{padding:0}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
-.toggles{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--dim)}
-.toggles label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
-.toggles input{accent-color:#e4e4e7;margin:0}
-.map-stage{flex:1;display:flex;align-items:center;justify-content:center;background-color:#09090b;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:16px 16px;padding:8px;min-height:430px}
-canvas{width:100%;height:100%;max-height:560px;object-fit:contain;display:block}
-.cam-stage{background:#070709;padding:6px;display:flex;align-items:center;justify-content:center}
-img#cam{width:100%;max-height:220px;object-fit:contain;display:block;border:1px solid var(--line2)}
-.pane-foot{border-top:1px solid var(--line);background:var(--head);padding:6px 10px;display:flex;flex-direction:column;gap:4px}
-.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:10px;color:var(--muted)}
-.lg{display:inline-flex;align-items:center;gap:4px}.sw{width:8px;height:8px;border-radius:1px;display:inline-block}.sw.dot{border-radius:50%}
-.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.dim{color:var(--muted);font-size:11px}
-.mono-line{margin:0;font-family:var(--mono);font-size:11px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums}
-th{color:var(--muted);font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;background:var(--sub)}
-td{padding:4px 8px;border-bottom:1px solid var(--line2);text-align:left;overflow-wrap:anywhere}
+#go:disabled{background:#1c1c1c;color:#6b6b6b;border-color:#2a2a2a;opacity:1}
+#release.lit{background:var(--warn);color:#0a0a0a;border-color:var(--warn);font-weight:700}
+#estop{background:#7f1d1d;border-color:var(--bad);color:#fff;font-weight:700}
+#estop:hover{background:#991b1b}
+#subbar{margin:0 20px 10px;display:none;flex-direction:column;gap:6px}
+#msg{font-size:11px;color:var(--warn)}
+.banner{background:var(--card);border:1px solid var(--line);border-left:2px solid #ededed;border-radius:2px;padding:10px 12px;font-size:11px;color:var(--txt)}
+.banner.err{border-left-color:var(--bad);color:#fecaca}
+.banner pre{margin:6px 0 0;color:var(--dim);white-space:pre-wrap;max-height:90px;overflow:auto;font-family:var(--mono)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 20px 20px}
+.stack{display:grid;gap:10px;align-content:start}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row4{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px 20px;min-width:0;display:flex;flex-direction:column}
+.card.view{padding:0;overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.ct{font-size:15px;font-weight:500;color:var(--txt);letter-spacing:-.01em;margin:0}
+.lbl{font-size:11px;color:var(--muted)}
+.kv{font-size:18px;color:var(--txt);font-variant-numeric:tabular-nums}.kv small{font-size:11px;color:var(--dim);margin-left:3px}
+.dm{display:inline-block;vertical-align:baseline;color:var(--txt)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stage{position:relative;height:440px;background:#0a0a0a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas#map{max-width:100%;max-height:100%;display:block}
+.ov-tl{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.chip{position:relative;display:flex;align-items:center;justify-content:center;min-width:44px;height:24px;padding:0 7px;background:rgba(17,17,17,.88);border:1px solid var(--line2);border-radius:2px;font-size:10px;color:var(--dim);cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip input:checked+span{color:#fff}
+.chip:has(input:checked){border-color:#5a5a5a}
+.ov-tr{position:absolute;top:14px;right:16px;text-align:right;font-size:11px;color:var(--dim);line-height:1.7;z-index:2;background:rgba(10,10,10,.72);padding:4px 8px;border-radius:2px}
+.ov-bl{position:absolute;left:14px;bottom:12px;right:14px;font-size:10px;color:var(--muted);z-index:2;background:rgba(10,10,10,.78);padding:5px 8px;border-radius:2px;display:flex;flex-direction:column;gap:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px}
+.lg{display:inline-flex;align-items:center;gap:4px}.sw{width:8px;height:8px;display:inline-block;border-radius:1px}.sw.dot{border-radius:50%}.sw.box{border:1px solid #ededed;background:transparent}.sw.ring{border:1px solid var(--bad);border-radius:50%;background:transparent}
+#explore{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;gap:2px;height:30px;margin:10px 0 6px}
+.seg i{flex:1;background:#2a2a2a}
+.seg i.on{background:#f0f0f0}
+.bar{display:flex;height:4px;background:#1f1f1f;margin-top:10px}
+.bar i{display:block}
+.mrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mg{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid #3a3a3a;border-radius:2px;font-size:12px;color:var(--txt);flex-shrink:0}
+.mg.on{background:#ededed;color:#0a0a0a;border-color:#ededed;font-weight:700}
+.mn{font-size:13px;color:var(--txt)}.ms{font-size:11px;color:var(--muted)}.mv{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.frame{position:relative;padding:10px;margin-top:10px;background:#0a0a0a}
+.cn{position:absolute;width:10px;height:10px;border-color:#5a5a5a;border-style:solid;border-width:0}
+.cn.tl{top:0;left:0;border-top-width:1px;border-left-width:1px}
+.cn.tr{top:0;right:0;border-top-width:1px;border-right-width:1px}
+.cn.bl{bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}
+.cn.br{bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}
+img#cam{width:100%;max-height:170px;object-fit:contain;display:block;filter:grayscale(.25)}
+table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+td{padding:5px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 tr:last-child td{border-bottom:0}
-tr:hover td{background:rgba(255,255,255,.02)}
-.sub-rule{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
-.bar{height:6px;display:flex;border-radius:1px;overflow:hidden;background:#222228;margin:5px 0}
-.bar i{display:block;transition:width .25s ease}
-.sota-list{display:flex;flex-direction:column}
-.sota-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line2);font-family:var(--mono);font-size:11px}
-.sota-row:last-child{border-bottom:0}
-.sota-k{color:var(--muted);white-space:nowrap}.sota-v{color:var(--txt);text-align:right;overflow-wrap:anywhere}
-.ev-list{display:flex;flex-direction:column;max-height:210px;overflow-y:auto}
-.ev-item{display:flex;align-items:baseline;gap:10px;padding:4px 10px;border-bottom:1px solid var(--line2);font-family:var(--mono);font-size:11px}
-.ev-item:last-child{border-bottom:0}
-.ev-t{color:var(--muted);min-width:48px;text-align:right;font-variant-numeric:tabular-nums}
-.ev-msg{color:var(--txt)}
-@media(max-width:1080px){main{grid-template-columns:1fr}}
-@media(max-width:640px){.split{grid-template-columns:1fr}.actions{margin-left:0}}
+td:first-child{color:var(--muted)}
+td:not(:first-child){text-align:right;color:var(--txt)}
+.ev{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:11px}
+.ev:last-child{border-bottom:0}
+.ev b{color:var(--muted);font-weight:400;min-width:50px;text-align:right;font-variant-numeric:tabular-nums}
+#events{max-height:220px;overflow-y:auto}
+@media(max-width:1100px){main{grid-template-columns:1fr}.row4{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.pair,.row4{grid-template-columns:1fr}.actions{margin-left:0}}
 </style></head><body>
 <header>
- <div class="brand">
-  <h1>TurtleBot4</h1>
-  <span id="conn" class="tag ok"><i class="dot"></i>연결 대기</span>
-  <span id="run_name" class="tag muted">-</span>
- </div>
- <span id="state" class="tag">-</span>
- <span id="tier_pill" class="tag muted">T-</span>
- <span class="sep"></span>
- <span class="clock" id="clock">0 / 600 s</span>
- <span id="found" class="tag muted">찾은 마커 0</span>
+ <div class="logo">TB4·OPS</div>
+ <span id="conn" class="tag ok">연결 대기</span>
+ <span id="state" class="tag muted">-</span>
  <div class="actions">
   <button id="go" onclick="act('go')">시작</button>
   <button id="abort" onclick="act('abort')">중단·저장</button>
@@ -136,91 +134,68 @@ tr:hover td{background:rgba(255,255,255,.02)}
   <button id="estop" onclick="act('estop')">비상정지</button>
  </div>
 </header>
-<div id="subbar" class="subbar" style="display:none">
- <span id="msg"></span>
- <div id="restart_box" class="banner" style="display:none"></div>
-</div>
+<div id="subbar" style="display:none"><span id="msg"></span><div id="restart_box" class="banner" style="display:none"></div></div>
 <main>
- <div class="col">
-  <section class="pane grow">
-   <div class="pane-head">
-    <h2 class="pane-title">01 // 주행 지도 · SLAM</h2>
-    <div class="toggles">
-     <label><input type="checkbox" id="global" checked onchange="draw()">전역비용</label>
-     <label><input type="checkbox" id="local" checked onchange="draw()">지역비용</label>
-     <label><input type="checkbox" id="show_scan" checked onchange="draw()">LiDAR</label>
-     <label><input type="checkbox" id="show_plan" checked onchange="draw()">경로·궤적</label>
-     <label><input type="checkbox" id="show_explore" checked onchange="draw()">탐색·제약</label>
-    </div>
-    <span class="mono dim" id="map_res">-</span>
+ <div class="stack">
+  <section class="card view"><div class="stage">
+   <canvas id="map"></canvas>
+   <div class="ov-tl">
+    <label class="chip" title="전역 비용지도"><input type="checkbox" id="global" checked onchange="draw()"><span>전역</span></label>
+    <label class="chip" title="지역 비용지도"><input type="checkbox" id="local" checked onchange="draw()"><span>지역</span></label>
+    <label class="chip" title="LiDAR"><input type="checkbox" id="show_scan" checked onchange="draw()"><span>LiDAR</span></label>
+    <label class="chip" title="경로·궤적"><input type="checkbox" id="show_plan" checked onchange="draw()"><span>경로</span></label>
+    <label class="chip" title="탐색점·가상벽·금지구역"><input type="checkbox" id="show_explore" checked onchange="draw()"><span>탐색</span></label>
    </div>
-   <div class="map-stage"><canvas id="map"></canvas></div>
-   <div class="pane-foot">
+   <div class="ov-tr">Run ID: <span id="run_name">-</span><br><span id="map_res">-</span><br><span id="ov_batt">배터리 —</span></div>
+   <div class="ov-bl">
     <div class="legend">
-     <span class="lg"><i class="sw" style="background:#22d3ee"></i>경로</span>
-     <span class="lg"><i class="sw" style="background:#3b82f6"></i>궤적</span>
-     <span class="lg"><i class="sw dot" style="background:#60a5fa"></i>LiDAR</span>
-     <span class="lg"><i class="sw dot" style="background:#f472b6"></i>가상벽</span>
-     <span class="lg"><i class="sw" style="background:#a78bfa"></i>탐색점</span>
-     <span class="lg"><i class="sw" style="background:#7c3aed"></i>◇ 목표</span>
-     <span class="lg"><i class="sw dot" style="background:#22c55e"></i>확정</span>
-     <span class="lg"><i class="sw dot" style="background:#eab308"></i>관측</span>
-     <span class="lg"><i class="sw" style="background:linear-gradient(90deg,#f59e0b,#ef4444)"></i>비용</span>
+     <span class="lg"><i class="sw" style="background:#fafafa;height:2px"></i>경로</span>
+     <span class="lg"><i class="sw" style="background:#6b6b6b;height:2px"></i>궤적</span>
+     <span class="lg"><i class="sw dot" style="background:#d4d4d4"></i>LiDAR</span>
+     <span class="lg"><i class="sw" style="background:#8a8a8a"></i>가상벽</span>
+     <span class="lg"><i class="sw" style="background:#ededed;transform:rotate(45deg);width:6px;height:6px"></i>목표</span>
+     <span class="lg"><i class="sw" style="background:#fafafa"></i>확정</span>
+     <span class="lg"><i class="sw box"></i>관측</span>
+     <span class="lg"><i class="sw" style="background:#f59e0b"></i>비용</span>
+     <span class="lg"><i class="sw ring"></i>금지</span>
     </div>
-    <p id="explore" class="mono-line"></p>
+    <div id="explore"></div>
    </div>
-  </section>
-  <section class="pane">
-   <div class="pane-head">
-    <h2 class="pane-title">02 // 마커 기록</h2>
-    <span id="cand" class="mono dim"></span>
-   </div>
-   <div class="pane-body flush"><table id="markers"></table></div>
+  </div></section>
+  <section class="card">
+   <div class="ch"><h2 class="ct">탐색 시퀀스</h2><span id="tier_pill" class="tag muted">T-</span></div>
+   <div><span id="seg_pct"></span> <span class="lbl">% 시간 사용</span></div>
+   <div class="seg" id="seg"></div>
+   <div style="display:flex;justify-content:space-between" class="lbl"><span id="seg_done">0/600 s 경과</span><span id="seg_left">600 s 남음</span></div>
+   <div class="bar" id="bar"></div>
+   <div id="budget" class="lbl" style="margin-top:6px"></div>
+   <div id="eta" class="lbl" style="margin-top:2px"></div>
   </section>
  </div>
- <div class="col">
-  <section class="pane">
-   <div class="pane-head">
-    <h2 class="pane-title">03 // 카메라 · OAK-D</h2>
-    <span id="cam_badge" class="tag muted">수신 대기</span>
+ <div class="stack">
+  <section class="card">
+   <div class="ch"><h2 class="ct">주행 텔레메트리</h2><span id="found" class="tag muted">확정 0</span></div>
+   <div style="display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap">
+    <div id="clock">0 / 600 s</div>
+    <div><div id="kpi_v" class="kv">— <small>m/s</small></div><div class="lbl">실측 선속도</div></div>
+    <div><div id="kpi_w" class="kv">— <small>rad/s</small></div><div class="lbl">실측 각속도</div></div>
+    <div><div id="kpi_batt" class="kv">— <small>%</small></div><div class="lbl">배터리</div></div>
    </div>
-   <div class="cam-stage"><img id="cam" alt="카메라 수신 대기"></div>
+   <canvas id="trend" style="width:100%;height:190px;display:block;margin-top:14px"></canvas>
   </section>
-  <div class="split">
-   <section class="pane">
-    <div class="pane-head"><h2 class="pane-title">04 // 속도 · 릴레이</h2></div>
-    <div class="pane-body">
-     <table id="speed"></table>
-     <div class="sub-rule"><table id="guard"></table></div>
-    </div>
-   </section>
-   <section class="pane">
-    <div class="pane-head"><h2 class="pane-title">05 // 시간 예산 · SOTA 요약</h2></div>
-    <div class="pane-body">
-     <div id="eta" class="mono dim"></div>
-     <div class="bar" id="bar"></div>
-     <div id="budget" class="mono dim"></div>
-     <div id="sota" class="sub-rule sota-list">프로필 정보 대기 중</div>
-    </div>
+  <div class="pair">
+   <section class="card"><div class="ch"><h2 class="ct">마커 기록</h2><span id="cand" class="tag muted"></span></div><div id="markers"></div></section>
+   <section class="card"><div class="ch"><h2 class="ct">카메라 · OAK-D</h2><span id="cam_badge" class="tag muted">수신 대기</span></div>
+    <div><span id="cam_hz"></span> <span class="lbl">Hz RGB</span></div>
+    <div class="frame"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><img id="cam" alt="카메라 수신 대기"></div>
    </section>
   </div>
-  <div class="split">
-   <section class="pane">
-    <div class="pane-head"><h2 class="pane-title">06 // 링크 품질 (Hz / ms)</h2></div>
-    <div class="pane-body flush"><table id="sensors"></table></div>
-   </section>
-   <section class="pane">
-    <div class="pane-head"><h2 class="pane-title">07 // 인식 파이프라인</h2></div>
-    <div class="pane-body flush"><table id="perc"></table></div>
-   </section>
-  </div>
-  <section class="pane grow">
-   <div class="pane-head">
-    <h2 class="pane-title">08 // 이벤트 로그</h2>
-    <span class="mono dim">EVENTS</span>
-   </div>
-   <div class="pane-body flush"><div id="events" class="ev-list"></div></div>
-  </section>
+ </div>
+ <div class="row4">
+  <section class="card"><div class="ch"><h2 class="ct">차량 · 릴레이</h2></div><table id="speed"></table><table id="guard" style="margin-top:10px"></table></section>
+  <section class="card"><div class="ch"><h2 class="ct">링크 · 인식</h2></div><table id="sensors"></table><table id="perc" style="margin-top:10px"></table></section>
+  <section class="card"><div class="ch"><h2 class="ct">탐색 프로필</h2></div><div id="sota">프로필 정보 대기 중</div></section>
+  <section class="card"><div class="ch"><h2 class="ct">이벤트 로그</h2></div><div id="events"></div></section>
  </div>
 </main>
 <script>
@@ -228,6 +203,8 @@ let mapImg=null,mapMeta=null,mapLoading=false,camLoading=false,camLoadAt=0,busy=
 const TOKEN='__DASHBOARD_TOKEN__';const SERVER_ID='__DASHBOARD_SERVER_ID__';
 const el=id=>document.getElementById(id), fix=n=>Number.isFinite(n)?n.toFixed(2):'—';
 function cls(e,c){if(e)e.className='tag'+(c?' '+c:'')}
+const GLYPH={'0':['01110','10001','10011','10101','11001','10001','01110'],'1':['00100','01100','00100','00100','00100','00100','01110'],'2':['01110','10001','00001','00010','00100','01000','11111'],'3':['11110','00001','00001','01110','00001','00001','11110'],'4':['00010','00110','01010','10010','11111','00010','00010'],'5':['11111','10000','11110','00001','00001','10001','01110'],'6':['00110','01000','10000','11110','10001','10001','01110'],'7':['11111','00001','00010','00100','01000','01000','01000'],'8':['01110','10001','10001','01110','10001','10001','01110'],'9':['01110','10001','10001','01111','00001','00010','01100'],'.':['00000','00000','00000','00000','00000','01100','01100'],'-':['00000','00000','00000','11111','00000','00000','00000'],'/':['00001','00010','00010','00100','01000','01000','10000'],' ':['00000','00000','00000','00000','00000','00000','00000']};
+function dots(txt,px){px=px||5;let x=0,out='';for(const ch of String(txt)){const g=GLYPH[ch]||GLYPH[' '];g.forEach((r,ry)=>{for(let rx=0;rx<5;rx++)if(r[rx]==='1')out+=`<rect x="${(x+rx)*px}" y="${ry*px}" width="${px-1}" height="${px-1}"/>`;});x+=6;}const w=Math.max(1,x-1)*px;return `<svg class="dm" width="${w}" height="${7*px}" viewBox="0 0 ${w} ${7*px}" fill="currentColor" aria-hidden="true">${out}</svg>`;}
 // Values come from this robot's own ROS topics on a 127.0.0.1-only server; strings are still escaped.
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function row(t,cells){return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>'}
@@ -281,68 +258,81 @@ async function tick(){
   const sid=r.headers&&r.headers.get?r.headers.get('X-Dashboard-Server-Id'):null;
   if(sid&&SERVER_ID&&sid!==SERVER_ID){maybeReload('대시보드가 새 주행에 맞춰 재연결되었습니다. 새로고침 중...');return;}
   S=await r.json();
-  const c=el('conn');if(c){c.innerHTML='<i class="dot"></i>연결됨';cls(c,'ok');}
+  const c=el('conn');if(c){c.textContent='연결됨';cls(c,'ok');}
  }catch(e){
-  const c=el('conn');if(c){c.innerHTML='<i class="dot"></i>재연결 중';cls(c,'warn');}
+  const c=el('conn');if(c){c.textContent='재연결 중';cls(c,'warn');}
   return;
  }
  const m=S.mission||{},g=S.guard||{},tel=S.telemetry||{},rs=S.restart||{};
+ const args=S.settings||{},total=Number(args.targets)||3,sec=m.elapsed_sec||0;
  const stMap={waiting:'대기 (waiting)',running:'주행 중 (running)',finished:'종료 (finished)'};
  const st=el('state');
  if(st){
-  const label=(stMap[m.state]||m.state||'대기')+(m.reason?' · '+m.reason:'');
-  st.innerHTML='<i class="dot"></i>'+esc(label);
+  st.textContent=(stMap[m.state]||m.state||'대기')+(m.reason?' · '+m.reason:'');
   cls(st,m.state==='running'?'ok':(m.state==='finished'?'warn':'muted'));
  }
- const rn=el('run_name');if(rn){rn.textContent=S.run_name||'-';cls(rn,S.run_name?'info':'muted');}
+ if(el('run_name'))el('run_name').textContent=S.run_name||'-';
  const tp=el('tier_pill');
  if(tp){
   const tier=tel.tier;
   tp.textContent=tier===2?'T2 근거리':(tier===1?'T1 광역':'T-');
   cls(tp,tier===2?'warn':(tier===1?'info':'muted'));
  }
- if(el('clock'))el('clock').textContent=Math.round(m.elapsed_sec||0)+' / '+Math.round(m.time_limit_sec||600)+' s';
+ const el_=Math.round(sec),lim=Math.round(m.time_limit_sec||600);
+ if(el('clock'))el('clock').innerHTML=dots(el_,6)+`<span class="lbl" style="margin-left:8px">/ ${lim} s</span><span class="sr">${el_} / ${lim} s</span>`;
+ const meas=S.measured;
+ if(el('kpi_v'))el('kpi_v').innerHTML=fix(meas?.[0])+' <small>m/s</small>';
+ if(el('kpi_w'))el('kpi_w').innerHTML=fix(meas?.[1])+' <small>rad/s</small>';
+ const batt=g.battery==null?null:Math.round(g.battery*100);
+ if(el('kpi_batt'))el('kpi_batt').innerHTML=(batt==null?'—':`<span style="color:${g.battery<0.25?'var(--bad)':'var(--txt)'}">${batt}</span>`)+' <small>%</small>';
+ if(el('ov_batt')){
+  const cells=batt==null?0:Math.min(5,Math.max(0,Math.round(batt/20)));
+  el('ov_batt').textContent=batt==null?'배터리 —':'배터리 '+'▮'.repeat(cells)+'▯'.repeat(5-cells)+' '+batt+'%';
+ }
  const tg=m.targets||[],conf=tg.filter(t=>t.confirmed);
  const f=el('found');
- if(f){f.textContent='찾은 마커 '+conf.length+(conf.length?' (ID '+conf.map(t=>t.id).join(', ')+')':'');cls(f,conf.length?'ok':'muted');}
+ if(f){f.textContent=`확정 ${conf.length}/${total}`+(conf.length?' · ID '+conf.map(t=>t.id).join(', '):'');cls(f,conf.length?'ok':'muted');}
+ const pct=lim?Math.min(100,100*sec/lim):0;
+ if(el('seg_pct'))el('seg_pct').innerHTML=dots(pct.toFixed(1),5);
+ if(el('seg')){
+  const lit=Math.round(pct*0.6);let sb='';
+  for(let i=0;i<60;i++)sb+=`<i${i<lit?' class="on"':''}></i>`;
+  el('seg').innerHTML=sb;
+ }
+ if(el('seg_done'))el('seg_done').textContent=`${el_}/${lim} s 경과`;
+ if(el('seg_left'))el('seg_left').textContent=`${Math.max(0,lim-el_)} s 남음`;
  if(el('markers')){
   el('markers').innerHTML=tg.length
-   ?'<thead><tr><th>ID</th><th>X (m)</th><th>Y (m)</th><th>상태</th><th>관측/품질</th><th>최근접</th></tr></thead><tbody>'+
-    tg.map(t=>row('',[
-     '<b>'+esc(t.id)+'</b>',t.x.toFixed(2),t.y.toFixed(2),
-     t.confirmed?'<span style="color:#4ade80">● 확정</span>':'<span style="color:#fbbf24">● 관측 중</span>',
-     t.observations+'/'+t.quality_observations,
-     '<span style="color:'+(t.closest_m<=2.0?'#4ade80':'#fbbf24')+'">'+t.closest_m.toFixed(2)+' m</span>'
-    ])).join('')+'</tbody>'
-   :'<tbody>'+row('',['아직 관측된 마커 없음'])+'</tbody>';
+   ?tg.map(t=>{
+    const col=t.closest_m<=2.0?'var(--ok)':'var(--warn)';
+    return `<div class="mrow"><span class="mg${t.confirmed?' on':''}">${esc(t.id)}</span><div><div class="mn">ID ${esc(t.id)}</div><div class="ms">${t.confirmed?'확정':'관측 중'} · (${t.x.toFixed(2)}, ${t.y.toFixed(2)})</div></div><div class="mv"><div class="mn" style="color:${col}">${t.closest_m.toFixed(2)} m</div><div class="ms">${t.observations}/${t.quality_observations} 관측</div></div></div>`;
+   }).join('')
+   :'<div class="ms">아직 관측된 마커 없음</div>';
  }
- const args=S.settings||{},total=Number(args.targets)||3,sec=m.elapsed_sec||0;
- if(el('eta'))el('eta').textContent=conf.length?`완료 예상: ${Math.round(sec*Math.max(total,conf.length)/conf.length)}초 (발견 속도 기준)`:'첫 확정 마커 이후 완료 시간 추정';
- const labels={drive:'주행',scan:'스캔',recovery:'복구',idle:'대기'},colors={drive:'#22c55e',scan:'#e4e4e7',recovery:'#f59e0b',idle:'#3f3f46'};
+ if(el('eta'))el('eta').textContent=conf.length?`완료 예상: ${Math.round(sec*Math.max(total,conf.length)/conf.length)}초 (현재 속도 기준)`:'첫 확정 마커 이후 완료 시간 추정';
+ const labels={drive:'주행',scan:'스캔',recovery:'복구',idle:'대기'},colors={drive:'#ededed',scan:'#9a9a9a',recovery:'#f59e0b',idle:'#3a3a3a'};
  const parts=Object.entries(S.budget||{});
- if(el('bar'))el('bar').innerHTML=parts.map(([k,v])=>`<i title="${labels[k]||k}" style="width:${100*v/Math.max(1,sec)}%;background:${colors[k]||'#3f3f46'}"></i>`).join('');
+ if(el('bar'))el('bar').innerHTML=parts.map(([k,v])=>`<i title="${labels[k]||k}" style="width:${100*v/Math.max(1,sec)}%;background:${colors[k]||'#3a3a3a'}"></i>`).join('');
  if(el('budget'))el('budget').textContent=parts.map(([k,v])=>`${labels[k]||k} ${Math.round(v)}초`).join(' · ')||'이벤트 수신 대기';
- if(el('speed'))el('speed').innerHTML=[['명령',g.command],['실측',S.measured],['상한',[args.speed,args.max_w]]].map(([k,p])=>row('',['<span style="color:var(--muted)">'+k+'</span>',fix(p?.[0])+' m/s',fix(p?.[1])+' rad/s'])).join('');
+ if(el('speed'))el('speed').innerHTML=[['명령',g.command],['실측',meas],['상한',[args.speed,args.max_w]]].map(([k,p])=>row('',[k,fix(p?.[0])+' m/s',fix(p?.[1])+' rad/s'])).join('');
  const ep=S.explore,goal=ep?.goal||S.goal,ca=S.candidates?.candidates;
  if(el('explore'))el('explore').textContent='목표: '+(goal?.kind==='marker_pending'?`ID ${goal.id} 우선 · 이전 경로 취소 중`:goal?.kind==='marker_observe'?`ID ${goal.id} 정지 관측 중`:goal?`${goal.kind} (${fix(goal.x)}, ${fix(goal.y)})`:'없음')+'  |  계획: '+(ep?`${ep.waypoints?.length||0}점 / `+(ep.scan_skipped?'스캔 생략':(ep.scan_sectors||[]).map(p=>p.join('~')+'°').join(', ')||'섹터 없음'):'데이터 없음');
  if(el('cand'))el('cand').textContent='후보: '+(ca?(ca.map(c=>`ID ${c.id??'?'} · ${fix(c.score)} · ${fix(c.range)}m`).join(' / ')||'0개'):'데이터 없음');
  const blocked=esc(g.blocked||'');
  if(el('guard')){
   el('guard').innerHTML=
-   row('',['<span style="color:var(--muted)">전달</span>',!g.utc?'수신 없음':((Date.now()/1000-g.utc)>4?'갱신 지연':g.estop?'<span class="tag bad">비상정지</span>':(blocked?'<span class="tag warn">차단: '+blocked+'</span>':(g.active?'<span style="color:#4ade80">● 통과</span>':'대기')))])+
-   row('',['<span style="color:var(--muted)">바퀴</span>',g.wheels==null?'—':g.wheels?'활성':'비활성'])+
-   row('',['<span style="color:var(--muted)">전방 여유</span>',g.front==null?'-':g.front+' m'])+
-   row('',['<span style="color:var(--muted)">전방위</span>',g.radial==null?'-':g.radial+' m'])+
-   row('',['<span style="color:var(--muted)">배터리</span>',g.battery==null?'-':`<span style="color:${g.battery<0.25?'#f87171':'#4ade80'}">${Math.round(g.battery*100)} %</span>`])+
-   row('',['<span style="color:var(--muted)">도크</span>',g.docked==null?'-':(g.docked?'도크 위':'해제')])+
-   (S.prior_room&&S.prior_room.scope?row('',['<span style="color:var(--muted)">개발 모드</span>',S.prior_room.locked?'<span style="color:#fbbf24">거울·유리 벽 적용</span>':'지도 정합 대기']):'');
+   row('',['전달',!g.utc?'수신 없음':((Date.now()/1000-g.utc)>4?'갱신 지연':g.estop?'<span class="tag bad">비상정지</span>':(blocked?'<span class="tag warn">차단: '+blocked+'</span>':(g.active?'<span style="color:var(--ok)">통과</span>':'대기')))])+
+   row('',['바퀴',g.wheels==null?'—':g.wheels?'활성':'비활성'])+
+   row('',['전방 / 전방위',`${g.front==null?'-':g.front} / ${g.radial==null?'-':g.radial} m`])+
+   row('',['도크',g.docked==null?'-':(g.docked?'도크 위':'해제')])+
+   (S.prior_room&&S.prior_room.scope?row('',['개발 모드',S.prior_room.locked?'<span style="color:var(--warn)">거울·유리 벽 적용</span>':'지도 정합 대기']):'');
  }
  if(el('sensors')){
   el('sensors').innerHTML=Object.entries(S.sensors||{}).map(([k,v])=>{
    const age=v.age_ms==null?'-':Math.round(v.age_ms)+' ms';
    const stale=v.age_ms!=null&&v.age_ms>1500;
-   const rate=v.rate==null?'<span style="color:var(--muted)">수신 없음</span>':`<span style="color:${stale?'#fbbf24':'#4ade80'}">${v.rate.toFixed(1)} Hz</span>`;
-   return row('',['<span style="color:var(--dim)">'+esc(k)+'</span>',rate,age]);
+   const rate=v.rate==null?'<span style="color:var(--muted)">수신 없음</span>':`<span style="color:${stale?'var(--warn)':'var(--txt)'}">${v.rate.toFixed(1)} Hz</span>`;
+   return row('',[esc(k),rate,age]);
   }).join('');
  }
  const p=S.perception||{};
@@ -350,15 +340,17 @@ async function tick(){
  const pKeys=['paired','candidates','observations','tf_failed','unmatched_dropped','detector'].filter(k=>p[k]!==undefined&&p[k]!==null);
  if(el('perc')){
   el('perc').innerHTML=pKeys.length
-   ?pKeys.map(k=>row('',['<span style="color:var(--dim)">'+esc(pLabels[k]||k)+'</span>',esc(p[k])])).join('')
+   ?pKeys.map(k=>row('',[esc(pLabels[k]||k),esc(p[k])])).join('')
    :row('',['인식 통계 수신 대기']);
  }
  const cb=el('cam_badge');
  if(cb){
-  if(S.aruco_active){cb.innerHTML='<i class="dot"></i>ArUco 검출';cls(cb,'ok');}
+  if(S.aruco_active){cb.textContent='ArUco 검출';cls(cb,'ok');}
   else if(p.rgb_width&&p.rgb_height){cb.textContent=p.rgb_width+'×'+p.rgb_height;cls(cb,'info');}
   else{cb.textContent='수신 대기';cls(cb,'muted');}
  }
+ const camRate=(S.sensors||{})['카메라 RGB']?.rate;
+ if(el('cam_hz'))el('cam_hz').innerHTML=(camRate!=null&&Number.isFinite(camRate))?dots(camRate.toFixed(1),4):'—';
  if(el('sota')){
   const spec=[];
   if(args.research_profile)spec.push(['프로필',esc(args.research_profile)]);
@@ -370,14 +362,14 @@ async function tick(){
   if(strat.length)spec.push(['구동/융합',strat.join(' · ')]);
   const tierTxt=tel.tier===2?`T2 (t2:${tel.candidates_t2??'-'}${tel.tier_reason?' · '+esc(tel.tier_reason):''})`:(tel.tier===1?`T1 (t1:${tel.candidates_t1??'-'})`:'대기');
   const tspTxt=tel.tsp_plans?`${tel.tsp_plans}회 · -${Number(tel.tsp_saved_s||0).toFixed(1)}s`+(tel.tsp_last_solve_ms!=null?` (${tel.tsp_last_solve_ms}ms)`:''):'대기';
-  spec.push(['단계',tierTxt],['TSP',tspTxt],['스캔·복구·범퍼·재배치',`${args.scan_dwell!=null?esc(args.scan_dwell)+'s':'—'} / ${tel.recoveries||0} / ${tel.bumps||0} / ${tel.scan_repositions||0}`]);
-  el('sota').innerHTML=spec.map(([k,v])=>`<div class="sota-row"><span class="sota-k">${k}</span><span class="sota-v">${v}</span></div>`).join('');
+  spec.push(['단계',tierTxt],['TSP',tspTxt],['스캔·복구',`${args.scan_dwell!=null?esc(args.scan_dwell)+'s':'—'} / ${tel.recoveries||0}·${tel.bumps||0}·${tel.scan_repositions||0}`]);
+  el('sota').innerHTML=spec.map(([k,v])=>`<div class="ev"><b style="min-width:74px;text-align:left">${k}</b><span>${v}</span></div>`).join('');
  }
  if(el('events')){
   const evs=S.recent_events||[];
   el('events').innerHTML=evs.length
-   ?evs.map(e=>`<div class="ev-item"><span class="ev-t">${Number(e.t||0).toFixed(1)}s</span><span class="ev-msg">${esc(e.text||e.event||'')}</span></div>`).join('')
-   :'<div class="ev-item"><span class="ev-t">—</span><span class="ev-msg" style="color:var(--muted)">주요 이벤트 대기 중</span></div>';
+   ?evs.map(e=>`<div class="ev"><b>${Number(e.t||0).toFixed(1)}s</b><span>${esc(e.text||e.event||'')}</span></div>`).join('')
+   :'<div class="ev"><b>—</b><span style="color:var(--muted)">주요 이벤트 대기 중</span></div>';
  }
  const rb=el('restart_box');
  if(rb){
@@ -392,7 +384,7 @@ async function tick(){
  syncSubbar();
  if(el('map_res')){
   const rVal=S.map?.resolution;
-  el('map_res').textContent=S.map?`${S.map.width}×${S.map.height} @ ${Number(rVal||0).toFixed(2)} m/px`:'-';
+  el('map_res').textContent=S.map?`${S.map.width}×${S.map.height} · ${Number(rVal||0).toFixed(2)} m/px`:'-';
  }
  const nextMap=S.map;
  if(nextMap?.image_png&&!mapLoading&&nextMap.version!==mapMeta?.version){
@@ -402,7 +394,35 @@ async function tick(){
   image.onerror=()=>{mapLoading=false;};
   image.src='data:image/png;base64,'+nextMap.image_png;
  }
- updateButtons();draw();updateCam();
+ updateButtons();draw();drawTrend();updateCam();
+}
+function drawTrend(){
+ const c=el('trend');if(!c)return;
+ const x=c.getContext('2d'),W=c.clientWidth||600,H=c.clientHeight||190;
+ c.width=W;c.height=H;
+ const h=S.history||[],L=40,R=10,T=10,B=20,pw=W-L-R,ph=H-T-B;
+ const vmax=Math.max(Number((S.settings||{}).speed)||0.31,...h.map(p=>Math.abs(p[1])),0.05)*1.15;
+ x.clearRect(0,0,W,H);
+ x.font='10px monospace';
+ [0,0.5,1].forEach(f=>{
+  const y=T+ph*(1-f);
+  x.strokeStyle='#1f1f1f';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(L+pw,y);x.stroke();
+  x.fillStyle='#6b6b6b';x.fillText((vmax*f).toFixed(2),2,y+3);
+ });
+ [-120,-90,-60,-30,0].forEach(t=>{
+  const px=L+pw*(1+t/120);
+  x.fillStyle='#6b6b6b';x.fillText(t+'s',t===0?px-14:px-10,H-4);
+ });
+ if(h.length<2){x.fillStyle='#6b6b6b';x.fillText('주행 데이터 대기',L+pw/2-42,T+ph/2);return;}
+ const pts=h.map(p=>[L+pw*(1+Math.max(-120,p[0])/120),T+ph*(1-Math.min(1,Math.abs(p[1])/vmax))]);
+ x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));
+ x.lineTo(pts[pts.length-1][0],T+ph);x.lineTo(pts[0][0],T+ph);x.closePath();
+ x.fillStyle='rgba(255,255,255,0.07)';x.fill();
+ x.strokeStyle='#ededed';x.lineWidth=1.5;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+ const last=pts[pts.length-1];
+ x.setLineDash([3,3]);x.strokeStyle='#6b6b6b';x.lineWidth=1;x.beginPath();x.moveTo(last[0],T);x.lineTo(last[0],T+ph);x.stroke();
+ x.setLineDash([]);
+ x.fillStyle='#ffffff';x.strokeStyle='#050505';x.lineWidth=1;x.fillRect(last[0]-3.5,last[1]-3.5,7,7);x.strokeRect(last[0]-3.5,last[1]-3.5,7,7);
 }
 function draw(){
  const c=el('map');if(!c)return;
@@ -411,42 +431,46 @@ function draw(){
  x.imageSmoothingEnabled=false;x.drawImage(mapImg,0,0,c.width,c.height);
  const M=mapMeta,P=(px,py)=>[(px-M.origin[0])/M.resolution*sc,c.height-(py-M.origin[1])/M.resolution*sc];
  const on=(id)=>el(id)?.checked!==false;
- const line=(pts,color,close=false,w=2)=>{if(!pts?.length)return;x.strokeStyle=color;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...P(...p)):x.moveTo(...P(...p)));if(close)x.closePath();x.stroke()};
+ const line=(pts,color,close=false,w=1.5)=>{if(!pts?.length)return;x.strokeStyle=color;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...P(...p)):x.moveTo(...P(...p)));if(close)x.closePath();x.stroke()};
  for(const [key,L] of Object.entries(S.costs||{})){
   if(!on(key))continue;
   const raw=atob(L.data),d=L.resolution*sc/M.resolution;x.save();x.translate(...P(...L.origin));x.rotate(-L.yaw);
-  for(let i=0;i<raw.length;i++){const v=raw.charCodeAt(i);if(!v)continue;x.fillStyle=`rgba(235,${Math.round(180-150*v/100)},30,${.17+.50*v/100})`;x.fillRect(i%L.width*d,-(1+Math.floor(i/L.width))*d,d,d)}
+  for(let i=0;i<raw.length;i++){const v=raw.charCodeAt(i);if(!v)continue;x.fillStyle=`rgba(245,158,11,${.06+.32*v/100})`;x.fillRect(i%L.width*d,-(1+Math.floor(i/L.width))*d,d,d)}
   x.restore();
  }
  const layers=S.layers||{},ep=S.explore||{};
- if(on('show_plan')){line(S.trail,'#3b82f6',false,2);}
- line(layers.footprint,'#ef4444',true,1.5);
- if(on('show_explore')){line(ep.waypoints,'#a78bfa',false,1.5);}
- if(on('show_scan')){x.fillStyle='#60a5fa';for(const p of layers.scan||[])x.fillRect(...P(...p),2,2);}
+ x.setLineDash([]);
+ if(on('show_plan')){line(S.trail,'#6b6b6b',false,1.5);}
+ line(layers.footprint,'#fafafa',true,1);
+ if(on('show_explore')){x.setLineDash([4,3]);line(ep.waypoints,'#a3a3a3',false,1);x.setLineDash([]);}
+ if(on('show_scan')){x.fillStyle='rgba(212,212,212,0.85)';for(const p of layers.scan||[])x.fillRect(...P(...p),2,2);}
  if(on('show_explore')){
-  x.fillStyle='#f472b6';for(const p of layers.virtual||[])x.fillRect(...P(...p),2.5,2.5);
-  for(const ca of S.candidates?.candidates||[]){x.strokeStyle='#e879f9';x.lineWidth=1.5;x.beginPath();x.arc(...P(ca.x,ca.y),6,0,7);x.stroke();}
+  x.fillStyle='#8a8a8a';for(const p of layers.virtual||[])x.fillRect(...P(...p),3,3);
+  for(const ca of S.candidates?.candidates||[]){x.strokeStyle='#e5e5e5';x.lineWidth=1.2;x.beginPath();x.arc(...P(ca.x,ca.y),6,0,7);x.stroke();}
   const goal=ep.goal||S.goal;
-  if(goal&&Number.isFinite(goal.x)){const [u,v]=P(goal.x,goal.y);x.save();x.translate(u,v);x.rotate(.785);x.strokeStyle='#8b5cf6';x.lineWidth=2;x.strokeRect(-5,-5,10,10);x.restore();}
-  ((S.prior_room&&S.prior_room.boundary)||[]).forEach(ring=>{x.strokeStyle='#16a34a';x.lineWidth=2;x.beginPath();ring.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.stroke();});
-  ((S.prior_room&&S.prior_room.walls)||[]).forEach(p=>{const q=P(p[0],p[1]);x.fillStyle='#dc2626';x.fillRect(q[0]-1.5,q[1]-1.5,3,3);});
-  (S.blocked&&S.blocked.zones||[]).forEach(z=>{const q=P(z.x,z.y),r=(z.radius_m||S.blocked.radius_m)/M.resolution*sc;x.fillStyle='rgba(239,68,68,0.16)';x.strokeStyle='#ef4444';x.lineWidth=1.5;x.beginPath();x.arc(q[0],q[1],r,0,7);x.fill();x.stroke();});
+  if(goal&&Number.isFinite(goal.x)){const [u,v]=P(goal.x,goal.y);x.save();x.translate(u,v);x.rotate(.785);x.strokeStyle='#fafafa';x.lineWidth=1.5;x.strokeRect(-5,-5,10,10);x.restore();}
+  x.setLineDash([4,3]);
+  ((S.prior_room&&S.prior_room.boundary)||[]).forEach(ring=>{x.strokeStyle='#4a4a4a';x.lineWidth=1;x.beginPath();ring.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.stroke();});
+  x.setLineDash([]);
+  ((S.prior_room&&S.prior_room.walls)||[]).forEach(p=>{const q=P(p[0],p[1]);x.fillStyle='#9a9a9a';x.fillRect(q[0]-1.5,q[1]-1.5,3,3);});
+  x.setLineDash([4,3]);
+  (S.blocked&&S.blocked.zones||[]).forEach(z=>{const q=P(z.x,z.y),r=(z.radius_m||S.blocked.radius_m)/M.resolution*sc;x.fillStyle='rgba(239,68,68,0.08)';x.strokeStyle='rgba(239,68,68,0.7)';x.lineWidth=1.2;x.beginPath();x.arc(q[0],q[1],r,0,7);x.fill();x.stroke();});
+  x.setLineDash([]);
  }
- const o=P(0,0);x.strokeStyle='#94a3b8';x.lineWidth=1.5;x.beginPath();x.arc(o[0],o[1],5,0,7);x.stroke();
- if(on('show_plan')&&!['marker_pending','marker_observe'].includes(ep.goal?.kind)&&S.plan?.length>1){x.strokeStyle='#22d3ee';x.lineWidth=2.5;x.beginPath();S.plan.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();}
+ const o=P(0,0);x.strokeStyle='#525252';x.lineWidth=1.2;x.beginPath();x.arc(o[0],o[1],5,0,7);x.stroke();
+ if(on('show_plan')&&!['marker_pending','marker_observe'].includes(ep.goal?.kind)&&S.plan?.length>1){x.strokeStyle='#fafafa';x.lineWidth=2;x.beginPath();S.plan.forEach((p,i)=>{const q=P(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();}
  (S.mission&&S.mission.targets||[]).forEach(t=>{
   const q=P(t.x,t.y),lbl='ID '+t.id,bw=lbl.length*7.2+10;
-  x.fillStyle='#ffffff';x.beginPath();x.arc(q[0],q[1],8,0,7);x.fill();
-  x.fillStyle=t.confirmed?'#22c55e':'#eab308';x.beginPath();x.arc(q[0],q[1],6.2,0,7);x.fill();
-  x.fillStyle='rgba(9,9,11,0.92)';x.fillRect(q[0]+8,q[1]-18,bw,16);
-  x.strokeStyle=t.confirmed?'#22c55e':'#eab308';x.lineWidth=1;x.strokeRect(q[0]+8,q[1]-18,bw,16);
+  if(t.confirmed){x.fillStyle='#fafafa';x.fillRect(q[0]-5,q[1]-5,10,10);}
+  else{x.strokeStyle='#fafafa';x.lineWidth=1.5;x.strokeRect(q[0]-5,q[1]-5,10,10);}
+  x.fillStyle='rgba(5,5,5,0.9)';x.fillRect(q[0]+8,q[1]-17,bw,15);
+  x.strokeStyle='#5a5a5a';x.lineWidth=1;x.strokeRect(q[0]+8,q[1]-17,bw,15);
   x.fillStyle='#fafafa';x.font='bold 11px monospace';x.fillText(lbl,q[0]+13,q[1]-6);
  });
  if(S.robot){
   const q=P(S.robot[0],S.robot[1]),a=S.robot[2];
-  x.fillStyle='#ffffff';x.beginPath();x.arc(q[0],q[1],7,0,7);x.fill();
-  x.fillStyle='#ef4444';x.beginPath();x.arc(q[0],q[1],5.5,0,7);x.fill();
-  x.strokeStyle='#ef4444';x.lineWidth=3;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]+15*Math.cos(a),q[1]-15*Math.sin(a));x.stroke();
+  x.fillStyle='#fafafa';x.strokeStyle='#050505';x.lineWidth=2;x.beginPath();x.arc(q[0],q[1],6,0,7);x.fill();x.stroke();
+  x.strokeStyle='#fafafa';x.lineWidth=2.5;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0]+16*Math.cos(a),q[1]-16*Math.sin(a));x.stroke();
  }
 }
 for(const id of ['global','local','show_scan','show_plan','show_explore'])el(id).addEventListener('change',draw);
@@ -516,9 +540,8 @@ def _format_event(name, e):
     return None
 
 
-def read_events_summary(path, elapsed):
-    """Parse events.jsonl once into SOTA telemetry, recent event feed, budget breakdown, and goal."""
-    telemetry = dict(
+def _empty_telemetry():
+    return dict(
         tier=None,
         tier_reason=None,
         candidates_t1=None,
@@ -533,10 +556,15 @@ def read_events_summary(path, elapsed):
         scan_repositions=0,
         track_reseeds=0,
     )
+
+
+def _parse_events_file(path):
+    """Parse events.jsonl once into static telemetry, recent events, and mode segments."""
+    telemetry = _empty_telemetry()
     recent = deque(maxlen=12)
-    totals = dict(drive=0.0, scan=0.0, recovery=0.0, idle=0.0)
+    segments = []
     start = goal = None
-    mode, last = "idle", 0.0
+    mode, max_rel = "idle", 0.0
     try:
         with path.open() as stream:
             for line in stream:
@@ -549,16 +577,18 @@ def read_events_summary(path, elapsed):
                     start = stamp
                 if start is None:
                     continue
-                t = max(last, min(elapsed, stamp - start))
-                totals[mode] += t - last
-                last = t
+                max_rel = max(max_rel, stamp - start)
+                next_mode = mode
                 if name == "navigate":
-                    mode, goal = "drive", e
+                    next_mode, goal = "drive", e
                 elif name in ("scan", "recovery_start"):
-                    mode, goal = ("scan" if name == "scan" else "recovery"), None
+                    next_mode, goal = ("scan" if name == "scan" else "recovery"), None
                 elif name in ("action_result", "recovery_end", "finished"):
                     if mode != "recovery" or name != "action_result":
-                        mode, goal = "idle", None
+                        next_mode, goal = "idle", None
+                if next_mode != mode:
+                    segments.append((max_rel, mode))
+                    mode = next_mode
                 if name == "tiered_stats":
                     if e.get("tier") is not None:
                         telemetry["tier"] = e.get("tier")
@@ -590,15 +620,46 @@ def read_events_summary(path, elapsed):
                 text = _format_event(name, e)
                 if text is not None:
                     recent.append(dict(t=round(max(0.0, stamp - start), 1), event=name, text=text))
-        totals[mode] += max(0.0, elapsed - last)
     except OSError:
-        return telemetry, [], None, None
-    return telemetry, list(reversed(recent)), (totals if start is not None else None), goal
+        return None
+    return telemetry, list(reversed(recent)), segments, mode, start is not None, goal
+
+
+def _build_events_summary(parsed, elapsed):
+    if parsed is None:
+        return _empty_telemetry(), [], None, None
+    telemetry, recent, segments, final_mode, has_start, goal = parsed
+    goal_copy = dict(goal) if isinstance(goal, dict) else goal
+    if not has_start:
+        return dict(telemetry), list(recent), None, goal_copy
+    totals = dict(drive=0.0, scan=0.0, recovery=0.0, idle=0.0)
+    last = 0.0
+    for seg_end, seg_mode in segments:
+        t = max(last, min(elapsed, seg_end))
+        totals[seg_mode] += t - last
+        last = t
+    totals[final_mode] += max(0.0, elapsed - last)
+    return dict(telemetry), list(recent), totals, goal_copy
+
+
+def read_events_summary(path, elapsed):
+    """Parse events.jsonl once into SOTA telemetry, recent event feed, budget breakdown, and goal."""
+    return _build_events_summary(_parse_events_file(path), elapsed)
 
 
 def read_budget(path, elapsed):
     _, _, budget, goal = read_events_summary(path, elapsed)
     return budget, goal
+
+
+def _yaw_from_quat(q):
+    return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
+
+def _transform_2d(pose, points):
+    x, y, a = pose
+    c, s = math.cos(a), math.sin(a)
+    return [[x + c * i - s * j, y + s * i + c * j] for i, j in points if math.isfinite(i) and math.isfinite(j)]
 
 
 class Dashboard(Node):
@@ -607,6 +668,8 @@ class Dashboard(Node):
         self.lock = threading.Lock()
         self.bridge = CvBridge()
         self.run_link = run_link
+        self._events_cache = None
+        self._last_run_name = ""
         latch = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                            durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.tf = Buffer()
@@ -625,6 +688,8 @@ class Dashboard(Node):
         self.create_subscription(Odometry, "/odom", self.on_odom, qos_profile_sensor_data)
         self.costs, self.layers, self.last_layer = {}, {}, {}
         self.trail = deque(maxlen=1500)
+        self.hist = deque(maxlen=240)
+        self.hist_t = 0.0
         self.explore = self.candidates = self.measured = None
         for key in ("global", "local"):
             self.create_subscription(OccupancyGrid, f"/{key}_costmap/costmap",
@@ -763,16 +828,13 @@ class Dashboard(Node):
             tr = self.tf.lookup_transform("map", frame, Time()).transform
         except Exception:
             return None
-        q = tr.rotation
-        return tr.translation.x, tr.translation.y, math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        return tr.translation.x, tr.translation.y, _yaw_from_quat(tr.rotation)
 
     def project(self, frame, points):
         pose = self.pose_in_map(frame)
         if pose is None:
             return []
-        x, y, a = pose
-        c, s = math.cos(a), math.sin(a)
-        return [[x + c * i - s * j, y + s * i + c * j] for i, j in points if math.isfinite(i) and math.isfinite(j)]
+        return _transform_2d(pose, points)
 
     def on_cost(self, key, msg):
         if time.monotonic() - self.last_layer.get(key, -math.inf) < 1:
@@ -780,7 +842,10 @@ class Dashboard(Node):
         info = msg.info
         origin = info.origin
         pose = self.pose_in_map(msg.header.frame_id)
-        if not pose or not info.width or not info.height:
+        if pose is None or not info.width or not info.height:
+            return
+        projected = _transform_2d(pose, [(origin.position.x, origin.position.y)])
+        if not projected:
             return
         self.last_layer[key] = time.monotonic()
         data = np.asarray(msg.data, dtype=np.int8).reshape(info.height, info.width)
@@ -789,9 +854,8 @@ class Dashboard(Node):
         step = max(1, math.ceil(max(data.shape) / 320))
         pad = np.pad(data, ((0, -info.height % step), (0, -info.width % step)), constant_values=-1)
         grid = pad.reshape(pad.shape[0] // step, step, -1, step).max(axis=(1, 3)).clip(0, 100).astype("uint8")
-        ox, oy = self.project(msg.header.frame_id, [(origin.position.x, origin.position.y)])[0]
-        q = origin.orientation
-        yaw = pose[2] + math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        ox, oy = projected[0]
+        yaw = pose[2] + _yaw_from_quat(origin.orientation)
         layer = dict(origin=[ox, oy], yaw=yaw, resolution=step * info.resolution, width=grid.shape[1],
                      data=base64.b64encode(grid).decode())
         with self.lock:
@@ -820,7 +884,14 @@ class Dashboard(Node):
 
     def on_odom(self, m):
         self.sample("odom", m)
-        self.set("measured", [m.twist.twist.linear.x, m.twist.twist.angular.z])
+        v = m.twist.twist.linear.x
+        w = m.twist.twist.angular.z
+        self.set("measured", [v, w])
+        now = time.monotonic()
+        if now - self.hist_t >= 0.5:
+            with self.lock:
+                self.hist.append((now, float(v), float(w)))
+            self.hist_t = now
         pose = self.pose_in_map("base_link")
         if pose:
             with self.lock:
@@ -838,9 +909,9 @@ class Dashboard(Node):
         self.last_layer["map"] = time.monotonic()
         h, w = msg.info.height, msg.info.width
         grid = np.array(msg.data, dtype=np.int16).reshape(h, w)
-        img = np.full((h, w), 205, np.uint8)
-        img[(grid >= 0) & (grid < 50)] = 254
-        img[grid >= 65] = 0
+        img = np.full((h, w), 12, np.uint8)
+        img[(grid >= 0) & (grid < 50)] = 38
+        img[grid >= 65] = 220
         ok, png = cv2.imencode(".png", np.flipud(img))
         with self.lock:
             self.map_png = png.tobytes() if ok else None
@@ -879,6 +950,23 @@ class Dashboard(Node):
                 return self.debug_jpg
             return self.cam_jpg
 
+    def _events_summary(self, path, elapsed):
+        try:
+            st = path.stat()
+        except OSError:
+            with self.lock:
+                self._events_cache = None
+            return _build_events_summary(None, elapsed)
+        key = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size)
+        with self.lock:
+            cached = self._events_cache
+        if cached is not None and cached[0] == key:
+            return _build_events_summary(cached[1], elapsed)
+        parsed = _parse_events_file(path)
+        with self.lock:
+            self._events_cache = (key, parsed) if parsed is not None else None
+        return _build_events_summary(parsed, elapsed)
+
     def state(self):
         now = time.monotonic()
         sensors = {}
@@ -889,31 +977,39 @@ class Dashboard(Node):
             recent = [r for r in rows if now - r[0] < 3.0]
             rate = (len(recent) - 1) / (recent[-1][0] - recent[0][0]) if len(recent) > 2 and recent[-1][0] > recent[0][0] else None
             sensors[names[key]] = dict(rate=rate, age_ms=(rows[-1][1] + now - rows[-1][0]) * 1000 if rows else None)
-        robot = None
-        try:
-            tr = self.tf.lookup_transform("map", "base_link", Time()).transform
-            q = tr.rotation
-            robot = [tr.translation.x, tr.translation.y,
-                     math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))]
-        except Exception:
-            pass
+        pose = self.pose_in_map("base_link")
+        robot = list(pose) if pose is not None else None
         run_path = FilePath(self.run_link)
         try:
             run_name = run_path.resolve().name if run_path.exists() else ""
         except OSError:
             run_name = ""
+        with self.lock:
+            if run_name and self._last_run_name and run_name != self._last_run_name:
+                self.trail.clear()
+                self.hist.clear()
+                self.costs.clear()
+                self.layers.clear()
+                self.last_layer.clear()
+                self.plan = []
+                self.explore = self.candidates = self.measured = None
+                self.map_png = self.map_info = None
+                self._events_cache = None
+            if run_name:
+                self._last_run_name = run_name
         perception = read_object(run_path / "perception_metrics.json")
         args = read_object(run_path / "run_args.json")
         with self.lock:
             elapsed = self.mission.get("elapsed_sec", 0)
             aruco_active = bool(self.debug_jpg and (now - self.debug_t) < 1.5)
-        telemetry, recent_events, budget, goal = read_events_summary(run_path / "events.jsonl", elapsed)
+        telemetry, recent_events, budget, goal = self._events_summary(run_path / "events.jsonl", elapsed)
         restart = self._restart_status()
         with self.lock:
             return dict(
                 costs=dict(self.costs),
                 layers=dict(self.layers),
                 trail=list(self.trail),
+                history=[[round(t - now, 1), round(v, 3), round(w, 3)] for t, v, w in self.hist],
                 explore=self.explore,
                 candidates=self.candidates,
                 measured=self.measured,

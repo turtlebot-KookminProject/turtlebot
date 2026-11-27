@@ -48,38 +48,39 @@ def setup(context):
                                     and (prior_base / "studio_room_allowed.yaml").exists()) else ""
     # Experiment hook: JSON dict of extra autopilot parameters (A/B runs in SIL).
     extra_ap = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS", "{}") or "{}")
-    motion_published_retry = extra_ap.pop("motion_published_retry", False)
-    if type(motion_published_retry) is not bool:
-        raise ValueError("motion_published_retry must be a boolean")
-    reverse_scan_guard = extra_ap.pop("reverse_scan_guard", False)
-    if type(reverse_scan_guard) is not bool:
-        raise ValueError("reverse_scan_guard must be a JSON boolean")
-    handoff = extra_ap.get("recovery_swept_handoff", False)
-    if type(handoff) is not bool:
-        raise ValueError("recovery_swept_handoff must be a JSON boolean")
-    clutter_navigation = extra_ap.pop('clutter_navigation', False)
-    if type(clutter_navigation) is not bool:
-        raise ValueError('clutter_navigation must be a boolean')
-    weak_visual_cue = extra_ap.get("weak_visual_cue", False)
-    if type(weak_visual_cue) is not bool:
-        raise ValueError("weak_visual_cue must be a JSON boolean")
-    corner = extra_ap.get('box_corner_probe', False)
-    if type(corner) is not bool:
-        raise ValueError('box_corner_probe must be a JSON boolean')
-    outline = extra_ap.get('outline_inspection', False)
-    if type(outline) is not bool:
-        raise ValueError('outline_inspection must be a JSON boolean')
+
+    def bool_param(key, *, pop=False):
+        val = extra_ap.pop(key, False) if pop else extra_ap.get(key, False)
+        if type(val) is not bool:
+            raise ValueError(f"{key} must be a JSON boolean")
+        return val
+
+    _meta = None
+
+    def params_meta():
+        nonlocal _meta
+        if _meta is None:
+            _meta = json.loads((run / "params_meta.json").read_text())
+        return _meta
+
+    motion_published_retry = bool_param("motion_published_retry", pop=True)
+    reverse_scan_guard = bool_param("reverse_scan_guard", pop=True)
+    handoff = bool_param("recovery_swept_handoff")
+    clutter_navigation = bool_param("clutter_navigation", pop=True)
+    weak_visual_cue = bool_param("weak_visual_cue")
+    corner = bool_param("box_corner_probe")
+    outline = bool_param("outline_inspection")
     # Studio goals still pass the registered room mask, and Nav2 uses the glass-wall scan.
     studio_guard = ((handoff or clutter_navigation) and get('room_scope') == 'glass' and get('scan_wall') == 'true'
                     and bool(prior_dir))
     if outline and (corner or extra_ap.get('prior_dir') or (get('prior_room') == 'true' and not studio_guard)):
         raise ValueError('outline_inspection requires exclusive outline routing and a supported glass-wall configuration')
     if os.environ.get('TB4_MAC_ADVISOR') == '1':
-        extra_ap['mac_view_robot_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
+        extra_ap['mac_view_robot_radius'] = float(params_meta()['robot_radius'])
     if corner or outline:
-        extra_ap['corner_footprint_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
+        extra_ap['corner_footprint_radius'] = float(params_meta()['robot_radius'])
     if extra_ap.get('raised_costmap', False):
-        radius = json.loads((run/'params_meta.json').read_text()).get('robot_radius') or .175
+        radius = params_meta().get('robot_radius') or .175
         extra_ap['raised_exclusion_radius'] = float(radius)+.02
     rgb, depth, info = get("rgb_topic"), get("depth_topic"), get("camera_info_topic")
     actions = []
@@ -114,15 +115,11 @@ def setup(context):
         launch_arguments={"use_sim_time": "false", "autostart": "true",
                           "slam_params_file": slam_params}.items()))
     bt_xml = str(HERE / "navigate_no_backup.xml")
-    optical = extra_ap.get('optical_structure_alignment', False)
-    if type(optical) is not bool:
-        raise ValueError('optical_structure_alignment must be a boolean')
+    optical = bool_param("optical_structure_alignment")
     if optical:
         prepare = run_path(str(HERE / 'optical_alignment.py'))['prepare_controller']
         nav_params = prepare(run, nav_params, bt_xml)
-    prefer_unvisited = extra_ap.get('prefer_unvisited', False)
-    if type(prefer_unvisited) is not bool:
-        raise ValueError('prefer_unvisited must be a boolean')
+    prefer_unvisited = bool_param("prefer_unvisited")
     if prefer_unvisited:
         if not clutter_navigation:
             raise ValueError('prefer_unvisited requires clutter_navigation')
@@ -134,7 +131,7 @@ def setup(context):
         replan = transit['transit_replan_mode'](clutter_navigation)
         nav_params, extra_ap['transit_tree'] = transit['prepare_transit'](
             run, nav_params, bt_xml, prefer_unvisited, replan)
-        extra_ap['reposition_turn_radius'] = float(json.loads((run/'params_meta.json').read_text())['robot_radius'])
+        extra_ap['reposition_turn_radius'] = float(params_meta()['robot_radius'])
 
     for pkg, name, remaps in SERVERS:
         extra = [{"default_nav_to_pose_bt_xml": bt_xml}] if name == "bt_navigator" else []
@@ -149,9 +146,7 @@ def setup(context):
                         parameters=[{"autostart": True, "use_sim_time": False, "bond_timeout": 15.0,
                                      "node_names": [s[1] for s in SERVERS]}]))
     out = str(run)
-    mac_nano = extra_ap.pop('mac_aruco_nano', False)
-    if type(mac_nano) is not bool:
-        raise ValueError('mac_aruco_nano must be a boolean')
+    mac_nano = bool_param("mac_aruco_nano", pop=True)
     if mac_nano:
         detector_exec = dict(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                              arguments=[str(HERE / "mac_aruco/mac_aruco_depth.py")])

@@ -85,6 +85,168 @@ def nav2_stack_mode():
     return mode
 
 
+def _mppi_controller_params(speed, max_w):
+    return {
+        "plugin": "nav2_mppi_controller::MPPIController",
+        "time_steps": 40,
+        "model_dt": 0.05,
+        "batch_size": 1000,
+        "ax_max": 0.25 if speed <= 0.25 else 0.45,
+        "ax_min": -0.5 if speed <= 0.25 else -0.9,
+        "ay_max": 0.0,
+        "ay_min": 0.0,
+        "az_max": 1.5,
+        "vx_std": min(0.18, speed * 0.6),
+        "vy_std": 0.0,
+        "wz_std": max(0.35, min(0.6, float(max_w))),
+        "vx_max": float(speed),
+        "vx_min": 0.0,
+        "vy_max": 0.0,
+        "wz_max": float(max_w),
+        "iteration_count": 1,
+        "prune_distance": 1.5,
+        "transform_tolerance": 0.5,
+        "temperature": 0.3,
+        "gamma": 0.015,
+        "motion_model": "DiffDrive",
+        "visualize": False,
+        "regenerate_noises": True,
+        "critics": [
+            "ConstraintCritic",
+            "CostCritic",
+            "GoalCritic",
+            "GoalAngleCritic",
+            "PathAlignCritic",
+            "PathFollowCritic",
+            "PathAngleCritic",
+            "PreferForwardCritic",
+        ],
+        "ConstraintCritic": {"enabled": True, "cost_power": 1, "cost_weight": 4.0},
+        "GoalCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 1.4},
+        "GoalAngleCritic": {"enabled": True, "cost_power": 1, "cost_weight": 3.0, "threshold_to_consider": 0.5},
+        "PreferForwardCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 0.5},
+        "CostCritic": {
+            "enabled": True,
+            "cost_power": 1,
+            "cost_weight": 3.81,
+            "near_collision_cost": 253,
+            "critical_cost": 300.0,
+            "consider_footprint": False,
+            "collision_cost": 1000000.0,
+            "near_goal_distance": 1.0,
+            "trajectory_point_step": 2,
+        },
+        "PathAlignCritic": {
+            "enabled": True,
+            "cost_power": 1,
+            "cost_weight": 14.0,
+            "max_path_occupancy_ratio": 0.05,
+            "trajectory_point_step": 4,
+            "threshold_to_consider": 0.5,
+            "offset_from_furthest": 20,
+            "use_path_orientations": False,
+        },
+        "PathFollowCritic": {
+            "enabled": True,
+            "cost_power": 1,
+            "cost_weight": 5.0,
+            "offset_from_furthest": 5,
+            "threshold_to_consider": 1.4,
+        },
+        "PathAngleCritic": {
+            "enabled": True,
+            "cost_power": 1,
+            "cost_weight": 2.0,
+            "offset_from_furthest": 4,
+            "threshold_to_consider": 0.5,
+            "max_angle_to_furthest": 1.0,
+            "mode": 0,
+        },
+    }
+
+
+def _rotation_shim_params(max_w):
+    return dict(
+        plugin="nav2_rotation_shim_controller::RotationShimController",
+        primary_controller="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController",
+        angular_dist_threshold=0.785,
+        forward_sampling_distance=0.5,
+        rotate_to_heading_angular_vel=float(max_w),
+        max_angular_accel=10.0,
+        simulate_ahead_time=1.0,
+        rotate_to_goal_heading=False,
+        closed_loop=True,
+    )
+
+
+def _planner_plugin_params(nav2_stack):
+    if nav2_stack in ("smac_rpp", "smac_rot_rpp", "smac_mppi"):
+        return {
+            "plugin": "nav2_smac_planner::SmacPlanner2D",
+            "tolerance": 0.5,
+            "downsample_costmap": False,
+            "downsampling_factor": 1,
+            "allow_unknown": True,
+            "max_iterations": 1000000,
+            "max_on_approach_iterations": 1000,
+            "max_planning_time": 2.0,
+            "cost_travel_multiplier": 2.0,
+            "use_final_approach_orientation": False,
+            "smoother": {
+                "max_iterations": 1000,
+                "w_smooth": 0.3,
+                "w_data": 0.2,
+                "tolerance": 1.0e-10,
+                "do_refinement": True,
+            },
+        }
+    if nav2_stack == "theta_rpp":
+        return {
+            "plugin": "nav2_theta_star_planner::ThetaStarPlanner",
+            "how_many_corners": 8,
+            "w_euc_cost": 1.0,
+            "w_traversal_cost": 2.0,
+            "allow_unknown": True,
+            "use_final_approach_orientation": False,
+        }
+    return None
+
+
+def _configure_costmap(cm, robot_radius, cost_scaling, inflation_radius, virtual, raised_costmap):
+    cm["transform_tolerance"] = 0.5
+    if robot_radius:
+        cm["robot_radius"] = robot_radius
+    if cost_scaling is not None:
+        cm["inflation_layer"]["cost_scaling_factor"] = cost_scaling
+    if inflation_radius is not None:
+        if not math.isfinite(inflation_radius) or inflation_radius < cm["robot_radius"]:
+            raise ValueError("inflation radius must be finite and at least the robot radius")
+        cm["inflation_layer"]["inflation_radius"] = inflation_radius
+    if virtual:
+        # Bumps on LiDAR-invisible obstacles and the locked room boundary (demo_autopilot.py).
+        # Own layer so LiDAR rays through a mirror/glass cannot clear them.
+        cm["plugins"] = [pl for pl in cm["plugins"] if pl != "inflation_layer"] + ["virtual_layer", "inflation_layer"]
+        cm["virtual_layer"] = {
+            "plugin": "nav2_costmap_2d::ObstacleLayer", "enabled": True, "footprint_clearing_enabled": False,
+            "observation_sources": "virtual",
+            "virtual": {"topic": "/demo/virtual_obstacles", "data_type": "PointCloud2", "marking": True,
+                        "clearing": False, "min_obstacle_height": 0.0, "max_obstacle_height": 2.0,
+                        "obstacle_max_range": 200.0, "obstacle_min_range": 0.0,
+                        "expected_update_rate": 0.0, "observation_persistence": 0.0}}
+
+    if type(raised_costmap) is not bool:
+        raise ValueError('raised_costmap must be a boolean')
+    if raised_costmap:
+        cm['plugins'].insert(cm['plugins'].index('inflation_layer'), 'raised_snapshot')
+        cm['raised_snapshot'] = dict(plugin='tb4_raised_snapshot::Layer', enabled=True,
+            footprint_clearing_enabled=False, observation_sources='collision_depth',
+            collision_depth=dict(topic='/demo/raised_obstacles', data_type='PointCloud2',
+                sensor_frame='base_link', marking=True, clearing=False,
+                min_obstacle_height=0., max_obstacle_height=2.,
+                obstacle_max_range=200.,
+                observation_persistence=.8, expected_update_rate=0.))
+
+
 def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING, nav2_stack="default"):
     if nav2_stack not in NAV2_STACKS:
         raise ValueError(f"nav2_stack must be one of {NAV2_STACKS}")
@@ -124,130 +286,12 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         allow_reversing=False,
     )
     if nav2_stack == "smac_mppi":
-        c["FollowPath"] = {
-            "plugin": "nav2_mppi_controller::MPPIController",
-            "time_steps": 40,
-            "model_dt": 0.05,
-            "batch_size": 1000,
-            "ax_max": 0.25 if speed <= 0.25 else 0.45,
-            "ax_min": -0.5 if speed <= 0.25 else -0.9,
-            "ay_max": 0.0,
-            "ay_min": 0.0,
-            "az_max": 1.5,
-            "vx_std": min(0.18, speed * 0.6),
-            "vy_std": 0.0,
-            "wz_std": max(0.35, min(0.6, float(max_w))),
-            "vx_max": float(speed),
-            "vx_min": 0.0,
-            "vy_max": 0.0,
-            "wz_max": float(max_w),
-            "iteration_count": 1,
-            "prune_distance": 1.5,
-            "transform_tolerance": 0.5,
-            "temperature": 0.3,
-            "gamma": 0.015,
-            "motion_model": "DiffDrive",
-            "visualize": False,
-            "regenerate_noises": True,
-            "critics": [
-                "ConstraintCritic",
-                "CostCritic",
-                "GoalCritic",
-                "GoalAngleCritic",
-                "PathAlignCritic",
-                "PathFollowCritic",
-                "PathAngleCritic",
-                "PreferForwardCritic",
-            ],
-            "ConstraintCritic": {"enabled": True, "cost_power": 1, "cost_weight": 4.0},
-            "GoalCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 1.4},
-            "GoalAngleCritic": {"enabled": True, "cost_power": 1, "cost_weight": 3.0, "threshold_to_consider": 0.5},
-            "PreferForwardCritic": {"enabled": True, "cost_power": 1, "cost_weight": 5.0, "threshold_to_consider": 0.5},
-            "CostCritic": {
-                "enabled": True,
-                "cost_power": 1,
-                "cost_weight": 3.81,
-                "near_collision_cost": 253,
-                "critical_cost": 300.0,
-                "consider_footprint": False,
-                "collision_cost": 1000000.0,
-                "near_goal_distance": 1.0,
-                "trajectory_point_step": 2,
-            },
-            "PathAlignCritic": {
-                "enabled": True,
-                "cost_power": 1,
-                "cost_weight": 14.0,
-                "max_path_occupancy_ratio": 0.05,
-                "trajectory_point_step": 4,
-                "threshold_to_consider": 0.5,
-                "offset_from_furthest": 20,
-                "use_path_orientations": False,
-            },
-            "PathFollowCritic": {
-                "enabled": True,
-                "cost_power": 1,
-                "cost_weight": 5.0,
-                "offset_from_furthest": 5,
-                "threshold_to_consider": 1.4,
-            },
-            "PathAngleCritic": {
-                "enabled": True,
-                "cost_power": 1,
-                "cost_weight": 2.0,
-                "offset_from_furthest": 4,
-                "threshold_to_consider": 0.5,
-                "max_angle_to_furthest": 1.0,
-                "mode": 0,
-            },
-        }
+        c["FollowPath"] = _mppi_controller_params(speed, max_w)
     elif nav2_stack == "smac_rot_rpp":
-        c["FollowPath"].update(
-            plugin="nav2_rotation_shim_controller::RotationShimController",
-            primary_controller="nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController",
-            angular_dist_threshold=0.785,
-            forward_sampling_distance=0.5,
-            rotate_to_heading_angular_vel=float(max_w),
-            max_angular_accel=10.0,
-            simulate_ahead_time=1.0,
-            rotate_to_goal_heading=False,
-            closed_loop=True,
-        )
+        c["FollowPath"].update(_rotation_shim_params(max_w))
 
     for name in ("local_costmap", "global_costmap"):
-        cm = params(name)
-        cm["transform_tolerance"] = 0.5
-        if robot_radius:
-            cm["robot_radius"] = robot_radius
-        if cost_scaling is not None:
-            cm["inflation_layer"]["cost_scaling_factor"] = cost_scaling
-        if inflation_radius is not None:
-            if not math.isfinite(inflation_radius) or inflation_radius < cm["robot_radius"]:
-                raise ValueError("inflation radius must be finite and at least the robot radius")
-            cm["inflation_layer"]["inflation_radius"] = inflation_radius
-        if virtual:
-            # Bumps on LiDAR-invisible obstacles and the locked room boundary (demo_autopilot.py).
-            # Own layer so LiDAR rays through a mirror/glass cannot clear them.
-            cm["plugins"] = [pl for pl in cm["plugins"] if pl != "inflation_layer"] + ["virtual_layer", "inflation_layer"]
-            cm["virtual_layer"] = {
-                "plugin": "nav2_costmap_2d::ObstacleLayer", "enabled": True, "footprint_clearing_enabled": False,
-                "observation_sources": "virtual",
-                "virtual": {"topic": "/demo/virtual_obstacles", "data_type": "PointCloud2", "marking": True,
-                            "clearing": False, "min_obstacle_height": 0.0, "max_obstacle_height": 2.0,
-                            "obstacle_max_range": 200.0, "obstacle_min_range": 0.0,
-                            "expected_update_rate": 0.0, "observation_persistence": 0.0}}
-
-        if type(raised_costmap) is not bool:
-            raise ValueError('raised_costmap must be a boolean')
-        if raised_costmap:
-            cm['plugins'].insert(cm['plugins'].index('inflation_layer'), 'raised_snapshot')
-            cm['raised_snapshot'] = dict(plugin='tb4_raised_snapshot::Layer', enabled=True,
-                footprint_clearing_enabled=False, observation_sources='collision_depth',
-                collision_depth=dict(topic='/demo/raised_obstacles', data_type='PointCloud2',
-                    sensor_frame='base_link', marking=True, clearing=False,
-                    min_obstacle_height=0., max_obstacle_height=2.,
-                    obstacle_max_range=200.,
-                    observation_persistence=.8, expected_update_rate=0.))
+        _configure_costmap(params(name), robot_radius, cost_scaling, inflation_radius, virtual, raised_costmap)
 
     if scan_topic == "/demo/scan_walled":
         # The studio registration node republishes every SLAM grid, even before lock.
@@ -259,35 +303,9 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
     # Goals from osp_tb4/core.py are already confined to the observed safe_grid
     # component; allow_unknown=True matches nav2_isaac.yaml so the few cells
     # directly under the robot's lidar blind spot do not block departure plans.
-    if nav2_stack in ("smac_rpp", "smac_rot_rpp", "smac_mppi"):
-        planner["GridBased"] = {
-            "plugin": "nav2_smac_planner::SmacPlanner2D",
-            "tolerance": 0.5,
-            "downsample_costmap": False,
-            "downsampling_factor": 1,
-            "allow_unknown": True,
-            "max_iterations": 1000000,
-            "max_on_approach_iterations": 1000,
-            "max_planning_time": 2.0,
-            "cost_travel_multiplier": 2.0,
-            "use_final_approach_orientation": False,
-            "smoother": {
-                "max_iterations": 1000,
-                "w_smooth": 0.3,
-                "w_data": 0.2,
-                "tolerance": 1.0e-10,
-                "do_refinement": True,
-            },
-        }
-    elif nav2_stack == "theta_rpp":
-        planner["GridBased"] = {
-            "plugin": "nav2_theta_star_planner::ThetaStarPlanner",
-            "how_many_corners": 8,
-            "w_euc_cost": 1.0,
-            "w_traversal_cost": 2.0,
-            "allow_unknown": True,
-            "use_final_approach_orientation": False,
-        }
+    plugin_cfg = _planner_plugin_params(nav2_stack)
+    if plugin_cfg is not None:
+        planner["GridBased"] = plugin_cfg
     else:
         planner["GridBased"].update(tolerance=0.5, allow_unknown=True)
 

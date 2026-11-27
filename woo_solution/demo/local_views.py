@@ -84,12 +84,9 @@ def _unique_cell_count(points: np.ndarray, cell_size: float) -> int:
     return int(np.unique(keys[:, 0] * 1048576 + keys[:, 1]).size)
 
 
-def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), max_path=3.0,
-                       min_gain=4, min_path=0.8, limit=3, eligible=None, memory=None):
-    """Return [(score, xy, path_m, gain)] best first; empty if nothing worth a detour.
-
-    `eligible(points) -> bool mask` (zone, blocked zones, clearance) is applied before ranking.
-    """
+def _score_camera_views(planner, grid, resolution, origin, robot, attempted=(),
+                        *, min_path=0.8, max_path=None, min_gain=3, eligible=None, memory=None):
+    """Score reachable candidate viewpoints by novel surface cells over geodesic travel cost."""
     reachable = safe_grid(grid, resolution, robot, origin)
     path = geodesic_field(reachable, resolution, origin, robot)
     cells = sample_reachable_cells(reachable, resolution)
@@ -97,7 +94,9 @@ def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), m
         return []
     rows, cols = cells[:, 0], cells[:, 1]
     dist = path[rows, cols]
-    ok = np.isfinite(dist) & (dist > min_path) & (dist <= max_path)
+    ok = np.isfinite(dist) & (dist > min_path)
+    if max_path is not None:
+        ok &= dist <= max_path
     points = cells_to_world(rows, cols, resolution, origin)
     for previous in attempted:
         ok &= np.linalg.norm(points - np.asarray(previous), axis=1) > .65
@@ -114,7 +113,19 @@ def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), m
         if gain >= min_gain:
             out.append((weight * gain / (1. + .5 * d), np.asarray(xy, float), float(d), int(gain)))
     out.sort(key=lambda v: v[0], reverse=True)
-    return out[:limit]
+    return out
+
+
+def local_camera_views(planner, grid, resolution, origin, robot, attempted=(), max_path=3.0,
+                       min_gain=4, min_path=0.8, limit=3, eligible=None, memory=None):
+    """Return [(score, xy, path_m, gain)] best first; empty if nothing worth a detour.
+
+    `eligible(points) -> bool mask` (zone, blocked zones, clearance) is applied before ranking.
+    """
+    return _score_camera_views(
+        planner, grid, resolution, origin, robot, attempted=attempted,
+        min_path=min_path, max_path=max_path, min_gain=min_gain, eligible=eligible, memory=memory,
+    )[:limit]
 
 
 def marker_pull_goal(grid, resolution, origin, robot, target, blocked=None, min_gain=1.0, min_clear=0.5):
@@ -154,30 +165,11 @@ def marker_pull_goal(grid, resolution, origin, robot, target, blocked=None, min_
 
 def camera_view_goals(planner, grid, resolution, origin, robot, attempted=(), eligible=None, limit=5, memory=None):
     """osp_tb4.core.VisibilityPlanner.goals with `eligible(points) -> mask` applied first."""
-    reachable = safe_grid(grid, resolution, robot, origin)
-    path_distance = geodesic_field(reachable, resolution, origin, robot)
-    cells = sample_reachable_cells(reachable, resolution)
-    rows, cols = cells[:, 0], cells[:, 1]
-    points = cells_to_world(rows, cols, resolution, origin)
-    if not len(points):
-        return []
-    distance = path_distance[rows, cols]
-    ok = np.isfinite(distance) & (distance > .8)
-    for previous in attempted:
-        ok &= np.linalg.norm(points - np.asarray(previous), axis=1) > .65
-    if eligible is not None and ok.any():
-        ok[ok] = eligible(points[ok])
-    candidates = []
-    weights = memory.weights(points[ok]) if memory is not None else np.ones(np.count_nonzero(ok))
-    for xy, dist, weight in zip(points[ok], distance[ok], weights):
-        _, surfaces = planner.surfaces(grid, resolution, origin, xy)
-        unseen = surfaces[planner.novel_mask(surfaces)]
-        if not len(unseen):
-            continue
-        gain = _unique_cell_count(unseen, planner.cell_size)
-        if gain >= 3:
-            candidates.append((weight * gain / (1. + .5 * dist), xy))
-    return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)[:limit]]
+    scored = _score_camera_views(
+        planner, grid, resolution, origin, robot, attempted=attempted,
+        min_path=0.8, max_path=None, min_gain=3, eligible=eligible, memory=memory,
+    )
+    return [v[1] for v in scored[:limit]]
 
 
 def coverage_view_goals(grid, resolution, origin, robot, observed, attempted=(), eligible=None, limit=5, memory=None):

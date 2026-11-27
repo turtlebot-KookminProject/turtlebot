@@ -23,43 +23,9 @@ def _crop_bounds(reachable: np.ndarray):
     return r0, r1, c0, c1
 
 
-def build_safe_graph(reachable: np.ndarray, resolution: float):
-    """Build 8-connected collision-free CSR graph without diagonal corner cutting."""
+def _build_csr_from_ids(reachable: np.ndarray, node_id: np.ndarray, num_nodes: int, resolution: float):
+    """Build 8-connected collision-free CSR graph over caller-provided cell IDs."""
     h, w = reachable.shape
-    n = h * w
-    if not np.any(reachable):
-        return csr_matrix((n, n), dtype=np.float64)
-    ids = np.arange(n, dtype=np.int32).reshape(h, w)
-    starts, ends, weights = [], [], []
-    for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
-        r0, r1 = max(0, -dr), min(h, h - dr)
-        c0, c1 = max(0, -dc), min(w, w - dc)
-        valid = reachable[r0:r1, c0:c1] & reachable[r0 + dr:r1 + dr, c0 + dc:c1 + dc]
-        if dr and dc:
-            valid = valid & reachable[r0 + dr:r1 + dr, c0:c1] & reachable[r0:r1, c0 + dc:c1 + dc]
-        if not np.any(valid):
-            continue
-        a = ids[r0:r1, c0:c1][valid]
-        b = ids[r0 + dr:r1 + dr, c0 + dc:c1 + dc][valid]
-        starts.append(a)
-        ends.append(b)
-        weights.append(np.full(len(a), resolution * math.hypot(dr, dc), dtype=np.float64))
-    if not starts:
-        return csr_matrix((n, n), dtype=np.float64)
-    return coo_matrix(
-        (np.concatenate(weights), (np.concatenate(starts), np.concatenate(ends))),
-        shape=(n, n),
-    ).tocsr()
-
-
-def _build_compact_graph(reachable: np.ndarray, resolution: float):
-    """Build 8-connected collision-free CSR graph indexed cleanly over True cells only (0..M-1)."""
-    h, w = reachable.shape
-    node_id = np.full((h, w), -1, dtype=np.int32)
-    m = int(np.count_nonzero(reachable))
-    if m == 0:
-        return csr_matrix((0, 0), dtype=np.float64), node_id
-    node_id[reachable] = np.arange(m, dtype=np.int32)
     starts, ends, weights = [], [], []
     for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
         r0, r1 = max(0, -dr), min(h, h - dr)
@@ -75,12 +41,32 @@ def _build_compact_graph(reachable: np.ndarray, resolution: float):
         ends.append(b)
         weights.append(np.full(len(a), resolution * math.hypot(dr, dc), dtype=np.float64))
     if not starts:
-        return csr_matrix((m, m), dtype=np.float64), node_id
-    graph = coo_matrix(
+        return csr_matrix((num_nodes, num_nodes), dtype=np.float64)
+    return coo_matrix(
         (np.concatenate(weights), (np.concatenate(starts), np.concatenate(ends))),
-        shape=(m, m),
+        shape=(num_nodes, num_nodes),
     ).tocsr()
-    return graph, node_id
+
+
+def build_safe_graph(reachable: np.ndarray, resolution: float):
+    """Build 8-connected collision-free CSR graph without diagonal corner cutting."""
+    h, w = reachable.shape
+    n = h * w
+    if not np.any(reachable):
+        return csr_matrix((n, n), dtype=np.float64)
+    ids = np.arange(n, dtype=np.int32).reshape(h, w)
+    return _build_csr_from_ids(reachable, ids, n, resolution)
+
+
+def _build_compact_graph(reachable: np.ndarray, resolution: float):
+    """Build 8-connected collision-free CSR graph indexed cleanly over True cells only (0..M-1)."""
+    h, w = reachable.shape
+    node_id = np.full((h, w), -1, dtype=np.int32)
+    m = int(np.count_nonzero(reachable))
+    if m == 0:
+        return csr_matrix((0, 0), dtype=np.float64), node_id
+    node_id[reachable] = np.arange(m, dtype=np.int32)
+    return _build_csr_from_ids(reachable, node_id, m, resolution), node_id
 
 
 def _snap_to_cell(local_reachable: np.ndarray, local_cells: np.ndarray,
@@ -133,13 +119,10 @@ def geodesic_matrix(reachable: np.ndarray, resolution: float, origin, start_xy, 
         return [], np.empty(0, dtype=np.float64), np.empty((0, 0), dtype=np.float64)
     final_indices = [kept_indices[i] for i in finite_mask]
     final_ids = [target_ids[i] for i in finite_mask]
-    m = len(final_ids)
-    start_dists = np.array([start_row[tid] for tid in final_ids], dtype=np.float64)
-    pair_dists = np.empty((m, m), dtype=np.float64)
-    for i, tid_i in enumerate(final_ids):
-        row = dist_mat[row_of[tid_i]]
-        for j, tid_j in enumerate(final_ids):
-            pair_dists[i, j] = 0.0 if i == j else float(row[tid_j])
+    start_dists = start_row[final_ids].astype(np.float64, copy=True)
+    row_idx = [row_of[tid] for tid in final_ids]
+    pair_dists = dist_mat[np.ix_(row_idx, final_ids)].astype(np.float64, copy=True)
+    np.fill_diagonal(pair_dists, 0.0)
     return final_indices, start_dists, pair_dists
 
 
@@ -203,6 +186,7 @@ def _two_opt_open_tsp(start_costs: np.ndarray, pair_costs: np.ndarray):
             nxt = min(unvisited, key=lambda idx: pair_costs[cur, idx])
             order.append(nxt)
             unvisited.remove(nxt)
+        cur_cost = _tour_cost(order, start_costs, pair_costs)
         improved = True
         while improved:
             improved = False
@@ -210,15 +194,15 @@ def _two_opt_open_tsp(start_costs: np.ndarray, pair_costs: np.ndarray):
                 for j in range(i + 1, k):
                     cand = order[:i] + order[i:j + 1][::-1] + order[j + 1:]
                     cand_cost = _tour_cost(cand, start_costs, pair_costs)
-                    if cand_cost + 1e-9 < _tour_cost(order, start_costs, pair_costs):
+                    if cand_cost + 1e-9 < cur_cost:
                         order = cand
+                        cur_cost = cand_cost
                         improved = True
                         break
                 if improved:
                     break
-        cost = _tour_cost(order, start_costs, pair_costs)
-        if cost < best_cost:
-            best_cost = cost
+        if cur_cost < best_cost:
+            best_cost = cur_cost
             best_order = order
     return best_order, float(best_cost)
 

@@ -25,7 +25,8 @@ from nav_msgs.msg import OccupancyGrid, Odometry, Path as NavPath
 from sensor_msgs.msg import LaserScan
 from sensor_msgs_py.point_cloud2 import create_cloud_xyz32
 from std_msgs.msg import Header, String
-from demo_dashboard import Dashboard, PAGE, SERVER_SLOT, TOKEN_SLOT, make_server
+import demo_dashboard
+from demo_dashboard import Dashboard, PAGE, SERVER_SLOT, TOKEN_SLOT, make_server, read_events_summary
 
 
 class DashboardTest(unittest.TestCase):
@@ -56,6 +57,7 @@ class DashboardTest(unittest.TestCase):
             odom = Odometry(); odom.twist.twist.linear.x = .23
             with patch.object(d, 'pose_in_map', return_value=(1., 2., 0.)):
                 d.on_odom(odom)
+            self.assertEqual(len(d.state()['history']), 1)
             p = NavPath(header=g.header, poses=[PoseStamped(), PoseStamped()]); d.on_plan(p)
             d.on_camera(d.bridge.cv2_to_imgmsg(np.zeros((20, 30, 3), np.uint8), 'bgr8'))
             self.assertEqual(d.camera_bytes()[:2], b'\xff\xd8')
@@ -69,6 +71,7 @@ class DashboardTest(unittest.TestCase):
             Path(root, 'perception_metrics.json').write_text('{"paired":11}')
             Path(root, 'events.jsonl').write_text('\n'.join(json.dumps(dict(event=k, time=t)) for t, k in [(10, 'started'), (12, 'navigate'), (18, 'scan'), (22, 'recovery_start'), (25, 'recovery_end')]))
             state = d.state(); state['robot'] = [1, 2, 0]
+            self.assertEqual(state['history'][0][1], 0.23)
             self.assertEqual(state['budget'], dict(drive=6, scan=4, recovery=3, idle=7))
             self.assertEqual(state['measured'], [.23, 0.]); self.assertTrue(state['trail'])
             self.assertEqual(len(state['layers']['footprint']), 3)
@@ -238,6 +241,105 @@ class DashboardTest(unittest.TestCase):
                 'tier_pill': 'T2',
             })
 
+    def test_on_cost_single_tf_lookup_events_cache_and_run_rotation(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as runs_tmp:
+            run_a = Path(runs_tmp) / '20261127_110000'
+            run_b = Path(runs_tmp) / '20261127_110500'
+            run_a.mkdir()
+            run_b.mkdir()
+            cur = Path(runs_tmp) / 'current'
+            cur.symlink_to(run_a)
+            d = Dashboard(str(cur), '/synthetic/rgb')
+            self.addCleanup(d.destroy_node)
+
+            # on_cost performs a single TF lookup and skips non-finite origins safely.
+            g_nan = OccupancyGrid(); g_nan.header.frame_id = 'odom'
+            g_nan.info.width = g_nan.info.height = 4; g_nan.info.resolution = .5
+            g_nan.info.origin.position.x = float('nan')
+            g_nan.data = [100] + [0] * 15
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., .5)) as mock_pose:
+                d.on_cost('local', g_nan)
+            self.assertEqual(mock_pose.call_count, 1)
+            self.assertNotIn('local', d.costs)
+
+            g_cost = OccupancyGrid(); g_cost.header.frame_id = 'odom'
+            g_cost.info.width = g_cost.info.height = 4; g_cost.info.resolution = .5
+            g_cost.info.origin.position.x = 1.0; g_cost.info.origin.orientation.w = 1.0
+            g_cost.data = [100] + [0] * 15
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., .5)) as mock_pose:
+                d.on_cost('local', g_cost)
+            self.assertEqual(mock_pose.call_count, 1)
+            self.assertIn('local', d.costs)
+
+            # Populate state for run A and verify events.jsonl stat cache across elapsed updates.
+            g_map = OccupancyGrid(); g_map.header.frame_id = 'map'
+            g_map.info.width = g_map.info.height = 4; g_map.info.resolution = .5
+            g_map.data = [100] + [0] * 15
+            d.on_map(g_map)
+            odom = Odometry(); odom.twist.twist.linear.x = .20
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., 0.)):
+                d.on_odom(odom)
+            d.on_plan(NavPath(header=g_map.header, poses=[PoseStamped(), PoseStamped()]))
+            d.on_json('explore', String(data=json.dumps(dict(goal=dict(x=1, y=2, yaw=0, kind='frontier')))))
+            events_path = run_a / 'events.jsonl'
+            events = [
+                dict(event='started', time=10.0),
+                dict(event='navigate', time=12.0, kind='explore', x=1.0, y=2.0),
+                dict(event='scan', time=18.0, angle_rad=1.5),
+                dict(event='recovery_start', time=22.0, why='stuck'),
+                dict(event='recovery_end', time=25.0, outcome='done', moved_m=0.4),
+            ]
+            events_path.write_text('\n'.join(json.dumps(e) for e in events) + '\n')
+
+            expected_10 = read_events_summary(events_path, 10.0)[2]
+            expected_20 = read_events_summary(events_path, 20.0)[2]
+            with patch('demo_dashboard._parse_events_file', wraps=demo_dashboard._parse_events_file) as mock_parse:
+                d.set('mission', dict(state='running', elapsed_sec=10.0))
+                s1 = d.state()
+                self.assertEqual(s1['budget'], dict(drive=6, scan=2, recovery=0, idle=2))
+                self.assertEqual(s1['budget'], expected_10)
+                self.assertEqual(mock_parse.call_count, 1)
+
+                d.set('mission', dict(state='running', elapsed_sec=20.0))
+                s2 = d.state()
+                self.assertEqual(s2['budget'], dict(drive=6, scan=4, recovery=3, idle=7))
+                self.assertEqual(s2['budget'], expected_20)
+                self.assertEqual(mock_parse.call_count, 1)
+
+                with events_path.open('a') as f:
+                    f.write(json.dumps(dict(event='bump', time=26.0)) + '\n')
+                d.set('mission', dict(state='running', elapsed_sec=28.0))
+                s3 = d.state()
+                self.assertEqual(mock_parse.call_count, 2)
+                self.assertEqual(s3['telemetry']['bumps'], 1)
+
+            self.assertEqual(s3['run_name'], '20261127_110000')
+            self.assertEqual(s3['map']['version'], 1)
+            self.assertTrue(s3['trail'])
+            self.assertTrue(s3['history'])
+            self.assertTrue(s3['plan'])
+
+            # Switching current symlink to run B clears stale buffers and keeps map_version monotonic.
+            cur.unlink()
+            cur.symlink_to(run_b)
+            s_b = d.state()
+            self.assertEqual(s_b['run_name'], '20261127_110500')
+            self.assertEqual(s_b['trail'], [])
+            self.assertEqual(s_b['history'], [])
+            self.assertEqual(s_b['costs'], {})
+            self.assertEqual(s_b['layers'], {})
+            self.assertEqual(s_b['plan'], [])
+            self.assertIsNone(s_b['explore'])
+            self.assertIsNone(s_b['candidates'])
+            self.assertIsNone(s_b['measured'])
+            self.assertIsNone(s_b['map'])
+            self.assertEqual(s_b['telemetry']['bumps'], 0)
+
+            d.on_map(g_map)
+            self.assertEqual(d.state()['map']['version'], 2)
+
     def render(self, state, extra=None):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
         script = PAGE.split('<script>')[1].split('</script>')[0].removesuffix('poll();\n')
@@ -251,7 +353,7 @@ class DashboardTest(unittest.TestCase):
         const images=[]; class Image{width=4;height=4;constructor(){images.push(this);}}
         const calls=[];const fetch=async(u,o)=>{calls.push([u,o]);return {json:async()=>data}}; const atob=t=>String.fromCharCode(...imports.gi.GLib.base64_decode(t));
         """
-        assertions = {'speed': '0.23', 'markers': '17', 'clock': str(int(state['mission']['elapsed_sec'])) + ' / ' + str(int(state['mission']['time_limit_sec'])),
+        assertions = {'speed': '0.23', 'kpi_v': '0.23', 'markers': '17', 'clock': str(int(state['mission']['elapsed_sec'])) + ' / ' + str(int(state['mission']['time_limit_sec'])),
                       'found': '1', 'budget': '복구 3초', 'guard': 'bumper', 'sensors': 'Hz', 'perc': '11',
                       'explore': '0~90', 'cand': '42', 'bar': '<i', 'state': 'running', 'cam': 'camera.jpg'}
         if state['mission']['elapsed_sec'] == 20:

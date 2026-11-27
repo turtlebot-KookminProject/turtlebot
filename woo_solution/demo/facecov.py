@@ -3,7 +3,7 @@ import math
 import numpy as np
 from osp_tb4.core import VisibilityPlanner
 from view_incidence import ViewIncidence
-from camera_framing import CAM_Z, decode_band
+from camera_framing import decode_band
 from furniture_ends import End, EndRecord
 
 
