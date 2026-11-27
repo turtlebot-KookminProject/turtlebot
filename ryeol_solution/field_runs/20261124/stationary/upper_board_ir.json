@@ -1,0 +1,140 @@
+{
+  "date_kst": "2026-11-24",
+  "scope": "Docked camera-only trial. No motion commands; LiDAR dock-suspended.",
+  "connection": "TurtleBot 4 Standard powered upper UI hub, USB path 1-1.1.1, HIGH (480 Mbit/s)",
+  "ir": "ROS driver dot brightness setpoint in mA; floodlight 0. Supply current and optical output were not directly measured.",
+  "windows": [
+    {
+      "epoch": 1795491116.600673,
+      "ma": 0,
+      "seconds": 8.06,
+      "counts": {
+        "rgb": 80,
+        "depth": 79,
+        "scan": 0,
+        "odom": 158
+      },
+      "settings": [
+        false,
+        0,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    },
+    {
+      "epoch": 1795491121.6518493,
+      "ma": 100,
+      "seconds": 5.02,
+      "counts": {
+        "rgb": 50,
+        "depth": 48,
+        "scan": 0,
+        "odom": 101
+      },
+      "settings": [
+        true,
+        100,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    },
+    {
+      "epoch": 1795491126.8975623,
+      "ma": 200,
+      "seconds": 5.21,
+      "counts": {
+        "rgb": 51,
+        "depth": 52,
+        "scan": 0,
+        "odom": 104
+      },
+      "settings": [
+        true,
+        200,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    },
+    {
+      "epoch": 1795491131.9549437,
+      "ma": 400,
+      "seconds": 5.04,
+      "counts": {
+        "rgb": 50,
+        "depth": 49,
+        "scan": 0,
+        "odom": 101
+      },
+      "settings": [
+        true,
+        400,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    },
+    {
+      "epoch": 1795491162.2020354,
+      "ma": 800,
+      "seconds": 30.21,
+      "counts": {
+        "rgb": 301,
+        "depth": 297,
+        "scan": 0,
+        "odom": 601
+      },
+      "settings": [
+        true,
+        800,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    },
+    {
+      "epoch": 1795491167.2521062,
+      "ma": 0,
+      "seconds": 5.03,
+      "counts": {
+        "rgb": 50,
+        "depth": 50,
+        "scan": 0,
+        "odom": 101
+      },
+      "settings": [
+        false,
+        0,
+        0
+      ],
+      "throttled": "throttled=0x0"
+    }
+  ],
+  "over_current": {
+    "ports": 17,
+    "start_sum": 0,
+    "end_sum": 0,
+    "kernel_events_this_boot": 0,
+    "camera_or_lidar_reenumerations_during_load": 0
+  },
+  "restored": [
+    false,
+    0,
+    0
+  ],
+  "camera_stop_ack": true,
+  "cleanup_exit": 0,
+  "final_dock_sample": {
+    "counts": {
+      "odom": 163,
+      "dock": 8,
+      "rgb": 0,
+      "depth": 0,
+      "scan": 0
+    },
+    "docked": [
+      true
+    ],
+    "max_v": 0,
+    "max_w": 9.54029522048927e-10,
+    "motion": []
+  },
+  "primary_reference": "https://turtlebot.github.io/turtlebot4-user-manual/electrical/power_budget.html"
+}

@@ -1,0 +1,334 @@
+[INFO] [launch]: All log files can be found below /home/ros/.ros/log/2026-11-24-16-05-15-584641-ros2-jazzy-desktop-1279539
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [1279574]
+[INFO] [controller_server-2]: process started with pid [1279575]
+[INFO] [planner_server-3]: process started with pid [1279576]
+[INFO] [smoother_server-4]: process started with pid [1279577]
+[INFO] [behavior_server-5]: process started with pid [1279578]
+[INFO] [bt_navigator-6]: process started with pid [1279579]
+[INFO] [velocity_smoother-7]: process started with pid [1279580]
+[INFO] [lifecycle_manager-8]: process started with pid [1279581]
+[INFO] [aruco_depth-9]: process started with pid [1279582]
+[INFO] [python3-10]: process started with pid [1279583]
+[INFO] [python3-11]: process started with pid [1279584]
+[INFO] [python3-12]: process started with pid [1279587]
+[INFO] [python3-13]: process started with pid [1279588]
+[INFO] [rviz2-14]: process started with pid [1279589]
+[INFO] [ros2-15]: process started with pid [1279594]
+[lifecycle_manager-8] [INFO] [1795503915.846687801] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1795503915.850187227] [lifecycle_manager_navigation]: Creating and initializing lifecycle service clients
+[async_slam_toolbox_node-1] [INFO] [1795503915.903140255] [slam_toolbox]: Node using stack size 40000000
+[rviz2-14] [INFO] [1795503916.221982953] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-14] [INFO] [1795503916.222224453] [rviz2]: OpenGl version: 4.5 (GLSL 4.5)
+[rviz2-14] [INFO] [1795503916.270102339] [rviz2]: Stereo is NOT SUPPORTED
+[ros2-15] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795503916.311368581] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-15] [INFO] [1795503916.311746373] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-15] [INFO] [1795503916.319398562] [rosbag2_recorder]: Starting recording to '/home/ros/tb4_demo/runs/20261124_160512/bag'
+[ros2-15] [INFO] [1795503916.320947274] [rosbag2_recorder]: Listening for topics...
+[ros2-15] [INFO] [1795503916.320984233] [rosbag2_recorder]: Recording...
+[ros2-15] [INFO] [1795503916.321606568] [rosbag2_recorder]: Topics discovery started.
+[ros2-15] [INFO] [1795503916.410430819] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-15] [INFO] [1795503916.412050782] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-15] [INFO] [1795503916.418683468] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[ros2-15] [INFO] [1795503916.430382834] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-15] [INFO] [1795503916.432860008] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[async_slam_toolbox_node-1] [INFO] [1795503916.441653949] [slam_toolbox]: Configuring
+[ros2-15] [INFO] [1795503916.445142626] [rosbag2_recorder]: Subscribed to topic '/demo/scan_wall_active'
+[ros2-15] [INFO] [1795503916.457356369] [rosbag2_recorder]: Subscribed to topic '/demo/scan_walled'
+[async_slam_toolbox_node-1] [INFO] [1795503916.476945508] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1795503916.481158186] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[lifecycle_manager-8] [INFO] [1795503916.485383240] [lifecycle_manager_navigation]: Starting managed nodes bringup...
+[lifecycle_manager-8] [INFO] [1795503916.485584157] [lifecycle_manager_navigation]: Configuring controller_server
+[ros2-15] [INFO] [1795503916.587615113] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-15] [INFO] [1795503916.595406218] [rosbag2_recorder]: Subscribed to topic '/tf'
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1795503916.609224715] [slam_toolbox]: Activating
+[ros2-15] [INFO] [1795503916.628677020] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-15] [INFO] [1795503916.646452279] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-15] [INFO] [1795503916.660517819] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-15] [INFO] [1795503916.665766917] [rosbag2_recorder]: Subscribed to topic '/scan'
+[ros2-15] [INFO] [1795503916.699006886] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[rviz2-14] [INFO] [1795503916.717424938] [rviz2]: Stereo is NOT SUPPORTED
+[ros2-15] [INFO] [1795503916.912635699] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-15] [INFO] [1795503916.920263471] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-15] [INFO] [1795503916.926712281] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-15] [INFO] [1795503916.940965696] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-15] [INFO] [1795503916.951912727] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-15] [INFO] [1795503916.961910255] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-15] [INFO] [1795503916.966410060] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[lifecycle_manager-8] [INFO] [1795503916.993814971] [lifecycle_manager_navigation]: Configuring planner_server
+[lifecycle_manager-8] [INFO] [1795503917.162701901] [lifecycle_manager_navigation]: Configuring smoother_server
+[lifecycle_manager-8] [INFO] [1795503917.205477812] [lifecycle_manager_navigation]: Configuring behavior_server
+[python3-11] [WARN] [1795503917.223819030] [demo_relay]: ESTOP ON
+[lifecycle_manager-8] [INFO] [1795503917.275978342] [lifecycle_manager_navigation]: Configuring bt_navigator
+[python3-10] [INFO] [1795503917.342601487] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-15] [INFO] [1795503917.353704434] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-15] [INFO] [1795503917.367943891] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-15] [INFO] [1795503917.372248111] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-15] [INFO] [1795503917.384129728] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[ros2-15] [INFO] [1795503917.387408654] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-15] [INFO] [1795503917.391675249] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[ros2-15] [INFO] [1795503917.405189870] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[python3-10] [INFO] [1795503917.428239684] [autopilot]: {"time": 1795503917.4275954, "event": "furniture_end_enabled", "raised_depth": true, "max_detour_sec": 8.0, "sweep_after_sec": 420.0, "low_frontiers": 1, "dwell_sec": 0.8}
+[lifecycle_manager-8] [INFO] [1795503917.449865286] [lifecycle_manager_navigation]: Configuring velocity_smoother
+[ros2-15] [INFO] [1795503917.470899845] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[lifecycle_manager-8] [INFO] [1795503917.470950095] [lifecycle_manager_navigation]: Activating controller_server
+[rviz2-14] [INFO] [1795503920.441746035] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795503919.158 for reason 'discarding message because the queue is full'
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[rviz2-14] [INFO] [1795503920.702971822] [rviz2]: Trying to create a map of size 134 x 233 using 1 swatches
+[rviz2-14] [ERROR] [1795503920.732117276] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-14] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-14]  GLSL link result :
+[rviz2-14] active samplers with a different type refer to the same texture image unit
+[lifecycle_manager-8] [INFO] [1795503920.786251755] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795503920.786303297] [lifecycle_manager_navigation]: Activating planner_server
+[async_slam_toolbox_node-1] [INFO] [1795503920.926255507] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1795503919.412 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[python3-10] [INFO] [1795503920.934804446] [autopilot]: {"time": 1795503920.9344296, "event": "seen_size_range", "size_m": 0.05, "fx": 1018.5528564453125, "far_m": 2.3148928555575283}
+[aruco_depth-9] [INFO] [1795503922.045840115] [aruco_depth]: Depth observation: ID 0, odom=[ 3.914 -1.747  0.612]
+[rviz2-14] [ERROR] [1795503922.164020218] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1795503922.231348 but the latest data is at time 1795503922.120970, when looking up transform from frame [rplidar_link] to frame [map]
+[lifecycle_manager-8] [INFO] [1795503923.400313592] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795503923.400363884] [lifecycle_manager_navigation]: Activating smoother_server
+[lifecycle_manager-8] [INFO] [1795503923.507437497] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795503923.507491330] [lifecycle_manager_navigation]: Activating behavior_server
+[lifecycle_manager-8] [INFO] [1795503923.615150195] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795503923.615202611] [lifecycle_manager_navigation]: Activating bt_navigator
+[lifecycle_manager-8] [INFO] [1795503923.753547681] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1795503923.753587014] [lifecycle_manager_navigation]: Activating velocity_smoother
+[lifecycle_manager-8] [INFO] [1795503923.860284543] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1795503923.860326876] [lifecycle_manager_navigation]: Managed nodes are active
+[lifecycle_manager-8] [INFO] [1795503923.860333335] [lifecycle_manager_navigation]: Creating bond timer...
+[python3-10] [INFO] [1795503947.351284828] [autopilot]: {"time": 1795503947.3509972, "event": "raised_costmap_stats", "cells_published": 162, "added": 281, "expired": 107, "cleared": 12, "max_age_s": 7.847}
+[python3-11] [WARN] [1795503955.259582148] [demo_relay]: ESTOP released
+[python3-10] [INFO] [1795503959.685918689] [autopilot]: {"time": 1795503959.6855943, "event": "origin_check", "ok": true, "map_to_odom": [-1.0761785050021983e-13, 9.262933136837627e-15, -4.226169020337534e-06], "start_pose_in_map": [-3.5242427523681413e-07, 4.088565828850139e-07, -3.84346302732504e-06]}
+[python3-10] [INFO] [1795503959.686677982] [autopilot]: {"time": 1795503959.686489, "event": "started"}
+[python3-10] [INFO] [1795503959.686966649] [autopilot]: {"time": 1795503959.6867998, "event": "perimeter_start", "explore_strategy": "perimeter", "perimeter_second_loop": false, "perimeter_time_cap": 300.0}
+[python3-10] [INFO] [1795503959.688945945] [autopilot]: {"time": 1795503959.6887524, "event": "scan", "angle_rad": 0.0, "novel_rays": 0, "perimeter_initial": true}
+[python3-10] [INFO] [1795503959.885318682] [autopilot]: {"time": 1795503959.8850198, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 182, "close_cells": 45}
+[python3-10] [INFO] [1795503960.685869950] [autopilot]: {"time": 1795503960.6855493, "event": "perimeter_lap_start", "lap": 1, "elapsed_sec": 0.999, "inset_m": 0.0, "standoff_band_m": [1.4685374977361925, 2.2]}
+[python3-10] [INFO] [1795503960.690432002] [autopilot]: {"time": 1795503960.6902082, "event": "perimeter_fallback", "lap": 1, "reason": "no_route", "elapsed_sec": 0.999}
+[python3-10] [INFO] [1795503960.695294763] [autopilot]: {"time": 1795503960.695074, "event": "navigate", "kind": "explore", "x": -0.156590202463474, "y": 0.8730988353374034, "path_distance_m": 1.0535534062924428, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/ros/tb4_demo/runs/20261124_160512/navigate_transit.xml] replaces the one previously registered from [/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/navigate_no_backup.xml]
+[controller_server-2] [WARN] [1795503960.760320285] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[rviz2-14] [INFO] [1795503963.682423297] [rviz2]: Trying to create a map of size 199 x 236 using 1 swatches
+[rviz2-14] [INFO] [1795503964.708774193] [rviz2]: Trying to create a map of size 224 x 247 using 1 swatches
+[aruco_depth-9] [INFO] [1795503965.215104708] [aruco_depth]: Depth observation: ID 42, odom=[0.645 6.492 0.011]
+[rviz2-14] [INFO] [1795503965.700364092] [rviz2]: Trying to create a map of size 224 x 248 using 1 swatches
+[python3-10] [INFO] [1795503969.141887272] [autopilot]: {"time": 1795503969.141579, "event": "action_result", "kind": "explore", "status": 4}
+[python3-10] [INFO] [1795503969.148410974] [autopilot]: {"time": 1795503969.148195, "event": "arrival_face", "turn_deg": 46.333269806822464, "target": [-0.5547627081552733, 0.7570269013891462], "unseen_cells": 2, "seconds": 2.0216702783598226}
+[rviz2-14] [INFO] [1795503969.700347577] [rviz2]: Trying to create a map of size 225 x 248 using 1 swatches
+[python3-10] [INFO] [1795503971.353514255] [autopilot]: {"time": 1795503971.3532233, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-10] [INFO] [1795503971.354174338] [autopilot]: {"time": 1795503971.3539844, "event": "arrival_face_result", "status": 4, "seconds": 2.204662561416626, "dwell_s": 0.8}
+[python3-10] [INFO] [1795503972.293203414] [autopilot]: {"time": 1795503972.292904, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [-0.05702369860970309, 0.8350111902603116], "input_yaw": -2.8966005140687145, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 52, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-10] [INFO] [1795503972.293598580] [autopilot]: {"time": 1795503972.2934232, "event": "scan_skipped", "novel_rays": 0}
+[python3-10] [INFO] [1795503972.293886830] [autopilot]: {"time": 1795503972.293649, "event": "near_sector_action", "seq": 1, "action": "skip"}
+[python3-10] [INFO] [1795503972.500732873] [autopilot]: {"time": 1795503972.5004318, "event": "marker_pull", "id": 42, "x": 0.8849742521667849, "y": 5.1820269673267845, "marker_dist_before": 5.88, "marker_dist_after": 1.46, "pull": 1}
+[python3-10] [INFO] [1795503972.506730413] [autopilot]: {"time": 1795503972.5064173, "event": "navigate", "kind": "coverage", "x": 0.8849742521667849, "y": 5.1820269673267845, "path_distance_m": 4.8349243125377335, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/ros/tb4_demo/runs/20261124_160512/navigate_transit.xml]
+[rviz2-14] [INFO] [1795503976.705834045] [rviz2]: Trying to create a map of size 226 x 248 using 1 swatches
+[python3-10] [INFO] [1795503977.351438698] [autopilot]: {"time": 1795503977.3511198, "event": "raised_costmap_stats", "cells_published": 122, "added": 625, "expired": 477, "cleared": 26, "max_age_s": 5.547}
+[rviz2-14] [INFO] [1795503977.699387401] [rviz2]: Trying to create a map of size 301 x 250 using 1 swatches
+[python3-10] [INFO] [1795503978.007693178] [autopilot]: {"time": 1795503978.00741, "event": "track_reseeded", "id": 42, "moved_m": 0.75, "x": 0.7587724865739002, "y": 5.89634099665519, "views": 5}
+[rviz2-14] [INFO] [1795503981.699022044] [rviz2]: Trying to create a map of size 301 x 251 using 1 swatches
+[python3-13] [INFO] [1795503983.490298129] [prior_room]: room restriction locked: inlier 0.78 yaw -16.1 t [0.84, -4.52]
+[python3-12] [INFO] [1795503983.500848470] [glass_scan_wall]: mirror/glass wall active: 447 points (glass)
+[python3-10] [INFO] [1795503983.518199191] [autopilot]: {"time": 1795503983.517878, "event": "prior_room_locked", "inlier": 0.776, "yaw_deg": -16.1, "t": [0.84, -4.52]}
+[python3-10] [INFO] [1795503985.511436556] [autopilot]: {"time": 1795503985.5111668, "event": "target_confirmed", "id": 42, "observations": 60, "closest": 1.2415117030699592}
+[python3-10] [INFO] [1795503985.527273611] [autopilot]: {"time": 1795503985.5270455, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-10] [INFO] [1795503985.691923297] [autopilot]: {"time": 1795503985.69162, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [0.5565251823229748, 3.790272842201383], "input_yaw": 1.1825567118395364, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 66, "cutoff_m": 1.71, "near_rays": [], "native_rays": 2, "native_first": 1.1825567118395366, "proposal_first": 1.1825567118395366, "chosen_first": 1.1825567118395366, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-10] [INFO] [1795503985.692309922] [autopilot]: {"time": 1795503985.6921368, "event": "scan", "angle_rad": 0.0, "novel_rays": 2}
+[python3-10] [INFO] [1795503985.692524964] [autopilot]: {"time": 1795503985.6923683, "event": "near_sector_action", "seq": 2, "action": "dwell", "yaw": 1.1825567118395364, "dwell_s": 0.8}
+[python3-10] [INFO] [1795503986.697327301] [autopilot]: {"time": 1795503986.6969974, "event": "structure_views", "source_id": 42, "count": 3, "centre": [0.39045433941024044, 4.907026963228965]}
+[python3-10] [INFO] [1795503986.707558186] [autopilot]: {"time": 1795503986.7072296, "event": "navigate", "kind": "structure_view", "x": 0.2904543379201243, "y": 3.182026937524462, "path_distance_m": 0.7742640802493622, "action_timeout_sec": 45.0}
+[python3-10] [INFO] [1795503986.707988020] [autopilot]: {"time": 1795503986.707808, "event": "optical_alignment_goal", "goal": [0.2904543379201243, 3.182026937524462], "pose": [0.5869998522280584, 3.832514840003493, 1.1753015526797206], "speed_rad_s": 0.16, "estimated_extra_s": 31.983047527397957, "charged_s": 31.983047527397957, "kind": "structure_view", "ordinal": 1, "timeout_s": 76.98304752739796}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/ros/tb4_demo/runs/20261124_160512/optical_structure.xml] replaces the one previously registered from [/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/navigate_no_backup.xml]
+[python3-10] [INFO] [1795503989.892248554] [autopilot]: {"time": 1795503989.891534, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 652, "close_cells": 220}
+[controller_server-2] [WARN] [1795503997.184475783] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795503997.235233563] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795503997.284393756] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795503997.334416868] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795503997.384500104] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795503997.435822342] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795503997.435869842] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795503997.435948343] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[rviz2-14] [INFO] [1795503997.699557002] [rviz2]: Trying to create a map of size 301 x 253 using 1 swatches
+[rviz2-14] [INFO] [1795503999.684153251] [rviz2]: Trying to create a map of size 301 x 254 using 1 swatches
+[python3-10] [INFO] [1795504007.351509603] [autopilot]: {"time": 1795504007.3509998, "event": "raised_costmap_stats", "cells_published": 167, "added": 1150, "expired": 932, "cleared": 51, "max_age_s": 6.847}
+[python3-10] [INFO] [1795504011.620792036] [autopilot]: {"time": 1795504011.6204684, "event": "action_result", "kind": "structure_view", "status": 4}
+[python3-10] [INFO] [1795504012.898117124] [autopilot]: {"time": 1795504012.8978, "event": "navigate", "kind": "structure_view", "x": 2.0904543647422145, "y": 4.882026962856436, "path_distance_m": 2.4127417357496053, "action_timeout_sec": 45.0}
+[python3-10] [INFO] [1795504012.898573500] [autopilot]: {"time": 1795504012.898383, "event": "optical_alignment_goal", "goal": [2.0904543647422145, 4.882026962856436], "pose": [0.3576679712722251, 3.281164468781774, 1.5888122026134994], "speed_rad_s": 0.16, "estimated_extra_s": 10.1286086608871, "charged_s": 42.11165618828505, "kind": "structure_view", "ordinal": 2, "timeout_s": 55.128608660887096}
+[controller_server-2] [WARN] [1795504017.220726039] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504017.271111043] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504017.320670419] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504017.370706422] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504017.420885175] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504017.470836761] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795504017.470880552] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795504017.470980302] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[python3-10] [INFO] [1795504020.085577150] [autopilot]: {"time": 1795504020.0852728, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 793, "close_cells": 273}
+[controller_server-2] [WARN] [1795504026.531864381] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-10] [INFO] [1795504031.960543760] [autopilot]: {"time": 1795504031.9602168, "event": "action_result", "kind": "structure_view", "status": 4}
+[python3-10] [INFO] [1795504033.298988225] [autopilot]: {"time": 1795504033.298683, "event": "navigate", "kind": "structure_view", "x": -1.3095456859217336, "y": 4.882026962856436, "path_distance_m": 4.13700583015507, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/ros/tb4_demo/runs/20261124_160512/optical_structure.xml]
+[python3-10] [INFO] [1795504037.351572470] [autopilot]: {"time": 1795504037.3511698, "event": "raised_costmap_stats", "cells_published": 131, "added": 1632, "expired": 1447, "cleared": 54, "max_age_s": 7.947}
+[controller_server-2] [WARN] [1795504037.473394256] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.523634963] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.573568834] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.624190668] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.673320951] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.723606741] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504037.773437196] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795504037.773474071] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795504037.773562655] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[rviz2-14] [INFO] [1795504044.711036766] [rviz2]: Trying to create a map of size 309 x 254 using 1 swatches
+[rviz2-14] [INFO] [1795504045.702676365] [rviz2]: Trying to create a map of size 312 x 254 using 1 swatches
+[python3-10] [INFO] [1795504050.285333852] [autopilot]: {"time": 1795504050.2850497, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 1160, "close_cells": 458}
+[python3-10] [INFO] [1795504051.223889936] [autopilot]: {"time": 1795504051.2232568, "event": "action_result", "kind": "structure_view", "status": 4}
+[python3-10] [INFO] [1795504052.506204718] [autopilot]: {"time": 1795504052.505902, "event": "perimeter_goal", "lap": 1, "role": "acquire", "feature": "corner", "x": -1.1627576305464493, "y": 4.129087441892769, "yaw": 0.6328592320125632, "standoff_m": 1.509, "direction": null}
+[python3-10] [INFO] [1795504052.515033418] [autopilot]: {"time": 1795504052.5147476, "event": "navigate", "kind": "coverage", "x": -1.1627576305464493, "y": 4.129087441892769, "path_distance_m": 0.7207106888580808, "action_timeout_sec": 45.0}
+[rviz2-14] [INFO] [1795504055.688102934] [rviz2]: Trying to create a map of size 325 x 254 using 1 swatches
+[python3-10] [INFO] [1795504061.716698584] [autopilot]: {"time": 1795504061.7163997, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-10] [INFO] [1795504061.717023210] [autopilot]: {"time": 1795504061.7168431, "event": "perimeter_result", "lap": 1, "role": "acquire", "status": 4, "cancelled": false}
+[python3-10] [INFO] [1795504061.717292378] [autopilot]: {"time": 1795504061.7171237, "event": "perimeter_dwell", "lap": 1, "feature": "corner", "reason": "start", "requested_sec": 0.8}
+[python3-10] [INFO] [1795504062.685264527] [autopilot]: {"time": 1795504062.6849782, "event": "perimeter_dwell", "lap": 1, "feature": "corner", "reason": "complete", "elapsed_sec": 0.968}
+[python3-10] [INFO] [1795504062.709225310] [autopilot]: {"time": 1795504062.7089396, "event": "perimeter_goal", "lap": 1, "role": "leg", "feature": "", "x": 0.9518769427536751, "y": 3.3800877032578542, "yaw": 1.3219905625502726, "standoff_m": 1.509, "direction": "cw"}
+[python3-10] [INFO] [1795504062.717123627] [autopilot]: {"time": 1795504062.716869, "event": "navigate", "kind": "coverage", "x": 0.9518769427536751, "y": 3.3800877032578542, "path_distance_m": 2.5020815653010513, "action_timeout_sec": 45.0}
+[python3-10] [INFO] [1795504067.351498345] [autopilot]: {"time": 1795504067.3511963, "event": "raised_costmap_stats", "cells_published": 47, "added": 1939, "expired": 1832, "cleared": 60, "max_age_s": 4.847}
+[python3-10] [INFO] [1795504069.885512896] [autopilot]: {"time": 1795504069.8851998, "event": "marker_too_high", "id": 0, "height_m": 1.396, "size_m": 0.085}
+[python3-10] [INFO] [1795504075.819173710] [autopilot]: {"time": 1795504075.8188653, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-10] [INFO] [1795504075.819515753] [autopilot]: {"time": 1795504075.8193345, "event": "perimeter_result", "lap": 1, "role": "leg", "status": 4, "cancelled": false}
+[python3-10] [INFO] [1795504075.908617372] [autopilot]: {"time": 1795504075.9083226, "event": "marker_pull", "id": 0, "x": 3.4819686415403197, "y": 3.132026936779404, "marker_dist_before": 3.56, "marker_dist_after": 0.94, "pull": 1}
+[python3-10] [INFO] [1795504075.918519940] [autopilot]: {"time": 1795504075.918238, "event": "navigate", "kind": "coverage", "x": 3.4819686415403197, "y": 3.132026936779404, "path_distance_m": 2.724264109306626, "action_timeout_sec": 45.0}
+[python3-10] [INFO] [1795504080.485303523] [autopilot]: {"time": 1795504080.4849882, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 1342, "close_cells": 589}
+[python3-10] [INFO] [1795504088.970301671] [autopilot]: {"time": 1795504088.9700143, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-10] [INFO] [1795504089.095660701] [autopilot]: {"time": 1795504089.0953526, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [3.299615035183189, 3.240829629451918], "input_yaw": -0.11956230584006129, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 169, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-10] [INFO] [1795504089.096183828] [autopilot]: {"time": 1795504089.0960026, "event": "scan_skipped", "novel_rays": 0}
+[python3-10] [INFO] [1795504089.096403912] [autopilot]: {"time": 1795504089.0962431, "event": "near_sector_action", "seq": 3, "action": "skip"}
+[python3-10] [INFO] [1795504089.318226773] [autopilot]: {"time": 1795504089.3179445, "event": "perimeter_goal", "lap": 1, "role": "leg", "feature": "projection", "x": 1.8544989896735118, "y": 2.7829085717865243, "yaw": -0.18737753279727398, "standoff_m": 1.834, "direction": "cw"}
+[python3-10] [INFO] [1795504089.325306249] [autopilot]: {"time": 1795504089.325037, "event": "navigate", "kind": "coverage", "x": 1.8544989896735118, "y": 2.7829085717865243, "path_distance_m": 1.6363961274520948, "action_timeout_sec": 45.0}
+[python3-10] [INFO] [1795504097.351344653] [autopilot]: {"time": 1795504097.3510313, "event": "raised_costmap_stats", "cells_published": 4, "added": 2197, "expired": 2133, "cleared": 60, "max_age_s": 1.347}
+[python3-10] [INFO] [1795504104.027115829] [autopilot]: {"time": 1795504104.026823, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-10] [INFO] [1795504104.027425414] [autopilot]: {"time": 1795504104.0272536, "event": "perimeter_result", "lap": 1, "role": "leg", "status": 4, "cancelled": false}
+[python3-10] [INFO] [1795504104.027677166] [autopilot]: {"time": 1795504104.0275187, "event": "perimeter_dwell", "lap": 1, "feature": "projection", "reason": "start", "requested_sec": 0.8}
+[python3-10] [INFO] [1795504104.915904194] [autopilot]: {"time": 1795504104.9156077, "event": "perimeter_dwell", "lap": 1, "feature": "projection", "reason": "complete", "elapsed_sec": 0.888}
+[python3-10] [INFO] [1795504104.935061327] [autopilot]: {"time": 1795504104.934785, "event": "marker_pull", "id": 0, "x": 3.4819686415403197, "y": 3.132026936779404, "marker_dist_before": 2.51, "marker_dist_after": 0.94, "pull": 2}
+[python3-10] [INFO] [1795504104.942606004] [autopilot]: {"time": 1795504104.9423318, "event": "navigate", "kind": "coverage", "x": 3.4819686415403197, "y": 3.132026936779404, "path_distance_m": 1.6535534152331393, "action_timeout_sec": 45.0}
+[controller_server-2] [WARN] [1795504106.563978800] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.613948708] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.663977740] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.713950898] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.763994431] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.813940546] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504106.863966121] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795504106.864001912] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795504106.864065996] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[python3-10] [INFO] [1795504110.685312411] [autopilot]: {"time": 1795504110.6849875, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 1564, "close_cells": 770}
+[controller_server-2] [WARN] [1795504120.324063330] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504120.374701270] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795504120.424040496] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-10] [INFO] [1795504127.351370497] [autopilot]: {"time": 1795504127.3510692, "event": "raised_costmap_stats", "cells_published": 148, "added": 2536, "expired": 2326, "cleared": 62, "max_age_s": 6.347}
+[python3-10] [INFO] [1795504127.450961613] [autopilot]: {"time": 1795504127.4506652, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-10] [INFO] [1795504127.495309378] [autopilot]: {"time": 1795504127.4950233, "event": "scan_skipped", "novel_rays": 0}
+[python3-10] [INFO] [1795504128.516005451] [autopilot]: {"time": 1795504128.5156415, "event": "perimeter_goal", "lap": 1, "role": "leg", "feature": "projection", "x": 1.4299828401207373, "y": 1.980003149344032, "yaw": -0.46252506957215367, "standoff_m": 2.16, "direction": "cw"}
+[python3-10] [INFO] [1795504128.523810149] [autopilot]: {"time": 1795504128.5235083, "event": "navigate", "kind": "coverage", "x": 1.4299828401207373, "y": 1.980003149344032, "path_distance_m": 2.367766988248846, "action_timeout_sec": 45.0}
+[python3-11] [WARN] [1795504139.971087434] [demo_relay]: ESTOP ON
+[python3-10] [INFO] [1795504140.685491651] [autopilot]: {"time": 1795504140.6851888, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 1630, "close_cells": 800}
+[python3-10] [INFO] [1795504143.218779593] [autopilot]: {"time": 1795504143.2184603, "event": "perimeter_lap_end", "lap": 1, "reason": "aborted", "elapsed_sec": 183.532, "duration_sec": 182.533, "travel_m": 3.41, "goals": 3, "direction": "cw", "seen_fraction": 0.09982486865148861, "wall_fraction": 0.6462346760070052}
+[python3-10] [INFO] [1795504143.219103219] [autopilot]: {"time": 1795504143.218915, "event": "perimeter_end", "reason": "aborted", "elapsed_sec": 183.532, "laps_started": 1, "laps_completed": 0, "seen_fraction": 0.09982486865148861, "wall_fraction": 0.6462346760070052}
+[python3-10] [INFO] [1795504143.219554012] [autopilot]: {"time": 1795504143.2193818, "event": "demo_metrics", "depth_frames_skipped_blur": 503, "local_views": 0, "blocked_zones": 0, "skipped_candidates": 0, "scan_angular": 0.4, "blur_angular": 0.35, "camera_seen_range": 2.3148928555575283, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.0, "virtual_goal_clearance": 0.45, "view_rules": "v13", "seen_min_distance_m": 1.68, "virtual_trims": 0, "seen_face_bins": 0, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 0, "goal_prefilter": "restricted", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 0, "scan_repositions": 0, "clearance_relaxed": 0, "room_locked": true, "room_rejected_candidates": 0, "room_scope": "glass", "recoveries": 0, "bump_recoveries": 0, "start_blocked_recoveries": 0, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 8334, "raised_skipped_views": 0, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 1, "bump_walls": []}
+[python3-10] [INFO] [1795504143.220062889] [autopilot]: {"time": 1795504143.2198126, "event": "finished", "reason": "aborted"}
+[bt_navigator-6] [ERROR] [1795504143.245199978] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-10] [INFO] [1795504143.246498275] [autopilot]: {"time": 1795504143.2462127, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-10] [INFO] [1795504143.246806109] [autopilot]: {"time": 1795504143.2466245, "event": "perimeter_result", "lap": 1, "role": "leg", "status": 5, "cancelled": true}
+[rviz2-14] [INFO] [1795504147.265218472] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795503921.069 for reason 'discarding message because the queue is full'
+[python3-10] [INFO] [1795504157.351147530] [autopilot]: {"time": 1795504157.3508465, "event": "raised_costmap_stats", "cells_published": 0, "added": 2654, "expired": 2591, "cleared": 63, "max_age_s": 0.0}
+[planner_server-3] [ERROR] [1795504168.795043786] [transformPoseInTargetFrame]: Extrapolation Error looking up target frame: Lookup would require extrapolation into the past.  Requested time 1795504157.463425 but the earliest data is at time 1795504158.730642, when looking up transform from frame [base_link] to frame [map]
+[planner_server-3]
+[rviz2-14] [INFO] [1795504168.799753719] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] [INFO] [1795504168.800507201] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1795504168.802238494] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1795504168.802309201] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-8] [INFO] [1795504168.802355325] [lifecycle_manager_navigation]: Terminating bond timer...
+[async_slam_toolbox_node-1] Unregistering sensor: Custom Described Lidar
+[lifecycle_manager-8] [INFO] [1795504168.951126204] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[aruco_depth-9] Traceback (most recent call last):
+[aruco_depth-9]   File "/home/ros/tb4_demo_ws/install/osp_tb4/lib/osp_tb4/aruco_depth", line 33, in <module>
+[aruco_depth-9]     sys.exit(load_entry_point('osp-tb4', 'console_scripts', 'aruco_depth')())
+[aruco_depth-9]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[aruco_depth-9]   File "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/ws/build/osp_tb4/osp_tb4/aruco_depth.py", line 307, in main
+[aruco_depth-9]     rclpy.spin(node)
+[aruco_depth-9]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[aruco_depth-9]     executor.spin_once()
+[aruco_depth-9]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[aruco_depth-9]     self._spin_once_impl(timeout_sec)
+[aruco_depth-9]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[aruco_depth-9]     handler, entity, node = self.wait_for_ready_callbacks(
+[aruco_depth-9]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[aruco_depth-9]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[aruco_depth-9]     return next(self._cb_iter)
+[aruco_depth-9]            ^^^^^^^^^^^^^^^^^^^
+[aruco_depth-9]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 793, in _wait_for_ready_callbacks
+[aruco_depth-9]     raise ExternalShutdownException()
+[aruco_depth-9] rclpy.executors.ExternalShutdownException
+[python3-11] Traceback (most recent call last):
+[python3-11]   File "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_relay.py", line 246, in <module>
+[python3-11]     main()
+[python3-11]   File "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_relay.py", line 237, in main
+[python3-11]     rclpy.spin(node)
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-11]     executor.spin_once()
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-11]     self._spin_once_impl(timeout_sec)
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-11]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-11]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-11]     return next(self._cb_iter)
+[python3-11]            ^^^^^^^^^^^^^^^^^^^
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 793, in _wait_for_ready_callbacks
+[python3-11]     raise ExternalShutdownException()
+[python3-11] rclpy.executors.ExternalShutdownException
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 1279580]
+[python3-10] Traceback (most recent call last):
+[python3-10]   File "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_autopilot.py", line 3116, in <module>
+[python3-10]     main()
+[python3-10]   File "/home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_autopilot.py", line 3106, in main
+[python3-10]     rclpy.spin(node)
+[python3-10]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-10]     executor.spin_once()
+[python3-10]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-10]     self._spin_once_impl(timeout_sec)
+[python3-10]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-10]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-10]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-10]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-10]     return next(self._cb_iter)
+[python3-10]            ^^^^^^^^^^^^^^^^^^^
+[python3-10]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 793, in _wait_for_ready_callbacks
+[python3-10]     raise ExternalShutdownException()
+[python3-10] rclpy.executors.ExternalShutdownException
+[INFO] [python3-13]: process has finished cleanly [pid 1279588]
+[INFO] [ros2-15]: sending signal 'SIGINT' to process[ros2-15]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 1279577]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 1279578]
+[INFO] [python3-12]: process has finished cleanly [pid 1279587]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 1279581]
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 1279574]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 1279579]
+[ERROR] [python3-11]: process has died [pid 1279584, exit code 1, cmd '/usr/bin/python3 /home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_relay.py --ros-args -r __node:=demo_relay --params-file /tmp/launch_params_m9s0xnrm -r /cmd_vel:=/cmd_vel'].
+[ERROR] [aruco_depth-9]: process has died [pid 1279582, exit code 1, cmd '/home/ros/tb4_demo_ws/install/osp_tb4/lib/osp_tb4/aruco_depth --ros-args -r __node:=aruco_depth --params-file /tmp/launch_params_il6dpy64 -r /oakd/rgb/preview/image_raw/compressed:=/oakd/rgb/image_raw/compressed -r /oakd/stereo/image_raw:=/oakd/stereo/image_raw -r /oakd/rgb/camera_info:=/oakd/rgb/camera_info'].
+[INFO] [controller_server-2]: process has finished cleanly [pid 1279575]
+[ERROR] [python3-10]: process has died [pid 1279583, exit code 1, cmd '/usr/bin/python3 /home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo_autopilot.py --ros-args -r __node:=autopilot --params-file /tmp/launch_params_41xj157x -r /oakd/rgb/preview/image_raw/compressed:=/oakd/rgb/image_raw/compressed -r /oakd/stereo/image_raw:=/oakd/stereo/image_raw -r /oakd/rgb/camera_info:=/oakd/rgb/camera_info -r /cmd_vel:=/demo/mission_stop_twist'].
+[INFO] [planner_server-3]: process has finished cleanly [pid 1279576]
+[INFO] [rviz2-14]: sending signal 'SIGINT' to process[rviz2-14]
+[ERROR] [ros2-15]: process[ros2-15] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[ERROR] [rviz2-14]: process[rviz2-14] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [ros2-15]: sending signal 'SIGTERM' to process[ros2-15]
+[INFO] [rviz2-14]: sending signal 'SIGTERM' to process[rviz2-14]
+[ERROR] [rviz2-14]: process has died [pid 1279589, exit code -15, cmd '/opt/ros/jazzy/lib/rviz2/rviz2 -d /home/ros/.local/share/tb4-field/releases/woo-fa485c1.VhHbV4n8/woo_solution/demo/demo.rviz --ros-args -r __node:=rviz2'].
+[ros2-15] [INFO] [1795504174.879004615] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-15] [INFO] [1795504174.879137072] [rosbag2_recorder]: Pausing recording.
+[ros2-15] [INFO] [1795504174.879158780] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[ros2-15] [INFO] [1795504174.887124651] [rosbag2_recorder]: Recording stopped
+[ros2-15] [WARN] [1795504174.887149900] [rosbag2_recorder]: Number of messages lost on the transport layer: 1
+[ros2-15] [INFO] [1795504174.904467328] [rosbag2_recorder]: Event publisher thread: Exited
+[INFO] [ros2-15]: process has finished cleanly [pid 1279594]

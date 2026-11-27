@@ -1,0 +1,53 @@
+{
+  "topic": "/aruco/observations",
+  "frame": "odom",
+  "scope": "Mission start through finish by acquisition stamp, grouped by decoded ID and unique acquisition stamp, minimum_edge_px >= 21 and quiet_zone_passed. Detector output before tracker rejection, reseeding, or 60-sample cap.",
+  "spread_cm": "Median 3-D distance from each measured position to the per-ID coordinatewise median. Repeatability across each route, without surveyed ground truth.",
+  "step_cm": "Median 3-D position change between consecutive samples separated by more than 0.05 s and less than 0.21 s.",
+  "runs": {
+    "20261124_151652": {
+      "42": {
+        "n": 57,
+        "spread_cm": 17.76,
+        "pairs": 37,
+        "step_cm": 1.7,
+        "span_s": 50.1,
+        "frames": "odom"
+      },
+      "5": {
+        "n": 30,
+        "spread_cm": 5.64,
+        "pairs": 20,
+        "step_cm": 0.66,
+        "span_s": 23.6,
+        "frames": "odom"
+      }
+    },
+    "20261124_154517": {
+      "42": {
+        "n": 77,
+        "spread_cm": 5.91,
+        "pairs": 67,
+        "step_cm": 1.49,
+        "span_s": 72.1,
+        "frames": "odom"
+      },
+      "5": {
+        "n": 42,
+        "spread_cm": 12.81,
+        "pairs": 37,
+        "step_cm": 1.28,
+        "span_s": 6.6,
+        "frames": "odom"
+      },
+      "7": {
+        "n": 7,
+        "spread_cm": 2.81,
+        "pairs": 5,
+        "step_cm": 1.75,
+        "span_s": 1.1,
+        "frames": "odom"
+      }
+    }
+  }
+}

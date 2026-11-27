@@ -1,0 +1,6 @@
+{"samples": 79, "max_v": 0.0001732021447775466, "max_w": 0.0019723447039723396, "last": [[0.02265326034472659, 0.0, 1.5997188711480703e-06]], "dock": [true], "commands": [], "guard": [[true, [0.0, 0.0]]], "max_age": 0.045499537220214825}
+finished aborted
+릴레이 확인 · 비상정지, 속도 명령 0
+{"event": "live", "epoch": 1795504139.6283257, "parameters": [true, 800, 0], "depth_age_s": 0.04}
+{"event": "applied", "epoch": 1795504144.8349857, "parameters": [false, 0, 0]}
+{"event": "restored", "epoch": 1795504144.83868, "parameters": [false, 0, 0]}

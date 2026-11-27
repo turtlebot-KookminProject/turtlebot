@@ -1,0 +1,104 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 45; 48; 52
+    Fixed Frame: map
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 1
+      Plane: XY
+    - Class: rviz_default_plugins/Map
+      Name: SLAM map
+      Enabled: true
+      Alpha: 0.85
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        History Policy: Keep Last
+        Depth: 1
+    - Class: rviz_default_plugins/LaserScan
+      Name: LiDAR
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 5
+      Size (Pixels): 2
+      Style: Points
+    - Class: rviz_default_plugins/MarkerArray
+      Name: ArUco IDs and positions
+      Enabled: true
+      Topic:
+        Value: /aruco_average_positions
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+    - Class: rviz_default_plugins/Marker
+      Name: Room boundary (11-06 map)
+      Enabled: true
+      Topic:
+        Value: /demo/prior_room_marker
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Blocked zones (unreachable goals)
+      Enabled: true
+      Topic:
+        Value: /demo/blocked_zones_markers
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+    - Class: rviz_default_plugins/Path
+      Name: Navigation plan
+      Enabled: true
+      Topic:
+        Value: /plan
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 5
+      Color: 90; 220; 170
+    - Class: rviz_default_plugins/TF
+      Name: Robot frames
+      Enabled: true
+      Show Names: false
+      Show Axes: true
+      Show Arrows: false
+      Marker Scale: 0.4
+      Frames:
+        All Enabled: false
+        base_link:
+          Value: true
+        map:
+          Value: true
+        odom:
+          Value: false
+    - Class: rviz_default_plugins/Image
+      Name: ArUco camera
+      Enabled: true
+      Topic:
+        Value: /aruco/debug_image
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 2
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Top view
+      Scale: 70
+      Angle: 0
+      X: 0
+      Y: 0
+Window Geometry:
+  Width: 1280
+  Height: 900

@@ -1,0 +1,52 @@
+{
+ "mode": "router",
+ "scouting": {
+  "multicast": {
+   "enabled": false
+  },
+  "gossip": {
+   "enabled": false
+  }
+ },
+ "plugins": {
+  "ros2dds": {
+   "domain": 0,
+   "nodename": "tb4_monitor_robot_bridge",
+   "allow": {
+    "publishers": [
+     "^/(scan|odom|tf|battery_state|dock_status|wheel_status|hazard_detection|map|plan)$",
+     "^/(mission/status|demo/guard_state|demo/blocked_zones|demo/prior_room)$",
+     "^/global_costmap/costmap$",
+     "^/oakd/rgb/image_raw/compressed$"
+    ],
+    "subscribers": [],
+    "service_servers": [],
+    "service_clients": [],
+    "action_servers": [],
+    "action_clients": []
+   },
+   "pub_priorities": [
+    "^/(mission/status|demo/guard_state)$=2",
+    "^/(odom|tf)$=3",
+    "^/(scan|map|plan)$=4",
+    "^/oakd/rgb/image_raw/compressed$=6"
+   ],
+   "pub_max_frequencies": [
+    "^/oakd/rgb/image_raw/compressed$=1",
+    "^/map$=0.1",
+    "^/global_costmap/costmap$=0.1",
+    "^/scan$=3",
+    "^/(odom|tf)$=5",
+    "^/(demo/guard_state|mission/status)$=2"
+   ]
+  }
+ },
+ "listen": {
+  "endpoints": [
+   "tcp/127.0.0.1:7447"
+  ]
+ },
+ "connect": {
+  "endpoints": []
+ }
+}

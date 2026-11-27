@@ -1,0 +1,197 @@
+{
+  "date_kst": "2026-11-24",
+  "scope": "Stationary, docked, Wi-Fi only between robot and Mac/Parallels VM; camera temporarily started with IR off. No mission or motion commands.",
+  "tested_commit": "b7e1472bff63c110e498dcfef5086c612733d6ba",
+  "vm_existing_model_files_matched_current_commit": false,
+  "deployment_changed": false,
+  "transport": "Telemetry-only Zenoh + SSH into VM-private ROS domain 186; JPEG + compressedDepth PNG decoded to raw 16UC1 on VM. No robot-bound subscribers, services or actions exposed by bridge.",
+  "seconds": 30,
+  "sensor_counts_and_ages": {
+    "scan": {
+      "count": 0,
+      "hz": 0.0,
+      "gap_max_s": 30.0,
+      "gaps_gt_05": 1,
+      "age_p50_s": null,
+      "age_p95_s": null
+    },
+    "odom": {
+      "count": 591,
+      "hz": 19.7,
+      "gap_max_s": 0.2289359780261293,
+      "gaps_gt_05": 0,
+      "age_p50_s": 0.036356424,
+      "age_p95_s": 0.100300127
+    },
+    "info": {
+      "count": 301,
+      "hz": 10.033333333333333,
+      "gap_max_s": 0.2370917479856871,
+      "gaps_gt_05": 0,
+      "age_p50_s": 0.09996402,
+      "age_p95_s": 0.203735167
+    },
+    "rgb": {
+      "count": 301,
+      "hz": 10.033333333333333,
+      "gap_max_s": 0.23056181601714343,
+      "gaps_gt_05": 0,
+      "age_p50_s": 0.09943123,
+      "age_p95_s": 0.198578881
+    },
+    "depth": {
+      "count": 301,
+      "hz": 10.033333333333333,
+      "gap_max_s": 0.20758188402396627,
+      "gaps_gt_05": 0,
+      "age_p50_s": 0.092003316,
+      "age_p95_s": 0.186207048
+    }
+  },
+  "sizes": {
+    "depth": [
+      640,
+      360
+    ],
+    "info": [
+      1280,
+      720
+    ],
+    "rgb": [
+      1280,
+      720
+    ]
+  },
+  "K": [
+    1018.5528564453125,
+    0.0,
+    639.5975341796875,
+    0.0,
+    1018.5528564453125,
+    387.5684814453125,
+    0.0,
+    0.0,
+    1.0
+  ],
+  "exact_pairs": 301,
+  "paired_hz": 10.033333333333333,
+  "depth_quality": {
+    "frames": 301,
+    "valid_ratio": 0.45401642960963456,
+    "lower_third_valid_ratio": 0.5788225879014397,
+    "center_valid_ratio": 0.23332589285714286,
+    "in_range_ratio_of_valid": 0.6912346515004135,
+    "noise_pixel_pairs": 25002896,
+    "median_abs_diff_mm": 20.0
+  },
+  "pi": {
+    "oakd_pct": 44.08916416335331,
+    "throttled": 0,
+    "temperature": "temp=58.4'C"
+  },
+  "stock_check": {
+    "verdict": "FAIL",
+    "reasons": [
+      "scan missing or gap > 1 s",
+      "scan p95 age > 0.25 s or missing",
+      "scan rate 0.00 < 5 Hz"
+    ]
+  },
+  "optical_frames": {
+    "depth": "oakd_rgb_camera_optical_frame",
+    "rgb": "oakd_rgb_camera_optical_frame"
+  },
+  "mac_inference_ms": [
+    198.9,
+    202.0,
+    195.0,
+    198.2,
+    195.1,
+    204.2
+  ],
+  "mac_reply_ms": [
+    224.4,
+    224.6,
+    211.9,
+    222.5,
+    218.0,
+    223.8
+  ],
+  "model_results": [
+    "skip",
+    "skip",
+    "skip",
+    "skip",
+    "skip",
+    "skip"
+  ],
+  "model_session_end": "65-second test timeout in VM wrapper; relay reports nonzero exit on bounded termination.",
+  "vm_observer_separate_window": {
+    "seconds": 55,
+    "counts": {
+      "odom": 1100,
+      "depth": 477,
+      "dock": 56,
+      "advice": 4,
+      "candidate": 4
+    },
+    "last_candidate": {
+      "status": "skip",
+      "stamp": {
+        "sec": 1795484874,
+        "nanosec": 518271831
+      },
+      "reason": "model_gate"
+    },
+    "docked": true,
+    "max_abs_linear_mps": 0,
+    "max_abs_angular_rps": 1.2764642676188487e-09
+  },
+  "isolated_marker_check": {
+    "saved_live_rgb_with_fixture_depth": {
+      "rgb_received": 8,
+      "depth_received": 8,
+      "paired": 8,
+      "tf_failed": 0,
+      "candidates": 2,
+      "observations": 0,
+      "provisional": 0,
+      "rgb_width": 1280,
+      "rgb_height": 720,
+      "depth_width": 640,
+      "depth_height": 360,
+      "rgb_decode_failed": 0
+    },
+    "positive_control_seen_ids": [
+      7
+    ],
+    "metrics_including_control": {
+      "rgb_received": 9,
+      "depth_received": 9,
+      "paired": 9,
+      "tf_failed": 0,
+      "candidates": 3,
+      "observations": 1,
+      "provisional": 0,
+      "rgb_width": 1280,
+      "rgb_height": 720,
+      "depth_width": 640,
+      "depth_height": 360,
+      "rgb_decode_failed": 0
+    }
+  },
+  "regressions": "32 passed in 0.50s",
+  "restoration": {
+    "camera_stop_ack": true,
+    "final_8s_pi": {
+      "odom": 161,
+      "rgb": 0,
+      "depth": 0,
+      "scan": 0,
+      "dock": true,
+      "active_motion_nodes": []
+    },
+    "pi_bridges_and_fallback_timer": "inactive",
+    "vm_adapter": "original USB Ethernet bridge configured"
+  }
+}

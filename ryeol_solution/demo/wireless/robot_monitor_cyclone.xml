@@ -1,0 +1,1 @@
+<CycloneDDS><Domain Id="any"><General><Interfaces><NetworkInterface name="usb0" multicast="true"/><NetworkInterface name="eth0" multicast="true"/></Interfaces><AllowMulticast>true</AllowMulticast></General></Domain></CycloneDDS>

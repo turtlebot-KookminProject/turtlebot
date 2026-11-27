@@ -1,0 +1,7 @@
+{"time": 1795502721.7294998, "event": "recovery_swept_handoff_enabled", "source": "relay"}
+{"time": 1795502722.5595958, "event": "estop", "source": "relay", "command_before": [0.0, 0.0], "source_before": null, "forwarded": 0}
+{"time": 1795502739.3177636, "event": "dashboard_action", "source": "dashboard", "mission_state": "waiting", "action": "estop", "result": "\ub9b4\ub808\uc774 \ud655\uc778 \u00b7 \ube44\uc0c1\uc815\uc9c0, \uc18d\ub3c4 \uba85\ub839 0"}
+{"time": 1795502749.2446332, "event": "estop_release", "source": "relay", "command_before": [0.0, 0.0], "source_before": null, "forwarded": 0}
+{"time": 1795502749.2456758, "event": "dashboard_action", "source": "dashboard", "mission_state": "waiting", "action": "release", "result": "\ub9b4\ub808\uc774 \ud655\uc778 \u00b7 \ube44\uc0c1\uc815\uc9c0 \ud574\uc81c"}
+{"time": 1795503300.5538764, "event": "estop", "source": "relay", "command_before": [0.0, 0.0], "source_before": "nav2", "forwarded": 10427}
+{"time": 1795503300.5553772, "event": "dashboard_action", "source": "dashboard", "mission_state": "finished", "action": "estop", "result": "\ub9b4\ub808\uc774 \ud655\uc778 \u00b7 \ube44\uc0c1\uc815\uc9c0, \uc18d\ub3c4 \uba85\ub839 0"}

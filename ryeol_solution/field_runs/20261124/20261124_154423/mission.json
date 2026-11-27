@@ -1,0 +1,28 @@
+{
+  "state": "waiting",
+  "reason": null,
+  "elapsed_sec": 0.0,
+  "time_limit_sec": 600.0,
+  "targets": [],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      -8.924167508436666e-12,
+      1.732381014742899e-11,
+      6.251168222743605e-10
+    ],
+    "quaternion_xyzw": [
+      0.0014223531581184332,
+      -0.00346287175544857,
+      -4.924994431710164e-06,
+      0.9999929926786704
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "state": "finished",
+  "reason": "aborted",
+  "elapsed_sec": 557.82008934021,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 5,
+      "x": -7.102315903529123,
+      "y": -6.184224529006121,
+      "z": 0.24801504989349576,
+      "confirmed": true,
+      "observations": 30,
+      "closest_m": 0.9242030715665653,
+      "quality_observations": 30,
+      "odom_xyz": [
+        -7.102315903529123,
+        -6.184224529006121,
+        0.24801504989349576
+      ],
+      "observation_span_sec": 23.600112676620483
+    },
+    {
+      "id": 42,
+      "x": -0.658221943589089,
+      "y": 5.047776046068801,
+      "z": 0.1467011193293646,
+      "confirmed": true,
+      "observations": 52,
+      "closest_m": 1.6315850312049585,
+      "quality_observations": 47,
+      "odom_xyz": [
+        -0.658221943589089,
+        5.047776046068801,
+        0.1467011193293646
+      ],
+      "observation_span_sec": 12.10002875328064
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      -0.9946704451377757,
+      -0.42734128091817497,
+      0.108638685525465
+    ],
+    "quaternion_xyzw": [
+      -0.0065091725745320015,
+      -0.00014286460780541804,
+      -0.016770116541664416,
+      0.9998381736327523
+    ]
+  }
+}

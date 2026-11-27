@@ -1,0 +1,63 @@
+{
+  "cutoff_s": 183.53332352638245,
+  "method": "Mission start to common stop, segment midpoint time. Path length sums odometry increments. Central desk rectangle in central_route_metrics.json. Outer band is -0.15 to 2.20 m from nearest registered room edge, with map-to-odom samples within 0.5 s. Final room registration used throughout.",
+  "runs": {
+    "20261124_151652": {
+      "world_start": [
+        16.256084103900225,
+        5.598189853361695
+      ],
+      "unlocated_s_full_run": 0.0,
+      "matched": {
+        "odom_m": 18.31,
+        "outer_m": 8.48,
+        "outer_s": 64.3,
+        "central_m": 0.0
+      },
+      "full": {
+        "odom_m": 73.07,
+        "outer_m": 30.79,
+        "outer_s": 266.1,
+        "central_m": 24.11
+      }
+    },
+    "20261124_154517": {
+      "world_start": [
+        16.250253371450587,
+        5.5729815472324065
+      ],
+      "unlocated_s_full_run": 0.0,
+      "matched": {
+        "odom_m": 20.73,
+        "outer_m": 16.68,
+        "outer_s": 138.3,
+        "central_m": 0.08
+      },
+      "full": {
+        "odom_m": 76.37,
+        "outer_m": 46.17,
+        "outer_s": 349.1,
+        "central_m": 19.48
+      }
+    },
+    "20261124_160512": {
+      "world_start": [
+        16.244783490097696,
+        5.544558857208617
+      ],
+      "unlocated_s_full_run": 0.0,
+      "matched": {
+        "odom_m": 21.71,
+        "outer_m": 17.41,
+        "outer_s": 136.3,
+        "central_m": 0.0
+      },
+      "full": {
+        "odom_m": 21.71,
+        "outer_m": 17.41,
+        "outer_s": 136.3,
+        "central_m": 0.0
+      }
+    }
+  }
+}
