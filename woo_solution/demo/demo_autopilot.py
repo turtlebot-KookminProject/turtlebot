@@ -4035,11 +4035,13 @@ class DemoAutopilot(Autopilot):
 
 
 def main():
+    from rclpy.executors import ExternalShutdownException
+
     rclpy.init()
     node = DemoAutopilot()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         if rclpy.ok() and node.started is not None:
             node.finish("interrupted")
     finally:

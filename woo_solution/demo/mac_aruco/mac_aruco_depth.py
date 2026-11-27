@@ -92,7 +92,12 @@ class MacNano:
                 return corners, np.array(ids,np.int32).reshape(-1,1) if ids else None, []
             except (OSError, EOFError, ValueError, TypeError, KeyError) as exc:
                 self.failures = min(self.failures+1, 5)
-                delay = 0.0 if isinstance(exc, TimeoutError) and self.failures == 1 else .08 * 2**(self.failures-1)
+                if isinstance(exc, FileNotFoundError) and not DIRECTORY.is_dir():
+                    delay = 60.0
+                elif isinstance(exc, TimeoutError) and self.failures == 1:
+                    delay = 0.0
+                else:
+                    delay = .08 * 2**(self.failures-1)
                 self.retry_at = time.monotonic() + delay
                 if lock is not None:
                     with lock:
@@ -174,12 +179,15 @@ class MacArucoDepth(ArucoDepth):
 
 
 if __name__ == '__main__':
+    from rclpy.executors import ExternalShutdownException
+
     rclpy.init()
     node = MacArucoDepth()
     try:
         rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
     finally:
         node.save_metrics()
         node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        rclpy.try_shutdown()

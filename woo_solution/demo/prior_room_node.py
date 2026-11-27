@@ -43,6 +43,7 @@ class PriorRoomNode(Node):
         self.prior_dir = Path(self.declare_parameter("prior_dir", str(here / "prior")).value)
         self.out = Path(self.declare_parameter("output_dir", "/tmp").value)
         self.period = float(self.declare_parameter("period", 8.0).value)
+        self.locked_period = float(self.declare_parameter("locked_period", 60.0).value)
         self.scope = str(self.declare_parameter("scope", "glass").value)
         self.room = PriorRoom(self.prior_dir, scope=self.scope)
         self.walls = self.room.wall_points(0.05)
@@ -62,7 +63,7 @@ class PriorRoomNode(Node):
             c, s = math.cos(yaw), math.sin(yaw)
             self.lock.locked = dict(ok=True, R=[[c, -s], [s, c]], t=[x, y], yaw_deg=math.degrees(yaw), inlier=1.0,
                                     median_m=0.0, live_cells=0, ambiguity=99.0, fixed=True)
-            self.period = 1e9          # no registration
+            self.period = self.locked_period = 1e9          # no registration
             self.get_logger().info(f"fixed transform (SIL test hook): {fixed}")
         self.publish()
 
@@ -110,7 +111,8 @@ class PriorRoomNode(Node):
         self.route_map.publish(msg)
 
     def tick(self):
-        if self.map is None or time.monotonic() - self.last_run < self.period or self.map_seen == 0:
+        interval = self.locked_period if self.lock.locked is not None else self.period
+        if self.map is None or time.monotonic() - self.last_run < interval or self.map_seen == 0:
             return
         self.last_run, self.map_seen = time.monotonic(), 0
         m = self.map

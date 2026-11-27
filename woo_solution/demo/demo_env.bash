@@ -47,3 +47,7 @@ if [ "$(uname -s)" = Darwin ]; then
   fi
 fi
 export TB4_DEMO_PYTHON="${TB4_DEMO_PYTHON:-/usr/bin/python3}"
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
+export NUMEXPR_NUM_THREADS="${NUMEXPR_NUM_THREADS:-1}"

@@ -104,6 +104,18 @@ mac_addr_guard() {
   echo "유선 주소 192.168.185.5가 이 Mac에 없습니다. 케이블을 꽂고 주소를 잡은 뒤 다시 실행하세요: bash ~/tb4_demo/field.sh net" >&2
   exit 3
 }
+rviz_software_default() {
+  if [ -n "${TB4_RVIZ_SOFTWARE+x}" ]; then echo "$TB4_RVIZ_SOFTWARE"
+  elif grep -qi parallels /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null ||
+       systemd-detect-virt 2>/dev/null | grep -qi parallels; then echo 1
+  else echo 0; fi
+}
+start_demo() {
+  local rviz_opt=()
+  [ "${TB4_NO_RVIZ:-0}" = 1 ] && rviz_opt=(--no-rviz)
+  pre_clean; gate; dash_up
+  TB4_RVIZ_SOFTWARE="$(rviz_software_default)" ./demo.sh start "${TB4_IMPROVED_RUN[@]}" "${rviz_opt[@]}" --record "$@"
+}
 case "${1:-help}" in topics|dock|undock|pre|dash|start|start-real|go|estop|release|console) mac_addr_guard ;; esac
 case "${1:-help}" in
   net)    $MAC && { mac_net; exit 0; }
@@ -130,9 +142,9 @@ case "${1:-help}" in
   clean)      pre_clean "${2:-}" ;;
   dash)       dash_up ;;
   dash-stop)  dash_down ;;
-  # --record: rosbag of scan/odom/tf, every command source, estop and Create3 hazards (no camera) in <run>/bag.
-  start)      pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --record --dev-glass-guard ;;
-  start-real) pre_clean; gate; dash_up; TB4_RVIZ_SOFTWARE=1 ./demo.sh start "${TB4_IMPROVED_RUN[@]}" --record ;;
+  # --record: rosbag of scan/odom/tf, every command source, estop and Create3 hazards (TB4_RECORD_CAMERA=1 adds camera) in <run>/bag.
+  start)      start_demo --dev-glass-guard ;;
+  start-real) start_demo ;;
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`

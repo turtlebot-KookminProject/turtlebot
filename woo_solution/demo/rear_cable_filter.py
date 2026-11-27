@@ -87,6 +87,15 @@ def filter_rear_cable(
     return r, removed
 
 
+def adjust_stamp(sec, nanosec, scan_time, *, compensate_scan_midpoint=True, stamp_offset_sec=-0.033):
+    """Shift LaserScan stamp to scan midpoint minus transport/clock skew offset (clamped >= 0)."""
+    st = float(scan_time)
+    mid = 0.5 * st if (compensate_scan_midpoint and math.isfinite(st) and 0.0 < st < 1.0) else 0.0
+    delta_ns = int(round((float(stamp_offset_sec) - mid) * 1_000_000_000))
+    total_ns = max(0, int(sec) * 1_000_000_000 + int(nanosec) + delta_ns)
+    return total_ns // 1_000_000_000, total_ns % 1_000_000_000
+
+
 class RearCableFilter(Node):
     """Republish /scan with narrow rear wired-cable hits masked to inf."""
 
@@ -99,9 +108,18 @@ class RearCableFilter(Node):
         self.max_range_m = float(self.declare_parameter("max_range_m", 0.38).value)
         self.max_chord_m = float(self.declare_parameter("max_chord_m", 0.040).value)
         self.max_rays = int(self.declare_parameter("max_rays", 10).value)
+        self.compensate_scan_midpoint = bool(self.declare_parameter("compensate_scan_midpoint", True).value)
+        self.stamp_offset_sec = float(self.declare_parameter("stamp_offset_sec", -0.033).value)
 
         self._laser_tf = None  # cached (tx, ty, yaw) in base_link
-        self.stats = dict(scans=0, filtered_scans=0, removed_rays=0, tf_waiting=0)
+        self.stats = dict(
+            scans=0,
+            filtered_scans=0,
+            removed_rays=0,
+            tf_waiting=0,
+            compensate_scan_midpoint=self.compensate_scan_midpoint,
+            stamp_offset_sec=self.stamp_offset_sec,
+        )
         self.tf = Buffer()
         self.tfl = TransformListener(self.tf, self)
         self.pub = self.create_publisher(LaserScan, scan_out, qos_profile_sensor_data)
@@ -122,6 +140,13 @@ class RearCableFilter(Node):
 
     def on_scan(self, msg):
         self.stats["scans"] += 1
+        msg.header.stamp.sec, msg.header.stamp.nanosec = adjust_stamp(
+            msg.header.stamp.sec,
+            msg.header.stamp.nanosec,
+            msg.scan_time,
+            compensate_scan_midpoint=self.compensate_scan_midpoint,
+            stamp_offset_sec=self.stamp_offset_sec,
+        )
         tf_xy = self._get_laser_tf(msg.header.frame_id)
         if tf_xy is None:
             self.stats["tf_waiting"] += 1

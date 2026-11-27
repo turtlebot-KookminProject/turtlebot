@@ -1,4 +1,6 @@
+import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 import numpy as np
@@ -55,3 +57,13 @@ class CaptureTests(unittest.TestCase):
             self.detector.begin(self.header)
             self.detector.detectMarkers(self.gray)
             self.assertGreater(self.detector.retry_at, __import__('time').monotonic() + 0.05)
+
+    def test_missing_directory_uses_long_backoff(self):
+        t0 = time.monotonic()
+        with patch('mac_aruco_depth.DIRECTORY', Path('/nonexistent_woo_aruco_frames')), \
+             patch('mac_aruco_depth.exchange', side_effect=FileNotFoundError()):
+            self.detector.detectMarkers(self.gray)
+        self.assertGreaterEqual(self.detector.retry_at, t0 + 50.0)
+        self.assertEqual(self.metrics['nano_request_errors'], 1)
+        self.assertEqual(self.metrics['opencv_fallback_calls'], 1)
+        self.local.detectMarkers.assert_called_once()

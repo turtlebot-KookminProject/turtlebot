@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from rear_cable_filter import filter_rear_cable
+from rear_cable_filter import adjust_stamp, filter_rear_cable
 
 
 def _make_scan(default_r=3.0, n=720):
@@ -99,6 +99,23 @@ class RearCableFilterTests(unittest.TestCase):
         self.assertEqual(removed, 4)
         for idx in idxs:
             self.assertTrue(math.isinf(out[idx]))
+
+    def test_adjust_stamp_midpoint_and_offset_across_second_boundary(self):
+        self.assertEqual(adjust_stamp(100, 50_000_000, 0.1216), (99, 956_200_000))
+
+    def test_adjust_stamp_disabled_is_noop(self):
+        self.assertEqual(
+            adjust_stamp(42, 123_456_789, 0.1216, compensate_scan_midpoint=False, stamp_offset_sec=0.0),
+            (42, 123_456_789),
+        )
+
+    def test_adjust_stamp_invalid_scan_time_skips_midpoint(self):
+        for bad_scan_time in (0.0, -0.1, float("nan"), 2.0):
+            with self.subTest(scan_time=bad_scan_time):
+                self.assertEqual(adjust_stamp(10, 50_000_000, bad_scan_time), (10, 17_000_000))
+
+    def test_adjust_stamp_clamps_to_zero(self):
+        self.assertEqual(adjust_stamp(0, 10_000_000, 0.1216), (0, 0))
 
 
 if __name__ == "__main__":

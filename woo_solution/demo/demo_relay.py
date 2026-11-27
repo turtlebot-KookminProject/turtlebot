@@ -233,11 +233,13 @@ class Relay(Node):
 
 
 def main():
+    from rclpy.executors import ExternalShutdownException
+
     rclpy.init()
     node = Relay()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()

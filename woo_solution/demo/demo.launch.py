@@ -212,7 +212,9 @@ def setup(context):
         cable_node = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                           arguments=[str(HERE / "rear_cable_filter.py")], name="rear_cable_filter", output="screen",
                           parameters=[{"use_sim_time": False, "output_dir": out,
-                                       "scan_in": "/scan", "scan_out": "/demo/scan_filtered"}])
+                                       "scan_in": "/scan", "scan_out": "/demo/scan_filtered",
+                                       "compensate_scan_midpoint": os.environ.get("TB4_SCAN_COMPENSATE_MIDPOINT", "1") != "0",
+                                       "stamp_offset_sec": float(os.environ.get("TB4_SCAN_STAMP_OFFSET_SEC", "-0.033"))}])
         actions.append(cable_node)
         critical_nodes.append(cable_node)
     if scan_wall:
@@ -249,15 +251,18 @@ def setup(context):
         actions.append(Node(package="rviz2", executable="rviz2", name="rviz2",
                             arguments=["-d", str(HERE / "demo.rviz")], output="log", additional_env=soft))
     if get("record") == "true":
+        record_camera = os.environ.get("TB4_RECORD_CAMERA", "0") == "1"
         bag_qos = HERE / "bag_qos.yaml"
         if os.environ.get("TB4_WIRED") == "1":
             import yaml
             profiles = yaml.safe_load(bag_qos.read_text()) or {}
-            for topic in (record_rgb, record_depth, info):
+            qos_topics = (record_rgb, record_depth, info) if record_camera else (info,)
+            for topic in qos_topics:
                 profiles[topic] = {"reliability": "reliable", "durability": "volatile",
                                    "history": "keep_last", "depth": 5}
             bag_qos = run / "bag_qos_applied.yaml"
             bag_qos.write_text(yaml.safe_dump(profiles))
+        camera_bag_topics = [record_rgb, record_depth, "/oakd/stereo/camera_info"] if record_camera else []
         actions.append(ExecuteProcess(
             cmd=["ros2", "bag", "record", "-o", str(run / "bag"),
                  "--include-hidden-topics", "--qos-profile-overrides-path", str(bag_qos),
@@ -269,11 +274,11 @@ def setup(context):
                  "/demo/request_mac_view", "/demo/mac_view_advice", "/demo/mac_view_candidate",
                  *([extra_ap['pi_hazard_topic']] if motion_session else []),
                  "/hazard_detection", "/wheel_status", "/battery_state", "/dock_status",
-                 record_rgb, record_depth, "/oakd/stereo/camera_info", "/diagnostics",
+                 *camera_bag_topics, "/diagnostics",
                  "/imu", "/mouse", "/cmd_vel_unstamped", "/demo/nav_raw", "/rosout",
                  "/navigate_to_pose/_action/status", "/follow_path/_action/status",
                  "/compute_path_to_pose/_action/status"],
-            output="log", sigterm_timeout="30", sigkill_timeout="10"))
+            output="log", sigterm_timeout="10", sigkill_timeout="10"))
         actions.append(ExecuteProcess(
             cmd=[os.environ.get("TB4_DEMO_PYTHON", "python3"), str(HERE / "vm_telemetry.py"), str(run)],
             output="log"))
