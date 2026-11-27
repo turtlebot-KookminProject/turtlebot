@@ -145,7 +145,7 @@ from local_views import (camera_view_goals, coverage_view_goals, frontier_goals_
                          local_camera_views, marker_pull_goal)
 from retrace import StuckMonitor, Trail, reverse_command  # noqa: E402
 import sweep_planner as sweep
-from tsp_planner import plan_tsp_order
+from tsp_planner import deduplicate_candidates, plan_tsp_order
 from prior_room import PriorRoom  # noqa: E402
 
 NAV_KINDS = ("explore", "coverage", "structure_view")
@@ -518,6 +518,7 @@ class DemoAutopilot(Autopilot):
                                     float(self.declare_parameter("blocked_zone_timeout_radius", 1.0).value))
         self.goal_start_xy = None
         self.goal_xy = None
+        self._prog_hist = deque()
         self.local_choice = None
         self.local_streak = 0
         self.odom_w, self.odom_v, self.odom_wall = 0.0, 0.0, -1.0
@@ -672,6 +673,7 @@ class DemoAutopilot(Autopilot):
         self._idle_plan_empty = False
         self.virtual = bool(self.declare_parameter("virtual_obstacles", True).value)
         self.bumps, self.last_bump = [], -100.0
+        self._backup_limited_at = -math.inf
         self.room_ring_pts = []
         self.route_rings = []
         if self._collision is not None:
@@ -1385,23 +1387,30 @@ class DemoAutopilot(Autopilot):
             if eff_radius > 0 and self.local_streak < max_streak:
                 views = self._select_local_views(
                     vis, tiers, memory, grid, res, origin, robot, visited,
-                    eff_radius, max(self.local_min_gain, 5), limit=4)
-            candidates = [dict(xy=np.asarray(p, float)[:2], kind='frontier', extra=None) for p in points[:6]]
-            candidates += [dict(xy=np.asarray(v[1], float)[:2], kind='local_view', extra=(v[1], v[2], v[3])) for v in views[:4]]
+                    eff_radius, max(self.local_min_gain, 5), limit=12)
+            front_cands = deduplicate_candidates(
+                [dict(xy=np.asarray(p, float)[:2], kind='frontier', extra=None) for p in points[:10]],
+                min_sep=1.0, max_k=6,
+            )
+            view_cands = deduplicate_candidates(
+                [dict(xy=np.asarray(v[1], float)[:2], kind='local_view', extra=(v[1], v[2], v[3])) for v in views[:12]],
+                min_sep=1.0, max_k=6,
+            )
+            candidates = front_cands + view_cands
             if len(candidates) >= 2:
                 try:
                     yaw = self._pose()[2]
                     ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
                         grid, res, origin, robot, yaw, candidates,
-                        v_max=self.travel_speed, w_max=self.max_w, min_sep=1.0, max_k=10))
+                        v_max=self.travel_speed, w_max=self.max_w, clearance=0.25, min_sep=1.0, max_k=10))
                     if ordered:
                         self.event("tsp_plan", phase="frontier_local", chosen_kind=ordered[0]["kind"],
-                                   n_frontiers=min(len(points), 6), n_views=min(len(views), 4), **stats)
+                                   n_frontiers=len(front_cands), n_views=len(view_cands), **stats)
                         if ordered[0]["kind"] == "local_view":
                             self.local_choice = ordered[0]["extra"]
                             return [ordered[0]["xy"]] + list(points)
                         front_ordered = [c["xy"] for c in ordered if c["kind"] == "frontier"]
-                        return front_ordered + list(points[6:])
+                        return front_ordered + [p for p in points if not any(np.allclose(np.asarray(p, float)[:2], f[:2]) for f in front_ordered)]
                 except TransformException:
                     pass
             if views:
@@ -1903,6 +1912,7 @@ class DemoAutopilot(Autopilot):
             return
         self.goal_xy = (float(xy[0]), float(xy[1]))
         self.prog_best, self.prog_t, self.prog_cancelled = None, None, False
+        self._prog_hist = deque()
         self.last_nav = self.now()
         checked = self.tiers.consume(self.goal_xy) if getattr(self, "tiers", None) else False
         try:
@@ -2151,6 +2161,8 @@ class DemoAutopilot(Autopilot):
                 or not 0 <= since_odom <= .5
                 or not -.15 <= robot_now - stamp / 1e9 <= .75):
             return
+        if any(int(d.type) == 0 for d in msg.detections):
+            self._backup_limited_at = self.now() if hasattr(self, 'now') else time.monotonic()
         if not any(int(d.type) == 1 for d in msg.detections):
             self._last_clear_ns = stamp
             self._pressed_sectors = frozenset()
@@ -2161,8 +2173,10 @@ class DemoAutopilot(Autopilot):
     def _on_hazard(self, msg):
         if self.started is None or self.finished or not self.virtual:
             return
-        sectors = frozenset(d.header.frame_id for d in msg.detections if int(d.type) == 1)
         now = self.now()
+        if any(int(d.type) == 0 for d in msg.detections):
+            self._backup_limited_at = now
+        sectors = frozenset(d.header.frame_id for d in msg.detections if int(d.type) == 1)
         escape = getattr(self, 'bumper_escape', None)
         if escape:
             if now >= self.started + self.limit:
@@ -2240,10 +2254,10 @@ class DemoAutopilot(Autopilot):
                 self.event("bump_wall", p0=[round(float(v), 2) for v in wall["p0"]],
                            p1=[round(float(v), 2) for v in wall["p1"]], length_m=round(wall["length"], 2),
                            members=wall["members"])
-        if (self.goal_xy is not None and self.rec is None
+        if (open_front and self.goal_xy is not None and self.rec is None
                 and (not escape or ((self.goal or self.pending) and self.action_kind in (*NAV_KINDS, 'approach')))):
             gx, gy = self.goal_xy
-            if (gx - x) * c + (gy - y) * s_ > 0.3:            # goal lies beyond the bump
+            if math.hypot(gx - x, gy - y) <= 2.0 and (gx - x) * c + (gy - y) * s_ > 0.3:  # nearby goal beyond invisible wall
                 r = self.blocked.add(self.goal_xy, "bumped", self.action_kind or "explore",
                                      trail=list(self.trail.points))
                 if r:
@@ -2368,11 +2382,24 @@ class DemoAutopilot(Autopilot):
         if (self.progress_timeout <= 0 or not (self.goal or self.pending) or self.action_kind not in NAV_KINDS
                 or self.goal_xy is None or self.prog_cancelled):
             return
+        hist = getattr(self, "_prog_hist", None)
+        if hist is None:
+            hist = self._prog_hist = deque()
+        if self.prog_best is None:
+            hist.clear()
+        if not hist or now - hist[-1][0] >= 0.5:
+            hist.append((now, float(pose[0]), float(pose[1])))
+        while len(hist) > 1 and now - hist[1][0] >= 10.0:
+            hist.popleft()
         d = math.dist(pose[:2], self.goal_xy)
         if self.prog_best is None or d < self.prog_best - self.progress_gain:
             self.prog_best, self.prog_t = d, now
             return
         if d > 0.6 and now - self.prog_t > self.progress_timeout:
+            span = now - hist[0][0] if hist else 0.0
+            net_disp = math.hypot(pose[0] - hist[0][1], pose[1] - hist[0][2]) if hist else 0.0
+            if span >= 8.0 and net_disp >= 0.80 and now - self.action_start < 2.0 * self.progress_timeout:
+                return
             moved = math.dist(pose[:2], self.goal_start_xy) if self.goal_start_xy else 0.0
             r = self.blocked.add(self.goal_xy, "no_progress", self.action_kind, trail=list(self.trail.points),
                                  progressed=moved >= 0.3)
@@ -2675,12 +2702,15 @@ class DemoAutopilot(Autopilot):
             moved_now = math.dist(self._pose()[:2], self.goal_start_xy) if self.goal_start_xy else 1.0
         except TransformException:
             moved_now = 1.0
-        instant = kind in NAV_KINDS and status == 6 and elapsed < 4.0 and moved_now < 0.05 and not self.finished
+        fast_abort = kind in NAV_KINDS and status == 6 and elapsed < 8.0 and moved_now < 0.05 and not self.finished
         offline = self._robot_offline()
         if offline:
             # No odom from the robot (20261120_190613: the robot computer lost power at 8 % battery): every
             # goal aborts at once. That says nothing about the goal or the spot, so no zone and no recovery.
-            reason, instant = None, False
+            reason, instant, open_spot_plan_fail = None, False, False
+        else:
+            open_spot_plan_fail = fast_abort and not self._robot_spot_blocked(error_code)
+            instant = fast_abort and not open_spot_plan_fail
         marker_view = self.pulls.active
         pull = self.pulls.finished(status, instant or offline, arrived_at=self.now())
         if pull:
@@ -2692,10 +2722,11 @@ class DemoAutopilot(Autopilot):
             self.instant_aborts += 1
             self.event("instant_abort", n=self.instant_aborts, x=self.goal_xy[0] if self.goal_xy else None,
                        y=self.goal_xy[1] if self.goal_xy else None)
-        elif status == 4 or moved_now >= 0.1:
+        elif status == 4 or moved_now >= 0.1 or open_spot_plan_fail:
             self.instant_aborts = 0
         if reason and self.goal_xy is not None and not self.finished:
-            self.stuck.failed()
+            if not open_spot_plan_fail:
+                self.stuck.failed()
             try:
                 moved = math.dist(self._pose()[:2], self.goal_start_xy) if self.goal_start_xy else 0.0
             except TransformException:
@@ -2704,9 +2735,10 @@ class DemoAutopilot(Autopilot):
                 self.blocked.fail_region(self.goal_xy)
             radius = self.blocked.add(self.goal_xy, reason, kind, trail=list(self.trail.points),
                                       progressed=moved >= 0.3)
+            extra = dict(radial=self.guard_radial) if open_spot_plan_fail else {}
             self.event("blocked_zone" if radius else "blocked_zone_skipped", x=self.goal_xy[0], y=self.goal_xy[1],
                        reason=reason, kind=kind, elapsed_sec=round(elapsed, 1), moved_m=round(moved, 2),
-                       radius_m=radius)
+                       radius_m=radius, open_spot_plan_fail=open_spot_plan_fail, **extra)
             if radius:
                 self._publish_blocked()
         field_mode = getattr(self, 'visits', None) is not None
@@ -2840,6 +2872,60 @@ class DemoAutopilot(Autopilot):
         if not (0 <= row < info.height and 0 <= col < info.width):
             return False
         return int(grid.data[row * info.width + col]) >= 99
+
+    def _robot_spot_blocked(self, error_code=None):
+        """Return True when planner failure reflects a blocked start pose rather than an unreachable goal."""
+        if error_code == 209:  # nav2_msgs/action/NavigateToPose START_OCCUPIED
+            return True
+        escape = getattr(self, 'bumper_escape', None)
+        if escape is not None and getattr(escape, 'hits', None):
+            return True
+        radial = getattr(self, 'guard_radial', None)
+        guard_at = getattr(self, '_guard_at', -math.inf)
+        has_guard = (
+            isinstance(radial, (int, float))
+            and math.isfinite(radial)
+            and isinstance(guard_at, (int, float))
+            and 0.0 <= time.monotonic() - guard_at <= 5.0
+        )
+        if has_guard and radial < 0.35:
+            return True
+        has_costmap = False
+        grid = getattr(self, 'local_costmap', None)
+        if grid is not None:
+            stamp = grid.header.stamp
+            info = grid.info
+            q = info.origin.orientation
+            if (0.0 <= self.now() - (stamp.sec + stamp.nanosec * 1e-9) <= 2.0
+                    and grid.header.frame_id and info.width >= 1 and info.height >= 1
+                    and math.isfinite(info.resolution) and info.resolution > 0
+                    and info.width * info.height == len(grid.data)
+                    and all(map(math.isfinite, (info.origin.position.x, info.origin.position.y, q.x, q.y, q.z, q.w)))
+                    and abs(q.x) + abs(q.y) <= .001 and abs(math.hypot(q.z, q.w) - 1.) <= .001):
+                try:
+                    x, y = self._pose()[:2]
+                    if grid.header.frame_id != 'map':
+                        tr = self.tf.lookup_transform(
+                            grid.header.frame_id, 'map', rclpy.time.Time.from_msg(stamp)).transform
+                        t, rot = tr.translation, tr.rotation
+                        pt = transform_point([x, y, 0.0], [t.x, t.y, t.z], [rot.x, rot.y, rot.z, rot.w])
+                        x, y = float(pt[0]), float(pt[1])
+                    origin = (info.origin.position.x, info.origin.position.y, 2.0 * math.atan2(q.z, q.w))
+                    row, col = world_to_cell((x, y), info.resolution, origin)
+                    if 0 <= row < info.height and 0 <= col < info.width:
+                        has_costmap = True
+                        r_cells = max(1, int(round(0.25 / info.resolution)))
+                        for rr in range(max(0, row - r_cells), min(info.height, row + r_cells + 1)):
+                            dr = rr - row
+                            for cc in range(max(0, col - r_cells), min(info.width, col + r_cells + 1)):
+                                if dr * dr + (cc - col) * (cc - col) <= r_cells * r_cells:
+                                    if int(grid.data[rr * info.width + cc]) >= 99:
+                                        return True
+                except (TransformException, ValueError, TypeError, AttributeError):
+                    pass
+        if not has_guard and not has_costmap:
+            return True
+        return False
 
     def _release_confirmed_inspection(self):
         wait = getattr(self, '_inspection_wait', None)
@@ -3322,8 +3408,8 @@ class DemoAutopilot(Autopilot):
         wps = self.trail.back(pose[:2], self.reverse_max)
         self.rec = dict(phase="reverse" if wps else "retrace", why=why, t0=now, wps=wps, i=0,
                         start=pose[:2], last_xy=pose[:2], last_yaw=pose[2], last_move=now, phase_t=now, sent=False)
-        self.blocked.add(pose[:2], "stuck", "stuck")
-        self._publish_blocked()
+        if why != "bump" and self.blocked.add(pose[:2], "stuck", "stuck"):
+            self._publish_blocked()
         self.event("recovery_start", why=why, n=self.recoveries + self.bump_recoveries + self.unblocks,
                    x=pose[0], y=pose[1],
                    reverse_waypoints=len(wps), trail_m=round(self.trail.length(), 2), radial=self.guard_radial)
@@ -3375,6 +3461,8 @@ class DemoAutopilot(Autopilot):
             escape.update(pose)
             interrupt = r.pop('contact_interrupt', None)
             if interrupt:
+                if interrupt == 'path' and r.get('target_source') == 'trail':
+                    r['prefer_reposition'] = True
                 r.update(phase="retrace", phase_t=now, sent=False)
                 r.pop("nav_status", None)
                 self.event("bumper_retrace_handoff", reason=interrupt)
@@ -3393,8 +3481,10 @@ class DemoAutopilot(Autopilot):
                 r["i"] += 1
             moved = math.dist(pose[:2], r["start"])
             roomy = self.guard_radial is not None and self.guard_radial >= 0.30
-            done = (r["i"] >= len(wps) or now - r["phase_t"] > 30.0 or now - r["last_move"] > 6.0
-                    or (moved >= 0.30 and roomy))
+            backup_limited = ((now - getattr(self, "_backup_limited_at", -math.inf)) <= 1.0
+                              and (now - r["last_move"]) > 0.4)
+            done = (r["i"] >= len(wps) or now - r["phase_t"] > 30.0 or now - r["last_move"] > 2.5
+                    or backup_limited or (moved >= 0.30 and roomy))
             if not done:
                 tight = self.guard_radial is not None and self.guard_radial < 0.30
                 vmax = 0.08 if self.fast_escape and roomy else 0.06
@@ -3411,13 +3501,16 @@ class DemoAutopilot(Autopilot):
                 return
             self._send_recovery()
             self.event("recovery_reversed", moved_m=round(moved, 2), reached=r["i"], of=len(wps),
-                       sec=round(now - r["phase_t"], 1), radial=self.guard_radial)
+                       sec=round(now - r["phase_t"], 1), radial=self.guard_radial,
+                       backup_limit=backup_limited)
             if (r["why"] == "bump" and roomy and moved >= 0.15
                     and (escape is None or escape.backed_clear())):
                 # Hit an invisible wall in open space: backing off is enough (the wall is now a
                 # virtual obstacle). Retracing 1.5 m is for dead ends.
                 self._end_recovery("backed_off", pose, now)
                 return
+            if backup_limited and escape and escape.hits and moved < 0.15:
+                r["prefer_reposition"] = True
             r["phase"], r["phase_t"] = "retrace", now
             return
         # phase "retrace": Nav2 forward to a breadcrumb further back
@@ -3426,7 +3519,8 @@ class DemoAutopilot(Autopilot):
                 if now - r["phase_t"] > 6.0:
                     self._end_recovery("old_goal_not_cancelled", pose, now)
                 return
-            back = self.trail.back(pose[:2], self.retrace_distance)
+            use_trail = not r.get("prefer_reposition", False)
+            back = self.trail.back(pose[:2], self.retrace_distance) if use_trail else []
             if escape and escape.hits and back:
                 back = [p for p, ok in zip(back, escape.allowed(back)) if ok]
             if escape and self._bumper_pressed(now):
@@ -3434,12 +3528,14 @@ class DemoAutopilot(Autopilot):
                 return
             if back and math.dist(pose[:2], back[-1]) >= .5:
                 target = back[-1]
+                r["target_source"] = "trail"
             elif escape and escape.hits and self.map_msg is not None and self.reposition_turn_radius > 0:
                 spot = self._reposition_spot(np.asarray(pose[:2]), *self.grid_info(), lo=.45)
                 if spot is None:
                     self._end_recovery("no_clear_departure", pose, now)
                     return
                 target, clearance = spot
+                r["target_source"] = "reposition"
                 self.event("bumper_escape_waypoint", xy=list(map(float, target)), clearance_m=round(clearance, 2))
             else:
                 self._end_recovery("no_trail_to_retrace", pose, now)
@@ -3456,6 +3552,16 @@ class DemoAutopilot(Autopilot):
         if r.get("nav_status") != 4 and escape and escape.hits and r.get("target") is not None:
             escape.rejected_goals.add(r["target"])
             self.event("bumper_escape_waypoint_rejected", xy=list(r["target"]), nav_status=r.get("nav_status"))
+            if (r.get("target_source") == "trail" and not r.get("prefer_reposition")
+                    and self.map_msg is not None and self.reposition_turn_radius > 0):
+                if math.dist(pose[:2], r["start"]) < 0.10 and (getattr(self, "bumps", None) or getattr(self, "bump_walls", None)):
+                    self._trim_virtual_near_robot(pose)
+                r["prefer_reposition"] = True
+                r["sent"] = False
+                r["phase_t"] = now
+                r.pop("nav_status", None)
+                self.event("bumper_retrace_handoff", reason="trail_aborted_reposition")
+                return
         self._end_recovery("retraced" if r.get("nav_status") == 4 else f"nav_status_{r.get('nav_status')}", pose, now)
 
     def _end_recovery(self, outcome, pose, now):

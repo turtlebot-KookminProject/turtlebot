@@ -83,12 +83,15 @@ class BlockedZones:
 
     def radius_for(self, kind, reason):
         if reason == "bumped":          # hit something the LiDAR saw as free (mirror, glass, overhang)
-            return self.radius
+            return min(self.timeout_radius, self.radius)
         return self.radius if (kind == "explore" and reason == "nav2_aborted") else self.timeout_radius
 
     def add(self, xy, reason, kind="explore", trail=(), progressed=True):
         """Add a zone; returns its radius, or None when clipping leaves nothing."""
         if reason == "stuck":
+            if any(z_why == "stuck" and math.hypot(xy[0] - zx, xy[1] - zy) < 0.25
+                   for zx, zy, z_why, _ in self.zones):
+                return None
             r = self.stuck_radius
         else:
             r = self.radius_for(kind, reason) if progressed else min(self.no_progress_radius,

@@ -170,6 +170,15 @@ def setup(context):
         actions.append(ExecuteProcess(
             cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'wired_motion_trace.py'),
                  out, motion_session], output='log', sigterm_timeout='12', sigkill_timeout='4'))
+    cable_filter = (os.environ.get('TB4_WIRED') == '1'
+                    and os.environ.get('TB4_REAR_CABLE_FILTER', '1') != '0')
+    backup_lease = (os.environ.get('TB4_WIRED') == '1'
+                    and os.environ.get('TB4_BACKUP_OVERRIDE', '1') != '0')
+    if backup_lease:
+        lease_mode = os.environ.get('TB4_BACKUP_OVERRIDE_MODE', 'backup_only')
+        actions.append(ExecuteProcess(
+            cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'backup_safety_lease.py'),
+                 out, lease_mode], output='log', sigterm_timeout='12', sigkill_timeout='4'))
     autopilot_remaps = ([(src, "/demo/depth_for_autopilot" if src == "/oakd/stereo/image_raw" else dst)
                          for src, dst in camera_remaps]
                         if depth_local_relay else camera_remaps)
@@ -187,20 +196,33 @@ def setup(context):
     scan_wall = bool(prior_dir) and get("scan_wall") == "true"
     if get("prior_room") == "true" and get("scan_wall") == "true" and not prior_dir:
         raise RuntimeError("glass protection requested but studio prior map is unavailable")
+    relay_params = {"use_sim_time": False, "run_dir": str(run),
+                    "reverse_scan_guard": reverse_scan_guard, "recovery_swept_handoff": handoff}
+    if cable_filter:
+        relay_params["scan_topic"] = "/demo/scan_filtered"
     guard = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                  arguments=[str(HERE / "demo_relay.py")], name="demo_relay", output="screen",
-                 parameters=[{"use_sim_time": False, "run_dir": str(run),
-                              "reverse_scan_guard": reverse_scan_guard, "recovery_swept_handoff": handoff}],
+                 parameters=[relay_params],
                  remappings=[("/cmd_vel", get("cmd_topic"))])
     actions += [detector, autopilot, guard]
     critical_nodes = [detector, autopilot, guard]
+    if cable_filter:
+        cable_node = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
+                          arguments=[str(HERE / "rear_cable_filter.py")], name="rear_cable_filter", output="screen",
+                          parameters=[{"use_sim_time": False, "output_dir": out,
+                                       "scan_in": "/scan", "scan_out": "/demo/scan_filtered"}])
+        actions.append(cable_node)
+        critical_nodes.append(cable_node)
     if scan_wall:
         # Development people-wall emulation: costmaps, collision monitor (via make_params
         # --scan-topic) and the guard read /demo/scan_walled (SLAM keeps /scan). Without it they
         # get no scan, so its exit ends the run like the other critical processes.
+        wall_params = {"use_sim_time": False, "output_dir": out}
+        if cable_filter:
+            wall_params["scan_in"] = "/demo/scan_filtered"
         wall = Node(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                     arguments=[str(HERE / "glass_scan_wall.py")], name="glass_scan_wall", output="screen",
-                    parameters=[{"use_sim_time": False, "output_dir": out}])
+                    parameters=[wall_params])
         actions.append(wall)
         critical_nodes.append(wall)
     if prior_dir:
@@ -237,7 +259,7 @@ def setup(context):
         actions.append(ExecuteProcess(
             cmd=["ros2", "bag", "record", "-o", str(run / "bag"),
                  "--include-hidden-topics", "--qos-profile-overrides-path", str(bag_qos),
-                 "/scan", "/demo/scan_walled", "/odom", "/tf", "/tf_static", "/map", "/plan", "/cmd_vel",
+                 "/scan", "/demo/scan_walled", *(["/demo/scan_filtered"] if cable_filter else []), "/odom", "/tf", "/tf_static", "/map", "/plan", "/cmd_vel",
                  "/aruco/observations", "/aruco_average_positions", "/mission/status",
                  "/mission/stop", "/demo/guard_state", "/demo/nav_cmd", info,
                  # Post-run safety review (2026-11-20): every command source, the estop, Create3 reflexes and power.

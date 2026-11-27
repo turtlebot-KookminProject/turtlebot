@@ -107,9 +107,19 @@ def geodesic_matrix(reachable: np.ndarray, resolution: float, origin, start_xy, 
             target_rcs.append(trc)
     if not kept_indices:
         return [], np.empty(0, dtype=np.float64), np.empty((0, 0), dtype=np.float64)
-    graph, node_id = _build_compact_graph(sub, resolution)
-    start_id = int(node_id[start_rc[0], start_rc[1]])
-    target_ids = [int(node_id[rc[0], rc[1]]) for rc in target_rcs]
+    if int(np.count_nonzero(sub)) > 30000 and resolution <= 0.06:
+        h, w = sub.shape
+        ph, pw = h % 2, w % 2
+        sub_pad = np.pad(sub, ((0, ph), (0, pw)), constant_values=False) if (ph or pw) else sub
+        sub_g = sub_pad.reshape((h + ph) // 2, 2, (w + pw) // 2, 2).any(axis=(1, 3))
+        res_g = resolution * 2.0
+        start_g = (start_rc[0] // 2, start_rc[1] // 2)
+        target_gs = [(rc[0] // 2, rc[1] // 2) for rc in target_rcs]
+    else:
+        sub_g, res_g, start_g, target_gs = sub, resolution, start_rc, target_rcs
+    graph, node_id = _build_compact_graph(sub_g, res_g)
+    start_id = int(node_id[start_g[0], start_g[1]])
+    target_ids = [int(node_id[rc[0], rc[1]]) for rc in target_gs]
     unique_ids = list(dict.fromkeys([start_id] + target_ids))
     row_of = {nid: pos for pos, nid in enumerate(unique_ids)}
     dist_mat = np.atleast_2d(dijkstra(graph, directed=False, indices=unique_ids))
@@ -284,9 +294,18 @@ def plan_tsp_order(
     kept_idx, start_dists, pair_dists = geodesic_matrix(
         reachable, resolution, origin, robot_xy, [c["xy"] for c in distinct]
     )
-    if len(kept_idx) < 2:
+    if len(kept_idx) == 1:
+        idx = kept_idx[0]
+        v_eff = max(float(v_max), 0.05)
+        cost_s = round(float(start_dists[0]) / v_eff, 2)
+        tail = [c for i, c in enumerate(distinct) if i != idx]
+        return [distinct[idx]] + tail, dict(
+            k=1, tour_cost_s=cost_s, greedy_cost_s=cost_s, saved_s=0.0,
+            solve_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+        )
+    if not kept_idx:
         return distinct, dict(
-            k=len(distinct), tour_cost_s=0.0, greedy_cost_s=0.0, saved_s=0.0,
+            k=0, tour_cost_s=0.0, greedy_cost_s=0.0, saved_s=0.0,
             solve_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
     kept = [distinct[i] for i in kept_idx]

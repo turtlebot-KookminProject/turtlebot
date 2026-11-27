@@ -96,7 +96,8 @@ class Relay(Node):
         self.tf = Buffer()
         self.tf_listener = TransformListener(self.tf, self)
         self.clearance = (None, None, -math.inf)   # front, radial, monotonic time
-        self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
+        scan_topic = str(self.declare_parameter("scan_topic", "/scan").value)
+        self.create_subscription(LaserScan, scan_topic, self.on_scan, qos_profile_sensor_data)
         self.estop = False
         run_dir = self.declare_parameter("run_dir", "").value
         self.events = Path(run_dir) / "operator_events.jsonl" if run_dir else None

@@ -131,7 +131,17 @@ print(json.dumps(enabled))') || exit 2
     mkdir -p "$RUN"
     ln -sfn "$RUN" "$RUNS/current"
     SCANW="${SCANW:-$MAXW}"
-    if $PRIOR && $SCANWALL && [ "$SCOPE" != room ]; then MPEXTRA+=(--scan-topic /demo/scan_walled); else SCANWALL=false; fi
+    CABLE_FILTER=false
+    if [[ "${TB4_WIRED:-0}" == 1 && "${TB4_REAR_CABLE_FILTER:-1}" != 0 ]]; then
+      CABLE_FILTER=true
+    fi
+    if $PRIOR && $SCANWALL && [ "$SCOPE" != room ]; then
+      MPEXTRA+=(--scan-topic /demo/scan_walled)
+      $CABLE_FILTER && MPEXTRA+=(--slam-scan-topic /demo/scan_filtered)
+    else
+      SCANWALL=false
+      $CABLE_FILTER && MPEXTRA+=(--scan-topic /demo/scan_filtered --slam-scan-topic /demo/scan_filtered)
+    fi
     "$PY" "$DEMO/make_params.py" --out "$RUN" --speed "$SPEED" --max-w "$MAXW" --scan-w "$SCANW" "${MPEXTRA[@]}" >/dev/null || exit 2
     # --no-daemon: a CLI daemon would stay alive in this ROS domain after the run (2026-11-19: 112 leftovers on DEV)
     MAP_PUBS="$(timeout 8 ros2 topic info /map --no-daemon --spin-time 2 2>/dev/null | awk '/Publisher count/{print $3}')" || true
@@ -172,6 +182,8 @@ for key in (
     if key in over:
         args[key] = over[key]
 args.update(exploration_params(over))
+args["rear_cable_filter"] = (os.environ.get("TB4_WIRED") == "1" and os.environ.get("TB4_REAR_CABLE_FILTER", "1") != "0")
+args["backup_safety_lease"] = (os.environ.get("TB4_WIRED") == "1" and os.environ.get("TB4_BACKUP_OVERRIDE", "1") != "0")
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."
     # The Python glob includes perimeter.py and furniture_ends.py on every run.

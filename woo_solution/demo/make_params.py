@@ -390,11 +390,14 @@ def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False
     return str(params), str(path)
 
 
-def slam_params():
-    # SLAM always reads the raw /scan, also with the development scan wall: a wall drawn from the
-    # pose estimate cannot correct that estimate, and with a lagging transform it dragged SLAM off
-    # by 2.9-9.5 m in SIL (practice mode, start D). Costmaps / collision monitor use --scan-topic.
-    return yaml.safe_load(SLAM_BASE.read_text())
+def slam_params(scan_topic="/scan"):
+    # SLAM always reads the raw /scan (or cable-filtered scan when wired), also with the development scan wall:
+    # a wall drawn from the pose estimate cannot correct that estimate, and with a lagging transform it dragged
+    # SLAM off by 2.9-9.5 m in SIL (practice mode, start D). Costmaps / collision monitor use --scan-topic.
+    cfg = yaml.safe_load(SLAM_BASE.read_text())
+    if scan_topic and scan_topic != "/scan":
+        cfg["slam_toolbox"]["ros__parameters"]["scan_topic"] = scan_topic
+    return cfg
 
 
 def main():
@@ -407,6 +410,8 @@ def main():
     ap.add_argument("--robot-radius", type=float, default=DEFAULT_ROBOT_RADIUS, help=f"costmap robot_radius (default {DEFAULT_ROBOT_RADIUS}; base yaml 0.23)")
     ap.add_argument("--scan-topic", default="/scan",
                     help="LaserScan for costmaps/collision monitor (dev: /demo/scan_walled); SLAM keeps /scan")
+    ap.add_argument("--slam-scan-topic", default="/scan",
+                    help="LaserScan for slam_toolbox (default /scan; wired: /demo/scan_filtered)")
     ap.add_argument('--create3-full-speed', action='store_true')
     ap.add_argument('--accept-no-cliff-safety', action='store_true')
     ap.add_argument('--nav2-stack', default=None, choices=NAV2_STACKS)
@@ -426,11 +431,11 @@ def main():
     inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else DEFAULT_INFLATION_RADIUS
     (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
                                                                    a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius, nav2_stack=stack), sort_keys=False))
-    (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(), sort_keys=False))
+    (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(a.slam_scan_topic), sort_keys=False))
     (a.out / "params_meta.json").write_text(json.dumps(
         dict(create3_full_speed=a.create3_full_speed, speed=a.speed, max_w=a.max_w, scan_w=a.scan_w, virtual=not a.no_virtual_obstacles,
-             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, nav2_stack=stack, nav_base=NAV_BASE.name,
-             slam_base=SLAM_BASE.name), indent=2))
+             robot_radius=a.robot_radius, inflation_radius=inflation_radius, scan_topic=a.scan_topic, slam_scan_topic=a.slam_scan_topic,
+             nav2_stack=stack, nav_base=NAV_BASE.name, slam_base=SLAM_BASE.name), indent=2))
     print(a.out / "nav2_demo.yaml")
 
 

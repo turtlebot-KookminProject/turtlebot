@@ -93,6 +93,22 @@ class TspPlannerTests(unittest.TestCase):
         self.assertLessEqual(stats["k"], 9)
         self.assertLess(elapsed_ms, 250.0)
 
+    def test_single_reachable_candidate_promoted_ahead_of_unreachable(self):
+        res = 0.05
+        origin = (0.0, 0.0, 0.0)
+        grid = np.zeros((200, 200), dtype=np.int16)
+        grid[120:180, 120:180] = 100
+        grid[130:170, 130:170] = 0
+        robot = np.array([2.0, 2.0])
+        cands = [
+            dict(xy=np.array([7.5, 7.5]), kind="frontier"),  # sealed inside box
+            dict(xy=np.array([3.5, 2.5]), kind="local_view"),  # reachable
+        ]
+        ordered, stats = plan_tsp_order(grid, res, origin, robot, 0.0, cands, v_max=0.30, w_max=0.40)
+        self.assertEqual(stats["k"], 1)
+        self.assertEqual(ordered[0]["kind"], "local_view")
+        self.assertAlmostEqual(ordered[0]["xy"][0], 3.5)
+
     def test_compact_graph_matches_dense_cropped_geodesic(self):
         from tsp_planner import _build_compact_graph, _crop_bounds, build_safe_graph
         from scipy.sparse.csgraph import dijkstra
@@ -201,6 +217,21 @@ class FrontierViewsTspTests(unittest.TestCase):
         self.assertIsNone(node2.local_choice)
         self.assertTrue(any(name == "tsp_plan" and kw["phase"] == "frontier_local_first" for name, kw in node2.events))
         self.assertLess(np.linalg.norm(out2[0] - robot), np.linalg.norm(out2[1] - robot))
+
+    def test_joint_frontier_and_local_view_schedules_wall_view(self):
+        try:
+            import rclpy  # noqa: F401
+        except ImportError:
+            self.skipTest("rclpy not installed")
+        grid, res, origin, robot = self._room_grid()
+        pts = [np.array([8.0, 6.5]), np.array([2.5, 6.5])]
+        node = self._make_node(tsp_frontier_only=False, tsp_local_radius=5.0, tsp_local_max_streak=3)
+        out = node._frontier_views(grid, res, origin, robot, visited=[], points=pts)
+        self.assertGreaterEqual(len(out), 2)
+        plans = [kw for name, kw in node.events if name == "tsp_plan"]
+        self.assertTrue(plans)
+        self.assertEqual(plans[-1]["phase"], "frontier_local")
+        self.assertGreaterEqual(plans[-1]["n_views"], 1)
 
 
 if __name__ == "__main__":

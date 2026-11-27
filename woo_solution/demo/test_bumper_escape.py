@@ -1,8 +1,9 @@
 """Bumper reports, action cancellation and local departure without a running base."""
 import math
 import time
+from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 from builtin_interfaces.msg import Time
@@ -270,8 +271,9 @@ class BumperTests(unittest.TestCase):
         e.record((.22, 0.))
         e.update((0., 0.))
         # Lateral 5 cm grid step sideways from hit is allowed; stepping >= 2 cm inward is still blocked.
-        self.assertTrue(e.allowed((.01, .05))[0])
-        self.assertFalse(e.allowed((.05, .05))[0])
+        self.assertFalse(e.crosses((0., 0.), (.01, .05)))
+        self.assertTrue(e.crosses((0., 0.), (.05, .05)))
+        self.assertFalse(e.path_conflict([(0., 0.), (.01, .05), (-.40, .20)]))
 
     def test_failed_bumper_recovery_waypoint_is_rejected_for_next_retry(self):
         n = self.n
@@ -292,3 +294,182 @@ class BumperTests(unittest.TestCase):
         self.assertEqual(n._end_recovery.call_args.args[0], 'nav_status_6')
         self.assertFalse(n.bumper_escape.allowed(first)[0])
         self.assertTrue(n.bumper_escape.allowed(second)[0])
+
+    def test_visible_obstacle_bump_and_far_goal_never_add_blocked_zone(self):
+        n = self.n
+        n._guard_at = time.monotonic()
+        n.guard_state_raw = '{"front": 0.227}'
+        n.goal, n.goal_xy, n.action_kind = Mock(), (4.0, 0.0), 'coverage'
+        n._on_hazard(hazard('bump_front_right'))
+        n.blocked.add.assert_not_called()
+
+    def test_failed_trail_recovery_immediately_switches_to_reposition_spot(self):
+        n = self.n
+        n._on_hazard(hazard('bump_front_center'))
+        n._on_hazard(hazard())
+        r = self.recovery('retrace')
+        n.trail.back.return_value = [(-1.0, 0.0)]
+        n.map_msg, n.reposition_turn_radius = object(), .175
+        n.grid_info = Mock(return_value=(None, .05, (0., 0., 0.)))
+        n._reposition_spot = Mock(return_value=((-.40, .60), .55))
+        n._trim_virtual_near_robot = Mock()
+        n.navigate = Mock()
+        n._recovery_tick()
+        self.assertEqual(r['target'], (-1.0, 0.0))
+        self.assertEqual(r['target_source'], 'trail')
+        r['nav_status'] = 6
+        n._recovery_tick()
+        n._end_recovery.assert_not_called()
+        n._trim_virtual_near_robot.assert_called_once()
+        self.assertTrue(r['prefer_reposition'])
+        self.assertFalse(r['sent'])
+        n._recovery_tick()
+        n._reposition_spot.assert_called_once()
+        self.assertEqual(r['target'], (-.40, .60))
+        self.assertEqual(r['target_source'], 'reposition')
+
+    def test_trail_path_cancel_switches_to_reposition_spot(self):
+        n = self.n
+        n._on_hazard(hazard('bump_front_center'))
+        n._on_hazard(hazard())
+        r = self.recovery('retrace')
+        r.update(sent=True, target=(-1.0, 0.0), target_source='trail', contact_interrupt='path')
+        n.trail.back.return_value = [(-1.0, 0.0)]
+        n.map_msg, n.reposition_turn_radius = object(), .175
+        n.grid_info = Mock(return_value=(None, .05, (0., 0., 0.)))
+        n._reposition_spot = Mock(return_value=((-.45, -.55), .52))
+        n.navigate = Mock()
+        n._recovery_tick()
+        n._reposition_spot.assert_called_once()
+        self.assertEqual(r['target'], (-.45, -.55))
+        self.assertEqual(r['target_source'], 'reposition')
+
+    def test_reverse_no_progress_handoffs_after_2_5s(self):
+        n = self.n
+        n._on_hazard(hazard('bump_front_center'))
+        n._on_hazard(hazard())
+        r = self.recovery('reverse')
+        r['wps'] = [(-1.0, 0.0)]
+        n.now.return_value = 102.6
+        n._recovery_tick()
+        self.assertEqual(r['phase'], 'retrace')
+
+    def test_backup_limit_hazard_triggers_immediate_retrace_reposition(self):
+        n = self.n
+        n._on_hazard(hazard('bump_front_center'))
+        n._on_hazard(hazard())
+        r = self.recovery('reverse')
+        r['wps'] = [(-1.0, 0.0)]
+        limit_msg = HazardDetectionVector()
+        limit_msg.header.stamp.sec = 100
+        det = HazardDetection(type=HazardDetection.BACKUP_LIMIT)
+        det.header.frame_id = 'base_link'
+        limit_msg.detections.append(det)
+        # Verify _on_wired_hazard records BACKUP_LIMIT without triggering a false bump
+        n.odom_wall = time.monotonic()
+        n._odom_source_s = 100.0
+        n._on_wired_hazard(limit_msg)
+        self.assertEqual(len(n.bumps), 1)
+        self.assertEqual(n._backup_limited_at, 100.0)
+        n.now.return_value = 100.5
+        n._recovery_tick()
+        self.assertEqual(r['phase'], 'retrace')
+        self.assertTrue(r.get('prefer_reposition'))
+        rev_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_reversed']
+        self.assertTrue(rev_events)
+        self.assertTrue(rev_events[-1].kwargs.get('backup_limit'))
+
+    def _setup_result_node(self, radial=0.75):
+        from retrace import StuckMonitor
+        n = self.n
+        n.action_kind = 'explore'
+        n.action_start = 98.0
+        n.action_timeout = 45.0
+        n.follow_path_handoff = None
+        n.perimeter_goal = None
+        n.perimeter_scan = False
+        n.perimeter = None
+        n.prog_cancelled = False
+        n.goal_start_xy = (0.0, 0.0)
+        n.goal_xy = (-12.0, -2.5)
+        n._robot_offline = Mock(return_value=False)
+        n.pulls = SimpleNamespace(active=None, finished=lambda *a, **kw: None)
+        n.instant_aborts = 0
+        n.stuck = StuckMonitor(0.30, 2, 20.0)
+        n.blocked = BlockedZones()
+        n.trail = SimpleNamespace(points=[(0.0, 0.0)])
+        n.visits = None
+        n.force_scan = False
+        n.need_scan = False
+        n.transit = None
+        n.weak_holder = None
+        n._surface_route_result = Mock(return_value=False)
+        n.furniture_goal = None
+        n.face_goal = False
+        n.scan_policy = 'sector'
+        n.scan_dwell = 0.75
+        n.strike_limit = 0
+        n.repos_max = 6
+        n.scan_repositions = 0
+        n.reposition_turn_radius = 0.0
+        n.local_costmap = None
+        n.guard_radial = radial
+        n._guard_at = time.monotonic()
+        return n
+
+    def test_open_space_fast_abort_blocks_goal_without_start_blocked(self):
+        n = self._setup_result_node(radial=0.75)
+        future = SimpleNamespace(result=lambda: SimpleNamespace(status=6, result=SimpleNamespace(error_code=200)))
+        with patch('autopilot_package.autopilot.Autopilot.result', return_value=None):
+            n.result(future)
+        self.assertEqual(n.instant_aborts, 0)
+        self.assertEqual(n.stuck.failures, 0)
+        self.assertEqual(len(n.blocked.zones), 1)
+        self.assertTrue(n.blocked.blocks((-12.0, -2.5)))
+        bz = [c for c in n.event.call_args_list if c.args and c.args[0] == 'blocked_zone']
+        self.assertTrue(bz and bz[-1].kwargs.get('open_spot_plan_fail') is True)
+
+    def test_blocked_spot_fast_abort_triggers_instant_abort(self):
+        for radial, code in ((0.25, 200), (0.75, 209)):
+            n = self._setup_result_node(radial=radial)
+            future = SimpleNamespace(result=lambda code=code: SimpleNamespace(
+                status=6, result=SimpleNamespace(error_code=code)))
+            with patch('autopilot_package.autopilot.Autopilot.result', return_value=None):
+                n.result(future)
+            self.assertEqual(n.instant_aborts, 1)
+            self.assertEqual(len(n.blocked.zones), 0)
+
+    def test_watch_progress_allows_active_detour_and_cancels_when_stalled(self):
+        from collections import deque
+        from retrace import StuckMonitor
+        n = self.n
+        n.progress_timeout = 30.0
+        n.progress_gain = 0.25
+        n.goal, n.action_kind = object(), 'explore'
+        n.goal_xy, n.goal_start_xy = (-10.8, -2.0), (0.0, 0.0)
+        n.prog_best = n.prog_t = None
+        n.prog_cancelled = False
+        n._prog_hist = deque()
+        n.blocked = BlockedZones()
+        n.trail = SimpleNamespace(points=[])
+        n.no_progress = 0
+        n.stuck = StuckMonitor(0.30, 2, 20.0)
+        n.cancel = Mock()
+        t0 = 100.0
+        n.action_start = t0
+        # Robot moves closer initially (d=4.44 m), then smoothly detours laterally >=0.8 m per 10s
+        n._watch_progress((-6.5, -1.0, 0.0), t0)
+        n.prog_best, n.prog_t = 4.44, t0
+        for step in range(1, 35):
+            # Active tangential detour: speed ~0.23 m/s while distance slowly increases
+            n._watch_progress((-6.5 - 0.15 * step, -1.0 + 0.18 * step, 0.0), t0 + float(step))
+        self.assertFalse(n.prog_cancelled)
+        n.cancel.assert_not_called()
+        # Now robot actually stops moving for 12s while still past progress_timeout
+        px, py = n._prog_hist[-1][1], n._prog_hist[-1][2]
+        for dt_s in range(35, 48):
+            n._watch_progress((px + 0.01, py, 0.0), t0 + float(dt_s))
+        self.assertTrue(n.prog_cancelled)
+        n.cancel.assert_called_once()
+        self.assertEqual(len(n.blocked.zones), 1)
+        self.assertEqual(n.blocked.zones[-1][2], 'no_progress')
