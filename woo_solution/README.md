@@ -1,6 +1,6 @@
 # woo_solution
 
-현재 연습·실전 기본 프로필(`R720ShortLocalNearPublishedGuard`)은 마커 3개, 600초, RGB 1280×720 MJPEG, 정렬 깊이 640×360을 사용한다. 주행은 Create 3 일반 모드에서 직진 상한 0.306 m/s, 주행 회전 상한 0.40 rad/s, 마커 스캔 상한 0.30 rad/s, 코스트맵 팽창 반경 0.21 m(`TB4_INFLATION_RADIUS=0.21`)를 사용한다. 11월 25일 실기 주행 이후(2026-11-27) 마커 3D 추정(IPPE-Square·Cauchy-IRLS), Geodesic Frontier TSP 탐색, 벡터화 가시성 계산, 웹 대시보드 중단 후 원클릭 재시작 및 관측성을 강화했다. [11월 25일 실기 기록과 검증 범위](field_runs/20261125/README.md)
+현재 연습·실전 기본 프로필(`R720ShortLocalNearPublishedGuard`)은 마커 3개, 600초, RGB 1280×720 MJPEG, 정렬 깊이 640×360을 사용한다. 주행은 Create 3 일반 모드에서 직진 상한 0.306 m/s, 주행 회전 상한 0.40 rad/s, 마커 스캔 상한 0.30 rad/s, 코스트맵 팽창 반경 0.21 m(`TB4_INFLATION_RADIUS=0.21`)와 가감속 적응형 RPP 제어·무정지 롤링 경유(`TB4_ADAPTIVE_VELOCITY=1`, `TB4_TRANSIT_XY_TOL=0.25`)를 기본 적용하며, 선택형 연속 주행 프로필(`R720DriveByAdaptive`)도 지원한다. 11월 25일 실기 주행 이후(2026-11-27) 마커 3D 추정(IPPE-Square·Cauchy-IRLS), Geodesic Frontier TSP 탐색, 벡터화 가시성 계산, 웹 대시보드 중단 후 원클릭 재시작 및 관측성을 강화했다. [11월 25일 실기 기록과 검증 범위](field_runs/20261125/README.md)
 
 아래 앞부분의 `최신 SOTA 탐색·인식 개선` 이후부터 나오는 11월 20~22일 표와 SIL 성적은 당시 스냅샷 이력이다. `source_manifest.json`에는 스냅샷의 출처와 해시가 있다.
 
@@ -12,10 +12,10 @@
   - `SOLVEPNP_IPPE_SQUARE`로 평면 법선과 재투영 오차(`ippe_square_pose`)를 계산하고, 비스듬한 관측에서 깊이 중앙값 왜곡을 보정하는 평면 보상 투영(`project_depth(..., surface_normal=...)`)을 적용한다.
   - 다중 관측 융합(`irls_marker_fusion=true`)은 거리·재투영 오차 기반 가중치와 Cauchy-IRLS로 3D 중심·법선·크기를 추정한다(`cauchy_irls_point`, `weighted_unit_normal`, `_size_estimate`). 선택형 서브픽셀 보정은 `TB4_ARUCO_SUBPIX`로 제어한다(기본 `0`).
 - **전역 탐색 경로 최적화 및 가시성 고속화** (`demo/tsp_planner.py`, `demo/local_views.py`, `ws_src/osp_tb4/osp_tb4/core.py`, `demo/demo_autopilot.py`):
-  - 넓게 이어진 프런티어를 PCA 주축 기준으로 분할(`frontier_split_span=2.5`)한 뒤 CSR 지오데식 거리 + 회전 비용 행렬 기반 Open-Loop TSP(`tsp_exploration=true`, `tsp_frontier_only=true`, K≤10 Held-Karp 정확해 / K>10 2-opt)로 방문 순서를 최적화한다.
-  - 커버리지·근거리 뷰는 기존 이득 우선 정렬을 유지(`tsp_coverage=false`, `tsp_local_first=false`)하며, `VisibilityPlanner.novel_mask()` NumPy 벡터화와 `surfaces()` 캐싱으로 계획 지연을 줄였다. `FollowPathHandoff` 대기 상한도 1.5초로 정리했다.
+  - 넓게 이어진 프런티어를 PCA 주축 기준으로 분할(`frontier_split_span=2.5`)한 뒤 CSR 지오데식 거리 + 회전 비용 행렬 기반 Open-Loop TSP(`tsp_exploration=true`, `tsp_frontier_only=false`, `tsp_coverage=true`, `tsp_local_radius=5.0`, `tsp_local_max_streak=3`, K≤10 Held-Karp 정확해 / K>10 2-opt)로 방문 순서를 최적화한다.
+  - `VisibilityPlanner.novel_mask()` NumPy 벡터화와 `surfaces()` 캐싱으로 계획 지연을 줄였고, `FollowPathHandoff` 대기 상한도 1.5초로 정리했다.
 - **기본 프로필 및 Nav2 스택** (`demo/improved_profile.bash`, `demo/make_params.py`):
-  - `R720ShortLocalNearPublishedGuard` 기본값: `--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13`, `TB4_INFLATION_RADIUS=0.21`, `tier1_raised_clearance_m=0.23`, `raised_clearance_max_z=0.45`, `raised_clearance_path_check=true`, `tiered_soft_fallback=true`, `raised_clearance_starve_s=30.0`, `scan_dwell=0.75`, `scan_goal_clearance=0.40`, `goal_prefilter="all"`. 과도한 감속/폴백(`optical_structure_alignment`, `recovery_swept_handoff`)은 제거했다.
+  - `R720ShortLocalNearPublishedGuard` 기본값: `--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13`, `TB4_INFLATION_RADIUS=0.21`, `TB4_ADAPTIVE_VELOCITY=1`, `TB4_TRANSIT_XY_TOL=0.25`, `tier1_raised_clearance_m=0.23`, `raised_clearance_max_z=0.45`, `raised_clearance_path_check=true`, `tiered_soft_fallback=true`, `raised_clearance_starve_s=30.0`, `scan_dwell=0.75`, `scan_goal_clearance=0.40`, `goal_prefilter="all"`. 과도한 감속/폴백(`optical_structure_alignment`, `recovery_swept_handoff`)은 제거했다.
   - `TB4_NAV2_STACK` 환경변수로 5종 플래너/제어기 조합(`default`, `smac_rpp`, `theta_rpp`, `smac_rot_rpp`, `smac_mppi`, 기본 `default`)을 선택할 수 있다.
 
 | 짝비교 검증 환경 | 개선 전 (`before`) | 개선 후 (`final_sota`) | 변화 |
@@ -23,6 +23,29 @@
 | 서버 14개 월드 (Seed 1, 600s) | 9/14 완주 · 880/1050점 · 388.7 s · 충돌 0 | **12/14 완주 · 985/1050점 · 337.2 s · 충돌 0 · 오확정 0** | 완주 +3 · 점수 +105 · 시간 -51.5 s |
 | 서버 4개 월드 (Seed 2, 600s) | 2/4 완주 · 220/300점 · 514.4 s · 충돌 0 | **4/4 완주 · 300/300점 · 474.9 s · 충돌 0 · 오확정 0** | 완주 +2 · 점수 +80 · 시간 -39.5 s |
 | 운영 VM 6개 월드 (`world_demo`, `p2`, `p5`, `p5_field`, `p6`, `p7`) | 2/6 완주 · 380/450점 · 464.7 s · 59.9 m · 충돌 1 | **6/6 완주 · 450/450점 · 277.4 s · 44.4 m · 충돌 0 · 오확정 0** | 완주 100% · 시간 -40.3% · 거리 -25.9% |
+
+### 연속 주행 및 가감속 속도 프로파일 개선 (2026-11-27)
+
+`seongmin_solution`의 연속 이동(drive-by)·RPP 비용/곡률 속도 조절·가우시안 재방문 감쇠와 `kwon_solution`의 우회 예산 개념을 분석·차용하되, Nav2 Jazzy `RegulatedPurePursuitController::shouldRotateToGoalHeading`의 안전 조건을 반영해 가속·정속·감속·정지를 다듬었다.
+
+- **가감속 RPP + 무정지 롤링 경유 기본화** (`demo/make_params.py`, `demo/demo.launch.py`, `demo/improved_profile.bash`):
+  - `TB4_ADAPTIVE_VELOCITY=1`: RPP 비용·곡률 비례 속도 조절(`use_cost_regulated_linear_velocity_scaling=true`, `cost_scaling_dist=0.28`, `cost_scaling_gain=0.85`, `regulated_linear_scaling_min_radius=0.55`, `regulated_linear_scaling_min_speed=min(0.14, speed*0.50)`, `approach_velocity_scaling_dist=0.30`, `rotate_to_heading_min_angle=0.785`)과 `velocity_smoother` 가감속 상향(`0.65 / -0.95 m/s²`)을 활성화해 코너·근접 구간만 부드럽게 감속하고 직선 순항 비율을 높였다.
+  - **Nav2 Jazzy `shouldRotateToGoalHeading` 불변식 수정** (`prepare_transit(..., transit_xy_tolerance)`): Jazzy RPP는 최종 목표가 아니라 carrot 거리(`min_lookahead_dist`)를 `xy_goal_tolerance`와 비교해 `stateful: true`일 때 주행 중 정지-제자리회전으로 래치되는 문제가 있었다. `min_lookahead_dist=0.42 m`(`lookahead_dist=0.55`, `max=0.80`)로 여유를 두고 `TB4_TRANSIT_XY_TOL=0.25`와 `stateful=false`, 안전 검증(`xy_goal_tolerance <= min_lookahead_dist - 0.12`)을 강제해 데드락 없이 롤링 핸드오프를 수행한다.
+- **선택형 연속 drive-by·시각 단서 `/speed_limit`·가우시안 방문 기억** (`demo/demo_autopilot.py`, `demo/visit_memory.py`):
+  - `drive_by_mode` (`off`/`pure`/`adaptive`): `adaptive`는 일반 탐색(`explore`)과 시야 내 커버리지 구간(`drive_by_scan_min_rays=14`)의 불필요한 정지·회전을 생략하고, 확정 스캔(`drive_by_skip_confirm_scan`)·경유 `weave`를 생략하되 마커 접근·확정 정지(`marker_priority_dwell`/`approach`)와 초기 360° SLAM 스캔(`was_initial`)·안전 정지는 그대로 유지한다.
+  - `adaptive_speed_limit`: 미확정 마커 단서/`marker_pull`/`approach` 중에만 `/speed_limit`으로 65% 감속을 걸어 블러 없는 관측 프레임을 확보하고, 순항 시 `0.0`(제한 해제)으로 복귀한다.
+  - `VisitMemory(gaussian_radius, confirmed_repel_radius)`: 최근 이동 궤적 가우시안 감쇠 및 확정 마커 주변 가중치 억제를 지원한다.
+
+| 검증 서버·배치 (Seed 1, 720p/360p, 600s) | 구성 | 완주 | 총점 (평균) | 평균 시간 | 평균 속도 (`cruise%` / `decel%`) | 정지 횟수 | 충돌 · 오확정 · 최대오차 |
+|---|---|---:|---:|---:|---|---:|---|
+| `milab_pro6000_dev` `full14` (14월드) | 기존 `arm0_baseline` | 12/14 | 1010/1050 (`72.14`) | 329.2 s | 0.153 m/s (`43.8%` / `17.2%`) | 17.9회 | 충돌 2 (`world_p6`) · 오확정 0 · 19.5 cm |
+| **`milab_pro6000_dev` `full14` (14월드)** | **`R720ShortLocalNearPublishedGuard` (`cand1_smooth_rpp`, 기본값)** | **14/14** | **1050/1050 (`75.00`)** | **317.3 s** | **0.166 m/s (`51.2%` / `8.0%`)** | **16.6회** | **충돌 0 · 오확정 0 · 14.3 cm** |
+| `milab_pro6000_dev` `full14` (14월드) | `cand4_driveby_pure` | 12/14 | 1020/1050 (`72.86`) | 325.3 s | 0.204 m/s (`63.4%` / `8.5%`) | 14.8회 | 충돌 0 · 오확정 0 · 19.1 cm |
+| `milab_3090_dev` `hard6_v2` (6월드) | `v2_smooth_rpp` (vs baseline 3/6 · 395/450 · 494.2 s) | **6/6** | **450/450 (`75.00`)** | **313.9 s** | 0.167 m/s (`51.0%` / `8.2%`) | 16.0회 | **충돌 0 · 오확정 0 · 19.9 cm** |
+| `milab_3090_challenge` `hard8` (64코어 부하, 8월드) | `arm0_baseline` (vs `cand1` 3/8 · 440/600 · 515.1 s) | 4/8 | 460/600 (`57.50`) | 465.0 s | 0.154 m/s (`45.2%` / `14.3%`) | 15.5회 | 충돌 0 · 오확정 0 · 27.8 cm |
+| `milab_3090_challenge` `hard8` (64코어 부하, 8월드) | **`R720DriveByAdaptive` (`cand6_adaptive_gauss_nocap`)** | **6/8** | **560/600 (`70.00`)** | **393.5 s** | **0.192 m/s (`59.5%` / `8.5%`)** | **11.2회** | **충돌 0 · 오확정 0 · 39.0 cm** |
+
+- 연속 적응형 드라이브바이 프로필로 전환하려면 `TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720DriveByAdaptive bash ~/tb4_demo/field.sh start`를 사용하며, 기본 프로필에서 가감속 RPP를 끄려면 `TB4_ADAPTIVE_VELOCITY=0`을 지정한다.
 
 | 항목 | 내용 |
 |---|---|

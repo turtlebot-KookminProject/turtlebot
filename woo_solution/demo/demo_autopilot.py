@@ -529,7 +529,33 @@ class DemoAutopilot(Autopilot):
         self.excluded_marker_id = self.declare_parameter('excluded_marker_id', -1).value
         self.strict_marker_tf = self.declare_parameter('strict_marker_tf', False).value
         self.ignored_observations = 0
-        self.visits = VisitMemory() if self.declare_parameter('prefer_unvisited', False).value else None
+        self.revisit_gaussian_radius = float(self.declare_parameter('revisit_gaussian_radius', 0.0).value)
+        self.confirmed_repel_radius = float(self.declare_parameter('confirmed_repel_radius', 0.0).value)
+        self.drive_by_mode = str(self.declare_parameter('drive_by_mode', 'off').value)
+        if self.drive_by_mode not in ('off', 'pure', 'adaptive'):
+            raise ValueError('drive_by_mode must be off, pure, or adaptive')
+        self.drive_by_scan_min_rays = int(self.declare_parameter('drive_by_scan_min_rays', 14).value)
+        self.drive_by_skip_confirm_scan = bool(self.declare_parameter('drive_by_skip_confirm_scan', False).value)
+        self.adaptive_speed_limit = bool(self.declare_parameter('adaptive_speed_limit', False).value)
+        self.adaptive_speed_limit_clutter_m = float(
+            self.declare_parameter('adaptive_speed_limit_clutter_m', 0.0).value
+        )
+        self._speed_limit_pub = None
+        self._last_speed_pct = None
+        self._last_speed_pub_wall = -math.inf
+        self._last_confirmed_visit_n = 0
+        if self.adaptive_speed_limit:
+            from nav2_msgs.msg import SpeedLimit
+            self._speed_limit_cls = SpeedLimit
+            self._speed_limit_pub = self.create_publisher(SpeedLimit, '/speed_limit', 1)
+        self.visits = (
+            VisitMemory(
+                gaussian_radius=self.revisit_gaussian_radius,
+                confirmed_repel_radius=self.confirmed_repel_radius,
+            )
+            if self.declare_parameter('prefer_unvisited', False).value
+            else None
+        )
         self.follow_path_handoff = FollowPathHandoff(self) if self.visits is not None else None
         self.bumper_escape = BumperEscape() if self.declare_parameter('bumper_escape', False).value else None
         self._pressed_sectors = frozenset()
@@ -799,6 +825,12 @@ class DemoAutopilot(Autopilot):
                         tsp_coverage=self.tsp_coverage,
                         frontier_split_span=self.frontier_split_span,
                         irls_marker_fusion=self.irls_marker_fusion,
+                        drive_by_mode=self.drive_by_mode,
+                        drive_by_scan_min_rays=self.drive_by_scan_min_rays,
+                        drive_by_skip_confirm_scan=self.drive_by_skip_confirm_scan,
+                        adaptive_speed_limit=self.adaptive_speed_limit,
+                        revisit_gaussian_radius=self.revisit_gaussian_radius,
+                        confirmed_repel_radius=self.confirmed_repel_radius,
                         **self.exploration)
             tmp = args_file.with_suffix('.scan.tmp')
             tmp.write_text(json.dumps(args)+'\n')
@@ -2031,11 +2063,12 @@ class DemoAutopilot(Autopilot):
                     terminal_rays = self._novel(grid, xy)
                     hs = sweep.headings(terminal_rays, yaw, half)
                     yaw = hs[0] if hs else yaw
-                if self.weave and not checked:
+                drive_by = getattr(self, 'drive_by_mode', 'off') != 'off'
+                if self.weave and not drive_by and not checked:
                     stops = sweep.weave(self.goal_start_xy, xy, self.weave_deg,
                         lambda pts: self._weave_safe(grid, pts),
                         lambda x,y,h: int(np.sum(np.abs(sweep.wrap(self._novel(grid, (x,y))-h)) <= half)))
-                if near_terminal and self.near_sector is not None and self.scan_policy == 'sector' and kind == 'coverage' and not stops:
+                if near_terminal and not drive_by and self.near_sector is not None and self.scan_policy == 'sector' and kind == 'coverage' and not stops:
                     hs, near_seq = self.near_sector.choose(self, grid, xy, terminal_input, half, terminal_rays, hs, 'terminal')
                     yaw = hs[0] if hs else terminal_input
         self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=float(yaw), kind=kind),
@@ -2049,9 +2082,14 @@ class DemoAutopilot(Autopilot):
             self.event('weave_leg', stops=stops)
         if transit is not None:
             transit.plain_leg = not preserve_viewpoint and kind in ('explore', 'coverage') and not (checked or furniture or self.face_goal)
+        drive_by_transit = (
+            getattr(self, 'drive_by_mode', 'off') != 'off'
+            and kind == 'coverage'
+            and not (checked or preserve_viewpoint or stops or self.face_goal or furniture)
+        )
         plain_frontier = (kind == 'explore'
                           and not (checked or preserve_viewpoint or stops or self.face_goal or furniture))
-        if self.transit_tree and (position_only or plain_frontier):
+        if self.transit_tree and (position_only or plain_frontier or drive_by_transit):
             super().navigate(xy, yaw, kind, behavior_tree=self.transit_tree)
         elif near_seq is None:
             super().navigate(xy, yaw, kind)
@@ -2499,7 +2537,10 @@ class DemoAutopilot(Autopilot):
         twist = msg.twist.twist
         self.odom_w, self.odom_wall = float(twist.angular.z), time.monotonic()
         self._odom_source_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        if getattr(self, 'weak_holder', None) is not None or getattr(self, 'transit', None) is not None or self.furniture_end_looks or self.abeam_glance or self.surface_route is not None:
+        if (getattr(self, 'weak_holder', None) is not None or getattr(self, 'transit', None) is not None
+                or self.furniture_end_looks or self.abeam_glance or self.surface_route is not None
+                or getattr(self, 'adaptive_speed_limit', False)
+                or getattr(self, 'drive_by_mode', 'off') != 'off'):
             self.odom_v = math.hypot(twist.linear.x, twist.linear.y)
             if self.batch is not None and self.odom_v > .035:
                 self.batch.speeds.append(self.odom_v)
@@ -2821,10 +2862,10 @@ class DemoAutopilot(Autopilot):
                 self.event("furniture_end_dwell", end_id=look.record.id, phase="start", requested_sec=dwell)
         if self.face_goal and status == 4 and kind == 'coverage':
             self.observe_until = max(self.observe_until, self.now()+max(1., self.scan_dwell))
-        if (getattr(self,'arrival_enabled',False) and kind in ('coverage','explore') and status == 4
+        if (kind in ('coverage', 'explore') and status == 4
                 and not cancelled and leg is None and look is None and not self.face_goal and not route_view
                 and marker_view is None):
-            self._arrival_turn()
+            self._handle_drive_by_arrival(kind)
         self.face_goal = False
         if status != 4 or self.cancel_requested:
             self.sweep_queue.clear()
@@ -2954,6 +2995,34 @@ class DemoAutopilot(Autopilot):
         self.event("surface_route_result", target=view.target, goal=view.xy, band=view.band,
                    status=status, cancelled=cancelled)
         return True
+
+    def _handle_drive_by_arrival(self, kind):
+        mode = getattr(self, 'drive_by_mode', 'off')
+        if mode == 'off':
+            if getattr(self, 'arrival_enabled', False):
+                self._arrival_turn()
+            return
+        if mode == 'pure' or kind == 'explore':
+            self.need_scan = self.force_scan
+            return
+        # Adaptive drive-by on coverage views: only stop to turn if enough novel rays lie outside forward FOV.
+        should_scan = False
+        if self.map_msg is not None:
+            try:
+                x, y, yaw = self._pose()
+                rays = self._novel(self.grid_info(), (x, y))
+                if len(rays):
+                    half = min(self.scan_half_fov(), math.radians(28))
+                    outside = np.abs(sweep.wrap(rays - yaw)) > half
+                    min_rays = int(getattr(self, 'drive_by_scan_min_rays', 14))
+                    should_scan = int(np.count_nonzero(outside)) >= min_rays
+            except TransformException:
+                should_scan = False
+        if not should_scan:
+            self.need_scan = self.force_scan
+            return
+        if getattr(self, 'arrival_enabled', False):
+            self._arrival_turn()
 
     def _arrival_priority(self):
         now = self.now()
@@ -3116,7 +3185,12 @@ class DemoAutopilot(Autopilot):
                 pass
             converted.markers.append(out)
         if converted.markers:
+            before_confirmed = {mid for mid, tr in self.tracks.items() if tr.get("confirmed")}
             super().observations(converted)
+            if getattr(self, "drive_by_skip_confirm_scan", False):
+                if any(tr.get("confirmed") and mid not in before_confirmed for mid, tr in self.tracks.items()):
+                    self.need_scan = False
+                    self.force_scan = False
 
     # --- start-pose origin check --------------------------------------------
     def _record_origin_check(self):
@@ -3148,6 +3222,52 @@ class DemoAutopilot(Autopilot):
                 indent=2,
             )
         )
+
+    def _update_speed_limit(self, now):
+        pub = getattr(self, '_speed_limit_pub', None)
+        if pub is None or self.started is None or self.finished:
+            return
+        cue_active = (
+            self.action_kind == 'approach'
+            or self.pulls.active is not None
+            or any(
+                not tr.get('confirmed') and tr.get('stamps') and 0.0 <= now - tr['stamps'][-1] <= 2.5
+                for tr in self.tracks.values()
+            )
+        )
+        clutter_m = float(getattr(self, 'adaptive_speed_limit_clutter_m', 0.0))
+        fresh_guard = clutter_m > 0.0 and (time.monotonic() - getattr(self, '_guard_at', -math.inf) <= 1.5)
+        radial = getattr(self, 'guard_radial', None)
+        clutter_near = fresh_guard and radial is not None and radial < clutter_m
+        target_pct = 65.0 if (cue_active or clutter_near) else 0.0
+        mono = time.monotonic()
+        if (target_pct != getattr(self, '_last_speed_pct', None)
+                or mono - getattr(self, '_last_speed_pub_wall', -math.inf) >= 2.0):
+            msg = self._speed_limit_cls()
+            msg.header.stamp = self.get_clock().now().to_msg()
+            msg.header.frame_id = 'base_link'
+            msg.percentage = True
+            msg.speed_limit = target_pct
+            pub.publish(msg)
+            self._last_speed_pct = target_pct
+            self._last_speed_pub_wall = mono
+
+    def _sync_visit_confirmed(self):
+        visits = getattr(self, 'visits', None)
+        if visits is None or getattr(visits, 'confirmed_repel_radius', 0.0) <= 0.0:
+            return
+        conf_tracks = [tr for tr in self.tracks.values() if tr.get('confirmed')]
+        if len(conf_tracks) == getattr(self, '_last_confirmed_visit_n', 0):
+            return
+        pts = []
+        for tr in conf_tracks:
+            try:
+                pts.append(self.tf_point(self.point_estimate(tr))[:2])
+            except TransformException:
+                pass
+        visits.set_confirmed(pts)
+        if len(pts) == len(conf_tracks):
+            self._last_confirmed_visit_n = len(conf_tracks)
 
     def tick(self):
         if getattr(self, "outline_route", None) is not None:
@@ -3192,6 +3312,8 @@ class DemoAutopilot(Autopilot):
                     and not self.cancel_requested and self._arrival_priority()): self.cancel()
             self._start_perimeter()
             now = self.now()
+            self._update_speed_limit(now)
+            self._sync_visit_confirmed()
             if self.batch is not None:
                 self.batch.tick(self,now)
             if self.perimeter is not None and self.perimeter.active:
@@ -3821,6 +3943,7 @@ class DemoAutopilot(Autopilot):
                 self.perimeter_scan = abs(turn) >= .07
                 self._sector_turn(turn)
                 return
+        was_initial = False
         if client is self.spin and kind == 'scan' and self.scan_policy == 'sector':
             if not self.sweep_initial:
                 try:
@@ -3865,8 +3988,13 @@ class DemoAutopilot(Autopilot):
                     finally:
                         self.near_sector.dispatch = None
                 return
+            was_initial = True
             self.sweep_initial = False
         if client is self.spin and kind == 'scan':
+            if (getattr(self, 'drive_by_mode', 'off') == 'pure'
+                    and not was_initial and not self.force_scan
+                    and abs(goal.target_yaw) > math.pi / 2 + 0.05):
+                goal.target_yaw = math.copysign(math.pi / 2, goal.target_yaw)
             self.plan.update(scan_sectors=[[0., math.degrees(goal.target_yaw)]], scan_skipped=False)
             self._publish_plan()
         if client is self.spin and kind == "scan" and self.scan_mode == "stepped" \

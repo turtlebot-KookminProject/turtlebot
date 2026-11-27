@@ -11,10 +11,20 @@ class VisitMemory:
     radius = 0.65
     cost = 12  # ROS occupancy units, below the studio wall preference
 
-    def __init__(self):
+    def __init__(self, *, gaussian_radius=0.0, confirmed_repel_radius=0.0, confirmed_repel_weight=0.35):
         self.views = []
         self.cells = {}
         self.tree = None
+        self.gaussian_radius = float(gaussian_radius)
+        self.confirmed_repel_radius = float(confirmed_repel_radius)
+        self.confirmed_repel_weight = float(confirmed_repel_weight)
+        self.confirmed_pts = np.empty((0, 2), dtype=float)
+        self.confirmed_tree = None
+
+    def set_confirmed(self, points):
+        pts = np.asarray(list(points), dtype=float).reshape(-1, 2) if points else np.empty((0, 2), dtype=float)
+        self.confirmed_pts = pts
+        self.confirmed_tree = cKDTree(pts) if len(pts) else None
 
     def add(self, xy):
         key = tuple(math.floor(v / self.spacing) for v in xy)
@@ -23,12 +33,32 @@ class VisitMemory:
             self.tree = None
 
     def weights(self, points):
-        if not self.cells:
-            return np.ones(len(points))
-        if self.tree is None:
-            self.tree = cKDTree(list(self.cells.values()))
-        distance, _ = self.tree.query(points)
-        return 0.5 + 0.5 * np.minimum(distance / self.radius, 1.0)
+        pts = np.atleast_2d(np.asarray(points, dtype=float))[:, :2]
+        n = len(pts)
+        if not n:
+            return np.ones(0, dtype=float)
+        if self.gaussian_radius > 0.0:
+            w = np.ones(n, dtype=float)
+            if self.cells:
+                if self.tree is None:
+                    self.tree = cKDTree(list(self.cells.values()))
+                distance, _ = self.tree.query(pts)
+                sigma = self.gaussian_radius / 3.0
+                inside = distance < self.gaussian_radius
+                if np.any(inside):
+                    w[inside] -= 0.55 * np.exp(-0.5 * np.square(distance[inside] / sigma))
+        elif not self.cells:
+            w = np.ones(n, dtype=float)
+        else:
+            if self.tree is None:
+                self.tree = cKDTree(list(self.cells.values()))
+            distance, _ = self.tree.query(pts)
+            w = 0.5 + 0.5 * np.minimum(distance / self.radius, 1.0)
+        if self.confirmed_repel_radius > 0.0 and self.confirmed_tree is not None:
+            d_conf, _ = self.confirmed_tree.query(pts)
+            repel = np.maximum(0.0, 1.0 - d_conf / self.confirmed_repel_radius)
+            w *= np.maximum(0.25, 1.0 - self.confirmed_repel_weight * repel)
+        return w
 
     def costs(self, grid, res, origin):
         if not self.cells:

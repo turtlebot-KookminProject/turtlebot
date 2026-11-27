@@ -129,8 +129,10 @@ def setup(context):
     if clutter_navigation:
         transit = run_path(str(HERE / 'make_params.py'))
         replan = transit['transit_replan_mode'](clutter_navigation)
+        transit_xy_raw = os.environ.get('TB4_TRANSIT_XY_TOL', '').strip()
+        transit_args = (float(transit_xy_raw),) if transit_xy_raw else ()
         nav_params, extra_ap['transit_tree'] = transit['prepare_transit'](
-            run, nav_params, bt_xml, prefer_unvisited, replan)
+            run, nav_params, bt_xml, prefer_unvisited, replan, *transit_args)
         extra_ap['reposition_turn_radius'] = float(params_meta()['robot_radius'])
 
     for pkg, name, remaps in SERVERS:

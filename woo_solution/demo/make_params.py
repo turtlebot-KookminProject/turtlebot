@@ -247,9 +247,11 @@ def _configure_costmap(cm, robot_radius, cost_scaling, inflation_radius, virtual
                 observation_persistence=.8, expected_update_rate=0.))
 
 
-def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING, nav2_stack="default"):
+def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROBOT_RADIUS, scan_topic="/scan", raised_costmap=False, inflation_radius=DEFAULT_INFLATION_RADIUS, cost_scaling=DEFAULT_COST_SCALING, nav2_stack="default", adaptive_velocity=False, rotate_min_angle=None):
     if nav2_stack not in NAV2_STACKS:
         raise ValueError(f"nav2_stack must be one of {NAV2_STACKS}")
+    if type(adaptive_velocity) is not bool:
+        raise ValueError("adaptive_velocity must be a boolean")
     scan_w = max_w if scan_w is None else scan_w
     base = yaml.safe_load(NAV_BASE.read_text())
     out = {}
@@ -285,6 +287,24 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         max_angular_accel=10.0,
         allow_reversing=False,
     )
+    if adaptive_velocity and nav2_stack != "smac_mppi":
+        rot_angle = float(rotate_min_angle) if rotate_min_angle is not None else 0.785
+        if not math.isfinite(rot_angle) or not (0.2 <= rot_angle <= 1.57):
+            raise ValueError("rotate_min_angle must be within 0.2-1.57 rad")
+        rpp.update(
+            lookahead_dist=0.55,
+            min_lookahead_dist=0.42,
+            max_lookahead_dist=0.80,
+            approach_velocity_scaling_dist=0.30,
+            min_approach_linear_velocity=min(0.14, speed * 0.50),
+            regulated_linear_scaling_min_radius=0.55,
+            regulated_linear_scaling_min_speed=min(0.14, speed * 0.50),
+            rotate_to_heading_min_angle=rot_angle,
+            use_cost_regulated_linear_velocity_scaling=True,
+            cost_scaling_dist=0.28,
+            cost_scaling_gain=0.85,
+            inflation_cost_scaling_factor=float(cost_scaling if cost_scaling is not None else DEFAULT_COST_SCALING),
+        )
     if nav2_stack == "smac_mppi":
         c["FollowPath"] = _mppi_controller_params(speed, max_w)
     elif nav2_stack == "smac_rot_rpp":
@@ -335,6 +355,11 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         velocity_timeout=0.5,
         scale_velocities=False,
     )
+    if adaptive_velocity:
+        v.update(
+            max_accel=[0.35 if speed <= 0.25 else 0.65, 0.0, 1.8],
+            max_decel=[-0.6 if speed <= 0.25 else -0.95, 0.0, -1.8],
+        )
 
     if scan_topic != "/scan":
         # Development people-wall emulation (glass_scan_wall.py): the costmaps read the scan
@@ -353,7 +378,8 @@ def transit_replan_mode(clutter_navigation):
     return mode
 
 
-def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False, replan="periodic"):
+def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False, replan="periodic",
+                    transit_xy_tolerance=None):
     """Give a plain frontier leg its own arrival heading tolerance."""
     import xml.etree.ElementTree as ET
 
@@ -366,6 +392,19 @@ def prepare_transit(directory, nav_yaml, inspection_tree, prefer_unvisited=False
     controller['goal_checker_plugins'].append('transit_goal_checker')
     controller['transit_goal_checker'] = dict(controller['general_goal_checker'],
                                              yaw_goal_tolerance=3.15)
+    if transit_xy_tolerance is not None:
+        tol = float(transit_xy_tolerance)
+        if not math.isfinite(tol) or tol <= 0:
+            raise ValueError("transit_xy_tolerance must be finite and positive")
+        rpp_cfg = controller.get('FollowPath') or {}
+        if rpp_cfg.get('use_rotate_to_heading', False):
+            min_la = float(rpp_cfg.get('min_lookahead_dist', rpp_cfg.get('lookahead_dist', 0.30)))
+            if tol > min_la - 0.12 + 1e-9:
+                raise ValueError(
+                    f"transit_xy_tolerance ({tol}) must be <= min_lookahead_dist - 0.12 ({min_la - 0.12:.2f})"
+                )
+        controller['transit_goal_checker']['xy_goal_tolerance'] = tol
+        controller['transit_goal_checker']['stateful'] = False
     tree = ET.parse(inspection_tree)
     follow, = tree.findall('.//FollowPath')
     follow.set('goal_checker_id', 'transit_goal_checker')
@@ -415,8 +454,12 @@ def main():
     ap.add_argument('--create3-full-speed', action='store_true')
     ap.add_argument('--accept-no-cliff-safety', action='store_true')
     ap.add_argument('--nav2-stack', default=None, choices=NAV2_STACKS)
+    ap.add_argument('--adaptive-velocity', action='store_true')
     a = ap.parse_args()
     stack = a.nav2_stack if a.nav2_stack is not None else nav2_stack_mode()
+    adaptive_velocity = a.adaptive_velocity or os.environ.get("TB4_ADAPTIVE_VELOCITY") == "1"
+    rot_env = os.environ.get("TB4_ROTATE_MIN_ANGLE", "").strip()
+    rotate_min_angle = float(rot_env) if rot_env else None
     if a.create3_full_speed != a.accept_no_cliff_safety:
         ap.error('full speed requires both --create3-full-speed and --accept-no-cliff-safety')
     cap = 0.46 if a.create3_full_speed else 0.306
@@ -430,7 +473,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     inflation_radius = float(os.environ["TB4_INFLATION_RADIUS"]) if os.environ.get("TB4_INFLATION_RADIUS") else DEFAULT_INFLATION_RADIUS
     (a.out / "nav2_demo.yaml").write_text(yaml.safe_dump(nav_params(a.speed, a.max_w, a.scan_w, not a.no_virtual_obstacles,
-                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius, nav2_stack=stack), sort_keys=False))
+                                                                   a.robot_radius, a.scan_topic, json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("raised_costmap", False), inflation_radius, nav2_stack=stack, adaptive_velocity=adaptive_velocity, rotate_min_angle=rotate_min_angle), sort_keys=False))
     (a.out / "slam_demo.yaml").write_text(yaml.safe_dump(slam_params(a.slam_scan_topic), sort_keys=False))
     (a.out / "params_meta.json").write_text(json.dumps(
         dict(create3_full_speed=a.create3_full_speed, speed=a.speed, max_w=a.max_w, scan_w=a.scan_w, virtual=not a.no_virtual_obstacles,

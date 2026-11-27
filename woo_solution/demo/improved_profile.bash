@@ -31,6 +31,7 @@ _tb4_load_profile() {
     R720ShortLocalNear) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true' ;;
     R720ShortLocalNearPublishedRetry) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"optical_structure_alignment":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true' ;;
     R720ShortLocalNearPublishedGuard) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all"' ;;
+    R720DriveByAdaptive) arm="$face,$raised"',"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":14,"drive_by_skip_confirm_scan":true,"revisit_gaussian_radius":2.5,"confirmed_repel_radius":2.5' ;;
     *) printf 'Unknown TB4_RESEARCH_PROFILE: %s\n' "$TB4_RESEARCH_PROFILE" >&2; return 2 ;;
   esac
   if [[ -n ${TB4_RESEARCH_PROFILE-} ]]; then
@@ -49,11 +50,23 @@ _tb4_load_profile() {
 }
 _tb4_load_profile || { unset -f _tb4_load_profile; return 2; }
 unset -f _tb4_load_profile
-if [[ ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedGuard ]]; then
-  # Keep 0.21 m inflation clearance to avoid raised locker corners cleanly while staying maneuverable.
-  export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.21}"
-else
-  export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"
-fi
+case "${TB4_RESEARCH_PROFILE:-}" in
+  R720ShortLocalNearPublishedGuard)
+    # Keep 0.21 m inflation clearance and enable smooth accel/cruise/decel RPP + non-stop rolling transit (pro6000 full14: 14/14 1050/1050 0 col).
+    export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.21}"
+    export TB4_ADAPTIVE_VELOCITY="${TB4_ADAPTIVE_VELOCITY:-1}"
+    export TB4_TRANSIT_XY_TOL="${TB4_TRANSIT_XY_TOL:-0.25}"
+    ;;
+  R720DriveByAdaptive)
+    # Continuous adaptive drive-by profile with Gaussian revisit memory and wider curve-tracking angle (3090_challenge hard8: 6/8 560/600 0 col).
+    export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.21}"
+    export TB4_ADAPTIVE_VELOCITY="${TB4_ADAPTIVE_VELOCITY:-1}"
+    export TB4_TRANSIT_XY_TOL="${TB4_TRANSIT_XY_TOL:-0.25}"
+    export TB4_ROTATE_MIN_ANGLE="${TB4_ROTATE_MIN_ANGLE:-0.90}"
+    ;;
+  *)
+    export TB4_INFLATION_RADIUS="${TB4_INFLATION_RADIUS:-0.175}"
+    ;;
+esac
 # Use Create 3's normal-mode straight-line limit, <0.45 rad/s blur threshold, and 0.30 rad/s scan spin.
 TB4_IMPROVED_RUN=(--speed 0.306 --max-w 0.40 --scan-w 0.30 --targets 3 --time-limit 600 --view-rules v13)
