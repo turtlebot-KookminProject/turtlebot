@@ -103,3 +103,36 @@ def test_fused_wall_raster_has_no_phantom_frontiers_after_interior_is_observed()
         g=np.zeros((650,650),np.int16);origin=(-15.,-15.,0.)
         f,o,_=p.fuse(g,.05,origin,{'R':R.tolist(),'t':[8.,1.2]})
         assert not frontier_goals(f,.05,o,(0.,1.),radius=.32,min_cells=12)
+
+
+def test_prior_relocks_immediately_on_180_flip_and_withdraws_on_persistent_mismatch(monkeypatch):
+    import rclpy
+    from concurrent.futures import Future
+    from osp_exploration.prior_mapper import PriorMapper
+    monkeypatch.setenv('ROS_DOMAIN_ID','79');rclpy.init();node=PriorMapper()
+    true_t=np.array([8.,1.2]);true_yaw=0.
+    live_true=node.prior.points-true_t
+    flipped_R=[[-1.,0.],[0.,-1.]]
+    flipped={'ok':True,'R':flipped_R,'t':[16.5,10.6],'yaw':math.pi,'inlier':.78,'median_m':.06,'wall_cells':180,'ambiguity_ratio':1.05}
+    correct={'ok':True,'R':np.eye(2).tolist(),'t':true_t.tolist(),'yaw':true_yaw,'inlier':.95,'median_m':.02,'wall_cells':360,'ambiguity_ratio':1.35}
+    try:
+        # 1) Lock initially on wrong 180-deg pose.
+        for _ in range(3):
+            node.future=Future();node.future.set_result(flipped.copy());node.tick()
+        assert node.reg is not None and math.isclose(abs(node.reg['yaw']),math.pi,abs_tol=1e-3)
+        # 2) Live wall points confirm true pose -> 3 consistent registrations snap immediately.
+        node.live_pts=live_true
+        ev_wrong=node.prior.evaluate(live_true,node.reg)
+        assert ev_wrong is not None and ev_wrong['inlier']<.45
+        for _ in range(3):
+            node.future=Future();node.future.set_result(correct.copy());node.tick()
+        assert np.allclose(node.reg['t'],true_t,atol=1e-3)
+        assert abs(node.reg['yaw']-true_yaw)<1e-3
+        assert any(e['event']=='prior_relocked' for e in node.pending_events)
+        # 3) If live walls later disagree persistently with no replacement, withdraw after 3 cycles.
+        node.live_pts=live_true+np.array([18.,18.])
+        for i in range(3):
+            node.future=Future();node.future.set_result({'ok':False});node.tick()
+            assert (node.reg is None)==(i==2)
+        assert any(e['event']=='prior_withdrawn' for e in node.pending_events)
+    finally:node.close();node.destroy_node();rclpy.shutdown()

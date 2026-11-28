@@ -116,18 +116,20 @@ def tag(name):
 tree = ET.parse(sys.argv[1])
 root = tree.getroot()
 profiles = root if root.tag == tag('profiles') else root.find(tag('profiles'))
-transports = ET.Element(tag('transport_descriptors'))
-profiles.insert(0, transports)
-transport = ET.SubElement(transports, tag('transport_descriptor'))
-for name, value in (
-    ('transport_id', 'seongmin_wired_udp'), ('type', 'UDPv4'),
-    ('sendBufferSize', '1048576'), ('receiveBufferSize', '4194304'),
-):
-    ET.SubElement(transport, tag(name)).text = value
-rtps = profiles.find(f"{tag('participant')}[@is_default_profile='true']/{tag('rtps')}")
-user_transports = ET.SubElement(rtps, tag('userTransports'))
-ET.SubElement(user_transports, tag('transport_id')).text = 'seongmin_wired_udp'
-ET.SubElement(rtps, tag('useBuiltinTransports')).text = 'false'
+rtps = profiles.find(f"{tag('participant')}[@is_default_profile='true']/{tag('rtps')}") if profiles is not None else None
+if profiles is not None and rtps is not None and rtps.find(tag('userTransports')) is None and profiles.find(tag('transport_descriptors')) is None:
+    transports = ET.Element(tag('transport_descriptors'))
+    profiles.insert(0, transports)
+    transport = ET.SubElement(transports, tag('transport_descriptor'))
+    for name, value in (
+        ('transport_id', 'seongmin_wired_udp'), ('type', 'UDPv4'),
+        ('sendBufferSize', '1048576'), ('receiveBufferSize', '4194304'),
+    ):
+        ET.SubElement(transport, tag(name)).text = value
+    user_transports = ET.SubElement(rtps, tag('userTransports'))
+    ET.SubElement(user_transports, tag('transport_id')).text = 'seongmin_wired_udp'
+    if rtps.find(tag('useBuiltinTransports')) is None:
+        ET.SubElement(rtps, tag('useBuiltinTransports')).text = 'false'
 tree.write(sys.argv[2], encoding='utf-8', xml_declaration=True)
 PYXML
 fi
@@ -201,12 +203,52 @@ case "$1" in
     mkdir -p results
     /usr/bin/python3 "$shared_install/demo/reset_origin.py" --timeout 20 --output results/real_origin_reset.json
     shift
-    exec ros2 launch osp_exploration stack.launch.py use_sim_time:=false auto_start:=false \
+    if [[ ${TB4_MARKER_BACKEND:-nano} == nano ]]; then
+      nano_lib="${XDG_DATA_HOME:-$HOME/.local/share}/seongmin/aruco_nano/libseongmin_aruco_nano.so"
+      [[ -f $nano_lib ]] || bash scripts/build_aruco_nano.sh
+    fi
+    relay_dir=$(mktemp -d "${TMPDIR:-/tmp}/tb4_field_relays.XXXXXX")
+    relay_pids=()
+    launch_pid=""
+    cleanup_field_start() {
+      local pid
+      if [[ -n $launch_pid ]] && kill -0 "$launch_pid" 2>/dev/null; then
+        kill -INT "$launch_pid" 2>/dev/null || true
+        wait "$launch_pid" 2>/dev/null || true
+      fi
+      for pid in ${relay_pids[@]+"${relay_pids[@]}"}; do
+        kill -TERM "$pid" 2>/dev/null || true
+      done
+      for pid in ${relay_pids[@]+"${relay_pids[@]}"}; do
+        wait "$pid" 2>/dev/null || true
+      done
+      rm -rf "$relay_dir" 2>/dev/null || true
+    }
+    trap cleanup_field_start EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    if [[ ${TB4_PI_HAZARD_RELAY:-1} == 1 ]] && [[ -f $solution/scripts/pi_hazard_relay.py ]]; then
+      /usr/bin/python3 "$solution/scripts/pi_hazard_relay.py" "$relay_dir" \
+        >"$relay_dir/pi_hazard_relay.stdout.log" 2>&1 </dev/null &
+      relay_pids+=("$!")
+    fi
+    if [[ ${TB4_BACKUP_LEASE:-1} == 1 ]] && [[ -f $shared_install/demo/backup_safety_lease.py ]]; then
+      /usr/bin/python3 "$shared_install/demo/backup_safety_lease.py" "$relay_dir" backup_only \
+        >"$relay_dir/backup_safety_lease.stdout.log" 2>&1 </dev/null &
+      relay_pids+=("$!")
+    fi
+    ros2 launch osp_exploration stack.launch.py use_sim_time:=false auto_start:=false \
       dashboard:=true stamped_output:=true drive_by_search:=true revisit_weight:=1.0 \
+      "marker_backend:=${TB4_MARKER_BACKEND:-nano}" \
       "wall_prior:=${TB4_WALL_PRIOR:-true}" "robot_radius:=${TB4_ROBOT_RADIUS:-0.20}" \
       coverage_dispersion_weight:=0.0 "rgb_topic:=$rgb" "rgb_compressed:=$compressed" \
       "depth_topic:=$depth" "compressed_depth_topic:=$depth_wire" "camera_info_topic:=$info" rectify_registered_rgbd:=true \
-      "output_dir:=$solution/results" "$@"
+      "output_dir:=$solution/results" "$@" &
+    launch_pid=$!
+    launch_rc=0
+    wait "$launch_pid" || launch_rc=$?
+    launch_pid=""
+    exit "$launch_rc"
     ;;
   record-depth)
     if [[ $# != 2 ]]; then

@@ -8,15 +8,33 @@ from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile,DurabilityPolicy
 from rclpy.time import Time
 from rclpy.clock import Clock,ClockType
-from nav_msgs.msg import OccupancyGrid
+from nav_msgs.msg import OccupancyGrid, Path as NavPath
 from action_msgs.msg import GoalStatus
 from nav2_msgs.action import DriveOnHeading,NavigateToPose,Spin
-from std_msgs.msg import String
-from sensor_msgs.msg import LaserScan
+from geometry_msgs.msg import Twist
+from std_msgs.msg import Header,String
+from sensor_msgs.msg import LaserScan,PointCloud2
+from sensor_msgs_py import point_cloud2
 from rclpy.qos import qos_profile_sensor_data
 from tf2_ros import Buffer,TransformListener,TransformException
+try:
+    from irobot_create_msgs.msg import HazardDetectionVector
+except ImportError:  # pragma: no cover - optional outside TurtleBot4 runtime
+    HazardDetectionVector = None
 from .core import TravelHistory,grid_travel_distances,frontier_goals,inspection_goals,NavigationProgress,footprint_cells,forward_escape_clear,scan_clears_cells,navigation_region,world_to_cell,reliable_marker_hint
-from .inspection import marker_view_goal
+from .collision_recovery import (
+    BUMPER_OFFSET_M,
+    BlockedZones,
+    BreadcrumbTrail,
+    BumpWalls,
+    BumperEscape,
+    StuckMonitor,
+    contact_bearing,
+    parse_hazards,
+    reverse_command,
+    scan_clearance,
+)
+from .inspection import marker_view_goal,marker_approach_goal
 from .wall_prior import long_wall_points
 from .search_views import SurfaceReadability,coverage_route,transit_camera_view,visible_surfaces,sector_key
 from .ros_utils import yaw_of,main_node
@@ -28,9 +46,32 @@ class Explorer(Node):
         for k,v in {'clearance_radius':.32,'progress_timeout':20.0,'retry_cooldown':45.0,'scan_interval':60.0,'capture_timeout':6.0,'mapping_min_duration':45.0,'mapping_settle_duration':15.0,'min_frontier_length':.6,'mapping_growth_area':.25,'search_sector_size':4.0,'prior_enabled':False,'mapping_budget_seconds':150.0,'coarse_mapping_min_seconds':60.0,'coarse_mapping_known_fraction':.90,'camera_view_range':1.0,'camera_face_bins':8,'minimum_search_marker_m':0.0,'coverage_dispersion_weight':.18,'revisit_weight':0.0}.items():self.declare_parameter(k,v)
         self.declare_parameter('drive_by_search', False)
         self.declare_parameter('forward_escape', False)
+        self.declare_parameter('collision_recovery', True)
         self.forward_escape = self.get_parameter('forward_escape').value
+        self.collision_recovery_enabled = bool(self.get_parameter('collision_recovery').value)
         self.forward_escape_used = False
         self.escape_scan = None
+        self.scan_clearances = (None, None, None, -math.inf)  # front, radial, rear, mono_t
+        self.bumper_escape = BumperEscape()
+        self.blocked = BlockedZones()
+        self.bump_walls = BumpWalls()
+        self.trail = BreadcrumbTrail()
+        self.stuck = StuckMonitor()
+        self.bumps = []
+        self.rec = None
+        self.bump_recoveries = 0
+        self.stuck_recoveries = 0
+        self.instant_aborts = 0
+        self.last_bump = -math.inf
+        self._pressed_sectors = frozenset()
+        self._bumper_seen = -math.inf
+        self._bumper_cancel_hold = False
+        self._unlocated_bump = None
+        self._backup_limited_at = -math.inf
+        self._last_contact_bearing = 0.0
+        self.collision_preempt = False
+        self.goal_start_xy = None
+        self.stalled_cancel = False
         self.declare_parameter('revisit_radius_m', 5.)
         self.declare_parameter('revisit_sigma_m', 5./3.)
         self.declare_parameter('captured_marker_radius_m', 3.)
@@ -38,6 +79,8 @@ class Explorer(Node):
         self.capture_positions = {}
         self.capture_repositioned = False
         self.pending_small_goal = None
+        self.approach_replans = 0
+        self.approach_replan_goal = None
         self.capture_failures = {}
         self.last_blocked_scan = -math.inf
         self.frontier_arrivals = []
@@ -47,6 +90,7 @@ class Explorer(Node):
         self.coverage_sector_visits = {}
         self.completed_transits = []
         self.small_hints = []
+        self.verify_candidates = []
         self.small_retry = {}
         self.unread_checked = []
         self.drive_by_search = self.get_parameter('drive_by_search').value
@@ -64,8 +108,11 @@ class Explorer(Node):
         self.forward = ActionClient(self, DriveOnHeading, 'drive_on_heading')
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(OccupancyGrid,'map',self.on_map,qos)
-        if self.forward_escape:
-            self.create_subscription(LaserScan, 'scan', self.on_escape_scan, qos_profile_sensor_data)
+        self.create_subscription(LaserScan, 'scan', self.on_escape_scan, qos_profile_sensor_data)
+        if self.collision_recovery_enabled:
+            self.create_subscription(NavPath, '/plan', self.on_plan, qos_profile_sensor_data)
+            if HazardDetectionVector is not None:
+                self.create_subscription(HazardDetectionVector, '/hazard_detection', self.on_hazard, qos_profile_sensor_data)
         self.create_subscription(String,'camera/observations',self.on_camera_observation,10)
         self.create_subscription(String,'mission/status',self.on_state,qos)
         self.create_subscription(String,'/prior/status',self.on_prior,qos)
@@ -74,10 +121,31 @@ class Explorer(Node):
         self.create_subscription(String,'marker/capture_feedback',self.on_capture_feedback,10)
         self.phase_pub=self.create_publisher(String,'mission/exploration_phase',qos)
         self.inspection_pub=self.create_publisher(String,'mission/inspection',10)
+        self.virtual_pub=self.create_publisher(PointCloud2,'/mission/virtual_obstacles',1)
+        self.recovery_cmd_pub=self.create_publisher(Twist,'mission/cmd_vel_recovery',10)
         self.create_timer(.5,self.tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
+        if self.collision_recovery_enabled:
+            self.create_timer(.05,self._recovery_tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
 
     def on_escape_scan(self, scan):
-        self.escape_scan = scan, time.monotonic()
+        now_m = time.monotonic()
+        self.escape_scan = scan, now_m
+        tx = ty = yaw = 0.0
+        try:
+            transform = self.tf.lookup_transform('base_link', scan.header.frame_id, Time()).transform
+            tx, ty, yaw = transform.translation.x, transform.translation.y, yaw_of(transform.rotation)
+        except TransformException:
+            pass
+        front, radial, rear = scan_clearance(
+            scan.ranges, scan.angle_min, scan.angle_increment,
+            scan.range_min, scan.range_max, tx=tx, ty=ty, yaw=yaw,
+        )
+        self.scan_clearances = (
+            front if math.isfinite(front) else None,
+            radial if math.isfinite(radial) else None,
+            rear if math.isfinite(rear) else None,
+            now_m,
+        )
 
     def escape_scan_clear(self, xs, ys, resolution):
         if self.escape_scan is None:
@@ -100,12 +168,16 @@ class Explorer(Node):
 
     def on_state(self,msg):
         state=json.loads(msg.data);self.run_id=state['run_id'];self.elapsed_wall=state.get('elapsed',0.);self.output=Path(state['output_dir']) if state.get('output_dir') else None;running=state['state']=='RUNNING';self.capture_enabled=state.get('require_captures',True)
-        if self.running and not running and self.goal_handle:self.goal_handle.cancel_goal_async()
+        if self.running and not running:
+            if self.goal_handle:self.goal_handle.cancel_goal_async()
+            self.rec=None;self._bumper_cancel_hold=False;self._send_recovery()
         if running and not self.running:
             self.travel_history=TravelHistory();self.surface_route.clear();self.capture_failed.clear();self.first_pass_complete=False;self.last_robot_xy=None
             self.last_camera_evidence=None;self.camera_evidence_count=0
             self.capture_positions.clear()
             self.pending_small_goal = None
+            self.approach_replans = 0
+            self.approach_replan_goal = None
             self.capture_failures.clear()
             self.last_blocked_scan = -math.inf
             self.forward_escape_used = False
@@ -116,11 +188,414 @@ class Explorer(Node):
             self.coverage_sector_visits.clear()
             self.completed_transits.clear()
             self.small_hints.clear()
+            self.verify_candidates.clear()
             self.small_retry.clear()
             self.unread_checked.clear()
             self.completed_views.clear();self.sector_visits.clear();self.observed_surfaces.clear();self.failed_views.clear()
+            self.bumper_escape.clear();self.blocked.clear();self.bump_walls.clear();self.trail.clear();self.bumps.clear()
+            self.stuck.reset(None,self.now());self.rec=None;self.bump_recoveries=0;self.stuck_recoveries=0;self.instant_aborts=0
+            self.last_bump=-math.inf;self._pressed_sectors=frozenset();self._bumper_seen=-math.inf;self._bumper_cancel_hold=False
+            self._unlocated_bump=None;self._backup_limited_at=-math.inf;self._last_contact_bearing=0.;self.collision_preempt=False
+            self.goal_start_xy=None;self.stalled_cancel=False
+            self._publish_virtual()
             self.mapping_started=self.now();self.phase='WALL_MAPPING' if self.get_parameter('prior_enabled').value else 'MAPPING';self.publish_phase()
         self.running=running
+
+    def _robot_pose(self, stamp=None):
+        query_time = Time.from_msg(stamp) if stamp is not None and (stamp.sec or stamp.nanosec) else Time()
+        tr = self.tf.lookup_transform('map', 'base_link', query_time).transform
+        return (float(tr.translation.x), float(tr.translation.y), yaw_of(tr.rotation))
+
+    def _map_occupied(self, xy, outside=True):
+        if self.map is None:
+            return outside
+        m = self.map
+        o = m.info.origin
+        grid = np.asarray(m.data, dtype=np.int16).reshape(m.info.height, m.info.width)
+        origin = (o.position.x, o.position.y, yaw_of(o.orientation))
+        r, c = world_to_cell(float(xy[0]), float(xy[1]), origin, m.info.resolution)
+        if not (1 <= r < grid.shape[0] - 1 and 1 <= c < grid.shape[1] - 1):
+            return outside
+        return int((grid[r - 1:r + 2, c - 1:c + 2] >= 65).sum()) >= 3
+
+    def _publish_virtual(self):
+        pts = [(float(p[0]), float(p[1]), 0.1) for seg in self.bumps for p in seg]
+        pts += [(float(x), float(y), 0.1) for x, y in self.bumper_escape.hits]
+        pts += [(float(p[0]), float(p[1]), 0.1) for p in self.bump_walls.points()]
+        header = Header()
+        header.frame_id = 'map'
+        header.stamp = self.get_clock().now().to_msg()
+        self.virtual_pub.publish(point_cloud2.create_cloud_xyz32(header, pts or [(0.0, 0.0, -5.0)]))
+
+    def _trim_virtual_near_robot(self, pose, near=0.40, radius=0.45):
+        xy = np.asarray(pose[:2], float)
+        pts = [p[:2] for seg in self.bumps for p in seg]
+        pts += [p[:2] for p in self.bump_walls.points()]
+        if not pts:
+            return 0
+        d = np.hypot(*(np.asarray(pts, float) - xy).T)
+        if float(d.min()) >= near:
+            return 0
+        before = len(pts)
+        far = lambda p: math.hypot(p[0] - xy[0], p[1] - xy[1]) >= radius
+        self.bumps = [[p for p in seg if far(p)] for seg in self.bumps]
+        self.bumps = [seg for seg in self.bumps if seg]
+        for w in self.bump_walls.walls:
+            w['pts'] = [p for p in w['pts'] if far(p)]
+        after = sum(len(seg) for seg in self.bumps) + len(self.bump_walls.points())
+        self.planning_event('virtual_trim_near_robot', {
+            'x': round(float(xy[0]), 2), 'y': round(float(xy[1]), 2),
+            'nearest_m': round(float(d.min()), 2), 'removed': before - after,
+        })
+        self._publish_virtual()
+        return before - after
+
+    def _send_recovery(self, v=0.0, w=0.0):
+        msg = Twist()
+        msg.linear.x = float(v)
+        msg.angular.z = float(w)
+        self.recovery_cmd_pub.publish(msg)
+
+    def _bumper_pressed(self, now):
+        return bool(self._pressed_sectors) and (now - self._bumper_seen) <= 0.75
+
+    def _stop_bumper_action(self, reason):
+        self._send_recovery(0.0, 0.0)
+        if self.goal_handle or self.pending:
+            self._bumper_cancel_hold = True
+            self.collision_preempt = True
+            if self.goal_handle and not self.cancel_requested:
+                self.goal_handle.cancel_goal_async()
+                self.cancel_requested = True
+        if self.rec is not None:
+            self.rec['contact_interrupt'] = reason
+
+    def on_hazard(self, msg):
+        if not self.running or not self.collision_recovery_enabled:
+            return
+        now = self.now()
+        hazards = parse_hazards(msg.detections)
+        if hazards['backup_limited']:
+            self._backup_limited_at = now
+        sectors = set(hazards['bump_sectors'])
+        if hazards['cliff']:
+            sectors.add('cliff')
+        if hazards['stall']:
+            sectors.add('stall')
+        sectors = frozenset(sectors)
+        held = sectors == self._pressed_sectors and (now - self._bumper_seen) <= 0.75
+        self._pressed_sectors, self._bumper_seen = sectors, now
+        if not sectors or held:
+            return
+        self._stop_bumper_action('contact')
+        self.coverage_sweep = None
+        self.pending_small_goal = None
+        self.approach_replans = 0
+        self.approach_replan_goal = None
+        self.surface_route.clear()
+        if self.inspection_target is not None:
+            self.capture_retry[self.inspection_target] = now + 20.0
+            self.inspection_status('idle')
+            self.inspection_target = None
+            self.inspection_stage = ''
+        try:
+            pose = self._robot_pose()
+        except TransformException:
+            self._unlocated_bump = msg
+            return
+        self._unlocated_bump = None
+        self.last_bump = now
+        self._record_bump(msg, pose, now)
+
+    def _record_bump(self, msg, pose, now):
+        x, y, yaw = pose
+        pose_source = 'latest'
+        if getattr(msg, 'header', None) is not None and (msg.header.stamp.sec or msg.header.stamp.nanosec):
+            try:
+                x, y, yaw = self._robot_pose(msg.header.stamp)
+                pose_source = 'contact_stamp'
+            except TransformException:
+                pass
+        bearing = contact_bearing(msg.detections)
+        self._last_contact_bearing = bearing
+        contact_yaw = yaw + bearing
+        front, _radial, _rear, scan_t = self.scan_clearances
+        if (time.monotonic() - scan_t) > 1.5:
+            front = None
+        c, s_ = math.cos(contact_yaw), math.sin(contact_yaw)
+        hit = (x + BUMPER_OFFSET_M * c, y + BUMPER_OFFSET_M * s_)
+        self.bumper_escape.update((x, y))
+        radius = self.bumper_escape.record(hit)
+        open_front = front is not None and front > 0.6 and abs(bearing) < 0.35
+        half = 0.60 if open_front else 0.20
+        if open_front:
+            self.blocked.add_contact(hit)
+        seg = [(hit[0] - k * s_, hit[1] + k * c) for k in np.arange(-half, half + 1e-6, 0.05)]
+        self.bumps.append(seg)
+        self.planning_event('bumper_collision', {
+            'x': round(hit[0], 3), 'y': round(hit[1], 3),
+            'lidar_front': None if front is None else round(front, 2),
+            'wall_half_m': half, 'bearing_deg': round(math.degrees(bearing), 1),
+            'pose_source': pose_source, 'exclusion_m': radius,
+        })
+        if half > 0.30:
+            wall = self.bump_walls.add(
+                hit, contact_yaw, occupied=self._map_occupied,
+                trail=list(self.trail.points),
+                solid=lambda p: self._map_occupied(p, outside=False),
+            )
+            if wall is not None:
+                self.planning_event('bump_wall', {
+                    'p0': [round(float(v), 2) for v in wall['p0']],
+                    'p1': [round(float(v), 2) for v in wall['p1']],
+                    'length_m': round(wall['length'], 2), 'members': wall['members'],
+                })
+        if self.active_goal is not None and self.rec is None:
+            gx, gy = self.active_goal['x'], self.active_goal['y']
+            if math.hypot(gx - x, gy - y) <= 2.2 and (gx - x) * c + (gy - y) * s_ > 0.25:
+                r = self.blocked.add(
+                    (gx, gy), 'bumped', self.active_goal.get('reason', 'frontier'),
+                    trail=list(self.trail.points),
+                )
+                if r:
+                    self.planning_event('blocked_zone', {
+                        'x': round(gx, 3), 'y': round(gy, 3), 'reason': 'bumped',
+                        'kind': self.active_goal.get('reason', 'frontier'), 'radius_m': round(r, 2),
+                    })
+        self._publish_virtual()
+        if self.rec is None and self.bump_recoveries < 12:
+            self._start_recovery('bump', (x, y, yaw), now)
+
+    def on_plan(self, msg):
+        if (not self.running or not self.collision_recovery_enabled or not self.bumper_escape.hits
+                or self.cancel_requested or not (self.goal_handle or self.pending)
+                or self.active_goal is None or self.kind not in ('navigate', 'recovery')
+                or msg.header.frame_id != 'map' or not msg.poses):
+            return
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        if stamp and (stamp < self.action_started or not 0.0 <= (self.now() - stamp) <= 1.5):
+            return
+        points = [(p.pose.position.x, p.pose.position.y) for p in msg.poses]
+        goal_xy = (self.active_goal['x'], self.active_goal['y'])
+        if math.dist(points[-1], goal_xy) > 0.5:
+            return
+        try:
+            pose = self._robot_pose()
+        except TransformException:
+            return
+        self.bumper_escape.update(pose[:2])
+        if self.bumper_escape.hits and self.bumper_escape.path_conflict(points):
+            self.bumper_escape.rejected_goals.add(goal_xy)
+            self._stop_bumper_action('path')
+            self.coverage_sweep = None
+            self.planning_event('bumper_path_cancelled', {
+                'kind': self.kind, 'xy': [round(goal_xy[0], 3), round(goal_xy[1], 3)],
+            })
+
+    def is_goal_allowed(self, x, y, robot_xy=None):
+        if not self.collision_recovery_enabled:
+            return True
+        pt = (float(x), float(y))
+        if self.bumper_escape.hits and not self.bumper_escape.allowed([pt])[0]:
+            self.blocked.skipped += 1
+            return False
+        if self.blocked.blocks(pt):
+            self.blocked.skipped += 1
+            return False
+        if (self.blocked.contacts or self.blocked.failed_regions) and not self.blocked.approach_mask([pt], robot_xy)[0]:
+            self.blocked.skipped += 1
+            return False
+        if self.bump_walls.walls and self.bump_walls.beyond([pt])[0]:
+            self.blocked.skipped += 1
+            return False
+        return True
+
+    def _start_recovery(self, why, pose, now):
+        self.coverage_sweep = None
+        if why == 'bump':
+            self.bump_recoveries += 1
+        else:
+            self.stuck_recoveries += 1
+        if self.goal_handle and not self.cancel_requested:
+            self.collision_preempt = True
+            self.goal_handle.cancel_goal_async()
+            self.cancel_requested = True
+        wps = self.trail.back(pose[:2], 0.90)
+        self.rec = {
+            'phase': 'reverse',
+            'why': why,
+            't0': now,
+            'wps': wps,
+            'i': 0,
+            'start': (float(pose[0]), float(pose[1])),
+            'last_xy': (float(pose[0]), float(pose[1])),
+            'last_yaw': float(pose[2]),
+            'last_move': now,
+            'phase_t': now,
+            'sent': False,
+            'contact_bearing': self._last_contact_bearing,
+        }
+        if why != 'bump':
+            r = self.blocked.add(pose[:2], 'stuck', 'stuck')
+            if r:
+                self.planning_event('blocked_zone', {
+                    'x': round(pose[0], 3), 'y': round(pose[1], 3), 'reason': 'stuck', 'radius_m': round(r, 2),
+                })
+        self.planning_event('recovery_start', {
+            'why': why, 'n': self.bump_recoveries + self.stuck_recoveries,
+            'x': round(pose[0], 3), 'y': round(pose[1], 3),
+            'reverse_waypoints': len(wps), 'trail_m': round(self.trail.length(), 2),
+        })
+
+    def _recovery_tick(self):
+        if not self.running:
+            return
+        if self._unlocated_bump is not None or (self._bumper_cancel_hold and (self.goal_handle or self.pending)):
+            self._send_recovery(0.0, 0.0)
+            return
+        self._bumper_cancel_hold = False
+        r = self.rec
+        if r is None:
+            return
+        now = self.now()
+        try:
+            pose = self._robot_pose()
+        except TransformException:
+            self._send_recovery(0.0, 0.0)
+            return
+        self.bumper_escape.update(pose[:2])
+        interrupt = r.pop('contact_interrupt', None)
+        if interrupt:
+            if interrupt == 'path' and r.get('target_source') == 'trail':
+                r['prefer_spin'] = True
+            r.update(phase='retrace', phase_t=now, sent=False)
+            r.pop('nav_status', None)
+            self.planning_event('bumper_retrace_handoff', {'reason': interrupt})
+        if math.dist(pose[:2], r['last_xy']) > 0.03 or abs(math.remainder(pose[2] - r['last_yaw'], 2.0 * math.pi)) > 0.10:
+            r['last_xy'], r['last_yaw'], r['last_move'] = pose[:2], pose[2], now
+
+        _front, radial, rear, scan_t = self.scan_clearances
+        if (time.monotonic() - scan_t) > 1.5:
+            radial = rear = None
+
+        if r['phase'] == 'reverse':
+            wps = r['wps']
+            while r['i'] < len(wps) and math.dist(pose[:2], wps[r['i']]) < 0.08:
+                r['i'] += 1
+            moved = math.dist(pose[:2], r['start'])
+            roomy = radial is None or radial >= 0.30
+            rear_blocked = rear is not None and rear < 0.26
+            backup_limited = ((now - self._backup_limited_at) <= 1.0) and ((now - r['last_move']) > 0.4)
+            target_dist = 0.28 if r['why'] == 'bump' else 0.40
+            done = (
+                rear_blocked
+                or (now - r['phase_t']) > 10.0
+                or (now - r['last_move']) > 2.2
+                or backup_limited
+                or (moved >= target_dist and (r['why'] != 'bump' or self.bumper_escape.backed_clear()))
+                or (moved >= 0.42)
+            )
+            if not done:
+                tight = radial is not None and radial < 0.30
+                if wps and r['i'] < len(wps) and not tight:
+                    waypoint = wps[r['i']]
+                    v, w = reverse_command(pose, waypoint, v_max=0.08)
+                else:
+                    waypoint = (pose[0] - 0.12 * math.cos(pose[2]), pose[1] - 0.12 * math.sin(pose[2]))
+                    v, w = (-0.07, 0.0)
+                if self.bumper_escape.hits:
+                    rear_pt = (pose[0] - 0.10 * math.cos(pose[2]), pose[1] - 0.10 * math.sin(pose[2]))
+                    if self.bumper_escape.crosses(pose[:2], waypoint) or (v < 0.0 and self.bumper_escape.crosses(pose[:2], rear_pt)):
+                        self._send_recovery(0.0, 0.0)
+                        r['phase'], r['phase_t'] = 'retrace', now
+                        self.planning_event('bumper_retrace_handoff', {'reason': 'towards_contact'})
+                        return
+                self._send_recovery(v, w)
+                return
+            self._send_recovery(0.0, 0.0)
+            self.planning_event('recovery_reversed', {
+                'moved_m': round(moved, 2), 'sec': round(now - r['phase_t'], 1),
+                'radial': None if radial is None else round(radial, 2),
+                'rear_blocked': rear_blocked, 'backup_limit': backup_limited,
+            })
+            if r['why'] == 'bump' and moved >= 0.18 and roomy and self.bumper_escape.backed_clear():
+                self._end_recovery('backed_off', pose, now)
+                return
+            if backup_limited and moved < 0.15:
+                r['prefer_spin'] = True
+            r['phase'], r['phase_t'] = 'retrace', now
+            return
+
+        # Phase 2 ('retrace'): turn away or navigate back along safe breadcrumbs
+        if not r['sent']:
+            if self.goal_handle or self.pending:
+                if now - r['phase_t'] > 5.0:
+                    self._end_recovery('old_goal_not_cancelled', pose, now)
+                return
+            if self._bumper_pressed(now):
+                self._send_recovery(0.0, 0.0)
+                return
+            back = [] if r.get('prefer_spin') else self.trail.back(pose[:2], 1.40)
+            if self.bumper_escape.hits and back:
+                back = [p for p, ok in zip(back, self.bumper_escape.allowed(back)) if ok]
+            if back and math.dist(pose[:2], back[-1]) >= 0.45 and self.nav.server_is_ready():
+                target = back[-1]
+                r['target_source'] = 'trail'
+                r['target'] = (float(target[0]), float(target[1]))
+                yaw_out = math.atan2(target[1] - r['start'][1], target[0] - r['start'][0])
+                self.navigate({
+                    'x': float(target[0]), 'y': float(target[1]), 'yaw': yaw_out,
+                    'distance': math.dist(pose[:2], target), 'reason': 'collision_recovery',
+                }, kind='recovery')
+                r['sent'] = True
+                return
+            if self.spin.server_is_ready():
+                # Turn away from the bumped side (left hit -> turn right, right hit -> turn left).
+                turn = -1.25 if r.get('contact_bearing', 0.0) >= 0.0 else 1.25
+                g = Spin.Goal()
+                g.target_yaw = turn
+                g.time_allowance.sec = 10
+                r['target_source'] = 'spin_away'
+                self.planning_event('collision_spin_away', {'angle': round(turn, 2)})
+                self.send(self.spin, g, 'recovery_spin')
+                r['sent'] = True
+                return
+            self._end_recovery('no_recovery_action', pose, now)
+            return
+
+        if self.goal_handle or self.pending:
+            if now - self.action_started > 20.0:
+                if self.goal_handle and not self.cancel_requested:
+                    self.goal_handle.cancel_goal_async()
+                    self.cancel_requested = True
+            return
+        if r.get('target_source') == 'spin_away':
+            self._end_recovery('spun_away', pose, now)
+            return
+        nav_status = r.get('nav_status')
+        if nav_status != GoalStatus.STATUS_SUCCEEDED and self.bumper_escape.hits and r.get('target') is not None:
+            self.bumper_escape.rejected_goals.add(r['target'])
+            if not r.get('prefer_spin'):
+                if math.dist(pose[:2], r['start']) < 0.10 and (self.bumps or self.bump_walls.walls):
+                    self._trim_virtual_near_robot(pose)
+                r['prefer_spin'] = True
+                r['sent'] = False
+                r['phase_t'] = now
+                r.pop('nav_status', None)
+                return
+        outcome = 'retraced' if nav_status == GoalStatus.STATUS_SUCCEEDED else f'nav_status_{nav_status}'
+        self._end_recovery(outcome, pose, now)
+
+    def _end_recovery(self, outcome, pose, now):
+        r, self.rec = self.rec, None
+        self._send_recovery(0.0, 0.0)
+        self.stuck.reset(pose[:2], now)
+        self.view_hold_until = max(self.view_hold_until, now + 0.5)
+        self.planning_event('recovery_end', {
+            'outcome': outcome,
+            'moved_m': round(math.dist(pose[:2], r['start']), 2) if r else 0.0,
+            'sec': round(now - r['t0'], 1) if r else 0.0,
+        })
 
     def on_prior(self,msg):
         data=json.loads(msg.data)
@@ -170,7 +645,7 @@ class Explorer(Node):
         data=json.loads(msg.data)
         if not self.running or data.get('run_id')!=self.run_id or self.map is None:return
         age=self.now()-data['stamp']
-        if not 0.<=age<=.75:return
+        if not -.25<=age<=1.85:return
         pose=data['pose'];m=self.map;o=m.info.origin
         grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
         hits = visible_surfaces(
@@ -193,7 +668,7 @@ class Explorer(Node):
 
     def has_camera_arrival(self,goal):
         data=self.last_camera_evidence
-        if not data or not 0.<=self.now()-data['stamp']<=.75:return False
+        if not data or not -.25<=self.now()-data['stamp']<=1.85:return False
         x,y,yaw=data['pose']
         return (math.hypot(x-goal['x'],y-goal['y'])<.4 and
                 abs(math.atan2(math.sin(yaw-goal['yaw']),math.cos(yaw-goal['yaw'])))<.2)
@@ -214,6 +689,21 @@ class Explorer(Node):
         # 현재 관측을 먼저 사용한다. 저장된 힌트는 다시 관측할 후보이며
         # 새 촬영 증거나 마커 확정으로 사용하지 않는다.
         self.cues.sort(key=lambda m:self.now()-m.get('last_seen',0.))
+        cue_ids={m['id'] for m in self.cues}
+        self.verify_candidates=[]
+        for m in data['markers']:
+            if m.get('confirmed') or m.get('captured') or m['id'] in cue_ids:
+                continue
+            if not ('x' in m and 'y' in m and ('normal_x' in m or 'observer_xy' in m)):
+                continue
+            age=self.now()-m.get('last_seen',0.)
+            closest=float(m.get('closest_m',99.))
+            close_single=m['observations']==1 and closest<=3.5 and 0.<=age<=45.
+            multi_unconfirmed=m['observations']>=2 and 0.<=age<=180.
+            if close_single or multi_unconfirmed:
+                self.verify_candidates.append(m)
+        # 다회 관측된 실제 디코딩 ArUco 후보를 단발 오탐보다 먼저 검증한다.
+        self.verify_candidates.sort(key=lambda m:(-min(m.get('observations',1),5),m.get('closest_m',99.),self.now()-m.get('last_seen',0.)))
         self.update_marker_costs(positions)
 
     def on_capture_feedback(self,msg):
@@ -245,14 +735,19 @@ class Explorer(Node):
         pose=getattr(msg.feedback,'current_pose',None)
         if pose is not None and pose.header.frame_id=='map':
             self.last_robot_xy=(pose.pose.position.x,pose.pose.position.y)
-            if self.running:self.travel_history.update(*self.last_robot_xy)
+            if self.running:
+                self.travel_history.update(*self.last_robot_xy)
+                if self.collision_recovery_enabled and self.rec is None:
+                    self.trail.add(self.last_robot_xy)
+                    self.stuck.update(self.last_robot_xy, self.now())
+                    self.bumper_escape.update(self.last_robot_xy)
         if self.kind=='navigate' and self.progress is not None:
             distance=float(msg.feedback.distance_remaining)
             # Nav2는 첫 경로가 나오기 전에 남은 거리를 기본값 0으로 보낼 수 있다.
             if distance>0.:self.progress.update(distance,self.now())
 
     def send(self,client,goal,kind):
-        self.pending=True;self.kind=kind;self.action_started=self.now();self.cancel_requested=False;self.marker_preempt=False;self.progress=NavigationProgress(self.action_started)
+        self.pending=True;self.kind=kind;self.action_started=self.now();self.cancel_requested=False;self.marker_preempt=False;self.collision_preempt=False;self.stalled_cancel=False;self.progress=NavigationProgress(self.action_started)
         future=client.send_goal_async(goal,feedback_callback=self.feedback) if kind=='navigate' else client.send_goal_async(goal)
         future.add_done_callback(self.accepted)
 
@@ -276,14 +771,44 @@ class Explorer(Node):
         self.goal_handle.get_result_async().add_done_callback(self.finished)
 
     def finished(self,future):
-        succeeded=False
+        succeeded=False;status=None
         try:
-            result=future.result();succeeded=result.status==GoalStatus.STATUS_SUCCEEDED
-            self.get_logger().info(f'{self.kind}: status={result.status}, error={result.result.error_code}')
+            result=future.result();status=result.status;succeeded=status==GoalStatus.STATUS_SUCCEEDED
+            self.get_logger().info(f'{self.kind}: status={status}, error={result.result.error_code}')
         except Exception as exc:self.get_logger().warning(str(exc))
+        if self.kind in ('recovery', 'recovery_spin'):
+            if self.rec is not None:
+                if self.kind == 'recovery':
+                    self.rec['nav_status'] = status
+                else:
+                    self.rec['spin_done'] = True
+            self.goal_handle=None;self.kind=None;self.progress=None
+            return
         if self.kind=='navigate' and self.active_goal:
             p=self.active_goal
-            if not succeeded:self.surface_route.clear()
+            if succeeded:
+                self.instant_aborts = 0
+            else:
+                self.surface_route.clear()
+                if self.collision_recovery_enabled and not self.marker_preempt and not self.collision_preempt:
+                    moved = (math.dist(self.last_robot_xy, self.goal_start_xy)
+                             if self.last_robot_xy is not None and self.goal_start_xy is not None else 0.0)
+                    elapsed = self.now() - self.action_started
+                    self.blocked.fail_region((p['x'], p['y']))
+                    self.stuck.failed()
+                    if status == GoalStatus.STATUS_ABORTED or self.stalled_cancel:
+                        why = 'nav2_aborted' if status == GoalStatus.STATUS_ABORTED else 'no_progress'
+                        r = self.blocked.add((p['x'], p['y']), why, p.get('reason', 'frontier'),
+                                             trail=list(self.trail.points), progressed=moved >= 0.30)
+                        if r:
+                            self.planning_event('blocked_zone', {
+                                'x': round(p['x'], 3), 'y': round(p['y'], 3), 'reason': why,
+                                'kind': p.get('reason', 'frontier'), 'radius_m': round(r, 2),
+                            })
+                    if status == GoalStatus.STATUS_ABORTED and elapsed <= 4.0 and moved < 0.10:
+                        self.instant_aborts += 1
+                    else:
+                        self.instant_aborts = 0
             if succeeded and p.get('reason')=='search_frontier':
                 self.frontier_arrivals.append((p['x'],p['y'],p['gain']))
                 self.frontier_focus=(p['x'],p['y'])
@@ -311,6 +836,9 @@ class Explorer(Node):
                 self.planning_event('view_waiting_for_camera',p)
             elif not succeeded and p.get('search_view') and not self.marker_preempt:
                 self.failed_views.append((p['x'],p['y'],p['yaw'],self.now()))
+            if succeeded and p.get('verify_candidate'):
+                # 미확정 마커 후보 정면 도착 후 2초 정지 관측해 확정 또는 오탐 제거를 완료한다.
+                self.view_hold_until=max(self.view_hold_until,self.now()+2.)
             self.planning_event('result',dict(p,succeeded=succeeded))
         if self.kind=='sweep' and self.active_sweep is not None:
             sweep=self.active_sweep;self.active_sweep=None
@@ -321,11 +849,15 @@ class Explorer(Node):
         # 프런티어 이동이 끝나거나 실패·취소될 때마다 한 바퀴 돌 필요는 없다.
         if self.kind=='navigate' and self.inspection_target is not None:
             if succeeded:
+                self.approach_replan_goal = None
                 self.inspection_stage='capture';self.inspection_started=self.now();
                 if not self.capture_arrived:self.capture_arrived=self.now()
                 self.inspection_status('capture')
                 self.get_logger().info(f'Stopped for frontal RGB capture: marker {self.inspection_target}')
+            elif self.approach_replan_goal is not None and self.approach_replan_goal[0] == self.inspection_target:
+                self.inspection_stage = 'replan'
             else:
+                self.approach_replan_goal = None
                 self.capture_failed.add(self.inspection_target)
                 self.capture_failures[self.inspection_target]=self.capture_failures.get(self.inspection_target,0)+1
                 self.capture_retry[self.inspection_target]=self.now()+10.;self.inspection_status('idle')
@@ -341,13 +873,24 @@ class Explorer(Node):
         m=self.map;o=m.info.origin;grid=np.asarray(m.data,dtype=np.int16).reshape(m.info.height,m.info.width)
         for cue in cues:
             goal=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
-            if goal is not None:return {'marker_id':cue['id'],'goal':goal}
+            if goal is not None and self.is_goal_allowed(goal['x'], goal['y'], (t.x, t.y)):return {'marker_id':cue['id'],'goal':goal}
             self.capture_retry[cue['id']]=self.now()+5.
         return None
 
     def small_hint_goal(self, grid, resolution, origin, robot_xy):
         now = self.now()
         strong_ids = {cue['id'] for cue in self.cues}
+        for cand in self.verify_candidates:
+            mid = cand['id']
+            if mid in self.captured or mid in strong_ids or now < self.small_retry.get(mid, 0.):
+                continue
+            goal = marker_view_goal(grid, resolution, origin, robot_xy, cand,
+                                    self.get_parameter('clearance_radius').value)
+            if goal is None:
+                goal = marker_approach_goal(grid, resolution, origin, robot_xy, cand,
+                                            self.get_parameter('clearance_radius').value)
+            if goal is not None and self.is_goal_allowed(goal['x'], goal['y'], robot_xy):
+                return dict(goal, reason='small_marker_reobserve', marker_id=mid, verify_candidate=True)
         for hint in self.small_hints:
             mid = hint['id']
             if (mid in self.captured or mid in strong_ids or now < self.small_retry.get(mid,0.)
@@ -412,6 +955,36 @@ class Explorer(Node):
 
     def tick(self):
         if not self.running:return
+        if self.collision_recovery_enabled:
+            now_rec = self.now()
+            try:
+                pose_rec = self._robot_pose()
+            except TransformException:
+                pose_rec = None
+            if pose_rec is not None:
+                self.bumper_escape.update(pose_rec[:2])
+                if self._unlocated_bump is not None:
+                    msg_b, self._unlocated_bump = self._unlocated_bump, None
+                    self.last_bump = now_rec
+                    self._record_bump(msg_b, pose_rec, now_rec)
+                if self.rec is None:
+                    self.trail.add(pose_rec[:2])
+                    self.stuck.update(pose_rec[:2], now_rec)
+                    nav_since = self.action_started if (self.goal_handle or self.pending) and self.kind == 'navigate' else None
+                    why_stuck = self.stuck.stuck(now_rec, nav_since)
+                    if why_stuck and self.stuck_recoveries < 8 and self.trail.length() >= 0.30:
+                        self._start_recovery(why_stuck, pose_rec, now_rec)
+                    elif why_stuck:
+                        self.stuck.reset(pose_rec[:2], now_rec)
+                    if self.rec is None and self.instant_aborts >= 2:
+                        self.instant_aborts = 0
+                        self._trim_virtual_near_robot(pose_rec)
+                        if self.stuck_recoveries < 8 and self.trail.length() >= 0.30:
+                            self._start_recovery('start_blocked', pose_rec, now_rec)
+            if self._bumper_cancel_hold and (self.goal_handle or self.pending):
+                return
+            if self.rec is not None or self._bumper_pressed(now_rec):
+                return
         if self.pending_view is not None:
             p=self.pending_view
             if (self.has_camera_arrival(p) and self.last_camera_evidence['stamp']>=self.pending_view_since-.05):
@@ -426,7 +999,7 @@ class Explorer(Node):
             f=self.capture_feedback
             if (self.inspection_target not in self.captured and not self.capture_repositioned and
                     self.map is not None and f and f.get('id')==self.inspection_target and
-                    0<=self.now()-f['stamp']<.75 and 'view_geometry' in f and
+                    -.25<=self.now()-f['stamp']<1.85 and 'view_geometry' in f and
                     f['quality']['stationary_seconds']>=.75 and
                     abs(f['quality']['center_fraction'][0]-.5)<=.1 and
                     f['quality']['frontal_angle_deg']>15.):
@@ -441,7 +1014,7 @@ class Explorer(Node):
                     self.inspection_stage='approach';self.inspection_goal=p
                     self.inspection_status('approach')
                     self.planning_event('frontal_reposition',p);self.navigate(p);return
-            if (self.inspection_target not in self.captured and f and f.get('id')==self.inspection_target and 0<=self.now()-f['stamp']<.75
+            if (self.inspection_target not in self.captured and f and f.get('id')==self.inspection_target and -.25<=self.now()-f['stamp']<1.85
                 and self.alignment_attempts<2 and self.now()-self.inspection_started>.5 and self.now()-self.capture_arrived<10.
                 and abs(f['quality']['center_fraction'][0]-.5)>.06 and .025<abs(f['yaw_correction'])<.4):
                 x,y,yaw=f['robot_pose'];p={'x':x,'y':y,'yaw':yaw+f['yaw_correction'],'distance':0.,'reason':'visual_alignment'}
@@ -465,8 +1038,49 @@ class Explorer(Node):
             if preemption is not None:
                 self.planning_event('marker_preemption',preemption);self.marker_preempt=True
                 self.goal_handle.cancel_goal_async();self.cancel_requested=True
+        if (self.goal_handle and self.kind == 'navigate' and self.inspection_target is not None
+                and self.inspection_stage == 'approach' and not self.cancel_requested
+                and self.approach_replans < 2 and self.map is not None
+                and self.inspection_goal is not None
+                and self.now() - self.action_started >= 1.5):
+            cue = next((m for m in self.cues if m['id'] == self.inspection_target), None)
+            if (cue is not None and self.inspection_target not in self.captured
+                    and 'normal_x' in cue and 'normal_y' in cue
+                    and 0. <= self.now() - cue.get('last_seen', 0.) < 2.5
+                    and (cue.get('confirmed', False) or float(cue.get('closest_m', 99.)) <= 3.5)):
+                try:
+                    pos = self.tf.lookup_transform('map', 'base_link', Time()).transform.translation
+                except TransformException:
+                    pos = None
+                if pos is not None:
+                    m = self.map; o = m.info.origin
+                    grid = np.asarray(m.data, dtype=np.int16).reshape(m.info.height, m.info.width)
+                    new_goal = marker_view_goal(
+                        grid, m.info.resolution,
+                        (o.position.x, o.position.y, yaw_of(o.orientation)),
+                        (pos.x, pos.y), cue,
+                        self.get_parameter('clearance_radius').value,
+                    )
+                    if new_goal is not None and self.is_goal_allowed(new_goal['x'], new_goal['y'], (pos.x, pos.y)):
+                        old = self.inspection_goal
+                        pos_shift = math.hypot(new_goal['x'] - old['x'], new_goal['y'] - old['y'])
+                        yaw_shift = abs(math.atan2(math.sin(new_goal['yaw'] - old['yaw']), math.cos(new_goal['yaw'] - old['yaw'])))
+                        if pos_shift >= 0.70 or yaw_shift >= math.radians(45.):
+                            self.approach_replans += 1
+                            self.approach_replan_goal = (self.inspection_target, new_goal)
+                            self.marker_preempt = True
+                            self.planning_event('marker_approach_replan', {
+                                'marker_id': self.inspection_target,
+                                'old_goal': old,
+                                'new_goal': new_goal,
+                                'pos_shift_m': round(pos_shift, 2),
+                                'yaw_shift_deg': round(math.degrees(yaw_shift), 1),
+                                'attempt': self.approach_replans,
+                            })
+                            self.goal_handle.cancel_goal_async()
+                            self.cancel_requested = True
         if (self.goal_handle and self.kind=='navigate' and self.inspection_target is None
-                and not self.cancel_requested and self.pending_small_goal is None and self.small_hints and self.map is not None
+                and not self.cancel_requested and self.pending_small_goal is None and (self.small_hints or self.verify_candidates) and self.map is not None
                 and (self.active_goal or {}).get('reason')!='small_marker_reobserve'):
             try:
                 position=self.tf.lookup_transform('map','base_link',Time()).transform.translation
@@ -488,6 +1102,8 @@ class Explorer(Node):
                 scan_expired=self.kind in ('spin','sweep') and self.now()-self.action_started>45.
                 if stalled or scan_expired:
                     self.get_logger().warning(f'Cancelling {self.kind}: '+('no path progress' if stalled else 'scan timeout'))
+                    if stalled:
+                        self.stalled_cancel = True
                     self.goal_handle.cancel_goal_async();self.cancel_requested=True
             return
         if self.map is None or not self.nav.server_is_ready():return
@@ -519,6 +1135,9 @@ class Explorer(Node):
             radius=max(.20,self.get_parameter('clearance_radius').value-.07)
             local=footprint_cells(grid,m.info.resolution,cell,radius)
             if np.any(local>25):
+                if self.collision_recovery_enabled and self.stuck_recoveries < 8 and self.trail.length() >= 0.30:
+                    self._start_recovery('footprint_blocked', (t.x, t.y, robot_yaw), self.now())
+                    return
                 self.get_logger().warning('SLAM shows an obstacle inside the robot footprint. Check the area and reposition the robot before restarting.',throttle_duration_sec=10.)
                 return
             self.get_logger().warning('Current pose lacks a collision-safe escape; mapping is not complete.',throttle_duration_sec=10.)
@@ -546,19 +1165,68 @@ class Explorer(Node):
                 self.send(self.spin,g,'spin')
             return
         cell = seed
+        if self.approach_replan_goal is not None:
+            replan_id, replan_goal = self.approach_replan_goal
+            self.approach_replan_goal = None
+            p = None
+            if replan_id not in self.captured:
+                cue = next((m for m in self.cues if m['id'] == replan_id), None)
+                if cue is not None:
+                    cand = marker_view_goal(
+                        grid, m.info.resolution,
+                        (o.position.x, o.position.y, yaw_of(o.orientation)),
+                        (t.x, t.y), cue,
+                        self.get_parameter('clearance_radius').value,
+                    )
+                    if cand is not None and self.is_goal_allowed(cand['x'], cand['y'], (t.x, t.y)):
+                        p = cand
+                if (p is None and self.is_goal_allowed(replan_goal['x'], replan_goal['y'], (t.x, t.y))
+                        and self._cell_reachable(grid, m.info.resolution, origin, safe, cell, replan_goal['x'], replan_goal['y'])):
+                    p = dict(replan_goal, distance=math.hypot(replan_goal['x'] - t.x, replan_goal['y'] - t.y))
+            if p is not None:
+                self.inspection_target = replan_id
+                self.inspection_stage = 'approach'
+                self.inspection_goal = p
+                self.need_spin = False
+                self.inspection_status('approach')
+                self.inspected.append((p['x'], p['y']))
+                self.get_logger().info(f'Replanning marker {replan_id} front approach at ({p["x"]:.2f}, {p["y"]:.2f})')
+                self.navigate(p)
+                return
+            self.inspection_target = None
+            self.inspection_stage = ''
+            self.inspection_status('idle')
         for cue in available:
             p=marker_view_goal(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
-            if p is not None:
+            if p is not None and self.is_goal_allowed(p['x'], p['y'], (t.x, t.y)):
+                self.approach_replans=0;self.approach_replan_goal=None
                 self.capture_repositioned=False;self.inspection_target=cue['id'];self.inspection_stage='approach';self.inspection_goal=p;self.alignment_attempts=0;self.capture_arrived=0.
                 self.need_spin=False;self.inspection_status('approach')
                 self.inspected.append((p['x'],p['y']))
                 self.get_logger().info(f'Approaching marker {cue["id"]} front at ({p["x"]:.2f}, {p["y"]:.2f})')
                 self.navigate(p);return
             self.capture_retry[cue['id']]=self.now()+5.
+        for cue in available:
+            if self.now()<self.small_retry.get(cue['id'],0.):continue
+            step=marker_approach_goal(grid,m.info.resolution,origin,(t.x,t.y),cue,self.get_parameter('clearance_radius').value)
+            if step is not None and self.is_goal_allowed(step['x'], step['y'], (t.x, t.y)):
+                self.small_retry[cue['id']]=self.now()+12.
+                self.scan_after_goal=False
+                self.navigate(dict(step,reason='small_marker_reobserve',marker_id=cue['id'],verify_candidate=True))
+                return
+        pending = self.pending_small_goal
         self.pending_small_goal = None
         reobserve = self.small_hint_goal(grid,m.info.resolution,origin,(t.x,t.y))
+        if reobserve is None and pending is not None:
+            mid_pending = pending.get('marker_id')
+            if (mid_pending not in self.captured
+                    and self.now() >= self.small_retry.get(mid_pending, 0.)
+                    and self.is_goal_allowed(pending['x'], pending['y'], (t.x, t.y))
+                    and self._cell_reachable(grid, m.info.resolution, origin, safe, cell, pending['x'], pending['y'])):
+                reobserve = dict(pending, distance=math.hypot(pending['x'] - t.x, pending['y'] - t.y))
         if reobserve is not None:
-            self.small_retry[reobserve['marker_id']] = self.now()+15.
+            retry_delay = 12. if reobserve.get('intermediate_approach') else (45. if reobserve.get('verify_candidate') else 15.)
+            self.small_retry[reobserve['marker_id']] = self.now() + retry_delay
             if 'unread_point' in reobserve:
                 self.unread_checked.append(reobserve['unread_point'])
             self.scan_after_goal=False
@@ -578,7 +1246,7 @@ class Explorer(Node):
         now=self.now();cooldown=self.get_parameter('retry_cooldown').value
         idle_scan_interval=15. if self.drive_by_search else self.get_parameter('scan_interval').value
         self.visits=[v for v in self.visits if now-v[2]<cooldown]
-        raw_options=[p for p in options if p['distance']>.35]
+        raw_options=[p for p in options if p['distance']>.35 and self.is_goal_allowed(p['x'], p['y'], (t.x, t.y))]
         if self.phase=='WALL_MAPPING' and not self.prior_locked and self.mapping_started is not None and now-self.mapping_started>75.:
             self.phase='MAPPING';self.publish_phase();self.planning_event('prior_unavailable_fallback',{})
         if self.phase in ('MAPPING','WALL_MAPPING','INTERIOR_MAPPING'):
@@ -597,7 +1265,7 @@ class Explorer(Node):
                 for option in options:
                     d=float(tree.query([option['x'],option['y']])[0]);option['score']*=1.5 if d<1.8 else 1.;option['reason']='wall_scout'
                 options.sort(key=lambda p:p['score'],reverse=True)
-        options=[p for p in options if p['distance']>.35 and not any(math.hypot(p['x']-x,p['y']-y)<.7 for x,y,_ in self.visits)]
+        options=[p for p in options if p['distance']>.35 and not any(math.hypot(p['x']-x,p['y']-y)<.7 for x,y,_ in self.visits) and self.is_goal_allowed(p['x'], p['y'], (t.x, t.y))]
         # 카메라에서 추정한 부분 검출을 힌트로 사용한다. 시뮬레이터 정답 좌표는 읽지 않는다.
         views=inspection_goals(grid,m.info.resolution,(o.position.x,o.position.y,yaw_of(o.orientation)),(t.x,t.y),radius=self.get_parameter('clearance_radius').value) if self.cues else []
         cue_goals=[]
@@ -606,7 +1274,7 @@ class Explorer(Node):
             if cue['id'] in self.captured or now<self.capture_retry.get(cue['id'],0.):continue
             for view in views:
                 d=math.hypot(view['x']-cue['x'],view['y']-cue['y'])
-                if .6<d<1.4 and view['distance']>.3 and not any(math.hypot(view['x']-x,view['y']-y)<.6 for x,y,_ in self.visits):
+                if .6<d<1.4 and view['distance']>.3 and not any(math.hypot(view['x']-x,view['y']-y)<.6 for x,y,_ in self.visits) and self.is_goal_allowed(view['x'], view['y'], (t.x, t.y)):
                     candidate=dict(view);candidate['yaw']=math.atan2(cue['y']-view['y'],cue['x']-view['x']);cue_goals.append(candidate)
         frontier_fallback=options
         if self.phase=='SEARCHING':
@@ -636,6 +1304,8 @@ class Explorer(Node):
             reachable, _ = label(safe)
             def usable(view):
                 r,c=world_to_cell(view['x'],view['y'],origin,m.info.resolution)
+                if not self.is_goal_allowed(view['x'], view['y'], (t.x, t.y)):
+                    return False
                 if self.drive_by_search and (
                     math.hypot(view['x'] - t.x, view['y'] - t.y) < .45
                     or any(math.hypot(view['x'] - x, view['y'] - y) < .45
@@ -761,17 +1431,31 @@ class Explorer(Node):
             (self.output/'coverage_state.json').write_text(json.dumps(state,indent=2))
         except OSError as exc:self.get_logger().warning(f'Planning log could not be saved: {exc}')
 
-    def navigate(self,p):
+    def navigate(self,p,kind='navigate'):
         self.goal_sequence+=1;p=dict(p,goal_id=self.goal_sequence)
         p.setdefault('reason','marker_front' if self.inspection_target is not None else 'frontier')
-        self.active_goal=dict(p);self.planning_event('selected',p)
+        self.active_goal=dict(p);self.goal_start_xy=self.last_robot_xy;self.planning_event('selected',p)
         g=NavigateToPose.Goal()
-        g.behavior_tree=str(self.bt_directory/('navigate_inspect.xml' if self.inspection_target is not None or p.get('search_view') or p.get('reason')=='small_marker_reobserve' or self.scan_after_goal else 'navigate_transit.xml'))
+        use_inspect=(kind=='navigate' and (self.inspection_target is not None or p.get('search_view') or p.get('reason')=='small_marker_reobserve' or self.scan_after_goal))
+        g.behavior_tree=str(self.bt_directory/('navigate_inspect.xml' if use_inspect else 'navigate_transit.xml'))
         g.pose.header.frame_id='map';g.pose.header.stamp=self.get_clock().now().to_msg();g.pose.pose.position.x=p['x'];g.pose.pose.position.y=p['y'];g.pose.pose.orientation.z=math.sin(p['yaw']/2);g.pose.pose.orientation.w=math.cos(p['yaw']/2)
         self.get_logger().info(f'Navigation goal ({p["x"]:.2f}, {p["y"]:.2f}), distance {p["distance"]:.2f} m')
-        self.send(self.nav,g,'navigate')
+        self.send(self.nav,g,kind)
+
+    def _cell_reachable(self, grid, resolution, origin, safe, cell, x, y):
+        from scipy.ndimage import label
+        r, c = world_to_cell(x, y, origin, resolution)
+        if not (0 <= r < grid.shape[0] and 0 <= c < grid.shape[1] and safe[r, c]):
+            return False
+        reachable, _ = label(safe)
+        return bool(reachable[r, c] == reachable[cell])
 
     def close(self):
+        self.rec=None
+        self.pending_small_goal = None
+        self.approach_replans = 0
+        self.approach_replan_goal = None
+        self._send_recovery(0.0,0.0)
         if self.goal_handle:self.goal_handle.cancel_goal_async()
 
 

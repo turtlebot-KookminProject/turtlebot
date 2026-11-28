@@ -76,7 +76,8 @@ class WallPrior:
             dist,_=self.tree.query(live@R.T+t)
             return R,t,float(np.mean(dist<.18)),float(np.median(dist))
         R,t,inlier,median=refine(best);ambiguity=best[0]/max(second,1e-6);basis='heading_hint' if yaw_hint is not None else 'rotation_correlation'
-        if yaw_hint is None and ambiguity<1.03 and full_points is not None:
+        min_ambiguity=1.08 if yaw_hint is None else 1.03
+        if yaw_hint is None and ambiguity<min_ambiguity and full_points is not None:
             left,right,south,north=self.bounds;ref=self.points
             depth=np.minimum.reduce([abs(ref[:,0]-left),abs(ref[:,0]-right),abs(ref[:,1]-south),abs(ref[:,1]-north)])
             features=ref[depth>.15]
@@ -93,13 +94,24 @@ class WallPrior:
                     if len(choices)>=4:break
                 choices.sort(key=lambda x:x[0],reverse=True)
                 if len(choices)>1 and choices[0][0]>=.3 and choices[0][0]-choices[1][0]>=.15:
-                    support,R,t,inlier,median=choices[0];ambiguity=1.03+support-choices[1][0];basis='observed_wall_piers'
+                    support,R,t,inlier,median=choices[0];ambiguity=min_ambiguity+support-choices[1][0];basis='observed_wall_piers'
         yaw=math.atan2(R[1,0],R[0,0]);hint_ok=yaw_hint is None or abs(math.atan2(math.sin(yaw-yaw_hint),math.cos(yaw-yaw_hint)))<math.radians(15)
         left,right,south,north=self.bounds
         moved=live@R.T+t
         contained=float(np.mean((moved[:,0]>=left-.25)&(moved[:,0]<=right+.25)&(moved[:,1]>=south-.25)&(moved[:,1]<=north+.25)))
         origin_inside=left<t[0]<right and south<t[1]<north
-        return {'ok':bool(inlier>=.65 and median<=.1 and ambiguity>=1.03 and hint_ok and origin_inside and contained>=.85),'R':R.tolist(),'t':t.tolist(),'yaw':yaw,'inlier':inlier,'median_m':median,'ambiguity_ratio':ambiguity,'wall_cells':len(live),'axes':axes,'heading_hint_used':yaw_hint is not None,'ambiguity_basis':basis,'wall_points_inside_fraction':contained,'start_inside_room':bool(origin_inside)}
+        return {'ok':bool(inlier>=.65 and median<=.1 and ambiguity>=min_ambiguity and hint_ok and origin_inside and contained>=.85),'R':R.tolist(),'t':t.tolist(),'yaw':yaw,'inlier':inlier,'median_m':median,'ambiguity_ratio':ambiguity,'wall_cells':len(live),'axes':axes,'heading_hint_used':yaw_hint is not None,'ambiguity_basis':basis,'wall_points_inside_fraction':contained,'start_inside_room':bool(origin_inside)}
+
+    def evaluate(self,points,reg):
+        """Measure how well live wall points match the currently locked prior transform."""
+        live=thin(points)
+        if len(live)<30 or reg is None:return None
+        R=np.asarray(reg['R'],float);t=np.asarray(reg['t'],float)
+        moved=live@R.T+t
+        dist,_=self.tree.query(moved)
+        left,right,south,north=self.bounds
+        contained=float(np.mean((moved[:,0]>=left-.25)&(moved[:,0]<=right+.25)&(moved[:,1]>=south-.25)&(moved[:,1]<=north+.25)))
+        return {'wall_cells':len(live),'inlier':float(np.mean(dist<.18)),'median_m':float(np.median(dist)),'contained':contained}
 
     @staticmethod
     def agree(a,b):

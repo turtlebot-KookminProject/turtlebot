@@ -2,7 +2,7 @@
 import math
 import json,time
 from pathlib import Path
-from collections import defaultdict
+from collections import defaultdict, deque
 import cv2
 import numpy as np
 import rclpy
@@ -18,7 +18,7 @@ from message_filters import Subscriber,ApproximateTimeSynchronizer,TimeSynchroni
 from tf2_ros import Buffer,TransformListener,TransformException
 from .rgbd_input import compatible_depth_grid, registered_camera_frame
 from .core import depth_point,LandmarkTrack,rotation,same_marker_position
-from .inspection import surface_normal,capture_quality,save_capture
+from .inspection import surface_normal,pnp_surface_normal,quiet_zone_sides,marker_shape_valid,capture_quality,save_capture
 from .ros_utils import apply_tf,main_node
 
 
@@ -29,13 +29,13 @@ def unread_marker_boxes(gray):
     height, width = gray.shape
     for x, y, w, h, pixels in components[1:]:
         if not (3 <= min(w,h) <= 13 and max(w,h) <= 25 and
-                max(w,h) <= 3*min(w,h) and .48 <= pixels/(w*h) <= .96):
+                max(w,h) <= 1.8*min(w,h) and .48 <= pixels/(w*h) <= .96):
             continue
         if x<2 or y<2 or x+w+2>width or y+h+2>height:
             continue
         interior=gray[y+1:y+h-1,x+1:x+w-1]
         surround=dark[y-2:y+h+2,x-2:x+w+2].sum()-pixels
-        if interior.max() >= 105 and surround <= (w+h)/2:
+        if interior.max() >= 120 and surround <= (w+h)/2:
             yield int(x),int(y),int(w),int(h)
 
 
@@ -45,26 +45,34 @@ class MarkerDetector(Node):
         cv2.setNumThreads(1)
         defaults={'rgb_topic':'/rgbd_camera/image','depth_topic':'/rgbd_camera/depth_image',
                   'camera_info_topic':'/rgbd_camera/camera_info','map_frame':'map',
-                  'rgb_compressed':False,'rectify_registered_rgbd':False,'marker_backend':'opencv','min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0}
+                  'rgb_compressed':False,'rectify_registered_rgbd':False,'marker_backend':'nano','min_marker_side_px':11.0,'min_observations':3,'max_depth':8.0,'approach_distance':2.0,'enable_unread_hints':True}
         for k,v in defaults.items():self.declare_parameter(k,v)
         self.p=lambda k:self.get_parameter(k).value
         self.rectification_cache=None
         self.small_tracks={}
+        self.odom_hist=deque(maxlen=400)
         self.unread_tracks={}
         self.unread_sequence=0
         self.bridge=CvBridge();self.info=None;self.running=False;self.run_id=''
         self.approach_geometry={};self.feedback_last={};self.last_seen={};self.normals={};self.captures={};self.inspection={};self.request_received=0.;self.output=None;self.odom=None;self.stationary_since=None
         self.tracks=defaultdict(LandmarkTrack);self.last_stamp={};self.approached=set();self.confirmed=set()
+        self.miss_counts=defaultdict(int);self.last_miss_stamp={};self.near_obs_stamps=defaultdict(list)
         self.tf=Buffer();self.listener=TransformListener(self.tf,self)
         self.dictionary=cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
         self.parameters=cv2.aruco.DetectorParameters_create() if hasattr(cv2.aruco,'DetectorParameters_create') else cv2.aruco.DetectorParameters()
         self.parameters.errorCorrectionRate=0.0
+        self.parameters.cornerRefinementMethod=cv2.aruco.CORNER_REFINE_SUBPIX
+        self.parameters.adaptiveThreshWinSizeMin=3
+        self.parameters.adaptiveThreshWinSizeMax=33
+        self.parameters.adaptiveThreshWinSizeStep=6
         backend = self.p('marker_backend')
+        self.detect_frame_count=0
+        self.opencv_detector=cv2.aruco.ArucoDetector(self.dictionary,self.parameters) if hasattr(cv2.aruco,'ArucoDetector') else None
         if backend == 'nano':
             from .aruco_nano import ArucoNanoDetector
             self.detector = ArucoNanoDetector()
         elif backend == 'opencv':
-            self.detector=cv2.aruco.ArucoDetector(self.dictionary,self.parameters) if hasattr(cv2.aruco,'ArucoDetector') else None
+            self.detector=self.opencv_detector
         else:
             raise ValueError(f'Unknown marker backend: {backend}')
         self.get_logger().info(f'ArUco detector: {backend}')
@@ -92,7 +100,7 @@ class MarkerDetector(Node):
         self.last_camera_evidence=-float("inf")
         self.camera_pub=self.create_publisher(String,"camera/observations",10)
         self.frame_pipeline={'received':0,'processed':0,'tf_deferred':0,'tf_expired':0,'queue_skipped':0}
-        self.tf_retry_timer=self.create_timer(.02,self.retry_pending_frame)
+        self.tf_retry_timer=self.create_timer(.01,self.retry_pending_frame)
 
     def warn_once(self,key,message):
         if key not in self.warned:self.get_logger().warning(message);self.warned.add(key)
@@ -106,7 +114,7 @@ class MarkerDetector(Node):
             self.small_tracks.clear()
             self.unread_tracks.clear()
             self.unread_sequence=0
-            self.approach_geometry.clear();self.feedback_last.clear();self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.run_id=state['run_id']
+            self.approach_geometry.clear();self.feedback_last.clear();self.tracks.clear();self.last_stamp.clear();self.approached.clear();self.confirmed.clear();self.normals.clear();self.captures.clear();self.last_seen.clear();self.miss_counts.clear();self.last_miss_stamp.clear();self.near_obs_stamps.clear();self.run_id=state['run_id']
             if self.output is not None:
                 for path in (self.output/'captures').glob('marker_*.json'):
                     try:
@@ -121,20 +129,120 @@ class MarkerDetector(Node):
     def on_inspection(self,msg):
         self.inspection=json.loads(msg.data);self.request_received=time.monotonic()
 
+    def odom_at(self,stamp):
+        """영상 촬영 시각에 가장 가까운 odom. 카메라 전송 지연이 커도 같은 시점끼리 비교한다."""
+        best=self.odom
+        if self.odom_hist:
+            best=min(self.odom_hist,key=lambda m:abs(m.header.stamp.sec+m.header.stamp.nanosec*1e-9-stamp))
+        return best
+
     def on_odom(self,msg):
+        self.odom_hist.append(msg)
         self.odom=msg;t=msg.header.stamp.sec+msg.header.stamp.nanosec*1e-9
         v=msg.twist.twist
         if np.hypot(v.linear.x,v.linear.y)<.015 and abs(v.angular.z)<.03:
             if self.stationary_since is None:self.stationary_since=t
         else:self.stationary_since=None
 
+    def _drop_track(self, mid):
+        self.tracks.pop(mid, None)
+        self.normals.pop(mid, None)
+        self.approach_geometry.pop(mid, None)
+        self.last_seen.pop(mid, None)
+        self.last_stamp.pop(mid, None)
+        self.approached.discard(mid)
+        self.small_tracks.pop(mid, None)
+        self.miss_counts.pop(mid, None)
+        self.last_miss_stamp.pop(mid, None)
+        self.near_obs_stamps.pop(mid, None)
+
+    def prune_false_tracks(self, detected_ids, z, K, tf, stamp):
+        """근접 무차폐 시야에서 반복 미검출되거나 오래 방치된 미확정 단발 오탐 후보를 제거한다."""
+        for mid in detected_ids:
+            self.miss_counts.pop(mid, None)
+        candidates = [
+            mid for mid, history in list(self.tracks.items())
+            if history.samples and mid not in self.confirmed and mid not in self.captures and mid not in detected_ids
+        ]
+        if not candidates:
+            return
+        pruned = False
+        for mid in list(candidates):
+            history = self.tracks[mid]
+            if len(history) == 1 and stamp - self.last_seen.get(mid, stamp) > 45.:
+                self._drop_track(mid)
+                candidates.remove(mid)
+                pruned = True
+                self.get_logger().info(f'Pruned stale single-frame marker candidate {mid}')
+        if not candidates:
+            if pruned:
+                self.publish()
+            return
+        if self.odom is not None and abs(self.odom.twist.twist.angular.z) >= .35:
+            if pruned:
+                self.publish()
+            return
+        height, width = z.shape[:2]
+        q = tf.transform.rotation
+        t = tf.transform.translation
+        R_mc = rotation((q.x, q.y, q.z, q.w)).T
+        t_cm = np.array([t.x, t.y, t.z], float)
+        for mid in candidates:
+            history = self.tracks[mid]
+            if len(history) >= 5:
+                continue
+            front_xy = None
+            if mid in self.normals:
+                front_xy = np.asarray(self.normals[mid], float)
+            elif 'observer_xy' in self.approach_geometry.get(mid, {}):
+                front_xy = np.asarray(self.approach_geometry[mid]['observer_xy'], float) - history.point[:2]
+            if front_xy is not None:
+                fn = float(np.linalg.norm(front_xy))
+                cam_xy = t_cm[:2] - history.point[:2]
+                cn = float(np.linalg.norm(cam_xy))
+                if fn > 1e-3 and cn > 1e-3 and float(np.dot(front_xy / fn, cam_xy / cn)) <= 0.25:
+                    continue
+            p_cam = R_mc @ (history.point - t_cm)
+            depth_z = float(p_cam[2])
+            if not (.55 <= depth_z <= 2.6):
+                continue
+            u = K[0, 0] * p_cam[0] / depth_z + K[0, 2]
+            v = K[1, 1] * p_cam[1] / depth_z + K[1, 2]
+            if not (.10 * width <= u <= .90 * width and .10 * height <= v <= .90 * height):
+                continue
+            ui, vi = int(round(u)), int(round(v))
+            patch = z[max(0, vi - 2):min(height, vi + 3), max(0, ui - 2):min(width, ui + 3)]
+            valid = patch[np.isfinite(patch) & (patch > .15) & (patch < self.p('max_depth'))]
+            if valid.size and float(np.median(valid)) < depth_z - .20:
+                continue
+            if stamp - self.last_miss_stamp.get(mid, -1e10) < .20:
+                continue
+            self.last_miss_stamp[mid] = stamp
+            self.miss_counts[mid] += 1
+            if self.miss_counts[mid] >= 8:
+                self._drop_track(mid)
+                pruned = True
+                self.get_logger().info(f'Pruned unconfirmed marker {mid} after close-range negative observations')
+        if pruned:
+            self.publish()
+
     def maybe_capture(self, mid, image, rgb, polygon, point, normal, K):
         request = self.inspection
         if (self.output is None or mid not in self.confirmed or mid in self.captures
-                or normal is None or self.odom is None
+                or self.odom is None
                 or request.get('run_id') != self.run_id or request.get('id') != mid
                 or request.get('stage') != 'capture' or time.monotonic() - self.request_received > 1.5):
             return
+        normal_source = 'depth_or_pnp'
+        if normal is None:
+            normal = pnp_surface_normal(polygon, K)
+            normal_source = 'pnp'
+        if normal is None:
+            dist = float(np.linalg.norm(point))
+            if dist < 1e-6:
+                return
+            normal = -np.asarray(point, float) / dist
+            normal_source = 'camera_ray_fallback'
         height, width = image.shape[:2]
         corners = np.asarray(polygon).reshape(4, 2)
         if (not np.isfinite(corners).all() or np.any(corners < 0)
@@ -142,10 +250,11 @@ class MarkerDetector(Node):
             return
 
         stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec / 1e9
-        odom_stamp = self.odom.header.stamp.sec + self.odom.header.stamp.nanosec / 1e9
+        odom_msg = self.odom_at(stamp)
+        odom_stamp = odom_msg.header.stamp.sec + odom_msg.header.stamp.nanosec / 1e9
         if abs(odom_stamp - stamp) > .3 or stamp < request.get('not_before', 0.):
             return
-        twist = self.odom.twist.twist
+        twist = odom_msg.twist.twist
         stationary = 0. if self.stationary_since is None else max(0., stamp - self.stationary_since)
         okay, quality = capture_quality(corners, width, height, point, normal,
                                         np.hypot(twist.linear.x, twist.linear.y), twist.angular.z, stationary)
@@ -170,7 +279,7 @@ class MarkerDetector(Node):
             return
         metadata = {'run_id': self.run_id, 'id': mid, 'frame_id': 'map', 'image_stamp': stamp,
                     'camera_frame': self.info.header.frame_id or rgb.header.frame_id,
-                    'capture_policy': 'stationary_frontal_rgb',
+                    'capture_policy': 'stationary_frontal_rgb', 'normal_source': normal_source,
                     'marker_map_xyz': marker.tolist(), 'corners_px': corners.tolist(),
                     'camera_K': K.ravel().tolist(), 'quality': quality,
                     'navigation_goal': request.get('goal'),
@@ -229,8 +338,9 @@ class MarkerDetector(Node):
         """영상 디코딩과 RGB-D 정합을 확인하고 촬영 시각의 좌표 변환을 얻은 프레임만 관측 이력에 쓴다."""
         stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
         if stamp-self.last_camera_evidence<.25 or self.odom is None:return
-        odom_stamp=self.odom.header.stamp.sec+self.odom.header.stamp.nanosec*1e-9
-        speed=self.odom.twist.twist
+        odom_msg=self.odom_at(stamp)
+        odom_stamp=odom_msg.header.stamp.sec+odom_msg.header.stamp.nanosec*1e-9
+        speed=odom_msg.twist.twist
         if abs(stamp-odom_stamp)>.3 or abs(speed.angular.z)>.35:return
         valid=float(np.mean(np.isfinite(z)&(z>.15)&(z<self.p('max_depth'))))
         if valid<.2:return
@@ -346,13 +456,74 @@ class MarkerDetector(Node):
                     self.warn_once('unread_marker_log',str(exc))
 
     def confirm_track(self, mid, history):
-        if mid in self.confirmed or len(history)<self.p('min_observations') or mid not in self.approached:
+        min_obs=self.p('min_observations')
+        if mid in self.confirmed or len(history)<min_obs or mid not in self.approached:
+            return
+        stamps=self.near_obs_stamps.get(mid)
+        if stamps is not None and (len(stamps)<min_obs or stamps[-1]-stamps[0]<.40):
             return
         if any(other!=mid and other in self.tracks and len(self.tracks[other]) and
                same_marker_position(history.point,self.tracks[other].point)
                for other in self.confirmed):
             return
         self.confirmed.add(mid)
+
+    def _detect_opencv(self, gray):
+        if self.opencv_detector is not None:
+            return self.opencv_detector.detectMarkers(gray)
+        return cv2.aruco.detectMarkers(gray, self.dictionary, parameters=self.parameters)
+
+    def detect_markers(self, gray):
+        if self.p('marker_backend') != 'nano':
+            return self._detect_opencv(gray)
+        corners_1x, ids_1x, _ = self.detector.detectMarkers(gray)
+        merged_corners = []
+        merged_ids = []
+        seen_ids = set()
+        if ids_1x is not None:
+            for poly, raw_id in zip(corners_1x, ids_1x.flatten()):
+                mid = int(raw_id)
+                merged_corners.append(poly)
+                merged_ids.append(mid)
+                seen_ids.add(mid)
+        # 0.5x 축소는 Nano 고정 15px 필터가 놓치는 중간·근접 마커와 이동 블러를 보완한다.
+        h, w = gray.shape[:2]
+        if w >= 640 and h >= 360:
+            half = cv2.resize(gray, (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+            sx, sy = w / float(half.shape[1]), h / float(half.shape[0])
+            corners_half, ids_half, _ = self.detector.detectMarkers(half)
+            if ids_half is not None:
+                for poly, raw_id in zip(corners_half, ids_half.flatten()):
+                    mid = int(raw_id)
+                    if mid in seen_ids:
+                        continue
+                    scaled = np.asarray(poly, dtype=np.float32).copy()
+                    scaled[..., 0] *= sx
+                    scaled[..., 1] *= sy
+                    merged_corners.append(scaled)
+                    merged_ids.append(mid)
+                    seen_ids.add(mid)
+        self.detect_frame_count += 1
+        if not merged_ids:
+            slow_or_capture = (
+                self.inspection.get('stage') == 'capture'
+                or (self.odom is not None
+                    and abs(self.odom.twist.twist.angular.z) < 0.20
+                    and np.hypot(self.odom.twist.twist.linear.x, self.odom.twist.twist.linear.y) < 0.12)
+            )
+            if slow_or_capture or (self.detect_frame_count % 4 == 0):
+                c_cv, ids_cv, _ = self._detect_opencv(gray)
+                if ids_cv is not None:
+                    for poly, raw_id in zip(c_cv, ids_cv.flatten()):
+                        mid = int(raw_id)
+                        if mid in seen_ids:
+                            continue
+                        merged_corners.append(poly)
+                        merged_ids.append(mid)
+                        seen_ids.add(mid)
+        if not merged_ids:
+            return (), None, ()
+        return tuple(merged_corners), np.array(merged_ids, dtype=np.int32).reshape(-1, 1), ()
 
     def process_images(self,rgb,depth,tf):
         if not self.running or self.info is None:return
@@ -400,47 +571,81 @@ class MarkerDetector(Node):
                 z=cv2.remap(z,*maps,cv2.INTER_NEAREST,borderValue=float('nan'))
             gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
             try:
-                corners,ids,_=self.detector.detectMarkers(gray) if self.detector else cv2.aruco.detectMarkers(gray,self.dictionary,parameters=self.parameters)
+                corners,ids,_=self.detect_markers(gray)
             except RuntimeError as exc:
                 self.warn_once('marker_detection',str(exc))
                 return
             self.camera_evidence(rgb,z,K,tf)
             centers = [polygon.reshape(4,2).mean(axis=0) for polygon in corners]
             stamp = rgb.header.stamp.sec + rgb.header.stamp.nanosec/1e9
-            self.observe_unread_markers(gray,z,K,tf,stamp,centers)
-            if ids is None:return
-            for polygon,mid in zip(corners,ids.flatten()):
-                vertices=np.asarray(polygon).reshape(4,2)
-                edge = float(np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1)))
-                mid=int(mid);stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
+            if self.p('enable_unread_hints'):
+                self.observe_unread_markers(gray,z,K,tf,stamp,centers)
+            valid_pairs=[]
+            if ids is not None:
+                for polygon,raw_id in zip(corners,ids.flatten()):
+                    mid=int(raw_id)
+                    vertices=np.asarray(polygon).reshape(4,2)
+                    edge=float(np.min(np.linalg.norm(vertices-np.roll(vertices,1,axis=0),axis=1)))
+                    # 저엔트로피 ID(0: 내부 전체 흑, 1023: 내부 전체 백)는 의자·창틀 오탐이 잦아
+                    # 흰 여백 3변 이상·엄격한 정사각형 비율(1.5, 45~135°)을 유지하고,
+                    # 일반 ID는 주행 중 비스듬한 시야도 포착하도록 원근 비율(2.8, 30~150°)을 허용한다.
+                    low_entropy=mid in (0,1023)
+                    min_quiet=3 if low_entropy else 2
+                    max_ratio=1.5 if low_entropy else 2.8
+                    min_ang,max_ang=(45.,135.) if low_entropy else (30.,150.)
+                    if low_entropy and edge<max(14.,self.p('min_marker_side_px')):
+                        continue
+                    if not marker_shape_valid(vertices,max_side_ratio=max_ratio,min_angle_deg=min_ang,max_angle_deg=max_ang):
+                        continue
+                    if quiet_zone_sides(vertices,gray)<min_quiet:
+                        continue
+                    valid_pairs.append((polygon,mid,vertices,edge))
+            detected_ids={mid for _,mid,_,_ in valid_pairs}
+            self.prune_false_tracks(detected_ids,z,K,tf,stamp)
+            if not valid_pairs:return
+            debug_corners=[];debug_ids=[]
+            q_tf=tf.transform.rotation
+            R_cm=rotation((q_tf.x,q_tf.y,q_tf.z,q_tf.w))
+            for polygon,mid,vertices,edge in valid_pairs:
+                stamp=rgb.header.stamp.sec+rgb.header.stamp.nanosec*1e-9
                 if edge < self.p('min_marker_side_px'):
                     self.observe_small_marker(mid,vertices,edge,K,tf,stamp)
                     continue
                 self.small_tracks.pop(mid,None)
                 point=depth_point(z,polygon,K,max_depth=self.p('max_depth'))
                 if point is None:continue
-                self.last_seen[mid]=stamp
                 normal=surface_normal(z,polygon,K)
-                if stamp-self.last_stamp.get(mid,-1e10)<.15:continue
+                if normal is None:
+                    normal=pnp_surface_normal(polygon,K)
+                low_entropy=mid in (0,1023)
+                if normal is not None and not marker_shape_valid(
+                        vertices,normal=normal,R_cm=R_cm,
+                        max_side_ratio=1.5 if low_entropy else 2.8,
+                        min_angle_deg=45. if low_entropy else 30.,
+                        max_angle_deg=135. if low_entropy else 150.):
+                    continue
+                debug_corners.append(polygon);debug_ids.append(mid)
+                self.last_seen[mid]=stamp
+                if stamp-self.last_stamp.get(mid,-1e10)<.08:continue
                 mapped=apply_tf(point,tf);history=self.tracks[mid]
                 distance=float(np.linalg.norm(point))
                 accepted=history.observe(mapped,distance,stamp)
                 self.record_observation(mid,point,distance,stamp,tf,accepted,history)
                 if not accepted:
-                    # 지도 좌표 융합에서 제외한 관측도 기존 위치와 일치하면 촬영에 사용할 수 있다.
-                    if mid in self.confirmed and np.linalg.norm(mapped-history.point)<=.15:
+                    # 지도 좌표 융합에서 제외한 관측도 기존 위치와 근접하면 촬영에 사용할 수 있다.
+                    if mid in self.confirmed and np.linalg.norm(mapped-history.point)<=.30:
                         self.maybe_capture(mid,image,rgb,polygon,point,normal,K)
                     continue
                 if history.last_reset:
-                    self.confirmed.discard(mid);self.approached.discard(mid)
+                    self.confirmed.discard(mid);self.approached.discard(mid);self.near_obs_stamps.pop(mid,None)
                 if normal is not None:
-                    q=tf.transform.rotation;direction=rotation((q.x,q.y,q.z,q.w))@normal
+                    direction=R_cm@normal
                     if np.linalg.norm(direction[:2])>.5:self.normals[mid]=(direction[:2]/np.linalg.norm(direction[:2])).tolist()
                 self.last_stamp[mid]=stamp
                 try:
                     base=self.tf.lookup_transform('map','base_link',Time.from_msg(rgb.header.stamp)).transform
                     bq=base.rotation;byaw=float(np.arctan2(2*(bq.w*bq.z+bq.x*bq.y),1-2*(bq.y*bq.y+bq.z*bq.z)))
-                    tq=tf.transform.rotation;forward=rotation((tq.x,tq.y,tq.z,tq.w))@np.array([0.,0.,1.])
+                    forward=R_cm@np.array([0.,0.,1.])
                     camera_yaw=float(np.arctan2(forward[1],forward[0]));delta=np.array([tf.transform.translation.x-base.translation.x,tf.transform.translation.y-base.translation.y]);c,s=np.cos(byaw),np.sin(byaw)
                     self.approach_geometry[mid]={'camera_offset_xy':[float(c*delta[0]+s*delta[1]),float(-s*delta[0]+c*delta[1])],
                         'camera_yaw_offset':float(np.arctan2(np.sin(camera_yaw-byaw),np.cos(camera_yaw-byaw))),
@@ -448,11 +653,14 @@ class MarkerDetector(Node):
                         'last_short_edge_px':edge,'camera_height_m':float(tf.transform.translation.z),
                         'observer_xy':[float(tf.transform.translation.x),float(tf.transform.translation.y)]}
                 except TransformException:pass
-                if np.linalg.norm(point)<=self.p('approach_distance'):self.approached.add(mid)
+                if np.linalg.norm(point)<=self.p('approach_distance'):
+                    self.approached.add(mid)
+                    self.near_obs_stamps[mid].append(stamp)
                 self.confirm_track(mid,history)
                 self.maybe_capture(mid,image,rgb,polygon,point,normal,K)
-            if self.debug.get_subscription_count():
-                cv2.aruco.drawDetectedMarkers(image,corners,ids);out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
+            if self.debug.get_subscription_count() and debug_corners:
+                cv2.aruco.drawDetectedMarkers(image,debug_corners,np.array(debug_ids,dtype=np.int32).reshape(-1,1))
+                out=self.bridge.cv2_to_imgmsg(image,'bgr8');out.header=rgb.header;self.debug.publish(out)
         except TransformException:
             self.warn_once('tf','Waiting for image-time camera->map TF; dropping untransformable frames.')
         except (ValueError,cv2.error,CvBridgeError) as exc:self.get_logger().warning(str(exc))

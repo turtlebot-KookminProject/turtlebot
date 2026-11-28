@@ -80,3 +80,18 @@ def test_post_requires_token_and_same_origin(web):
     for token,origin in [('wrong',None),('test-token','http://evil.example')]:
         with pytest.raises(urllib.error.HTTPError) as e:post(base,'/api/record/start',token,origin)
         assert e.value.code==403
+
+
+def test_dashboard_always_draws_robot_trail_and_real_launch_tuning():
+    from pathlib import Path
+    pkg = Path(__file__).parents[1]
+    html = (pkg / 'web' / 'dashboard.html').read_text()
+    trail_idx = html.index("line(S.trail,'#60a5fa')")
+    overlay_idx = html.index("if($('overlays').checked)")
+    # Past robot trajectory must render outside the optional overlays toggle.
+    assert trail_idx < overlay_idx
+
+    launch_src = (pkg / 'launch' / 'stack.launch.py').read_text()
+    assert '0.36, 0.72, 0.70, 1.05, -0.10' in launch_src
+    assert "'enable_unread_hints':sim" in launch_src
+    assert "'marker_backend':'nano'" in launch_src

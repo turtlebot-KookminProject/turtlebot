@@ -26,7 +26,7 @@ controller_server:
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
     min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
+    failure_tolerance: 1.0
     progress_checker_plugins:
     - progress_checker
     goal_checker_plugins:
@@ -59,19 +59,19 @@ controller_server:
       use_velocity_scaled_lookahead_dist: true
       rotate_to_heading_angular_vel: 0.9
       rotate_to_heading_min_angle: 0.785
-      max_angular_accel: 1.0
+      max_angular_accel: 1.8
       transform_tolerance: 0.5
       min_approach_linear_velocity: 0.05
       approach_velocity_scaling_dist: 0.4
       use_regulated_linear_velocity_scaling: true
       regulated_linear_scaling_min_radius: 0.6
-      regulated_linear_scaling_min_speed: 0.12
+      regulated_linear_scaling_min_speed: 0.18
       use_cost_regulated_linear_velocity_scaling: true
       cost_scaling_dist: 0.3
       cost_scaling_gain: 1.0
       inflation_cost_scaling_factor: 3.0
       use_collision_detection: true
-      max_allowed_time_to_collision_up_to_carrot: 1.0
+      max_allowed_time_to_collision_up_to_carrot: 0.7
       use_rotate_to_heading: true
       allow_reversing: false
     enable_stamped_cmd_vel: false
@@ -90,7 +90,24 @@ local_costmap:
       robot_radius: 0.23
       plugins:
       - voxel_layer
+      - virtual_layer
       - inflation_layer
+      virtual_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        enabled: true
+        footprint_clearing_enabled: false
+        observation_sources: virtual
+        virtual:
+          topic: /mission/virtual_obstacles
+          data_type: PointCloud2
+          marking: true
+          clearing: false
+          min_obstacle_height: 0.0
+          max_obstacle_height: 2.0
+          obstacle_max_range: 200.0
+          obstacle_min_range: 0.0
+          expected_update_rate: 0.0
+          observation_persistence: 0.0
       inflation_layer:
         plugin: nav2_costmap_2d::InflationLayer
         cost_scaling_factor: 3.0
@@ -133,7 +150,24 @@ global_costmap:
       plugins:
       - static_layer
       - obstacle_layer
+      - virtual_layer
       - inflation_layer
+      virtual_layer:
+        plugin: nav2_costmap_2d::ObstacleLayer
+        enabled: true
+        footprint_clearing_enabled: false
+        observation_sources: virtual
+        virtual:
+          topic: /mission/virtual_obstacles
+          data_type: PointCloud2
+          marking: true
+          clearing: false
+          min_obstacle_height: 0.0
+          max_obstacle_height: 2.0
+          obstacle_max_range: 200.0
+          obstacle_min_range: 0.0
+          expected_update_rate: 0.0
+          observation_persistence: 0.0
       obstacle_layer:
         plugin: nav2_costmap_2d::ObstacleLayer
         enabled: true
@@ -214,7 +248,7 @@ behavior_server:
     simulate_ahead_time: 2.0
     max_rotational_vel: 0.8
     min_rotational_vel: 0.15
-    rotational_acc_lim: 3.2
+    rotational_acc_lim: 1.2
     enable_stamped_cmd_vel: false
     use_sim_time: true
 velocity_smoother:
@@ -232,13 +266,13 @@ velocity_smoother:
     - 0.0
     - -1.0
     max_accel:
-    - 0.5
+    - 0.6
     - 0.0
-    - 1.0
+    - 1.8
     max_decel:
-    - -0.8
+    - -0.9
     - 0.0
-    - -1.5
+    - -2.0
     odom_topic: odom
     odom_duration: 0.1
     deadband_velocity:
@@ -265,7 +299,7 @@ collision_monitor:
       type: polygon
       action_type: approach
       footprint_topic: /local_costmap/published_footprint
-      time_before_collision: 1.2
+      time_before_collision: 0.8
       simulation_time_step: 0.1
       min_points: 6
       visualize: false

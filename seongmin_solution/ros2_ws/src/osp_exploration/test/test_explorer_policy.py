@@ -322,3 +322,224 @@ def test_marker_without_surface_normal_can_preempt_using_observer(explorer):
     node.cues = [{'id': 42, 'x': 2., 'y': 1., 'observer_xy': [1., 1.], 'last_seen': 9.}]
     node.tick()
     node.goal_handle.cancel_goal_async.assert_called_once()
+
+
+def test_verify_candidates_schedule_close_single_and_far_multi_obs_without_polluting_cues(explorer):
+    import json
+    import numpy as np
+    from std_msgs.msg import String
+    node = explorer
+    node.run_id = 'test'
+    node.now = lambda: 20.
+    node.on_detections(String(data=json.dumps({'run_id': 'test', 'markers': [
+        {'id': 341, 'observations': 1, 'closest_m': 1.32, 'confirmed': False, 'captured': False,
+         'last_seen': 18., 'x': 2.3, 'y': 1.0, 'observer_xy': [1.0, 1.0]},
+        {'id': 7, 'observations': 3, 'closest_m': 7.27, 'confirmed': False, 'captured': False,
+         'last_seen': 12., 'x': 4.0, 'y': 1.0, 'observer_xy': [1.0, 1.0],
+         'covariance': (np.eye(3) * .8).tolist()},
+    ]})))
+    assert node.cues == []
+    assert [c['id'] for c in node.verify_candidates] == [7, 341]
+    grid = np.zeros((60, 60), np.int16)
+    g1 = node.small_hint_goal(grid, .1, (0., 0., 0.), (1.0, 1.0))
+    assert g1 is not None and g1['marker_id'] == 7 and g1['verify_candidate'] is True
+    # Arriving at a verification goal holds 2.0s so marker_detector can confirm or prune it.
+    node.kind = 'navigate'
+    node.active_goal = g1
+    done = Future()
+    done.set_result(SimpleNamespace(status=GoalStatus.STATUS_SUCCEEDED, result=SimpleNamespace(error_code=0)))
+    node.finished(done)
+    assert node.view_hold_until == 22.
+    # After putting 7 on cooldown, close single-shot candidate 341 is scheduled next.
+    node.small_retry[7] = 65.
+    g2 = node.small_hint_goal(grid, .1, (0., 0., 0.), (1.0, 1.0))
+    assert g2 is not None and g2['marker_id'] == 341 and g2['verify_candidate'] is True
+    # When marker 7 is surrounded by unknown (-1), intermediate approach still schedules movement toward it.
+    node.small_retry.clear()
+    partial = np.full((60, 100), -1, np.int16)
+    partial[5:55, 5:40] = 0  # Free only up to x=4.0m
+    node.verify_candidates = [{'id': 7, 'observations': 7, 'closest_m': 6.65, 'confirmed': False,
+                               'captured': False, 'last_seen': 12., 'x': 8.0, 'y': 2.0,
+                               'observer_xy': [1.0, 2.0], 'normal_x': -1., 'normal_y': 0.}]
+    g3 = node.small_hint_goal(partial, .1, (0., 0., 0.), (1.0, 2.0))
+    assert g3 is not None and g3['marker_id'] == 7 and g3['intermediate_approach'] is True and g3['x'] > 2.5
+
+
+def test_nav2_real_robot_spin_and_recovery_safeguards():
+    from pathlib import Path
+    import xml.etree.ElementTree as ET
+    import yaml
+    pkg = Path(__file__).parents[1]
+    cfg = pkg / 'config'
+    nav = yaml.safe_load((cfg / 'nav2.yaml').read_text())
+    assert nav['controller_server']['ros__parameters']['failure_tolerance'] == 1.0
+    fp = nav['controller_server']['ros__parameters']['FollowPath']
+    assert fp['max_allowed_time_to_collision_up_to_carrot'] == 0.7
+    assert fp['use_collision_detection'] is True
+    assert nav['collision_monitor']['ros__parameters']['FootprintApproach']['enabled'] is True
+    assert nav['local_costmap']['local_costmap']['ros__parameters']['virtual_layer']['enabled'] is True
+    assert nav['global_costmap']['global_costmap']['ros__parameters']['virtual_layer']['enabled'] is True
+    assert nav['behavior_server']['ros__parameters']['rotational_acc_lim'] == 1.2
+    launch_src = (pkg / 'launch' / 'stack.launch.py').read_text()
+    assert "'clearance_radius':max(.32,robot_radius+.07) if sim else robot_radius+.07" in launch_src
+    for name in ('navigate_transit.xml', 'navigate_inspect.xml'):
+        root = ET.parse(cfg / name).getroot()
+        assert root.find(".//RecoveryNode[@name='NavigateRecovery']").attrib['number_of_retries'] == '2'
+        assert root.find('.//Spin').attrib['spin_dist'] == '0.55'
+        assert root.find('.//Wait').attrib['wait_duration'] == '2.0'
+        assert root.find('.//BackUp').attrib['backup_speed'] == '0.10'
+
+
+def test_footprint_obstacle_triggers_recovery_with_trail_and_halts_without_trail(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+
+    # Reproduces ex010_r chair-leg geometry: obstacle cell at 0.15m beside robot makes seed=None.
+    node = explorer
+    node.running = True
+    node.phase = 'WALL_MAPPING'
+    node.nav = Mock()
+    node.nav.server_is_ready.return_value = True
+    node.spin = Mock()
+    node.spin.server_is_ready.return_value = False
+    node.send = Mock()
+    node.virtual_pub = Mock()
+    node.recovery_cmd_pub = Mock()
+    node.now = lambda: 20.
+    node.map = OccupancyGrid()
+    node.map.info.width = node.map.info.height = 80
+    node.map.info.resolution = .05
+    node.map.info.origin.orientation.w = 1.
+    data = [0 if (1 <= r < 79 and 1 <= c < 79) else -1 for r in range(80) for c in range(80)]
+    data[37 * 80 + 40] = 100
+    node.map.data = data
+
+    tf = TransformStamped()
+    tf.transform.translation.x = 2.025
+    tf.transform.translation.y = 2.025
+    tf.transform.rotation.w = 1.
+    node.tf = Mock()
+    node.tf.lookup_transform.return_value = tf
+
+    # 1. With breadcrumb trail >= 0.30m mid-run, footprint obstacle starts recovery instead of freezing.
+    for x in (1.4, 1.6, 1.8, 2.025):
+        node.trail.add((x, 2.025))
+    node.tick()
+    assert node.rec is not None and node.rec['why'] == 'footprint_blocked'
+
+    # 2. Without trail (< 0.30m) at startup, safety stop is preserved without sending nav goals.
+    node.rec = None
+    node.trail.clear()
+    node.send.reset_mock()
+    node.tick()
+    assert node.rec is None
+    node.send.assert_not_called()
+
+
+def test_pending_small_goal_retained_when_fresh_reobserve_is_empty(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+
+    node = explorer
+    node.running = True
+    node.phase = 'WALL_MAPPING'
+    node.nav = Mock()
+    node.nav.server_is_ready.return_value = True
+    node.spin = Mock()
+    node.spin.server_is_ready.return_value = False
+    node.send = Mock()
+    node.now = lambda: 10.
+    node.map = OccupancyGrid()
+    node.map.info.width = node.map.info.height = 60
+    node.map.info.resolution = .1
+    node.map.info.origin.orientation.w = 1.
+    node.map.data = [0] * 3600
+    tf = TransformStamped()
+    tf.transform.translation.x = tf.transform.translation.y = 2.0
+    tf.transform.rotation.w = 1.
+    node.tf = Mock()
+    node.tf.lookup_transform.return_value = tf
+
+    node.pending_small_goal = {
+        'x': 1.0, 'y': 2.0, 'yaw': 0.0, 'distance': 1.5,
+        'intermediate_approach': True, 'reason': 'small_marker_reobserve',
+        'marker_id': 42, 'verify_candidate': True,
+    }
+    node.tick()
+
+    assert node.active_goal is not None
+    assert node.active_goal['reason'] == 'small_marker_reobserve'
+    assert node.active_goal['marker_id'] == 42
+    assert (node.active_goal['x'], node.active_goal['y']) == (1.0, 2.0)
+    assert node.small_retry[42] == 22.
+
+
+def test_dynamic_frontal_approach_replan_flips_backside_goal_within_budget(explorer):
+    from nav_msgs.msg import OccupancyGrid
+    from geometry_msgs.msg import TransformStamped
+
+    node = explorer
+    node.running = True
+    node.phase = 'INTERIOR_MAPPING'
+    node.kind = 'navigate'
+    handle = Mock()
+    node.goal_handle = handle
+    node.nav = Mock()
+    node.nav.server_is_ready.return_value = True
+    node.spin = Mock()
+    node.spin.server_is_ready.return_value = False
+    node.send = Mock()
+    node.action_started = 0.
+    node.now = lambda: 2.0
+    node.map = OccupancyGrid()
+    node.map.info.width = node.map.info.height = 80
+    node.map.info.resolution = .1
+    node.map.info.origin.orientation.w = 1.
+    node.map.data = [0] * 6400
+    tf = TransformStamped()
+    tf.transform.translation.x = 5.0
+    tf.transform.translation.y = 1.2
+    tf.transform.rotation.w = 1.
+    node.tf = Mock()
+    node.tf.lookup_transform.return_value = tf
+
+    node.inspection_target = 7
+    node.inspection_stage = 'approach'
+    node.inspection_goal = {'x': 5.0, 'y': 4.2, 'yaw': -1.57, 'distance': 4.0}
+    node.cues = [{
+        'id': 7, 'x': 5.0, 'y': 3.0, 'normal_x': 0., 'normal_y': -1.,
+        'desired_camera_distance': 1.05, 'confirmed': True, 'captured': False,
+        'last_seen': 1.8, 'closest_m': 1.8,
+    }]
+
+    node.tick()
+    handle.cancel_goal_async.assert_called_once()
+    assert node.approach_replans == 1
+    assert node.approach_replan_goal is not None and node.approach_replan_goal[0] == 7
+    assert node.marker_preempt is True
+
+    done = Future()
+    done.set_result(SimpleNamespace(status=GoalStatus.STATUS_CANCELED, result=SimpleNamespace(error_code=0)))
+    node.finished(done)
+    assert 7 not in node.capture_failed
+    assert node.blocked.zones == []
+    assert node.inspection_target == 7
+    assert node.inspection_stage == 'replan'
+
+    node.now = lambda: 2.5
+    node.tick()
+    assert node.inspection_stage == 'approach'
+    assert node.inspection_goal is not None and node.inspection_goal['y'] < 2.2
+    assert node.active_goal['reason'] == 'marker_front'
+
+    # Cap at 2 replans: if approach_replans == 2, further flips do not cancel the active goal.
+    node.approach_replans = 2
+    node.goal_handle = Mock()
+    node.kind = 'navigate'
+    node.progress = NavigationProgress(2.5)
+    node.action_started = 2.5
+    node.cancel_requested = False
+    node.inspection_goal = {'x': 5.0, 'y': 4.2, 'yaw': -1.57, 'distance': 4.0}
+    node.now = lambda: 4.5
+    node.tick()
+    node.goal_handle.cancel_goal_async.assert_not_called()

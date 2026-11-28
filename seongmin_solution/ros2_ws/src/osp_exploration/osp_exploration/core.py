@@ -386,12 +386,18 @@ class LandmarkTrack:
             mahalanobis=float(delta@np.linalg.solve(self.covariance+noise,delta))
             if np.linalg.norm(delta)>.5 or mahalanobis>11.345:
                 if stamp is None or not math.isfinite(stamp):return False
+                # 미확정 단발 원거리 관측이 자리를 선점한 경우, 훨씬 가까운 일관된 2회 관측으로 즉시 재설정한다.
+                fast_closer=len(self.samples)==1 and distance<best*.75
+                max_gap=2.5 if fast_closer else 1.
+                max_jitter=.30 if fast_closer else .12
+                min_count=2 if fast_closer else 5
+                min_span=.25 if fast_closer else .8
                 if self.rejected and (stamp<=self.rejected[-1][2] or
-                    stamp-self.rejected[-1][2]>1. or np.linalg.norm(point-self.rejected[-1][0])>.12):
+                    stamp-self.rejected[-1][2]>max_gap or np.linalg.norm(point-self.rejected[-1][0])>max_jitter):
                     self.rejected.clear()
                 self.rejected.append((point.copy(),float(distance),float(stamp)))
-                if len(self.rejected)<5 or stamp-self.rejected[0][2]<.8:return False
-                # 일치하지 않는 위치가 몇 초간 일관되게 관측되면 다시 추정할 수 있어야 한다.
+                if len(self.rejected)<min_count or stamp-self.rejected[0][2]<min_span:return False
+                # 일치하지 않는 위치가 일관되게 관측되면 다시 추정할 수 있어야 한다.
                 # 관측 기록은 추정 세대별로 보존한다.
                 self.samples=deque(((p,d) for p,d,_ in self.rejected),maxlen=30)
                 self.rejected.clear();self.generation+=1;self.last_reset=True

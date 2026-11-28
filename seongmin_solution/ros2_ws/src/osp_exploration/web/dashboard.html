@@ -45,10 +45,10 @@ button.secondary,.download{background:#4b5563;color:white}
     <div class="map-tools">
       <label><input type="checkbox" id="global">전역 비용</label>
       <label><input type="checkbox" id="local">지역 비용</label>
-      <label><input type="checkbox" id="overlays">LiDAR·궤적·로봇 외곽</label><button id="fit" class="secondary">지도 맞춤</button>
+      <label><input type="checkbox" id="overlays">LiDAR·로봇 외곽</label><button id="fit" class="secondary">지도 맞춤</button>
     </div>
     <canvas id="canvas"></canvas>
-    <small>청록: 계획 경로 · 빨강: 로봇 · 주황: 가까운 LiDAR 반사 · 노랑: 관측 중 · 하늘: 확정 · 초록: 촬영 완료</small><br>
+    <small>파랑: 이동 궤적 · 청록: 계획 경로 · 빨강: 로봇 · 주황: 가까운 LiDAR 반사 · 노랑: 관측 중 · 하늘: 확정 · 초록: 촬영 완료</small><br>
     <small>휠 확대/축소 · 드래그 이동 · 클릭 좌표</small><br><small id="click"></small>
     <p id="explore"></p><small id="prior"></small>
     <h2>마커 기록</h2><table><thead><tr><th>ID</th><th>x (m)</th><th>y (m)</th><th>상태</th><th>관측</th><th>최근접</th></tr></thead><tbody id="markers"></tbody></table>
@@ -123,8 +123,8 @@ function draw(){
         }
         ctx.restore();
     }
+    line(S.trail,'#60a5fa');
     if($('overlays').checked){
-        line(S.trail,'#334e86');
         line(S.layers?.footprint,'#dc2626',true);
         ctx.fillStyle='#2563eb';
         for(const p of S.layers?.scan||[])ctx.fillRect(...P(...p),2,2);

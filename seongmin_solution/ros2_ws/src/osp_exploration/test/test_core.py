@@ -72,3 +72,13 @@ def test_landmark_preserves_near_views_and_accepts_closer_refinement():
     for _ in range(3):assert other.observe([-.76,2.8,.4],1.)
     assert len(other)==3 and np.allclose(other.point,[-.76,2.8,.4])
     assert not other.observe([4.,4.,.4],1.)
+
+
+def test_single_far_landmark_resets_quickly_on_consistent_closer_cluster():
+    from osp_exploration.core import LandmarkTrack
+    track=LandmarkTrack()
+    assert track.observe([6.2,0.7,0.2],5.86,3.0)
+    assert not track.observe([15.66,7.72,0.68],2.87,134.5)
+    assert track.observe([15.72,7.74,0.70],2.68,135.2)
+    assert track.last_reset and track.generation==1 and len(track)==2
+    assert np.allclose(track.point,[15.69,7.73,0.69],atol=.05)
