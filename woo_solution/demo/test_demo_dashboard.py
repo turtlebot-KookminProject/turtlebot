@@ -75,7 +75,7 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(state['budget'], dict(drive=6, scan=4, recovery=3, idle=7))
             self.assertEqual(state['measured'], [.23, 0.]); self.assertTrue(state['trail'])
             self.assertEqual(len(state['layers']['footprint']), 3)
-            self.render(state)
+            self.render(state, class_checks={'cam_frame': 'frame'})
             d.action('estop'); d.action('nonsense')
             rows = [json.loads(l) for l in Path(root, 'operator_events.jsonl').read_text().splitlines()]
             self.assertEqual([(r['event'], r['action'], r['source'], r['mission_state']) for r in rows],
@@ -512,7 +512,85 @@ class DashboardTest(unittest.TestCase):
             d.state()
             self.assertEqual(len(calls), after_go + 1)
 
-    def render(self, state, extra=None):
+    def test_page_readability_contract(self):
+        self.assertIn('--muted:#999999', PAGE)
+        self.assertIn('.tag.info{', PAGE)
+        self.assertRegex(PAGE, r'body\{[^}]*font-size:13\.5px')
+        self.assertRegex(PAGE, r'#explore\{[^}]*white-space:normal')
+        self.assertNotRegex(PAGE, r'#explore\{[^}]*text-overflow:ellipsis')
+        self.assertNotIn('grayscale', PAGE)
+        self.assertIn('function dots(', PAGE)
+        self.assertIn('dots(el_,6)', PAGE)
+        self.assertIn('dots(pct.toFixed(1),5)', PAGE)
+        self.assertIn('dots(camRate.toFixed(1),5)', PAGE)
+        self.assertIn('id="cam_frame"', PAGE)
+        self.assertIn('<div id="cand" class="candbar"></div>', PAGE)
+        self.assertIn('@media(max-width:1360px){.row4{grid-template-columns:1fr 1fr}}', PAGE)
+        self.assertNotIn('max-width:1280px', PAGE)
+        self.assertRegex(PAGE, r'\.ev b\{[^}]*flex-shrink:0')
+        self.assertRegex(PAGE, r'\.ev span\{[^}]*min-width:0;overflow-wrap:anywhere')
+        self.assertTrue(PAGE.split('<script>')[1].split('</script>')[0].endswith('poll();\n'))
+
+    def test_readability_js_regressions(self):
+        rclpy.init()
+        self.addCleanup(rclpy.shutdown)
+        with tempfile.TemporaryDirectory() as root:
+            d = Dashboard(root, '/synthetic/rgb')
+            self.addCleanup(d.destroy_node)
+            g = OccupancyGrid(); g.header.frame_id = 'map'
+            g.info.width = g.info.height = 4; g.info.resolution = .5
+            g.data = [100] + [0] * 15
+            d.on_map(g)
+            scan = LaserScan(header=Header(frame_id='map'), ranges=[1., float('inf')], range_max=3.)
+            for _ in range(3):
+                d.on_scan(scan)
+            odom = Odometry(); odom.twist.twist.linear.x = .23
+            with patch.object(d, 'pose_in_map', return_value=(1., 2., 0.)):
+                d.on_odom(odom)
+            d.on_plan(NavPath(header=g.header, poses=[PoseStamped(), PoseStamped()]))
+            d.on_camera(d.bridge.cv2_to_imgmsg(np.zeros((20, 30, 3), np.uint8), 'bgr8'))
+            d.on_debug(d.bridge.cv2_to_imgmsg(np.zeros((20, 30, 3), np.uint8), 'bgr8'))
+            target = dict(id=17, x=1., y=2., confirmed=True, observations=3, quality_observations=2, closest_m=1.35)
+            d.set('mission', dict(state='running', targets=[target], elapsed_sec=20, time_limit_sec=180))
+            d.set('guard', dict(utc=time.time(), blocked='bumper', active=True, command=[.2, 0], wheels=True, battery=.88, docked=False))
+            d.on_json('explore', String(data=json.dumps(dict(
+                goal=dict(x=1, y=2, yaw=0, kind='frontier'),
+                waypoints=[[0, 0, 0], [1, 2, 0]],
+                scan_sectors=[[-115.00005729577954, -59.000057295779555]],
+                scan_skipped=False,
+            ))))
+            d.on_json('candidates', String(data=json.dumps(dict(frame='map', candidates=[dict(id=42, x=1, y=2, score=.8, range=2, bearing=0, px=30)]))))
+            Path(root, 'run_args.json').write_text(json.dumps(dict(speed=.3, max_w=.7, targets=3)))
+            Path(root, 'perception_metrics.json').write_text(json.dumps(dict(
+                paired=11, candidates=5, observations=3, tf_failed=2, detector='mac_aruco_nano'
+            )))
+            events = [
+                dict(event='started', time=10.0),
+                dict(event='navigate', time=12.0, kind='explore', x=1.0, y=2.0),
+                dict(event='scan', time=18.0, angle_rad=1.5),
+                dict(event='recovery_start', time=22.0, why='stuck'),
+                dict(event='recovery_end', time=25.0, outcome='done', moved_m=0.4),
+                dict(event='target_confirmed', time=27.0, id=17, closest=1.35),
+            ]
+            Path(root, 'events.jsonl').write_text('\n'.join(json.dumps(e) for e in events))
+            state = d.state()
+            state['robot'] = [1, 2, 0]
+            self.assertTrue(state['aruco_active'])
+            self.assertEqual(state['perception']['tf_failed'], 2)
+            self.assertEqual(state['recent_events'][0]['event'], 'target_confirmed')
+            self.render(
+                state,
+                extra={
+                    'explore': '-115~-59°',
+                    'perc': 'var(--warn)',
+                    'events': 'var(--ok)',
+                    'cam_badge': 'ArUco 검출',
+                },
+                absent={'explore': '000057'},
+                class_checks={'cam_frame': 'frame aruco', 'cam_badge': 'tag ok'},
+            )
+
+    def render(self, state, extra=None, absent=None, class_checks=None):
         # Exercise the same async tick and draw as Firefox. A no-op canvas records draw calls.
         if state.get('map') is not None:
             self.assertNotIn('image_png', state['map'])
@@ -535,8 +613,18 @@ class DashboardTest(unittest.TestCase):
             assertions['eta'] = '60초'
         if extra:
             assertions.update(extra)
-        post = 'await tick();const expected=' + json.dumps(assertions) + ';' + """
+        post = (
+            'await tick();'
+            'const expected=' + json.dumps(assertions) + ';'
+            'const forbidden=' + json.dumps(absent or {}) + ';'
+            'const clsExpected=' + json.dumps(class_checks or {}) + ';'
+        ) + """
         for(const [k,v] of Object.entries(expected))if(!String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src).includes(v))throw Error(k);
+        for(const [k,v] of Object.entries(forbidden)){
+          const txt=String(nodes[k].innerHTML||nodes[k].textContent||nodes[k].src||'');
+          for(const item of (Array.isArray(v)?v:[v]))if(txt.includes(item))throw Error('unexpected:'+k+':'+item);
+        }
+        for(const [k,v] of Object.entries(clsExpected))if(nodes[k].className!==v)throw Error('class:'+k+':'+nodes[k].className);
         if(images.length!==1||images[0].src!=='/map.png?v='+data.map.version)throw Error('missing map');
         const camSrcBefore=nodes.cam.src;
         await tick();if(images.length!==1)throw Error('same pending image reloaded');
