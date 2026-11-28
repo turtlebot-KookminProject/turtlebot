@@ -31,7 +31,7 @@ from tf2_ros import Buffer, TransformListener, TransformException
 from visualization_msgs.msg import Marker, MarkerArray
 from osp_tb4.core import (frontier_goals, approach_goal, occupancy_to_pgm, transform_point,
                           coverage_goals, VisibilityPlanner, safe_grid, geodesic_field, world_to_cell,
-                          cells_to_world, line_of_sight,
+                          cells_to_world, line_of_sight, snap_target_to_surface,
                           MIN_CONFIRM_EDGE_PX, observation_standoff, needs_inspection, structure_viewpoints,
                           cauchy_irls_point, weighted_unit_normal)
 from osp_tb4.readiness import LifecycleReadiness
@@ -720,13 +720,21 @@ class Autopilot(Node):
         self.send(self.nav, goal, kind, timeout)
 
     def report(self, reason=None):
+        grid_data = self.grid_info() if self.map_msg is not None else None
         targets = []
         for mid, tr in sorted(self.tracks.items()):
             try:
                 p = self.tf_point(self.point_estimate(tr))
             except TransformException:
                 continue
-            targets.append(dict(id=mid, x=float(p[0]), y=float(p[1]), z=float(p[2]),
+            px, py = float(p[0]), float(p[1])
+            if not tr['confirmed'] and grid_data is not None:
+                grid, res, origin = grid_data
+                rr, cc = world_to_cell((px, py), res, origin)
+                if not (0 <= rr < grid.shape[0] and 0 <= cc < grid.shape[1]) or grid[rr, cc] < 0:
+                    snapped = snap_target_to_surface(grid, res, origin, (px, py), max_snap=1.0)
+                    px, py = float(snapped[0]), float(snapped[1])
+            targets.append(dict(id=mid, x=px, y=py, z=float(p[2]),
                                 confirmed=tr['confirmed'], observations=len(tr['points']), closest_m=tr['closest'],
                                 quality_observations=len(tr['quality_points']),
                                 odom_xyz=self.point_estimate(tr).tolist(),

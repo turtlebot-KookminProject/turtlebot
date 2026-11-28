@@ -42,13 +42,14 @@ def interior(free, res, clearance):
 
 
 def cost_mask(grid, res, origin, shape, other_res, other_origin, clearance):
-    """Treat unknown and inscribed/lethal costs as obstacles, including outside the raster."""
-    safe = interior((grid >= 0) & (grid < 65),res,clearance+max(0.,other_res-res)*.5)
-    rr,cc = np.indices(shape)
-    look = cell(world(np.stack((rr,cc),axis=-1),other_res,other_origin),res,origin)
-    r,c = look[...,0],look[...,1]
-    valid = (r>=0)&(c>=0)&(r<safe.shape[0])&(c<safe.shape[1])
-    valid[valid] = safe[r[valid],c[valid]]
+    """Treat unknown and inscribed/lethal costs as obstacles, without double-eroding inflation halos."""
+    lethal_clear = interior((grid >= 0) & (grid < 100), res, clearance + max(0., other_res - res) * .5)
+    safe = lethal_clear & (grid >= 0) & (grid < 99)
+    rr, cc = np.indices(shape)
+    look = cell(world(np.stack((rr, cc), axis=-1), other_res, other_origin), res, origin)
+    r, c = look[..., 0], look[..., 1]
+    valid = (r >= 0) & (c >= 0) & (r < safe.shape[0]) & (c < safe.shape[1])
+    valid[valid] = safe[r[valid], c[valid]]
     return valid
 
 

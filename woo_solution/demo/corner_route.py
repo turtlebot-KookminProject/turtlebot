@@ -22,10 +22,12 @@ def seconds(key):
 
 
 class CornerRoute:
-    def __init__(self,radius):
+    def __init__(self,radius,*,max_goals=MAX_GOALS,cooldown_s=30.):
         if not math.isfinite(radius) or not 0.<radius<=1.:
             raise ValueError("corner probes require the configured circular Nav2 footprint radius")
         self.clearance=max(.23,radius+.035)
+        self.max_goals=int(max_goals)
+        self.cooldown_s=float(cooldown_s)
         self.choice=self.active=self.waiting=None
         self.next_plan=-math.inf
         self.attempted=[]
@@ -39,7 +41,7 @@ class CornerRoute:
         self.stats={}
 
     def due(self,now,remaining,missing,has_frontier):
-        if self.active or missing<=0 or len(self.attempted)>=MAX_GOALS or remaining<=RESERVE+8. or now<self.next_plan:
+        if self.active or missing<=0 or len(self.attempted)>=self.max_goals or remaining<=RESERVE+8. or now<self.next_plan:
             return False
         self.next_plan=now+5.
         return True
@@ -152,6 +154,10 @@ class CornerRoute:
         return node._goal_mask(path,grid,res,origin,max(self.clearance,node.scan_clearance),
                                max(self.clearance,node.virtual_clearance),soft=True)
 
+    def _travel_allowed(self,node,path,grid,res,origin):
+        return node._goal_mask(path,grid,res,origin,self.clearance,
+                               max(self.clearance,node.virtual_clearance),soft=True)
+
     def _policy_mask(self,node,path,grid,res,origin):
         return np.all(self._path_allowed(node,path,grid,res,origin))
 
@@ -223,7 +229,7 @@ class CornerRoute:
         if mask is None:
             return False
         robot=node.robot()
-        if robot is None or not np.array_equal(cell(robot,res,origin),cell(p.path[0],res,origin)):
+        if robot is None or math.dist(tuple(map(float,robot[:2])), tuple(map(float,p.path[0][:2]))) > .30:
             return False
         rc=cell(p.path,res,origin)
         if np.any(rc<0) or np.any(rc>=grid.shape):
@@ -234,7 +240,7 @@ class CornerRoute:
     def dispatch(self,view,now):
         self.active=view
         self.attempted.append(self.plans[view.xy].center)
-        self.next_plan=now+view.seconds+30.
+        self.next_plan=now+view.seconds+self.cooldown_s
 
     def result(self,node,view,status,cancelled):
         self.waiting=view if status==4 and not cancelled else None

@@ -89,7 +89,7 @@ class BlockedZones:
     def add(self, xy, reason, kind="explore", trail=(), progressed=True):
         """Add a zone; returns its radius, or None when clipping leaves nothing."""
         if reason == "stuck":
-            if any(z_why == "stuck" and math.hypot(xy[0] - zx, xy[1] - zy) < 0.25
+            if any(z_why == "stuck" and math.hypot(xy[0] - zx, xy[1] - zy) < 0.50
                    for zx, zy, z_why, _ in self.zones):
                 return None
             r = self.stuck_radius

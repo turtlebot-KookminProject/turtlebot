@@ -70,4 +70,13 @@ class CollisionTest(unittest.TestCase):
             cm['plugins'].remove('raised_snapshot')
         self.assertEqual(on,off)
 
+    def test_global_costmap_omits_obstacle_layer_while_local_keeps_voxel(self):
+        cfg = nav_params(.306, .40, raised_costmap=True, adaptive_velocity=True)
+        gcm = cfg['global_costmap']['global_costmap']['ros__parameters']
+        lcm = cfg['local_costmap']['local_costmap']['ros__parameters']
+        self.assertNotIn('obstacle_layer', gcm['plugins'])
+        self.assertNotIn('obstacle_layer', gcm)
+        self.assertEqual(gcm['plugins'], ['static_layer', 'virtual_layer', 'raised_snapshot', 'inflation_layer'])
+        self.assertIn('voxel_layer', lcm['plugins'])
+
 if __name__=='__main__': unittest.main()

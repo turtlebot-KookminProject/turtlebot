@@ -473,35 +473,94 @@ def line_of_sight(grid, resolution, origin, start, target, endpoint_margin=.20):
     return bool(inside.all() and np.all((grid[row, col] >= 0)&(grid[row, col] < 65)))
 
 
+def snap_target_to_surface(grid, resolution, origin, target_xy, robot_xy=None, max_snap=1.0):
+    """Snap a noisy far-range target outside/behind a wall to the nearest mapped wall surface."""
+    target = np.asarray(target_xy, dtype=float)[:2]
+    r, c = world_to_cell(target, resolution, origin)
+    h, w = grid.shape
+    free = (grid >= 0) & (grid < 25)
+    if 0 <= r < h and 0 <= c < w:
+        val = int(grid[r, c])
+        if 0 <= val < 65:
+            return target
+        if val >= 65:
+            kr = max(1, int(math.ceil(0.15 / resolution)))
+            r0, r1 = max(0, r - kr), min(h, r + kr + 1)
+            c0, c1 = max(0, c - kr), min(w, c + kr + 1)
+            if free[r0:r1, c0:c1].any():
+                fr, fc = np.nonzero(free[r0:r1, c0:c1])
+                fxy = cells_to_world(fr + r0, fc + c0, resolution, origin)
+                if float(np.min(np.linalg.norm(fxy - target, axis=1))) <= 0.15:
+                    return target
+    rad = max(2, int(math.ceil(max_snap / resolution)))
+    r0, r1 = max(0, r - rad), min(h, r + rad + 1)
+    c0, c1 = max(0, c - rad), min(w, c + rad + 1)
+    if r0 >= r1 or c0 >= c1:
+        return target
+    sub = grid[r0:r1, c0:c1]
+    free_sub = (sub >= 0) & (sub < 25)
+    if not free_sub.any():
+        return target
+    occ_sub = sub >= 65
+    near_free = ndimage.maximum_filter(free_sub.astype(np.uint8), size=3) > 0
+    cand_rc = np.argwhere(occ_sub & near_free)
+    if not len(cand_rc):
+        cand_rc = np.argwhere(free_sub)
+    pts = cells_to_world(cand_rc[:, 0] + r0, cand_rc[:, 1] + c0, resolution, origin)
+    d = np.linalg.norm(pts - target, axis=1)
+    keep = d <= max_snap
+    if not np.any(keep):
+        return target
+    pts, d = pts[keep], d[keep]
+    score = d if robot_xy is None else d + 0.05 * np.linalg.norm(pts - np.asarray(robot_xy, float)[:2], axis=1)
+    return pts[int(np.argmin(score))]
+
+
 def approach_goal(grid, resolution, origin, robot_xy, target_xy, standoff=1.1,
                   require_visibility=False, surface_normal=None, view_bearing=0.):
     reachable = safe_grid(grid, resolution, robot_xy, origin)
     cells = np.argwhere(reachable)
     if len(cells) == 0:
         return None
-    # Prefer a visible-side point along the current viewing ray, allowing nearby alternatives.
-    robot, target = np.asarray(robot_xy), np.asarray(target_xy)
-    direction = robot-target if surface_normal is None else np.asarray(surface_normal, float).copy()
-    direction /= max(np.linalg.norm(direction), 1e-6)
-    cs,sn=math.cos(view_bearing),math.sin(view_bearing)
-    view_direction=np.array([[cs,-sn],[sn,cs]])@direction
-    desired = target + standoff*view_direction
+    # Snap a target behind a wall / outside the map onto the nearest mapped surface.
+    robot = np.asarray(robot_xy)
+    target = snap_target_to_surface(grid, resolution, origin, target_xy, robot_xy=robot, max_snap=1.0)
     points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
     distances = np.linalg.norm(points-target, axis=1)
-    good = (distances > .65) & (distances < 1.8)
-    if surface_normal is not None:
-        good &= ((points-target)@direction)/np.maximum(distances,1e-6)>.7
-    if not np.any(good):
+    good_base = (distances > .65) & (distances < 1.8)
+    if not np.any(good_base):
         return None
-    points = points[good]
-    score = np.linalg.norm(points-desired, axis=1) + .15*np.linalg.norm(points-robot, axis=1)
-    if not require_visibility:
-        return points[np.argmin(score)]
-    # Check a short list instead of raycasting every free cell.
-    for index in np.argsort(score)[:80]:
-        if line_of_sight(grid, resolution, origin, points[index], target):
-            return points[index]
-    return None
+
+    def pick(norm, brg):
+        direction = robot-target if norm is None else np.asarray(norm, float).copy()
+        direction /= max(np.linalg.norm(direction), 1e-6)
+        cs, sn = math.cos(brg), math.sin(brg)
+        view_direction = np.array([[cs, -sn], [sn, cs]])@direction
+        desired = target + standoff*view_direction
+        good = good_base if norm is None else good_base & (((points-target)@direction)/np.maximum(distances, 1e-6) > .7)
+        if not np.any(good):
+            return None
+        cand = points[good]
+        score = np.linalg.norm(cand-desired, axis=1) + .15*np.linalg.norm(cand-robot, axis=1)
+        if not require_visibility:
+            return cand[np.argmin(score)]
+        for index in np.argsort(score)[:80]:
+            pt = cand[index]
+            if line_of_sight(grid, resolution, origin, pt, target):
+                return pt
+            # If snapped onto an occupied wall cell, check sightline up to just in front of the wall.
+            d_pt = float(np.linalg.norm(target - pt))
+            if d_pt > .25:
+                step_back = min(d_pt * .5, max(.12, 2. * resolution))
+                aim = target - step_back * (target - pt) / d_pt
+                if line_of_sight(grid, resolution, origin, pt, aim, endpoint_margin=0.0):
+                    return pt
+        return None
+
+    chosen = pick(surface_normal, view_bearing)
+    if chosen is None and surface_normal is not None:
+        chosen = pick(None, 0.)
+    return chosen
 
 
 def occupancy_to_pgm(grid):

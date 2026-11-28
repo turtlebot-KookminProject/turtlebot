@@ -87,7 +87,7 @@ def crop_at(grid, start, radius):
     return grid[region], lo, region
 
 
-def outlines(raw, lo, res, origin, robot):
+def outlines(raw, lo, res, origin, robot, *, sense_radius=SENSE_RADIUS, max_objects=12):
     n, labels, stats, _ = cv2.connectedComponentsWithStats((raw >= 65).astype('uint8'), connectivity=4)
     eligible = []
     for label in range(1, n):
@@ -98,10 +98,11 @@ def outlines(raw, lo, res, origin, robot):
             continue
         center = tuple(world(lo + [y+(h-1)/2, x+(w-1)/2], res, origin))
         dist = math.dist(robot, center)
-        if dist <= SENSE_RADIUS:
-            eligible.append((dist, label, center))
+        if dist <= sense_radius:
+            is_box = area >= 12 and min(w, h) * res >= .20 and max(w, h) * res >= .25
+            eligible.append((not is_box, dist, label, center))
     faces = []
-    for _, label, center in sorted(eligible)[:8]:
+    for _, _, label, center in sorted(eligible)[:max_objects]:
         x, y, w, h, _ = stats[label]
         blob = (labels[y:y+h, x:x+w] == label).astype('uint8')
         contours, _ = cv2.findContours(blob, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -125,7 +126,7 @@ def outlines(raw, lo, res, origin, robot):
                     test = cell(np.asarray(target) + unit*max(.11, 2.1*res), res, origin)-lo
                     if np.all(test>=0) and np.all(test<raw.shape) and 0 <= raw[tuple(test)] < 25:
                         faces.append((target, center, math.remainder(normal, 2*math.pi), label))
-    return labels, faces, {label:center for _,label,center in eligible}
+    return labels, faces, {label:center for _, _, label, center in eligible}
 
 
 def first_hit(grid, go, target):
@@ -156,8 +157,10 @@ def first_hit(grid, go, target):
 
 
 class OutlineInspection(CornerRoute):
-    def __init__(self, radius):
-        super().__init__(radius)
+    def __init__(self, radius, *, max_goals=3, cooldown_s=30., max_path=MAX_PATH, sense_radius=SENSE_RADIUS):
+        super().__init__(radius, max_goals=max_goals, cooldown_s=cooldown_s)
+        self.max_path = float(max_path)
+        self.sense_radius = float(sense_radius)
         self.queue = []
         self.directions = []
         self.frame_model = None
@@ -198,8 +201,11 @@ class OutlineInspection(CornerRoute):
         start = cell(robot,res,origin)
         if np.any(start<0) or np.any(start>=grid.shape):
             return []
-        raw, lo, region = crop_at(grid, start, math.ceil((SENSE_RADIUS+1.)/res))
-        labels, faces, centers = outlines(raw,lo,res,origin,robot)
+        raw, lo, region = crop_at(grid, start, math.ceil((self.sense_radius+1.)/res))
+        if self.sense_radius == SENSE_RADIUS:
+            labels, faces, centers = outlines(raw,lo,res,origin,robot)
+        else:
+            labels, faces, centers = outlines(raw,lo,res,origin,robot,sense_radius=self.sense_radius)
         now = node.now()
         live = self._refresh(faces,now)
         # If a map update splits a polygon edge and its midpoint shifts, keep a
@@ -218,20 +224,46 @@ class OutlineInspection(CornerRoute):
             if label in centers and np.all(ids==label) and math.dist(centers[label],face.center)<.26:
                 live.append((face,label))
                 counts['retained_sides_revalidated'] += 1
+        end_filter = getattr(node, 'end_filter', None)
+        if end_filter is not None and live:
+            keep_ends = end_filter.allowed([f.center for f, _ in live], grid, res, origin, getattr(node, 'map_version', None))
+            dropped_ends = int((~keep_ends).sum())
+            if dropped_ends:
+                counts['end_strip_filtered'] += dropped_ends
+                live = [pair for pair, ok in zip(live, keep_ends) if ok]
         counts.update(current_sides=len(live), queued_sides=len(self.queue))
         if not live:
             return []
-        walk, wlo, ws = crop_at(grid,start, math.ceil((MAX_PATH+.6)/res))
+        walk, wlo, ws = crop_at(grid,start, math.ceil((self.max_path+.6)/res))
         traversable = safe[ws] & interior((walk>=0)&(walk<25),res,self.clearance)
-        steps = int(MAX_PATH/res)
+        steps = int(self.max_path/res)
         cells = np.argwhere(traversable)
-        nearby = cells[np.abs(cells-(start-wlo)).sum(axis=1) <= steps]
+        start_local = tuple(start-wlo)
+        nearby = cells[np.abs(cells-start_local).sum(axis=1) <= steps]
         if len(nearby):
-            traversable[tuple(nearby.T)] &= self._path_allowed(node,world(nearby+wlo,res,origin),grid,res,origin)
-        d = _distances(traversable,tuple(start-wlo),steps)
+            traversable[tuple(nearby.T)] &= self._travel_allowed(node,world(nearby+wlo,res,origin),grid,res,origin)
+        if not traversable[start_local]:
+            free_cells = np.argwhere(traversable)
+            if len(free_cells):
+                dists_m = np.linalg.norm(free_cells - np.array(start_local), axis=1) * res
+                best_i = int(np.argmin(dists_m))
+                if dists_m[best_i] <= .25:
+                    start_local = (int(free_cells[best_i, 0]), int(free_cells[best_i, 1]))
+                    counts['start_snapped'] += 1
+        d = _distances(traversable,start_local,steps)
         if d.max() < 1:
             counts['no_safe_travel'] += 1
             return []
+        box_labels = {}
+        for _, label in live:
+            if label not in box_labels:
+                ys, xs = np.nonzero(labels == label)
+                if len(ys) >= 12:
+                    bw, bh = (int(xs.max() - xs.min()) + 1) * res, (int(ys.max() - ys.min()) + 1) * res
+                    box_labels[label] = min(bw, bh) >= .20 and max(bw, bh) >= .25
+                else:
+                    box_labels[label] = False
+        leg_limit = MAX_LEG if self.max_path <= MAX_PATH else max(MAX_LEG, 1.2 * self.max_path / max(.05, node.travel_speed) + 12.)
         options = []
         for face,label in live:
             target = np.asarray(face.target)
@@ -280,15 +312,16 @@ class OutlineInspection(CornerRoute):
                     path_m = float(d[tuple(go)]*res)
                     seconds_needed = (1.2*path_m/max(.03,node.travel_speed) +
                                       abs(math.remainder(intended_yaw-yaw,2*math.pi))/max(.1,node.max_w)+2.+DWELL_CAP)
-                    if seconds_needed > MAX_LEG or seconds_needed+6.+RESERVE > remaining:
+                    if seconds_needed > leg_limit or seconds_needed+6.+RESERVE > remaining:
                         counts['time'] += 1
                         continue
                     side = round((intended_yaw+math.pi)/(math.pi/4))%8
                     tile = tuple(np.floor(np.asarray(actual)/.15).astype(int))
                     recalled = face.first < now-2.
+                    box_bonus = 2.5 if box_labels.get(label, False) else 0.
                     # Reward a new physical side and repeat availability after ordinary travel.
                     from_side = math.atan2(robot[1]-actual[1],robot[0]-actual[0])
-                    score = (1.-math.cos(normal-from_side) + .85*recalled
+                    score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus
                              - .16*path_m - .25*abs(gap-.79) - 1.5*((*tile,side) in self.seen))
                     options.append((float(score),tuple(xy),actual,face,normal,band,tuple(go),path_m,seconds_needed))
         allowed = tier_clear(node,robot,[p[1] for p in options])
@@ -318,6 +351,9 @@ class OutlineInspection(CornerRoute):
                     break
         return views
 
+    def _policy_mask(self,node,path,grid,res,origin):
+        return np.all(self._travel_allowed(node,path,grid,res,origin))
+
     def valid(self,node,view):
         if not super().valid(node,view):
             return False
@@ -327,8 +363,11 @@ class OutlineInspection(CornerRoute):
         grid,res,origin = node.grid_info()
         go, target = cell([view.xy,view.target],res,origin)
         if node.map_msg is not self.ranked_map:
-            raw,lo,_ = crop_at(grid,cell(robot,res,origin),math.ceil((SENSE_RADIUS+1.)/res))
-            labels,_,centers = outlines(raw,lo,res,origin,robot)
+            raw,lo,_ = crop_at(grid,cell(robot,res,origin),math.ceil((self.sense_radius+1.)/res))
+            if self.sense_radius == SENSE_RADIUS:
+                labels,_,centers = outlines(raw,lo,res,origin,robot)
+            else:
+                labels,_,centers = outlines(raw,lo,res,origin,robot,sense_radius=self.sense_radius)
             rc = target-lo
             if np.any(rc<0) or np.any(rc>=raw.shape):
                 return False

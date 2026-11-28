@@ -271,6 +271,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
 
     c = params("controller_server")
     c["controller_frequency"] = 20.0
+    c["failure_tolerance"] = 0.5
     c["general_goal_checker"].update(xy_goal_tolerance=GOAL_XY_TOLERANCE, yaw_goal_tolerance=GOAL_YAW_TOLERANCE)
     c["progress_checker"].update(required_movement_radius=0.08, movement_time_allowance=20.0)
     rpp = c["FollowPath"]
@@ -288,7 +289,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
         allow_reversing=False,
     )
     if adaptive_velocity and nav2_stack != "smac_mppi":
-        rot_angle = float(rotate_min_angle) if rotate_min_angle is not None else 0.785
+        rot_angle = float(rotate_min_angle) if rotate_min_angle is not None else 0.35
         if not math.isfinite(rot_angle) or not (0.2 <= rot_angle <= 1.57):
             raise ValueError("rotate_min_angle must be within 0.2-1.57 rad")
         rpp.update(
@@ -312,6 +313,11 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
 
     for name in ("local_costmap", "global_costmap"):
         _configure_costmap(params(name), robot_radius, cost_scaling, inflation_radius, virtual, raised_costmap)
+    # global_costmap uses SLAM /map (static_layer) + virtual_layer + raised_snapshot + inflation_layer;
+    # drop persistent LiDAR obstacle_layer accumulation that left phantom blobs across interior aisles.
+    gcm = params("global_costmap")
+    gcm["plugins"] = [pl for pl in gcm["plugins"] if pl != "obstacle_layer"]
+    gcm.pop("obstacle_layer", None)
 
     if scan_topic == "/demo/scan_walled":
         # The studio registration node republishes every SLAM grid, even before lock.

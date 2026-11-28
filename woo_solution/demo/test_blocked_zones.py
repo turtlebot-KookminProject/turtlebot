@@ -41,7 +41,7 @@ check("clipped 0.3 m short of the driven trail",
       abs(z.add((50.0, 0.0), "nav2_aborted", "explore", trail=[(51.5, 0.0)]) - 1.2) < 1e-9)
 check("goal on the trail -> no zone", z.add((60.0, 0.0), "nav2_aborted", "explore", trail=[(60.3, 0.0)]) is None)
 check("dead-end spot 0.8 m even on the trail", z.add((70.0, 0.0), "stuck", "stuck", trail=[(70.0, 0.0)]) == 0.8)
-check("duplicate stuck near same spot skipped", z.add((70.05, 0.0), "stuck", "stuck") is None and sum(1 for zz in z.zones if zz[2] == "stuck") == 1)
+check("duplicate stuck near same spot skipped (< 0.50 m)", z.add((70.35, 0.0), "stuck", "stuck") is None and sum(1 for zz in z.zones if zz[2] == "stuck") == 1)
 check("bumped radius capped to timeout_radius (1.0 m)", z.add((80.0, 0.0), "bumped", "coverage") == 1.0)
 
 def replay(path):

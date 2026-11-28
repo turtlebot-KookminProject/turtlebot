@@ -354,6 +354,37 @@ class OutlineTests(unittest.TestCase):
                 with patch.dict(os.environ,TB4_AUTOPILOT_PARAMS=json.dumps(flags)),self.assertRaises(ValueError):
                     build(dict(ctx,prior_room=prior))
 
+    def test_cost_mask_avoids_double_erosion_and_prioritizes_box_from_snapped_start(self):
+        from corner_probe import cost_mask
+        g = np.zeros((200, 200), np.int8)
+        g[96:104, 96:104] = 100   # 0.40 x 0.40 m solid interior box at (4.8..5.2, 4.8..5.2)
+        g[78:81, 60:62] = 100      # 0.10 x 0.15 m small chair leg near start
+        # Build realistic Nav2 costmap halo (99 within 0.15 m of 100 obstacles)
+        cost = g.copy()
+        for r0 in range(-3, 4):
+            for c0 in range(-3, 4):
+                if 0 < r0 * r0 + c0 * c0 <= 9:
+                    shifted = np.roll(np.roll(g == 100, r0, axis=0), c0, axis=1)
+                    cost[(shifted) & (cost < 99)] = 99
+        # Verify cost_mask keeps corridor outside 99 halo (>= 0.305 m from 100 obstacle) traversable without double-eroding
+        mask = cost_mask(cost, .05, (0., 0., 0.), g.shape, .05, (0., 0., 0.), .23)
+        self.assertFalse(mask[83, 61])  # inside 99 halo
+        self.assertTrue(mask[87, 61])   # 0.35 m from 100 (old double-erosion blocked up to row 89!)
+        n = setup(g, robot=(3.30, 4.05), origin=(0., 0., 0.), res=.05)
+        n.scan_clearance = 0.40  # field scan clearance must NOT block OutlineInspection BFS!
+        n.sweep_cost.data = cost.ravel()
+        # Robot starts 0.15 m from leg halo; snapped BFS + _travel_allowed finds box viewpoints!
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        self.assertTrue(views)
+        # First viewpoint targets the larger solid box around (5.0, 5.0), not the small leg
+        self.assertLess(math.dist(views[0].target, (5.0, 5.0)), 0.35)
+        self.assertTrue(r.valid(n, views[0]))
+        for i in range(4):
+            r.dispatch(views[0], 100. + 7. * i)
+            r.active = None
+        self.assertTrue(r.due(121. + views[0].seconds + 7., 400., 1, True))
 
 def extract(file,name,env):
     tree=ast.parse((HERE/file).read_text())

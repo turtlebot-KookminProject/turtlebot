@@ -20,8 +20,15 @@ class ContinuousMotionTests(unittest.TestCase):
     def test_nav_params_adaptive_velocity_opt_in(self):
         base = nav_params(0.306, 0.40)
         base_rpp = base["controller_server"]["ros__parameters"]["FollowPath"]
+        self.assertEqual(base["controller_server"]["ros__parameters"]["failure_tolerance"], 0.5)
         self.assertFalse(base_rpp.get("use_cost_regulated_linear_velocity_scaling", False))
         self.assertEqual(base_rpp.get("approach_velocity_scaling_dist"), 0.6)
+
+        adapt_default = nav_params(0.306, 0.40, cost_scaling=10.0, adaptive_velocity=True)
+        self.assertAlmostEqual(
+            adapt_default["controller_server"]["ros__parameters"]["FollowPath"]["rotate_to_heading_min_angle"],
+            0.35,
+        )
 
         adapt = nav_params(0.306, 0.40, cost_scaling=10.0, adaptive_velocity=True, rotate_min_angle=0.95)
         adapt_rpp = adapt["controller_server"]["ros__parameters"]["FollowPath"]

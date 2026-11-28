@@ -93,6 +93,26 @@ class MarkerPullSelectionTest(unittest.TestCase):
         self.candidates = [self.first, self.other]
         np.testing.assert_array_equal(self.select()[1], self.other)
 
+    def test_behind_wall_marker_snaps_to_surface_and_allows_approach(self):
+        from osp_tb4.core import approach_goal, snap_target_to_surface
+        grid = np.zeros((100, 100), dtype=np.int8)
+        grid[:, 50:53] = 100   # wall at x = 5.0..5.3 m
+        grid[:, 53:] = -1      # unknown behind wall (map out-of-bounds of room)
+        raw_target = (5.8, 3.0)  # 0.61 m behind wall (like ID 42 in 20261128_105738)
+        snapped = snap_target_to_surface(grid, 0.1, (0.0, 0.0, 0.0), raw_target, robot_xy=(2.5, 3.0))
+        self.assertLess(snapped[0], 5.3)
+        self.assertGreaterEqual(snapped[0], 4.9)
+        vp = approach_goal(grid, 0.1, (0.0, 0.0, 0.0), (2.5, 3.0), raw_target, standoff=1.4,
+                           require_visibility=True, surface_normal=np.array([-0.5, 0.86]))
+        self.assertIsNotNone(vp)
+        self.assertLess(vp[0], 4.9)
+
+    def test_three_frame_short_span_triggers_pull(self):
+        self.node.visits = object()
+        self.node.tracks = {42: dict(confirmed=False, points=[self.target], quality_points=[],
+                                     stamps=[100.0, 100.35, 100.75])}
+        self.assertEqual(self.select()[0], 42)
+
 
 if __name__ == "__main__":
     unittest.main()

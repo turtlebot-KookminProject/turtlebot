@@ -430,7 +430,7 @@ class BumperTests(unittest.TestCase):
         self.assertTrue(bz and bz[-1].kwargs.get('open_spot_plan_fail') is True)
 
     def test_blocked_spot_fast_abort_triggers_instant_abort(self):
-        for radial, code in ((0.25, 200), (0.75, 209)):
+        for radial, code in ((0.25, 200), (0.75, 205), (0.75, 209)):
             n = self._setup_result_node(radial=radial)
             future = SimpleNamespace(result=lambda code=code: SimpleNamespace(
                 status=6, result=SimpleNamespace(error_code=code)))
@@ -438,6 +438,61 @@ class BumperTests(unittest.TestCase):
                 n.result(future)
             self.assertEqual(n.instant_aborts, 1)
             self.assertEqual(len(n.blocked.zones), 0)
+
+    def test_small_shift_rpp_abort_far_from_goal_is_instant_abort(self):
+        for moved, radial, code in ((0.17, 0.25, 200), (0.06, 0.38, 104)):
+            n = self._setup_result_node(radial=radial)
+            n._pose = Mock(return_value=(moved, 0.0, 0.0))
+            n.action_start = 94.0
+            future = SimpleNamespace(result=lambda code=code: SimpleNamespace(
+                status=6, result=SimpleNamespace(error_code=code)))
+            with patch('autopilot_package.autopilot.Autopilot.result', return_value=None):
+                n.result(future)
+            self.assertEqual(n.instant_aborts, 1)
+            self.assertEqual(len(n.blocked.zones), 0)
+
+    def test_mid_transit_controller_abort_skips_far_blocked_zone(self):
+        n = self._setup_result_node(radial=0.35)
+        n._pose = Mock(return_value=(-4.0, 0.0, 0.0))
+        n.action_start = 79.5
+        future = SimpleNamespace(result=lambda: SimpleNamespace(
+            status=6, result=SimpleNamespace(error_code=104)))
+        with patch('autopilot_package.autopilot.Autopilot.result', return_value=None):
+            n.result(future)
+        self.assertEqual(n.instant_aborts, 0)
+        self.assertEqual(n.stuck.failures, 1)
+        self.assertEqual(len(n.blocked.zones), 0)
+        skipped = [c for c in n.event.call_args_list if c.args and c.args[0] == 'blocked_zone_skipped']
+        self.assertTrue(skipped and skipped[-1].kwargs.get('reason') == 'controller_mid_transit')
+
+    def test_start_blocked_recovery_adds_no_stuck_zone_while_repeated_failures_does(self):
+        from retrace import StuckMonitor
+        n = self.n
+        del n._start_recovery
+        n.blocked = BlockedZones()
+        n.trail = SimpleNamespace(back=Mock(return_value=[]), length=Mock(return_value=5.0))
+        n.stuck = StuckMonitor(0.30, 2, 20.0)
+        n.reverse_max = 0.4
+        n.recoveries = n.bump_recoveries = n.unblocks = 0
+        n._reset_idle_evidence = Mock()
+        n._end_furniture_dwell = Mock()
+        n._end_perimeter_dwell = Mock()
+        n._start_recovery('start_blocked', (1.0, 2.0, 0.0), 100.0)
+        self.assertEqual(len(n.blocked.zones), 0)
+        n._start_recovery('repeated_failures', (1.0, 2.0, 0.0), 110.0)
+        self.assertEqual(len(n.blocked.zones), 1)
+        self.assertEqual(n.blocked.zones[0][2], 'stuck')
+
+    def test_multi_sector_contact_debounce_keeps_bump_reverse_active(self):
+        n = self.n
+        n._on_hazard(hazard('bump_left'))
+        r = self.recovery('reverse')
+        r['wps'] = [(-1.0, 0.0)]
+        r['contact_interrupt'] = 'contact'
+        n.now.return_value = 99.1
+        n._recovery_tick()
+        self.assertEqual(r['phase'], 'reverse')
+        self.assertLess(n._send_recovery.call_args.args[0], 0)
 
     def test_watch_progress_allows_active_detour_and_cancels_when_stalled(self):
         from collections import deque
