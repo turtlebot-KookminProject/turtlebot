@@ -278,7 +278,7 @@ def setup(context):
                  "/imu", "/mouse", "/cmd_vel_unstamped", "/demo/nav_raw", "/rosout",
                  "/navigate_to_pose/_action/status", "/follow_path/_action/status",
                  "/compute_path_to_pose/_action/status"],
-            output="log", sigterm_timeout="5", sigkill_timeout="10"))
+            output="log", sigterm_timeout="12", sigkill_timeout="5"))
         actions.append(ExecuteProcess(
             cmd=[os.environ.get("TB4_DEMO_PYTHON", "python3"), str(HERE / "vm_telemetry.py"), str(run)],
             output="log"))

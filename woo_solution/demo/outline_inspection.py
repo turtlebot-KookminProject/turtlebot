@@ -74,7 +74,7 @@ def tier_clear(node, robot, goals):
 
 
 def path_tier_clear(node, paths):
-    """Check BFS path samples (excluding start when len > 1) against active raised obstacles."""
+    """Check BFS path samples against active raised obstacles, allowing outward departure from adjacent obstacles."""
     allowed = np.ones(len(paths), bool)
     tiers = node.tiers
     if not len(paths) or tiers is None or not tiers.clearance or (tiers.tier != 1 and not tiers.all_tiers):
@@ -88,22 +88,40 @@ def path_tier_clear(node, paths):
         return ~allowed
     if not len(obs):
         return allowed
-    r2 = radius**2
+    bound = max(radius, 0.12) + 1e-9
     for i, path in enumerate(paths):
         pts = np.asarray(path, float).reshape(-1, 2)
         if not len(pts) or not np.isfinite(pts).all():
             allowed[i] = False
             continue
-        check = pts[1:] if len(pts) > 1 else pts
-        lo = check.min(axis=0) - radius
-        hi = check.max(axis=0) + radius
+        lo = pts.min(axis=0) - bound
+        hi = pts.max(axis=0) + bound
         near = obs[(obs[:, 0] >= lo[0]) & (obs[:, 0] <= hi[0])
                    & (obs[:, 1] >= lo[1]) & (obs[:, 1] <= hi[1])]
         if not len(near):
             continue
-        diff = check[:, None, :] - near[None, :, :]
-        if np.any(np.einsum('ijk,ijk->ij', diff, diff) <= r2):
+        dists = np.linalg.norm(pts[:, None, :] - near[None, :, :], axis=2)
+        d0 = dists[0]
+        if np.any(d0 <= 0.12 + 1e-9) or np.any(dists[-1] <= radius):
             allowed[i] = False
+            continue
+        if len(pts) <= 2:
+            continue
+        far = d0 > radius
+        if np.any(far) and np.any(dists[1:, far] <= radius):
+            allowed[i] = False
+            continue
+        for j in np.flatnonzero(~far):
+            cleared = False
+            for s in range(1, len(pts) - 1):
+                ds = dists[s, j]
+                if ds > radius:
+                    cleared = True
+                elif cleared or ds <= dists[s - 1, j] + 0.015:
+                    allowed[i] = False
+                    break
+            if not allowed[i]:
+                break
     return allowed
 
 
@@ -375,8 +393,19 @@ class OutlineInspection(CornerRoute):
                     box_labels[label] = False
         leg_limit = MAX_LEG if self.max_path <= MAX_PATH else max(MAX_LEG, 1.2 * self.max_path / max(.05, node.travel_speed) + 12.)
         confirmed_pts = _confirmed_map_points(node)
+        inspected_centres = []
+        for c in (getattr(node, 'inspected_structures', None) or ()):
+            try:
+                xy_c = np.asarray(c, float)
+                if xy_c.ndim == 1 and xy_c.size >= 2 and np.isfinite(xy_c[:2]).all():
+                    inspected_centres.append(xy_c[:2])
+            except (TypeError, ValueError):
+                continue
         options = []
         for face,label in live:
+            if inspected_centres and any(math.dist(face.center, ic) < .70 for ic in inspected_centres):
+                counts['inspected_structure_skipped'] += 1
+                continue
             target = np.asarray(face.target)
             target_rc = cell(target,res,origin)-lo
             # The approximation's anchor must actually lie on this measured component.
@@ -441,6 +470,9 @@ class OutlineInspection(CornerRoute):
                     from_side = math.atan2(robot[1]-actual[1],robot[0]-actual[0])
                     score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus - confirmed_box_pen
                              - .16*path_m - .25*abs(gap-.79) - 1.5*((*tile,side) in self.seen))
+                    if confirmed_box_pen > 0. and score <= 0.:
+                        counts['confirmed_box_low_score'] += 1
+                        continue
                     options.append((float(score),tuple(xy),actual,face,normal,band,tuple(go),path_m,seconds_needed))
         if options:
             policy_ok = np.asarray(self._travel_allowed(node, [p[1] for p in options], grid, res, origin), bool)

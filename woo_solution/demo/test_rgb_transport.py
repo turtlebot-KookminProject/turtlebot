@@ -136,8 +136,10 @@ class DetectorTest(unittest.TestCase):
         self.assertEqual(node.metrics['candidates'], 1)
         node.bridge.imgmsg_to_cv2.assert_called_once_with(depth, desired_encoding='passthrough')
         self.ros.time.Time.from_msg.assert_called_once_with(rgb.header.stamp)
-        node.tf.lookup_transform.assert_called_once_with('odom', rgb.header.frame_id,
-                                                         self.ros.time.Time.from_msg.return_value)
+        self.ros.duration.Duration.assert_called_once_with(seconds=0.05)
+        node.tf.lookup_transform.assert_called_once_with(
+            'odom', rgb.header.frame_id, self.ros.time.Time.from_msg.return_value,
+            timeout=self.ros.duration.Duration.return_value)
         self.assertIs(node.debug.publish.call_args.args[0].header, rgb.header)
 
     def test_default_raw_subscription_defers_conversion(self):

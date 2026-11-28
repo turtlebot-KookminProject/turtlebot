@@ -635,6 +635,64 @@ class OutlineTests(unittest.TestCase):
         self.assertTrue(all(math.dist(v.target, confirmed_xy) >= 0.35 for v in box_a_views))
         self.assertLess(math.dist(views[0].region, (6.0, 5.0)), 0.35)
 
+    def test_path_tier_clear_adjacent_departure_and_veto_conditions(self):
+        g = np.zeros((160, 160), np.int8)
+        g[96:104, 96:104] = 100  # 0.40 x 0.40 m box around (5.0, 5.0)
+        n = setup(g.copy(), robot=(4.025, 5.025), origin=(0., 0., 0.), res=.05)
+        # Adjacent raised obstacle 0.18 m behind robot (west); radius = 0.25 + 0.10/sqrt(2) ~= 0.3207 m.
+        n.tiers, n.raised = tiers([(3.845, 5.025)])
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=3.5, sense_radius=6.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        self.assertTrue(views)
+        self.assertTrue(all(r.valid(n, v) and path_tier_clear(n, [r.plans[v.xy].path])[0] for v in views))
+
+        # Direct path_tier_clear checks: outward departure passes; non-outward, re-entry, endpoint collision fail.
+        outward = [(4.025, 5.025), (4.075, 5.025), (4.125, 5.025), (4.175, 5.025), (4.225, 5.025), (4.325, 5.025)]
+        tangential = [(4.025, 5.025), (4.025, 5.075), (4.075, 5.075), (4.175, 5.075), (4.275, 5.075)]
+        reentry = [(4.025, 5.025), (4.075, 5.025), (4.125, 5.025), (4.175, 5.025), (4.125, 5.025), (4.175, 5.025), (4.325, 5.025)]
+        end_inside = [(4.025, 5.025), (4.075, 5.025), (4.125, 5.025)]
+        self.assertTrue(path_tier_clear(n, [outward])[0])
+        self.assertFalse(path_tier_clear(n, [tangential])[0])
+        self.assertFalse(path_tier_clear(n, [reentry])[0])
+        self.assertFalse(path_tier_clear(n, [end_inside])[0])
+
+        # Far raised obstacle along path or at endpoint still rejects.
+        n.tiers, n.raised = tiers([(3.845, 5.025), (4.45, 5.025)])
+        self.assertFalse(path_tier_clear(n, [outward])[0])
+
+        # d0 <= 0.12 m rejects immediately in both path_tier_clear and rank().
+        for obs_x in (3.905, 3.925):
+            n.tiers, n.raised = tiers([(obs_x, 5.025)])
+            self.assertFalse(path_tier_clear(n, [outward])[0])
+            self.assertEqual(rank(n, r), [])
+
+    def test_inspected_structures_and_low_score_confirmed_box_skipped(self):
+        # (1) inspected_structures within 0.70 m skips Box A cleanly while keeping Box B.
+        g = np.zeros((160, 160), np.int8)
+        g[96:104, 76:84] = 100   # Box A near (4.0, 5.0)
+        g[96:104, 116:124] = 100 # Box B near (6.0, 5.0)
+        n = setup(g, robot=(5.0, 4.1), origin=(0., 0., 0.), res=.05)
+        n.inspected_structures = [np.array([4.0, 5.0]), np.array([float('nan'), 1.0])]
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=4.5, sense_radius=6.0)
+        inputs(n, r, 100.)
+        views = rank(n, r, yaw=math.pi / 2)
+        self.assertTrue(views)
+        self.assertGreater(r.stats['corner_diag']['counts'].get('inspected_structure_skipped', 0), 0)
+        self.assertTrue(all(math.dist(v.region, (4.0, 5.0)) >= 0.70 for v in views))
+        self.assertTrue(all(math.dist(v.region, (6.0, 5.0)) < 0.35 for v in views))
+
+        # (2) Penalized confirmed box with negative/non-positive score is skipped cleanly.
+        g2 = np.zeros((160, 160), np.int8)
+        g2[46:54, 96:104] = 100  # Box near (5.0, 2.5)
+        n2 = setup(g2, robot=(5.0, 4.2), origin=(0., 0., 0.), res=.05)
+        n2.tracks = {7: {'confirmed': True, 'points': [np.array([5.0, 2.325, 0.2])]}}
+        r2 = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=1.8, sense_radius=6.0)
+        inputs(n2, r2, 100.)
+        views2 = rank(n2, r2, yaw=-math.pi / 2)
+        self.assertEqual(views2, [])
+        self.assertGreater(r2.stats['corner_diag']['counts'].get('confirmed_box_low_score', 0), 0)
+
 def extract(file,name,env):
     tree=ast.parse((HERE/file).read_text())
     fn=next(f for f in ast.walk(tree) if isinstance(f,ast.FunctionDef) and f.name==name)

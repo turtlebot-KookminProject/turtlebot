@@ -2,6 +2,7 @@
 from collections import deque
 from pathlib import Path
 from threading import Lock
+import importlib
 import json
 import time
 import cv2
@@ -54,6 +55,7 @@ class ArucoDepth(Node):
         self.bridge = CvBridge()
         self.pairs = ExactPairBuffer(limit=10)
         self.metrics=dict(rgb_received=0,depth_received=0,paired=0,tf_failed=0,
+                          tf_fallback_ok=0,
                           candidates=0,observations=0,provisional=0,
                           rgb_width=None,rgb_height=None,depth_width=None,depth_height=None,
                           rgb_decode_failed=0)
@@ -186,6 +188,47 @@ class ArucoDepth(Node):
                 msg.vector.x, msg.vector.y, msg.vector.z = map(float, ray)
                 self.weak_cue_pub.publish(msg)
 
+    def _lookup_camera_tf(self, header, timestamp):
+        stamp = rclpy.time.Time.from_msg(header.stamp)
+        if not hasattr(rclpy, 'duration'):
+            try:
+                importlib.import_module('rclpy.duration')
+            except ImportError:
+                pass
+        duration_cls = getattr(getattr(rclpy, 'duration', None), 'Duration', None)
+        kwargs = {'timeout': duration_cls(seconds=0.05)} if duration_cls is not None else {}
+        try:
+            try:
+                return self.tf.lookup_transform('odom', header.frame_id, stamp, **kwargs)
+            except TypeError:
+                if not kwargs:
+                    raise
+                return self.tf.lookup_transform('odom', header.frame_id, stamp)
+        except TransformException as exc:
+            try:
+                now_ns = self.get_clock().now().nanoseconds
+            except Exception:
+                now_ns = None
+            if isinstance(now_ns, bool) or not isinstance(now_ns, (int, float)):
+                raise exc
+            now_s = float(now_ns) * 1e-9
+            if not (0.0 <= now_s - timestamp <= 0.15):
+                raise exc
+            tf = self.tf.lookup_transform('odom', header.frame_id, rclpy.time.Time())
+            tf_stamp = getattr(getattr(tf, 'header', None), 'stamp', None)
+            if tf_stamp is None:
+                raise exc
+            try:
+                tf_stamp_s = stamp_seconds(tf_stamp)
+            except Exception:
+                raise exc
+            if isinstance(tf_stamp_s, bool) or not isinstance(tf_stamp_s, (int, float)):
+                raise exc
+            if tf_stamp_s > 0.0 and abs(tf_stamp_s - timestamp) <= 0.08:
+                self._metric_inc('tf_fallback_ok')
+                return tf
+            raise exc
+
     def process_pair(self,rgb,dep):
         if self.k is None:return
         header, image = rgb
@@ -234,8 +277,7 @@ class ArucoDepth(Node):
         if ids is not None:
             self._metric_inc('candidates', len(ids))
         try:
-            tf = self.tf.lookup_transform('odom', header.frame_id,
-                                          rclpy.time.Time.from_msg(header.stamp))
+            tf = self._lookup_camera_tf(header, timestamp)
         except TransformException:
             self._metric_inc('tf_failed')
             if self.weak_cue_pub is not None:

@@ -35,7 +35,7 @@ class NavParamsV3Tests(unittest.TestCase):
             else:
                 self.assertEqual(fp["max_allowed_time_to_collision_up_to_carrot"], 0.7)
 
-    def test_rosbag_record_sigterm_timeout_is_five_seconds(self):
+    def test_rosbag_record_shutdown_timeouts(self):
         modules = {
             name: Mock()
             for name in (
@@ -69,7 +69,8 @@ class NavParamsV3Tests(unittest.TestCase):
             if call.kwargs.get("cmd", [])[:3] == ["ros2", "bag", "record"]
         ]
         self.assertEqual(len(bag_calls), 1)
-        self.assertEqual(bag_calls[0]["sigterm_timeout"], "5")
+        self.assertEqual(bag_calls[0]["sigterm_timeout"], "12")
+        self.assertEqual(bag_calls[0]["sigkill_timeout"], "5")
 
     def test_global_and_local_scan_self_clearing_and_retopic(self):
         for adaptive in (False, True):

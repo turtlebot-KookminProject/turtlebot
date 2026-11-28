@@ -208,6 +208,104 @@ def _measured_with_heartbeat(node, name, fn):
         if callable(hb):
             hb()
 
+
+def _reacquire_can_act(node, mid, track, grid, res, origin, robot, now):
+    """Return True if Autopilot._reacquire_tick would hold or dispatch a view for `mid`."""
+    qstamps = track.get("quality_stamps") or ()
+    stamp = track.get("near_quality_stamp", -math.inf)
+    if (qstamps and stamp == qstamps[-1] and 0 <= now - stamp <= .75
+            and now - track.get("last_reacquire_hold", -math.inf) >= 6.):
+        return True
+    started = getattr(node, "started", None)
+    limit = getattr(node, "limit", None)
+    if started is None or limit is None:
+        return False
+    remaining = started + limit - now
+    speed = getattr(node, "travel_speed", .20)
+    camera_k = getattr(node, "camera_k", None)
+    height_px = getattr(node, "reacquire_height_px", None)
+    previous = track.get("reacquire_views") or ()
+    stale_glimpse = len(qstamps) < 5 and bool(qstamps) and now - qstamps[-1] > 12.
+    if (speed <= 0 or remaining <= 1.7 or camera_k is None or not height_px
+            or len(previous) >= (1 if stale_glimpse else 3)
+            or now < track.get("reacquire_after", -math.inf)
+            or not track.get("quality_points")
+            or not track.get("normals") or not track.get("sizes")
+            or not callable(getattr(node, "target_view", None))
+            or not callable(getattr(node, "tf_point", None))):
+        return False
+    try:
+        _, normal, standoff, _ = node.target_view(track)
+        target = node.tf_point(np.median(track["quality_points"], axis=0))
+    except TransformException:
+        return False
+    scene = grid
+    raised = getattr(node, "raised", None)
+    if raised is not None and hasattr(raised, "augment"):
+        scene = raised.augment(scene, res, origin, key=getattr(node, "map_version", 0))
+    size_fn = getattr(node, "_size_estimate", None)
+    size = size_fn(track) if callable(size_fn) else float(np.median(track["sizes"]))
+
+    def eligible(pts):
+        mask_fn = getattr(node, "_goal_mask", None)
+        if callable(mask_fn):
+            return mask_fn(
+                pts, grid, res, origin,
+                getattr(node, "scan_clearance", 0.0),
+                getattr(node, "virtual_clearance", 0.0),
+                soft=True,
+            )
+        return np.ones(len(pts), dtype=bool)
+
+    return v13.reacquire_view(
+        scene, res, origin, robot, target, normal, standoff, size,
+        camera_k, height_px, previous, eligible, min(remaining - 1.7, 45.) * speed,
+    ) is not None
+
+
+def _direct_inspection_ready(node, mid, grid, res, origin, robot, now):
+    """Return True when super().tick() can directly inspect or reacquire `mid` right now."""
+    if (now < getattr(node, "observe_until", 0.0)
+            or getattr(node, "goal", None) is not None
+            or getattr(node, "pending", False)):
+        return False
+    track = node.tracks.get(mid)
+    if track is None:
+        return False
+    reacquire_fn = getattr(node, "_reacquire_tracks", None)
+    if getattr(node, "marker_reacquire", False) and callable(reacquire_fn):
+        try:
+            in_reacquire = mid in reacquire_fn()
+        except TransformException:
+            in_reacquire = False
+        if in_reacquire:
+            if _reacquire_can_act(node, mid, track, grid, res, origin, robot, now):
+                return True
+            if (getattr(node, "camera_k", None) is not None
+                    and track.get("normals") and track.get("sizes")):
+                return False
+    if not (callable(getattr(node, "target_view", None))
+            and callable(getattr(node, "approach", None))):
+        return False
+    stamps = track.get("stamps") or ()
+    if not stamps:
+        return False
+    attempts = getattr(node, "attempts", None)
+    last_attempt = attempts.get(mid, -100.0) if hasattr(attempts, "get") else -100.0
+    last_seen = stamps[-1]
+    if not v13.needs_inspection(
+            len(track.get("points") or ()),
+            len(track.get("quality_points") or ()),
+            last_seen, last_attempt, now):
+        return False
+    if not (track.get("attempt_count", 0) < 3 or last_seen > last_attempt):
+        return False
+    try:
+        p, normal, standoff, bearing = node.target_view(track)
+        return node.approach(grid, res, origin, robot, p[:2], normal, standoff, bearing) is not None
+    except TransformException:
+        return False
+
 ISAAC_PLANNING_SPEED = 0.20  # speed assumed by v13's timeout formula
 
 
@@ -1639,10 +1737,16 @@ class DemoAutopilot(Autopilot):
         try:
             near = next((mid for mid in candidates if self._near_marker_in_view(mid, now)), None)
             if near is None:
-                pull = self._marker_pull(*self.grid_info(), self.robot(), ids=candidates)
+                grid, res, origin = self.grid_info()
+                robot = self.robot()
+                pull = self._marker_pull(grid, res, origin, robot, ids=candidates)
                 if pull is None:
                     return False
                 mid, xy, _, _ = pull
+                if not busy and _direct_inspection_ready(self, mid, grid, res, origin, robot, now):
+                    self._priority_marker = None
+                    self.pull_choice = None
+                    return False
             else:
                 mid = near
         except TransformException:

@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
+from tf2_ros import TransformException
 
 import autopilot_package.autopilot as ap_mod
 from autopilot_package.autopilot import Autopilot
@@ -518,6 +519,165 @@ class PlannerHeartbeatTests(unittest.TestCase):
             clock[0] = 104.0
             n.exec_beat = 103.95
             self.assertTrue(n._robot_offline())
+
+
+class DirectApproachPreemptTests(unittest.TestCase):
+    def _make_prioritize_node(self, *, approach_result=np.array([3.0, 2.0]), attempts=None, attempt_count=0):
+        grid = np.zeros((100, 100), dtype=np.int8)
+        events = []
+        node = SimpleNamespace(
+            marker_pull=True,
+            pulls=PullLedger(),
+            too_high_skip=set(),
+            excluded_marker_id=-1,
+            target_count=3,
+            started=1.0,
+            limit=600.0,
+            map_msg=object(),
+            rec=None,
+            perimeter_guard_hold=False,
+            goal=None,
+            pending=False,
+            cancel_requested=False,
+            action_kind="explore",
+            observe_until=0.0,
+            force_scan=False,
+            step_left=0.0,
+            step_timer=None,
+            plan={"waypoints": []},
+            sweep_queue=[],
+            surface_route=None,
+            attempts={} if attempts is None else attempts,
+            tracks={
+                42: _make_track((5.0, 2.0), confirmed=False, closest=2.6, obs=6, q_obs=2,
+                                stamps=(99.0, 100.0), attempt_count=attempt_count),
+            },
+            now=lambda: 100.1,
+            _pose=lambda: (2.0, 2.0, 0.0),
+            robot=lambda: np.array([2.0, 2.0], dtype=float),
+            tf_point=lambda p: np.asarray(p, dtype=float),
+            point_estimate=lambda t: np.median(t["points"], axis=0),
+            grid_info=lambda: (grid, 0.1, (0.0, 0.0, 0.0)),
+            measured=lambda name, fn: fn(),
+            _allowed=lambda p: (True, None),
+            blocked=SimpleNamespace(blocks=lambda p: False),
+            event=lambda name, **kw: events.append((name, kw)),
+            _publish_plan=Mock(),
+            _end_furniture_dwell=Mock(),
+            _end_perimeter_dwell=Mock(),
+            navigate=Mock(),
+            cancel=Mock(),
+            target_view=Mock(return_value=(np.array([5.0, 2.0, 0.15]), np.array([-1.0, 0.0]), 1.3, 0.0)),
+            approach=Mock(return_value=approach_result),
+        )
+        node._near_marker_in_view = lambda mid, now: DemoAutopilot._near_marker_in_view(node, mid, now)
+        node._marker_pull = lambda *a, **kw: DemoAutopilot._marker_pull(node, *a, **kw)
+        return node, events
+
+    def test_direct_approach_skips_marker_pull_when_not_busy(self):
+        node, _ = self._make_prioritize_node(approach_result=np.array([3.8, 2.0]))
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            self.assertFalse(DemoAutopilot._prioritize_marker(node))
+        self.assertIsNone(getattr(node, "pull_choice", None))
+        self.assertIsNone(getattr(node, "_priority_marker", None))
+        node.approach.assert_called_once()
+        node.navigate.assert_not_called()
+        node._end_furniture_dwell.assert_not_called()
+
+    def test_marker_pull_triggers_when_approach_returns_none(self):
+        node, _ = self._make_prioritize_node(approach_result=None)
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node))
+        self.assertEqual(node.pull_choice[0], 42)
+        node.approach.assert_called_once()
+        node.navigate.assert_called_once()
+
+    def test_cancel_then_direct_approach_avoids_pull_and_dispatches_approach(self):
+        n = _make_autopilot()
+        n.marker_pull = True
+        n.pulls = PullLedger()
+        n.too_high_skip = set()
+        n.excluded_marker_id = -1
+        n.rec = None
+        n.perimeter_guard_hold = False
+        n.step_left = 0.0
+        n.step_timer = None
+        n.plan = {"waypoints": []}
+        n.sweep_queue = []
+        n.surface_route = None
+        n.blocked = SimpleNamespace(blocks=lambda p: False)
+        n._allowed = lambda p: (True, None)
+        n._pose = lambda: (2.0, 2.0, 0.0)
+        n._publish_plan = Mock()
+        n._end_furniture_dwell = Mock()
+        n._end_perimeter_dwell = Mock()
+        n._near_marker_in_view = lambda mid, now: DemoAutopilot._near_marker_in_view(n, mid, now)
+        n._marker_pull = lambda *a, **kw: DemoAutopilot._marker_pull(n, *a, **kw)
+        n.now = lambda: 137.1
+        n.goal = Mock()
+        n.action_kind = "coverage"
+        n.action_start = 130.0
+        n.tracks[7] = _make_track((5.0, 2.0), confirmed=False, closest=2.6, obs=6, q_obs=2, stamps=(136.0, 137.0))
+        n.approach = Mock(return_value=np.array([3.8, 2.0]))
+
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            # Tick 1 (busy): cancels active coverage goal and queues priority marker 7.
+            self.assertTrue(DemoAutopilot._prioritize_marker(n))
+            n.cancel.assert_called_once()
+            self.assertEqual(n._priority_marker[0], 7)
+
+            # Cancel completes -> Tick 2 (not busy): _prioritize_marker yields to direct approach.
+            n.goal = None
+            n.pending = False
+            n.now = lambda: 137.25
+            self.assertFalse(DemoAutopilot._prioritize_marker(n))
+            self.assertIsNone(n.pull_choice)
+            self.assertIsNone(n._priority_marker)
+            n.navigate.assert_not_called()
+
+            # super().tick() immediately dispatches approach with zero marker_pull detour.
+            n.tick()
+            n.navigate.assert_called_once()
+            self.assertEqual(n.navigate.call_args.args[2], "approach")
+            self.assertEqual([kw["id"] for name, kw in n.events if name == "inspection"], [7])
+
+    def test_transform_exception_and_exhausted_attempts_fall_back_to_pull(self):
+        # TransformException in target_view -> falls back to marker_pull.
+        node, _ = self._make_prioritize_node()
+        node.target_view = Mock(side_effect=TransformException("no tf"))
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node))
+        self.assertEqual(node.pull_choice[0], 42)
+        node.navigate.assert_called_once()
+
+        # Exhausted attempts (attempt_count=3 and no newer observation) -> super().tick() won't inspect, so pull runs.
+        node2, _ = self._make_prioritize_node(attempts={42: 100.0}, attempt_count=3)
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node2))
+        node2.approach.assert_not_called()
+        self.assertEqual(node2.pull_choice[0], 42)
+
+    def test_marker_reacquire_precheck_matches_reacquire_availability(self):
+        node, _ = self._make_prioritize_node()
+        node.marker_reacquire = True
+        node.camera_k = np.array([[509.0, 0.0, 320.0], [0.0, 509.0, 194.0], [0.0, 0.0, 1.0]])
+        node.reacquire_height_px = 360
+        node._reacquire_tracks = lambda: [42]
+
+        with (patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)),
+              patch.object(ap_mod, "reacquire_view", return_value=(np.array([3.8, 2.0]), 1.8))):
+            self.assertFalse(DemoAutopilot._prioritize_marker(node))
+        self.assertIsNone(getattr(node, "pull_choice", None))
+        self.assertNotIn("reacquire_after", node.tracks[42])
+        node.navigate.assert_not_called()
+
+        # When reacquire_view cannot act and track is in planned_ids, marker_pull still dispatches.
+        node._next_marker_check = 0.0
+        with (patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)),
+              patch.object(ap_mod, "reacquire_view", return_value=None)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node))
+        self.assertEqual(node.pull_choice[0], 42)
+        node.navigate.assert_called_once()
 
 
 if __name__ == "__main__":
