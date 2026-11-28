@@ -17,7 +17,7 @@ from tiered_seen import Tiers
 
 HERE = Path(__file__).resolve().parent
 from corner_probe import interior
-from outline_inspection import CAM_BACK, QUEUE_AGE, QUEUE_CAP, camera_model, first_hit, framed, tier_clear
+from outline_inspection import CAM_BACK, QUEUE_AGE, QUEUE_CAP, camera_model, first_hit, framed, path_tier_clear, tier_clear
 
 
 def header(t, frame="map"):
@@ -137,7 +137,7 @@ class OutlineTests(unittest.TestCase):
         self.assertGreater(self.r.stats['corner_diag']['counts']['tier_removed_generation'],0)
         self.assertTrue(views)
         self.assertGreater(math.dist(views[0].xy,first.xy),.25)
-        self.assertEqual(views,self.n.tiers.safe_hops(self.n,self.n.xy,views,key=lambda v:v.xy))
+        self.assertTrue(all(path_tier_clear(self.n,[self.r.plans[v.xy].path])[0] for v in views))
         self.assertFalse(self.n.tiers._blocked)
         self.n.tiers,self.n.raised=tiers([self.n.xy])
         self.assertFalse(self.views())
@@ -258,8 +258,10 @@ class OutlineTests(unittest.TestCase):
         ordinary=[np.array([.5,1.])]
         self.n._frontier_views=lambda *a:ordinary
         self.n._prefer_interior=extract('demo_autopilot.py','_prefer_interior',{}).__get__(self.n)
+        hb_env={}
+        extract('demo_autopilot.py','_measured_with_heartbeat',hb_env)
         fn=extract('demo_autopilot.py','_frontier_then_local',dict(
-            frontier_goals_outside=lambda *a,**k:ordinary,np=np,TransformException=RuntimeError))
+            frontier_goals_outside=lambda *a,**k:ordinary,np=np,TransformException=RuntimeError,**hb_env))
         self.assertIs(fn(self.n,*self.n.grid_info(),self.n.xy),ordinary)
         self.n.tiers,self.n.raised=tiers()
         inputs(self.n,self.r,112.)
@@ -385,6 +387,253 @@ class OutlineTests(unittest.TestCase):
             r.dispatch(views[0], 100. + 7. * i)
             r.active = None
         self.assertTrue(r.due(121. + views[0].seconds + 7., 400., 1, True))
+
+    def test_narrow_aisle_reachability_preserves_strict_endpoint_policy(self):
+        import cv2
+        g = np.zeros((200, 200), np.int8)
+        # Two walls forming a 0.80 m narrow aisle (16 free cells: cols 92..107) touching map borders
+        g[70:100, :92] = 100
+        g[70:100, 108:] = 100
+        # 0.40 x 0.40 m target box behind the aisle at (4.8..5.2, 6.3..6.7)
+        g[126:134, 96:104] = 100
+
+        # 1) Larger robot clearance (0.40 m) sealed the 0.80 m aisle before, now traverses via transit_clearance=0.22
+        n_wide = setup(g.copy(), robot=(5.0, 2.8), origin=(0., 0., 0.), res=.05)
+        mask_batch_sizes = []
+        def tracking_goal_mask(pts, *args, soft):
+            assert soft
+            mask_batch_sizes.append(len(pts))
+            return np.ones(len(pts), dtype=bool)
+        n_wide._goal_mask = tracking_goal_mask
+        r_wide = OutlineInspection(.365, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n_wide, r_wide, 100.)
+        views_wide = rank(n_wide, r_wide)
+        self.assertTrue(views_wide)
+        self.assertLess(math.dist(views_wide[0].target, (5.0, 6.5)), 0.45)
+        self.assertTrue(all(r_wide.valid(n_wide, v) for v in views_wide))
+        # _goal_mask only runs on final candidate endpoints, never on thousands of BFS cells
+        self.assertTrue(mask_batch_sizes)
+        self.assertLessEqual(max(mask_batch_sizes), 64)
+        # Strict endpoint clearance (0.40 m) still rejects endpoints placed too close to an obstacle
+        v0 = views_wide[0]
+        obs_rc = cell((v0.xy[0] + .25, v0.xy[1]), .05, n_wide.origin)
+        n_wide.g[obs_rc[0], obs_rc[1]] = 100
+        n_wide.map_msg = NS(header=header(n_wide.t))
+        self.assertFalse(r_wide.valid(n_wide, v0))
+
+        # CornerRoute keeps strict .30 m start tolerance and full-path self.clearance
+        from corner_route import CornerRoute
+        cr = CornerRoute(.365)
+        inputs(n_wide, cr, 100.)
+        n_cr = setup(g.copy(), robot=(5.0, 2.8), origin=(0., 0., 0.), res=.05)
+        inputs(n_cr, cr, 100.)
+        self.assertEqual(cr.rank(n_cr, *n_cr.grid_info(), n_cr.xy, 0., 300.), [])  # 0.80 m aisle sealed for CornerRoute at 0.40 m
+        self.assertEqual(cr._start_tolerance(.05), .30)
+
+        # 2) Virtual wall alongside the aisle no longer blocks transit, while virtual/blocked/raised endpoints stay filtered
+        n = setup(g.copy(), robot=(5.0, 2.8), origin=(0., 0., 0.), res=.05)
+        n.virtual_clearance = 0.45
+        virtual_pts = np.array([[4.80, 4.25], [5.80, 6.50]])  # [0] near aisle edge; [1] near east side of box
+        blocked_center = np.array([5.0, 5.75])  # south side of box
+        blocked_r = 0.55
+        def policy_goal_mask(pts, grid_arg, res_arg, origin_arg, clr, vclr, soft):
+            assert soft
+            p = np.atleast_2d(np.asarray(pts, float))[:, :2]
+            ok = np.linalg.norm(p - blocked_center, axis=1) >= blocked_r
+            d_virt = np.linalg.norm(p[:, None, :] - virtual_pts[None, :, :], axis=2).min(axis=1)
+            ok &= d_virt >= max(clr, vclr)
+            occ = np.argwhere(grid_arg >= 65)
+            if len(occ):
+                from corner_probe import world
+                occ_xy = world(occ, res_arg, origin_arg)
+                d_map = np.linalg.norm(p[:, None, :] - occ_xy[None, :, :], axis=2).min(axis=1)
+                ok &= d_map >= clr
+            return ok
+        n._goal_mask = policy_goal_mask
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        self.assertTrue(views)
+        self.assertGreater(r.stats['corner_diag']['counts'].get('policy_filtered', 0), 0)
+        for v in views:
+            self.assertGreaterEqual(math.dist(v.xy, blocked_center), blocked_r)
+            self.assertGreaterEqual(min(math.dist(v.xy, vp) for vp in virtual_pts), 0.45)
+            self.assertTrue(r.valid(n, v))
+        # Post-ranking blocked zone over chosen destination must invalidate both _policy_mask and valid()
+        chosen = views[0]
+        blocked_center[:] = chosen.xy
+        self.assertFalse(r._policy_mask(n, r.plans[chosen.xy].path, *n.grid_info()))
+        self.assertFalse(r.valid(n, chosen))
+
+    def test_start_local_snap_widened_and_near_obstacle_fallback(self):
+        # 1) Widened 0.45 m snap onto traversable (robot is 0.35 m inside cost=99 halo)
+        g = np.zeros((180, 180), np.int8)
+        g[110:118, 86:94] = 100  # target box at (4.3..4.7, 5.5..5.9)
+        cost = g.copy()
+        cost[:77, :] = 99
+        n = setup(g.copy(), robot=(4.525, 3.525), origin=(0., 0., 0.), res=.05)  # row 70; traversable starts at row 77 (0.35 m)
+        n.sweep_cost.data = cost.ravel()
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        self.assertTrue(views)
+        counts = r.stats['corner_diag']['counts']
+        self.assertEqual(counts['start_snapped'], 1)
+        self.assertEqual(counts.get('no_safe_travel', 0), 0)
+        self.assertTrue(r.valid(n, views[0]))
+        self.assertLessEqual(math.dist(n.xy, r.plans[views[0].xy].path[0]), 0.45 + 0.05)
+
+        # 2) Near-obstacle fallback onto safe[ws] & free when traversable has no cell within 0.45 m
+        # Unknown strip in SLAM up to row 73 pushes SLAM interior(0.22) out to row 79 (0.50 m from row 69),
+        # while sweep_cost is clear at row 78 (0.45 m from row 69, 4-adjacent to row 79 traversable).
+        g2 = np.zeros((180, 180), np.int8)
+        g2[110:118, 86:94] = 100
+        g2[55:74, 70:110] = -1
+        n2 = setup(g2, robot=(4.525, 3.475), origin=(0., 0., 0.), res=.05)  # row 69, col 90
+        r2 = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n2, r2, 100.)
+        views2 = rank(n2, r2)
+        self.assertTrue(views2)
+        c2 = r2.stats['corner_diag']['counts']
+        self.assertEqual(c2['start_snapped'], 1)
+        self.assertEqual(c2.get('no_safe_travel', 0), 0)
+        self.assertEqual(tuple(cell(r2.plans[views2[0].xy].path[0], .05, n2.origin)), (78, 90))
+        self.assertTrue(r2.valid(n2, views2[0]))
+
+        # 3) Fallback onto (walk>=0)&(walk<25) when safe[ws] & free also has no cell within 0.45 m
+        n3 = setup(g2.copy(), robot=(4.525, 3.475), origin=(0., 0., 0.), res=.05)
+        cost3 = np.zeros_like(g2)
+        cost3[:79, :] = 99
+        cost3[110:118, 86:94] = 100
+        n3.sweep_cost.data = cost3.ravel()
+        r3 = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n3, r3, 100.)
+        views3 = rank(n3, r3)
+        self.assertTrue(views3)
+        c3 = r3.stats['corner_diag']['counts']
+        self.assertEqual(c3['start_snapped'], 1)
+        self.assertEqual(c3.get('no_safe_travel', 0), 0)
+        self.assertEqual(tuple(cell(r3.plans[views3[0].xy].path[0], .05, n3.origin)), (78, 90))
+        self.assertTrue(r3.valid(n3, views3[0]))
+
+        # 4) Completely trapped (>0.55 m from any traversable) still reports no_safe_travel cleanly
+        g4 = np.zeros((180, 180), np.int8)
+        g4[110:118, 86:94] = 100
+        g4[56:85, 76:105] = 100
+        g4[70, 90] = 0
+        n4 = setup(g4, robot=(4.525, 3.525), origin=(0., 0., 0.), res=.05)
+        r4 = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+        inputs(n4, r4, 100.)
+        self.assertEqual(rank(n4, r4), [])
+        self.assertEqual(r4.stats['corner_diag']['counts']['no_safe_travel'], 1)
+
+    def test_offline_run5_map_reachability(self):
+        import cv2, yaml
+        run_dir = Path('/home/rnd/tb4_demo/runs/20261128_115015')
+        map_pgm = run_dir / 'map.pgm'
+        if not map_pgm.is_file():
+            self.skipTest('Run 5 map.pgm not present')
+        info = yaml.safe_load((run_dir / 'map.yaml').read_text())
+        img = cv2.imread(str(map_pgm), cv2.IMREAD_UNCHANGED)
+        raw_grid = np.full(img.shape, -1, np.int8)
+        raw_grid[img >= 250] = 0
+        raw_grid[img <= 10] = 100
+        grid = np.flipud(raw_grid)
+        res = info['resolution']
+        origin = (*info['origin'][:2], info['origin'][2])
+        events = [json.loads(line) for line in (run_dir / 'events.jsonl').read_text().splitlines()]
+        sr = [e for e in events if e.get('event') == 'surface_route_plan'
+              and e.get('corner_diag', {}).get('input_gate') == 'passed']
+        self.assertGreaterEqual(len(sr), 10)
+
+        old_unreach = new_unreach = total_placements = 0
+        for e in sr:
+            pose = e['corner_diag']['pose']
+            robot = np.array(pose[:2], float)
+            n = setup(grid.copy(), robot=robot, origin=origin, res=res)
+            r_new = OutlineInspection(.365, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+            inputs(n, r_new, 100.)
+            views_new = rank(n, r_new, yaw=pose[2])
+            c_new = r_new.stats['corner_diag']['counts']
+            self.assertTrue(views_new)
+            self.assertTrue(all(r_new.valid(n, v) for v in views_new))
+            new_unreach += c_new.get('unreachable', 0)
+            total_placements += c_new.get('placements', 0)
+
+            r_old = OutlineInspection(.365, max_goals=16, cooldown_s=6.0, max_path=7.5, sense_radius=9.0)
+            r_old._transit_clearance = lambda: r_old.clearance
+            inputs(n, r_old, 100.)
+            rank(n, r_old, yaw=pose[2])
+            old_unreach += r_old.stats['corner_diag']['counts'].get('unreachable', 0)
+
+        self.assertGreater(total_placements, 0)
+        self.assertLess(new_unreach, old_unreach)
+
+    def test_path_tier_clear_allows_detour_around_raised_box_and_blocks_path_collision(self):
+        g = np.zeros((160, 160), np.int8)
+        g[96:104, 96:104] = 100  # 0.40 x 0.40 m box around (5.0, 5.0)
+        n = setup(g.copy(), robot=(4.0, 5.0), origin=(0., 0., 0.), res=.05)
+        n.tiers, n.raised = tiers([(4.95, 5.0), (5.05, 5.0)])
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=3.5, sense_radius=6.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        east_views = [v for v in views if v.xy[0] > 5.4]
+        self.assertTrue(east_views)
+        # Straight chord crosses the box's raised cells (tier_clear=False),
+        # while BFS path detours around the box (path_tier_clear=True).
+        self.assertTrue(any(not tier_clear(n, n.xy, [v.xy])[0] for v in east_views))
+        self.assertTrue(all(r.valid(n, v) and path_tier_clear(n, [r.plans[v.xy].path])[0] for v in east_views))
+
+        # Verify demo_autopilot._frontier_then_local keeps opposite-side view via filter_tiers.
+        n.surface_route = n.corner_route = r
+        n.target_count, n.tracks = 3, {}
+        n.batch = n.perimeter = n.furniture_ends = None
+        n._restricting = lambda: False
+        n._marker_pull = lambda *a: None
+        n.blocked = NS(zones=[])
+        n.face_coverage = False
+        n._pose = lambda: (*n.xy, 0.)
+        n.measured = lambda _, f: f()
+        ordinary = [np.array([.5, 1.])]
+        n._frontier_views = lambda *a: ordinary
+        n._prefer_interior = extract('demo_autopilot.py', '_prefer_interior', {}).__get__(n)
+        hb_env = {}
+        extract('demo_autopilot.py', '_measured_with_heartbeat', hb_env)
+        fn = extract('demo_autopilot.py', '_frontier_then_local', dict(
+            frontier_goals_outside=lambda *a, **k: ordinary, np=np, TransformException=RuntimeError, **hb_env))
+        r.next_plan = -math.inf
+        chosen = fn(n, *n.grid_info(), n.xy)
+        self.assertIsNot(chosen, ordinary)
+        self.assertFalse(n.tiers._blocked)
+        self.assertIsNotNone(r.choice)
+        self.assertTrue(path_tier_clear(n, [r.plans[r.choice.xy].path])[0])
+
+        # Placing raised obstacles across both BFS detour corridors around x=5.0 blocks east views.
+        r.next_plan = -math.inf
+        r.choice = None
+        n.tiers, n.raised = tiers([(4.95, 5.0), (5.05, 5.0), (5.0, 5.65), (5.0, 6.1), (5.0, 6.55), (5.0, 4.35), (5.0, 3.9), (5.0, 3.45)])
+        views_blocked = rank(n, r)
+        self.assertGreater(r.stats['corner_diag']['counts']['tier_removed_generation'], 0)
+        self.assertFalse([v for v in views_blocked if v.xy[0] > 5.4])
+        # Straight-path check directly confirms a colliding path is rejected.
+        self.assertFalse(path_tier_clear(n, [[(4.0, 5.0), (4.5, 5.65), (5.0, 5.65), (5.8, 5.0)]])[0])
+
+    def test_confirmed_marker_face_skipped_and_box_deprioritized(self):
+        g = np.zeros((160, 160), np.int8)
+        g[96:104, 76:84] = 100   # Box A centered near (4.0, 5.0)
+        g[96:104, 116:124] = 100 # Box B centered near (6.0, 5.0)
+        n = setup(g, robot=(5.0, 4.1), origin=(0., 0., 0.), res=.05)
+        confirmed_xy = (4.0, 4.825)
+        n.tracks = {1: {'confirmed': True, 'points': [np.array([*confirmed_xy, 0.2])]}}
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=4.5, sense_radius=6.0)
+        inputs(n, r, 100.)
+        views = rank(n, r, yaw=math.pi / 2)
+        self.assertTrue(views)
+        self.assertGreater(r.stats['corner_diag']['counts'].get('confirmed_marker_face', 0), 0)
+        # Confirmed marker face itself is skipped; uninspected Box B outranks other faces of Box A.
+        box_a_views = [v for v in views if math.dist(v.region, (4.0, 5.0)) < 0.35]
+        self.assertTrue(all(math.dist(v.target, confirmed_xy) >= 0.35 for v in box_a_views))
+        self.assertLess(math.dist(views[0].region, (6.0, 5.0)), 0.35)
 
 def extract(file,name,env):
     tree=ast.parse((HERE/file).read_text())

@@ -14,9 +14,11 @@ from surface_route import View
 
 MAX_PATH = 3.5
 SENSE_RADIUS = 6.
+TRANSIT_CLEARANCE = .22
+SNAP_RADIUS = .45
 QUEUE_CAP = 32
 QUEUE_AGE = 120.
-DWELL_CAP = 1.8
+DWELL_CAP = 2.4
 SHORTLIST = 12
 RANGES = (.53, .79, 1.08, 1.32)
 ANGLES = (0, -32, 32)
@@ -69,6 +71,66 @@ def tier_clear(node, robot, goals):
         gaps = delta - t[:, None]*v
         allowed[i] = not np.any(np.einsum('ij,ij->i', gaps, gaps) <= radius**2)
     return allowed
+
+
+def path_tier_clear(node, paths):
+    """Check BFS path samples (excluding start when len > 1) against active raised obstacles."""
+    allowed = np.ones(len(paths), bool)
+    tiers = node.tiers
+    if not len(paths) or tiers is None or not tiers.clearance or (tiers.tier != 1 and not tiers.all_tiers):
+        return allowed
+    layer = node.raised
+    if layer is None:
+        return ~allowed
+    radius = tiers.clearance + layer.cell/math.sqrt(2)
+    obs = np.asarray(tiers._obstacles(layer), float).reshape(-1, 2)
+    if not np.isfinite(obs).all() or not math.isfinite(radius):
+        return ~allowed
+    if not len(obs):
+        return allowed
+    r2 = radius**2
+    for i, path in enumerate(paths):
+        pts = np.asarray(path, float).reshape(-1, 2)
+        if not len(pts) or not np.isfinite(pts).all():
+            allowed[i] = False
+            continue
+        check = pts[1:] if len(pts) > 1 else pts
+        lo = check.min(axis=0) - radius
+        hi = check.max(axis=0) + radius
+        near = obs[(obs[:, 0] >= lo[0]) & (obs[:, 0] <= hi[0])
+                   & (obs[:, 1] >= lo[1]) & (obs[:, 1] <= hi[1])]
+        if not len(near):
+            continue
+        diff = check[:, None, :] - near[None, :, :]
+        if np.any(np.einsum('ijk,ijk->ij', diff, diff) <= r2):
+            allowed[i] = False
+    return allowed
+
+
+def _confirmed_map_points(node):
+    """Collect 2D map coordinates of confirmed markers for face skip and box deprioritization."""
+    pts = []
+    tracks = getattr(node, 'tracks', None) or {}
+    est_fn = getattr(node, 'point_estimate', None)
+    tf_fn = getattr(node, 'tf_point', None)
+    for tr in tracks.values():
+        if not isinstance(tr, dict) or not tr.get('confirmed'):
+            continue
+        try:
+            if est_fn is not None:
+                p = est_fn(tr)
+            else:
+                raw_pts = tr.get('quality_points') or tr.get('points')
+                if not raw_pts:
+                    continue
+                p = np.median(np.asarray(list(raw_pts), float), axis=0)
+            mapped = tf_fn(p) if tf_fn is not None else p
+            xy = np.asarray(mapped, float)[:2]
+            if np.isfinite(xy).all():
+                pts.append(tuple(map(float, xy)))
+        except Exception:
+            continue
+    return pts
 
 
 @dataclass
@@ -156,6 +218,18 @@ def first_hit(grid, go, target):
             nc += 2
 
 
+def _snap_cell(mask, origin_rc, res, max_m):
+    """Return the closest True cell in `mask` within `max_m` of `origin_rc`, or None."""
+    cells = np.argwhere(mask)
+    if not len(cells):
+        return None
+    dists_m = np.linalg.norm(cells - np.array(origin_rc), axis=1) * res
+    best_i = int(np.argmin(dists_m))
+    if dists_m[best_i] <= max_m:
+        return (int(cells[best_i, 0]), int(cells[best_i, 1]))
+    return None
+
+
 class OutlineInspection(CornerRoute):
     def __init__(self, radius, *, max_goals=3, cooldown_s=30., max_path=MAX_PATH, sense_radius=SENSE_RADIUS):
         super().__init__(radius, max_goals=max_goals, cooldown_s=cooldown_s)
@@ -187,15 +261,53 @@ class OutlineInspection(CornerRoute):
         kept = {id(f) for f in self.queue}
         return [(f, label) for f, label in live if id(f) in kept]
 
+    def _transit_clearance(self):
+        return min(self.clearance, TRANSIT_CLEARANCE)
+
+    def _start_tolerance(self, res):
+        return SNAP_RADIUS + 1.5 * res
+
+    def _masks(self, node, grid, res, origin, diag=None):
+        transit_clearance = self._transit_clearance()
+        if transit_clearance >= self.clearance:
+            safe = self._live_mask(node, grid, res, origin, diag)
+            return safe, safe
+        if type(self)._live_mask is CornerRoute._live_mask and '_live_mask' not in self.__dict__:
+            masks = self._live_masks(node, grid, res, origin, (self.clearance, transit_clearance), diag)
+            return (None, None) if masks is None else tuple(masks)
+        safe = self._live_mask(node, grid, res, origin, diag)
+        if safe is None:
+            return None, None
+        transit = self._live_mask(node, grid, res, origin, clearance=transit_clearance)
+        return safe, transit
+
+    def _snap_start(self, traversable, safe_ws, walk_free, start_local, res):
+        """Snap an obstructed start cell within 0.45 m onto traversable, or fallback free cells to seed BFS."""
+        if traversable[start_local]:
+            return start_local, False
+        snapped = _snap_cell(traversable, start_local, res, SNAP_RADIUS)
+        if snapped is not None:
+            return snapped, snapped != start_local
+        adj = (cv2.dilate(traversable.astype('uint8'),
+                          cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))).astype(bool)
+               if traversable.any() else traversable)
+        safe_free = safe_ws & walk_free
+        for cand_mask in (safe_free & adj, walk_free & adj, safe_free, walk_free):
+            snapped = _snap_cell(cand_mask, start_local, res, SNAP_RADIUS)
+            if snapped is not None:
+                traversable[snapped] = True
+                return snapped, snapped != start_local
+        return start_local, False
+
     def rank(self, node, grid, res, origin, robot, yaw, remaining):
         self.plans = {}
         self.ranked_map = node.map_msg
         counts = Counter()
         diag = dict(counts=counts, pose=[*map(float,robot),float(yaw)])
         self.stats = dict(survey_mode='outline_inspection', corner_diag=diag)
-        safe = self._live_mask(node,grid,res,origin,diag)
+        safe, transit_safe = self._masks(node, grid, res, origin, diag)
         self.frame_model = camera_model(node)
-        if safe is None or self.frame_model is None or not .025 <= res <= .15:
+        if safe is None or transit_safe is None or self.frame_model is None or not .025 <= res <= .15:
             return []
         robot = np.asarray(robot, float)
         start = cell(robot,res,origin)
@@ -235,21 +347,19 @@ class OutlineInspection(CornerRoute):
         if not live:
             return []
         walk, wlo, ws = crop_at(grid,start, math.ceil((self.max_path+.6)/res))
-        traversable = safe[ws] & interior((walk>=0)&(walk<25),res,self.clearance)
+        walk_free = (walk>=0)&(walk<25)
+        dist_walk = cv2.distanceTransform(np.pad(walk_free.astype('uint8'), 1),
+                                          cv2.DIST_L2, cv2.DIST_MASK_PRECISE)[1:-1, 1:-1] * res
+        transit_clearance = self._transit_clearance()
+        transit_foot = dist_walk >= transit_clearance + 1.5 * res
+        strict_foot = dist_walk >= self.clearance + 1.5 * res if transit_clearance < self.clearance else transit_foot
+        traversable = transit_safe[ws] & transit_foot
+        strict_end = safe[ws] & strict_foot
         steps = int(self.max_path/res)
-        cells = np.argwhere(traversable)
         start_local = tuple(start-wlo)
-        nearby = cells[np.abs(cells-start_local).sum(axis=1) <= steps]
-        if len(nearby):
-            traversable[tuple(nearby.T)] &= self._travel_allowed(node,world(nearby+wlo,res,origin),grid,res,origin)
-        if not traversable[start_local]:
-            free_cells = np.argwhere(traversable)
-            if len(free_cells):
-                dists_m = np.linalg.norm(free_cells - np.array(start_local), axis=1) * res
-                best_i = int(np.argmin(dists_m))
-                if dists_m[best_i] <= .25:
-                    start_local = (int(free_cells[best_i, 0]), int(free_cells[best_i, 1]))
-                    counts['start_snapped'] += 1
+        start_local, snapped = self._snap_start(traversable, safe[ws], walk_free, start_local, res)
+        if snapped:
+            counts['start_snapped'] += 1
         d = _distances(traversable,start_local,steps)
         if d.max() < 1:
             counts['no_safe_travel'] += 1
@@ -264,6 +374,7 @@ class OutlineInspection(CornerRoute):
                 else:
                     box_labels[label] = False
         leg_limit = MAX_LEG if self.max_path <= MAX_PATH else max(MAX_LEG, 1.2 * self.max_path / max(.05, node.travel_speed) + 12.)
+        confirmed_pts = _confirmed_map_points(node)
         options = []
         for face,label in live:
             target = np.asarray(face.target)
@@ -285,6 +396,9 @@ class OutlineInspection(CornerRoute):
                     go = end-wlo
                     if np.any(go<0) or np.any(go>=d.shape) or d[tuple(go)] <= 0:
                         counts['unreachable'] += 1
+                        continue
+                    if not strict_end[tuple(go)]:
+                        counts['endpoint_clearance'] += 1
                         continue
                     xy = world(end,res,origin)
                     delta = xy-target
@@ -308,6 +422,9 @@ class OutlineInspection(CornerRoute):
                     if any(math.dist(actual,t)<.28 and math.cos(normal-a)>.78 for t,a in self.directions):
                         counts['tried_direction'] += 1
                         continue
+                    if any(math.dist(actual, cp) < .35 for cp in confirmed_pts):
+                        counts['confirmed_marker_face'] += 1
+                        continue
                     intended_yaw = math.remainder(normal+math.pi, 2*math.pi)
                     path_m = float(d[tuple(go)]*res)
                     seconds_needed = (1.2*path_m/max(.03,node.travel_speed) +
@@ -319,28 +436,37 @@ class OutlineInspection(CornerRoute):
                     tile = tuple(np.floor(np.asarray(actual)/.15).astype(int))
                     recalled = face.first < now-2.
                     box_bonus = 2.5 if box_labels.get(label, False) else 0.
+                    confirmed_box_pen = 2.5 if any(math.dist(face.center, cp) < .75 for cp in confirmed_pts) else 0.
                     # Reward a new physical side and repeat availability after ordinary travel.
                     from_side = math.atan2(robot[1]-actual[1],robot[0]-actual[0])
-                    score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus
+                    score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus - confirmed_box_pen
                              - .16*path_m - .25*abs(gap-.79) - 1.5*((*tile,side) in self.seen))
                     options.append((float(score),tuple(xy),actual,face,normal,band,tuple(go),path_m,seconds_needed))
-        allowed = tier_clear(node,robot,[p[1] for p in options])
+        if options:
+            policy_ok = np.asarray(self._travel_allowed(node, [p[1] for p in options], grid, res, origin), bool)
+            dropped_policy = int((~policy_ok).sum())
+            if dropped_policy:
+                counts['policy_filtered'] += dropped_policy
+            options = [p for p, ok in zip(options, policy_ok) if ok]
+        opt_paths = [tuple(map(tuple, world(np.array(_path(d, p[6])) + wlo, res, origin))) for p in options]
+        allowed = path_tier_clear(node, opt_paths)
         counts.update(before_tier=len(options), tier_removed_generation=int((~allowed).sum()))
-        ranked = sorted((p for p,ok in zip(options,allowed) if ok),key=lambda p:-p[0])
+        ranked = sorted(((p, path) for p, path, ok in zip(options, opt_paths, allowed) if ok),
+                        key=lambda item: -item[0][0])
         # Round-robin physical sides before spending spare slots on different ranges.
         groups = {}
-        for p in ranked:
-            groups.setdefault((p[3].center,round(p[4]/(math.pi/4))%8),[]).append(p)
+        for item in ranked:
+            p = item[0]
+            groups.setdefault((p[3].center, round(p[4]/(math.pi/4))%8), []).append(item)
         views = []
         while groups and len(views)<SHORTLIST:
             for key,group in list(groups.items()):
                 while group:
-                    score,xy,target,face,normal,band,go,length,eta = group.pop(0)
+                    (score,xy,target,face,normal,band,go,length,eta), path = group.pop(0)
                     if any(math.dist(xy,v.xy)<.23 for v in views):
                         continue
                     heading = math.remainder(normal+math.pi,2*math.pi)
                     view = View(xy,heading,target,face.normal,band,face.center,length,eta,score)
-                    path = tuple(map(tuple,world(np.array(_path(d,go))+wlo,res,origin)))
                     self.plans[xy] = Probe(xy,target,face.center,heading,path,length,False,score)
                     views.append(view)
                     counts['recalled_views'] += int(face.first < now-2.)
@@ -352,13 +478,47 @@ class OutlineInspection(CornerRoute):
         return views
 
     def _policy_mask(self,node,path,grid,res,origin):
-        return np.all(self._travel_allowed(node,path,grid,res,origin))
+        pts = np.asarray(path, float).reshape(-1, 2)
+        if not len(pts):
+            return False
+        return bool(np.all(self._travel_allowed(node, pts[-1:], grid, res, origin)))
+
+    def _path_valid(self,node,p,rc,grid,res,origin,mask):
+        end = tuple(rc[-1])
+        if not mask[end] or not (0 <= grid[tuple(rc[0])] < 25):
+            return False
+        free = (grid >= 0) & (grid < 25)
+        dist = cv2.distanceTransform(np.pad(free.astype('uint8'), 1),
+                                     cv2.DIST_L2, cv2.DIST_MASK_PRECISE)[1:-1, 1:-1] * res
+        if dist[end] < self.clearance + 1.5 * res:
+            return False
+        if len(rc) <= 1:
+            return True
+        tc = self._transit_clearance()
+        if tc < self.clearance:
+            transit_mask = self._live_mask(node, grid, res, origin, clearance=tc)
+            if transit_mask is None:
+                return False
+        else:
+            transit_mask = mask
+        tail = tuple(rc[1:].T)
+        return bool(np.all(transit_mask[tail]) and np.all(dist[tail] >= tc + 1.5 * res))
+
+    def filter_tiers(self, node, robot, views):
+        """Filter shortlisted views by BFS-path raised clearance instead of straight chords."""
+        if not views:
+            return views
+        paths = [self.plans[v.xy].path for v in views if v.xy in self.plans]
+        if len(paths) != len(views):
+            return [v for v in views if v.xy in self.plans and path_tier_clear(node, [self.plans[v.xy].path])[0]]
+        return [v for v, ok in zip(views, path_tier_clear(node, paths)) if ok]
 
     def valid(self,node,view):
         if not super().valid(node,view):
             return False
         robot = np.asarray(node.robot(),float)
-        if not tier_clear(node,robot,[view.xy])[0]:
+        plan = self.plans.get(view.xy)
+        if plan is None or not path_tier_clear(node,[plan.path])[0]:
             return False
         grid,res,origin = node.grid_info()
         go, target = cell([view.xy,view.target],res,origin)

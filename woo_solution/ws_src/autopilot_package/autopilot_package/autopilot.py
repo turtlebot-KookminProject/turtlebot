@@ -37,6 +37,12 @@ from osp_tb4.core import (frontier_goals, approach_goal, occupancy_to_pgm, trans
 from osp_tb4.readiness import LifecycleReadiness
 
 
+def _check_confirmed_alias(node, mid):
+    """Call `node._is_confirmed_alias(mid)` with fallback for SimpleNamespace test doubles."""
+    fn = getattr(node, '_is_confirmed_alias', None)
+    return fn(mid) if callable(fn) else Autopilot._is_confirmed_alias(node, mid)
+
+
 def reacquire_view(grid, resolution, origin, robot, target, normal, preferred, size,
                    intrinsics, height_px, previous, eligible, path_budget):
     """Choose a known, reachable front-side cell with a readable range and a clear ray."""
@@ -140,6 +146,7 @@ class Autopilot(Node):
         self.inspected_structures=[]
         self.observe_until = 0.
         self.tracks = {}
+        self._suppressed_aliases = set()
         self.visited = deque(maxlen=35)
         self.observed = []
         self.attempts = {}
@@ -466,6 +473,47 @@ class Autopilot(Node):
                     if self.action_kind in ('explore','coverage','structure_view') and (self.goal or self.pending):
                         self.cancel()
 
+    def _is_confirmed_alias(self, mid):
+        """Return True when unconfirmed `mid` is a distant alias within 0.35 m of a confirmed track."""
+        tr = self.tracks.get(mid)
+        if tr is None or tr.get('confirmed'):
+            return False
+        if not tr.get('points') and not tr.get('quality_points'):
+            return False
+        try:
+            pos = np.asarray(self.tf_point(self.point_estimate(tr)), dtype=float)[:2]
+        except (TransformException, ValueError, TypeError, IndexError):
+            return False
+        if not np.isfinite(pos).all():
+            return False
+        tr_closest = tr.get('closest', float('inf'))
+        for cid, ctr in sorted(self.tracks.items()):
+            if cid == mid or not ctr.get('confirmed'):
+                continue
+            if not ctr.get('points') and not ctr.get('quality_points'):
+                continue
+            try:
+                cpos = np.asarray(self.tf_point(self.point_estimate(ctr)), dtype=float)[:2]
+            except (TransformException, ValueError, TypeError, IndexError):
+                continue
+            if not np.isfinite(cpos).all():
+                continue
+            dist = float(np.hypot(pos[0] - cpos[0], pos[1] - cpos[1]))
+            if dist <= 0.35 and (
+                tr_closest > ctr.get('closest', float('inf')) + 0.30
+                or len(ctr.get('quality_points') or ()) >= 20
+            ):
+                suppressed = getattr(self, '_suppressed_aliases', None)
+                if suppressed is None:
+                    suppressed = self._suppressed_aliases = set()
+                pair = (mid, cid)
+                if pair not in suppressed:
+                    suppressed.add(pair)
+                    if callable(getattr(self, 'event', None)):
+                        self.event('alias_suppressed', id=mid, confirmed_id=cid, dist_m=round(dist, 3))
+                return True
+        return False
+
     def _reacquire_tracks(self):
         tracks = []
         for mid, track in self.tracks.items():
@@ -479,7 +527,7 @@ class Autopilot(Node):
                 if len(near_idx) >= 2:
                     npts = points[near_idx]
                     ok = np.median(np.linalg.norm(npts - np.median(npts, axis=0), axis=1)) <= .15
-            if ok:
+            if ok and not _check_confirmed_alias(self, mid):
                 tracks.append(mid)
         return sorted(tracks, key=lambda mid: (-self.tracks[mid]['quality_stamps'][-1], mid))
 
@@ -807,6 +855,28 @@ class Autopilot(Node):
             preview = annotated_map_image(grid, res, origin, report['targets'])
             cv2.imwrite(str(self.out/'map_with_markers.png'), preview)
 
+    def _structure_tier_clear(self, robot, pts):
+        """Return boolean mask of structure viewpoints whose destination clears active raised obstacles."""
+        arr = np.asarray(pts, dtype=float)
+        if not len(arr):
+            return np.ones(0, dtype=bool)
+        pts = np.atleast_2d(arr)[:, :2]
+        tiers = getattr(self, 'tiers', None)
+        layer = getattr(self, 'raised', None)
+        if (tiers is None or layer is None
+                or not getattr(tiers, 'clearance', 0.0)
+                or (getattr(tiers, 'tier', 1) != 1 and not getattr(tiers, 'all_tiers', False))):
+            return np.ones(len(pts), dtype=bool)
+        radius = tiers.clearance + layer.cell / math.sqrt(2)
+        obs = np.asarray(tiers._obstacles(layer), float).reshape(-1, 2)
+        if not np.isfinite(obs).all() or not math.isfinite(radius):
+            return np.zeros(len(pts), dtype=bool)
+        if not len(obs):
+            return np.ones(len(pts), dtype=bool)
+        diff = obs[None, :, :] - pts[:, None, :]
+        d2 = np.einsum('ijk,ijk->ij', diff, diff)
+        return ~np.any(d2 <= radius ** 2, axis=1)
+
     def tick(self):
         now = self.now()
         if now != self.last_clock:
@@ -850,7 +920,8 @@ class Autopilot(Node):
                        and self.tracks[mid]['normals'] and self.tracks[mid]['sizes']}
         candidates = [mid for mid, t in self.tracks.items() if mid not in planned_ids and not t['confirmed'] and needs_inspection(
             len(t['points']),len(t['quality_points']),t['stamps'][-1],self.attempts.get(mid,-100.),now)
-            and (t['attempt_count']<3 or t['stamps'][-1]>self.attempts.get(mid,-100.))]
+            and (t['attempt_count']<3 or t['stamps'][-1]>self.attempts.get(mid,-100.))
+            and not _check_confirmed_alias(self, mid)]
         if self.goal or self.pending:
             if now-self.action_start > self.action_timeout:
                 self.cancel()
@@ -926,13 +997,28 @@ class Autopilot(Node):
             if centre is None or any(np.linalg.norm(centre-old)<.6 for old in self.inspected_structures):
                 continue
             self.inspected_structures.append(centre)
+            if views:
+                pts = np.asarray([v[0][:2] for v in views], dtype=float)
+                keep = np.ones(len(views), dtype=bool)
+                if hasattr(self, '_goal_mask'):
+                    keep &= np.asarray(self._goal_mask(
+                        pts, grid, res, origin,
+                        getattr(self, 'scan_clearance', 0.0),
+                        getattr(self, 'virtual_clearance', 0.0),
+                        soft=True,
+                    ), dtype=bool)
+                if getattr(self, 'tiers', None) is not None and getattr(self, 'raised', None) is not None:
+                    keep &= self._structure_tier_clear(robot, pts)
+                views = [v for v, ok in zip(views, keep) if ok]
+            if not views:
+                continue
             if getattr(self, 'structure_pair_retire', False) and len(views) == 2:
                 # A fresh slot identifies this batch even when two sources share coordinates.
                 xy, face = views[1]
                 sibling = (xy, face)
                 views = [(*views[0], (mid, sibling)), sibling]
             self.local_views.extendleft(reversed(views))
-            if views:self.event('structure_views',source_id=mid,count=len(views),centre=centre.tolist())
+            self.event('structure_views',source_id=mid,count=len(views),centre=centre.tolist())
         if self.local_views:
             entry = self.local_views.popleft()
             xy, face = entry[:2]

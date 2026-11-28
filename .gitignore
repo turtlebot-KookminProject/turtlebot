@@ -9,3 +9,5 @@ seongmin_solution/ros2_ws/build/
 seongmin_solution/ros2_ws/install/
 seongmin_solution/ros2_ws/log/
 seongmin_solution/*.tar.gz
+woo_solution/demo/mac_aruco/libnano.so
+woo_solution/demo/mac_aruco/libnano.dylib

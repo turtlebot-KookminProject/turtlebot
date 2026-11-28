@@ -4,7 +4,7 @@ from collections import Counter
 
 import numpy as np
 
-from corner_probe import cell, cost_mask, interior, propose
+from corner_probe import cell, cost_mask, cost_masks, interior, propose
 from surface_route import View
 
 DWELL=1.4
@@ -109,7 +109,7 @@ class CornerRoute:
                            target=self.waiting.target)
                 self.waiting=None
 
-    def _live_mask(self,node,grid,res,origin,diag=None):
+    def _live_masks(self,node,grid,res,origin,clearances,diag=None):
         now=node.now()
         self._expire(node)
         m=node.sweep_cost
@@ -148,7 +148,11 @@ class CornerRoute:
             diag["input_gate"]="passed"
         base=(pos.x,pos.y,2.*math.atan2(q.z,q.w))
         cost=np.asarray(m.data).reshape(info.height,info.width)
-        return cost_mask(cost,info.resolution,base,grid.shape,res,origin,self.clearance)
+        return cost_masks(cost,info.resolution,base,grid.shape,res,origin,*clearances)
+
+    def _live_mask(self,node,grid,res,origin,diag=None,clearance=None):
+        masks=self._live_masks(node,grid,res,origin,(self.clearance if clearance is None else clearance,),diag)
+        return None if masks is None else masks[0]
 
     def _path_allowed(self,node,path,grid,res,origin):
         return node._goal_mask(path,grid,res,origin,max(self.clearance,node.scan_clearance),
@@ -220,6 +224,13 @@ class CornerRoute:
                                 center=p.center,target=p.target,goal=view.xy,stage=p.stage,
                                 path_m=p.path_m,estimated_s=view.seconds)
 
+    def _start_tolerance(self,res):
+        return .30
+
+    def _path_valid(self,node,p,rc,grid,res,origin,mask):
+        foot=interior((grid>=0)&(grid<25),res,self.clearance)
+        return bool(np.all(mask[tuple(rc.T)]&foot[tuple(rc.T)]))
+
     def valid(self,node,view):
         p=self.plans.get(view.xy)
         if p is None or node.limit-(node.now()-node.started)<view.seconds+6.+RESERVE:
@@ -229,13 +240,12 @@ class CornerRoute:
         if mask is None:
             return False
         robot=node.robot()
-        if robot is None or math.dist(tuple(map(float,robot[:2])), tuple(map(float,p.path[0][:2]))) > .30:
+        if robot is None or math.dist(tuple(map(float,robot[:2])), tuple(map(float,p.path[0][:2]))) > self._start_tolerance(res):
             return False
         rc=cell(p.path,res,origin)
         if np.any(rc<0) or np.any(rc>=grid.shape):
             return False
-        mask &= interior((grid>=0)&(grid<25),res,self.clearance)
-        return bool(np.all(mask[tuple(rc.T)]) and self._policy_mask(node,p.path,grid,res,origin))
+        return bool(self._path_valid(node,p,rc,grid,res,origin,mask) and self._policy_mask(node,p.path,grid,res,origin))
 
     def dispatch(self,view,now):
         self.active=view

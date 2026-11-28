@@ -195,6 +195,19 @@ def odom_stale(now, odom_wall, exec_beat, exec_resume, after=ROBOT_OFFLINE_S, st
         exec_resume = now
     return odom_wall > 0 and now - max(odom_wall, exec_resume) > after, exec_resume
 
+
+def _measured_with_heartbeat(node, name, fn):
+    """Run `node.measured(name, fn)` bracketed by `_exec_heartbeat()` when available."""
+    hb = getattr(node, "_exec_heartbeat", None)
+    if callable(hb):
+        hb()
+    try:
+        return node.measured(name, fn)
+    finally:
+        hb = getattr(node, "_exec_heartbeat", None)
+        if callable(hb):
+            hb()
+
 ISAAC_PLANNING_SPEED = 0.20  # speed assumed by v13's timeout formula
 
 
@@ -929,7 +942,7 @@ class DemoAutopilot(Autopilot):
                 try:
                     yaw = self._pose()[2]
                     cands = [dict(xy=xy, kind='coverage') for xy in out]
-                    ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                    ordered, stats = _measured_with_heartbeat(self, "tsp_planning", lambda: plan_tsp_order(
                         grid, res, origin, robot, yaw, cands,
                         v_max=self.travel_speed, w_max=self.max_w, min_sep=1.2, max_k=10))
                     if ordered:
@@ -1032,7 +1045,8 @@ class DemoAutopilot(Autopilot):
             self._clear_cache = (key, d_map, d_virt)
         _, d_map, d_virt = self._clear_cache
         r, c = _cells(pts, res, origin)
-        a, b = np.zeros(len(r)), np.zeros(len(r))
+        a = np.zeros(len(r))
+        b = np.full(len(r), np.inf) if (d_virt.size and np.isinf(d_virt.flat[0])) else np.zeros(len(r))
         inside = (r >= 0) & (r < d_map.shape[0]) & (c >= 0) & (c < d_map.shape[1])
         a[inside], b[inside] = d_map[r[inside], c[inside]], d_virt[r[inside], c[inside]]
         return a, b
@@ -1233,9 +1247,15 @@ class DemoAutopilot(Autopilot):
                 except TransformException:
                     self.event("surface_route_skipped", reason="no_pose_tf")
                 else:
-                    views = self.measured("surface_route_planning", lambda: self.surface_route.rank(
+                    views = _measured_with_heartbeat(self, "surface_route_planning", lambda: self.surface_route.rank(
                         self, grid, res, origin, robot, yaw, remaining))
-                    allowed = self.tiers.safe_hops(self, robot, views, key=lambda v: v.xy) if self.tiers else views
+                    tier_filter = getattr(self.surface_route, "filter_tiers", None)
+                    if not self.tiers:
+                        allowed = views
+                    elif tier_filter is not None:
+                        allowed = tier_filter(self, robot, views)
+                    else:
+                        allowed = self.tiers.safe_hops(self, robot, views, key=lambda v: v.xy)
                     if getattr(self, 'corner_route', None) is not None:
                         self.corner_route.record_selection(views,allowed,res,origin)
                     self.event("surface_route_plan", **self.surface_route.stats, shortlist=len(views),
@@ -1364,7 +1384,7 @@ class DemoAutopilot(Autopilot):
 
     def _select_local_views(self, vis, tiers, memory, grid, res, origin, robot, visited,
                             max_path, min_gain, limit=3):
-        views = self.measured("local_view_planning", lambda: local_camera_views(
+        views = _measured_with_heartbeat(self, "local_view_planning", lambda: local_camera_views(
             vis, grid, res, origin, robot, visited, max_path=max_path,
             min_gain=min_gain, limit=limit, memory=memory,
             eligible=self._view_eligible(grid, res, origin)))
@@ -1383,7 +1403,7 @@ class DemoAutopilot(Autopilot):
         if len(front_cands) >= 2:
             try:
                 yaw = self._pose()[2]
-                ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                ordered, stats = _measured_with_heartbeat(self, "tsp_planning", lambda: plan_tsp_order(
                     grid, res, origin, robot, yaw, front_cands,
                     v_max=self.travel_speed, w_max=self.max_w, min_sep=1.0, max_k=10))
                 if ordered:
@@ -1401,7 +1421,7 @@ class DemoAutopilot(Autopilot):
         vis = tiers.planner(self.visibility) if tiers else self.visibility
         if (points and self.global_every > 0 and self.frontier_streak >= self.global_every
                 and self.started is not None and self.now() - self.started >= self.global_after):
-            views = self.measured("global_view_planning", lambda: local_camera_views(
+            views = _measured_with_heartbeat(self, "global_view_planning", lambda: local_camera_views(
                 vis, grid, res, origin, robot, visited, max_path=1e9,
                 min_gain=self.global_min_gain, limit=8, memory=memory, eligible=self._view_eligible(grid, res, origin)))
             views = [v for v in views if not self.blocked.blocks(v[1]) and self._allowed(v[1])[0]]
@@ -1453,7 +1473,7 @@ class DemoAutopilot(Autopilot):
             if len(candidates) >= 2:
                 try:
                     yaw = self._pose()[2]
-                    ordered, stats = self.measured("tsp_planning", lambda: plan_tsp_order(
+                    ordered, stats = _measured_with_heartbeat(self, "tsp_planning", lambda: plan_tsp_order(
                         grid, res, origin, robot, yaw, candidates,
                         v_max=self.travel_speed, w_max=self.max_w, clearance=0.25, min_sep=1.0, max_k=10))
                     if ordered:
@@ -1528,7 +1548,8 @@ class DemoAutopilot(Autopilot):
             return None
         ranked = sorted(self.tracks.items(), key=lambda item: (not item[1]["quality_points"], item[0]))
         for mid, track in ranked if ids is None else ((mid, self.tracks[mid]) for mid in ids):
-            if track["confirmed"] or not self.pulls.can_pull(mid) or mid in self.too_high_skip:
+            if (track["confirmed"] or not self.pulls.can_pull(mid) or mid in self.too_high_skip
+                    or v13._check_confirmed_alias(self, mid)):
                 continue
             try:
                 position = np.asarray(self.tf_point(self.point_estimate(track)))
@@ -1611,6 +1632,7 @@ class DemoAutopilot(Autopilot):
                     candidates.append(mid)
             candidates.sort(key=lambda mid: (not self.tracks[mid]["quality_points"],
                                              -self.tracks[mid]["stamps"][-1], mid))
+        candidates = [mid for mid in candidates if not v13._check_confirmed_alias(self, mid)]
         if not candidates or (queued is None and now < getattr(self, "_next_marker_check", 0.0)):
             return False
         self._next_marker_check = now + .5
@@ -2547,11 +2569,18 @@ class DemoAutopilot(Autopilot):
 
     def _exec_heartbeat(self):
         now = time.monotonic()
-        gap = now - self.exec_beat
-        if self.exec_beat > 0 and gap > EXEC_STALL_S:
+        beat = getattr(self, "exec_beat", -1.0)
+        gap = now - beat
+        tick0 = getattr(self, "_tick_beat0", None)
+        burst_gap = (now - tick0) if (tick0 is not None and tick0 > 0) else gap
+        if beat > 0 and (gap > EXEC_STALL_S or burst_gap > EXEC_STALL_S):
             self.exec_resume = now
-            if gap >= EXEC_STALL_EVENT_S and self.started is not None and not self.finished:
-                self.event("executor_stall", gap_s=round(gap, 2))
+            log_gap = max(gap, burst_gap)
+            if (log_gap >= EXEC_STALL_EVENT_S and getattr(self, "started", None) is not None
+                    and not getattr(self, "finished", False) and not getattr(self, "_tick_stall_logged", False)):
+                self.event("executor_stall", gap_s=round(log_gap, 2))
+                if tick0 is not None:
+                    self._tick_stall_logged = True
         self.exec_beat = now
 
     def _on_odom(self, msg):
@@ -3307,6 +3336,14 @@ class DemoAutopilot(Autopilot):
             self._last_confirmed_visit_n = len(conf_tracks)
 
     def tick(self):
+        self._tick_beat0 = getattr(self, "exec_beat", -1.0)
+        self._tick_stall_logged = False
+        try:
+            self._tick_once()
+        finally:
+            self._tick_beat0 = None
+
+    def _tick_once(self):
         if getattr(self, "outline_route", None) is not None:
             self.outline_route.tick_dwell(self)
         # Hang watchdog: if the executor stops calling tick() for `hang_dump_after` s, write every

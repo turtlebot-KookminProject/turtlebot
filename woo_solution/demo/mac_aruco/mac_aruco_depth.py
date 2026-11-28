@@ -1,4 +1,4 @@
-"""Use Mac Nano corners in the field detector's existing acquisition-stamped RGB-D pipeline."""
+"""Use Mac Nano (or local in-process Nano) corners in the field detector's RGB-D pipeline."""
 from threading import Condition, Thread
 from pathlib import Path
 import os
@@ -13,6 +13,34 @@ from osp_tb4.aruco_depth import ArucoDepth
 from wire import packet, receive
 
 DIRECTORY = Path('/media/psf/woo_aruco_frames')
+
+
+def _try_load_local_nano():
+    """Load the in-process Nano library when available on this host, else None."""
+    try:
+        try:
+            from backend import Nano
+        except ImportError:
+            from .backend import Nano
+        return Nano()
+    except Exception:
+        return None
+
+
+def _decode_markers(raw_markers, shape):
+    """Validate Nano `[id, corners]` results and convert quads to OpenCV shape."""
+    if len(raw_markers) > 256:
+        raise ValueError('mismatched frame')
+    bounds = np.array(shape[::-1])
+    corners, ids = [], []
+    for mid, points in raw_markers:
+        quad = np.asarray(points, np.float32).reshape(1, 4, 2)
+        if (type(mid) is not int or not 0 <= mid < 1024 or not np.isfinite(quad).all()
+                or np.any(quad < 0) or np.any(quad >= bounds)):
+            raise ValueError('invalid Nano result')
+        corners.append(quad)
+        ids.append(mid)
+    return corners, np.array(ids, np.int32).reshape(-1, 1) if ids else None, []
 
 
 def capture_key(header):
@@ -43,9 +71,10 @@ def exchange(meta, gray, deadline):
 
 
 class MacNano:
-    def __init__(self, node, fallback):
+    def __init__(self, node, fallback, local_nano=None):
         self.node = node
         self.fallback = fallback
+        self.local_nano = local_nano
         self.retry_at = 0.
         self.failures = 0
         self.header = None
@@ -54,63 +83,81 @@ class MacNano:
     def begin(self, header):
         self.header, self.attempt = header, 0
 
-    def detectMarkers(self, gray):
+    def _update_metrics(self, apply):
         metrics = self.node.metrics
         lock = getattr(self.node, '_metrics_lock', None)
+        if lock is not None:
+            with lock:
+                apply(metrics)
+        else:
+            apply(metrics)
+
+    def _record_success(self, elapsed_ms, host_ms):
+        roundtrip = round(elapsed_ms, 2)
+        host = round(float(host_ms), 2)
+
+        def apply(metrics):
+            metrics['nano_requests_ok'] = metrics.get('nano_requests_ok', 0) + 1
+            metrics['nano_roundtrip_ms_last'] = roundtrip
+            metrics['nano_roundtrip_ms_max'] = max(metrics.get('nano_roundtrip_ms_max', 0.), roundtrip)
+            metrics['nano_host_ms_last'] = host
+
+        self._update_metrics(apply)
+
+    def _record_error(self, exc):
+        def apply(metrics):
+            metrics['nano_request_errors'] = metrics.get('nano_request_errors', 0) + 1
+            metrics['nano_last_error'] = type(exc).__name__
+            metrics['nano_last_error_detail'] = str(exc)
+
+        self._update_metrics(apply)
+
+    def _detect_local(self, gray, started):
+        if not isinstance(gray, np.ndarray) or gray.ndim != 2 or gray.dtype != np.uint8:
+            raise ValueError('expected 2D uint8 grayscale frame')
+        h, w = gray.shape
+        pixels = gray.tobytes()
+        host_started = time.monotonic()
+        raw_markers = self.local_nano.markers(pixels, w, h)
+        host_ms = (time.monotonic() - host_started) * 1000.
+        result = _decode_markers(raw_markers, gray.shape)
+        self._record_success((time.monotonic() - started) * 1000., host_ms)
+        return result
+
+    def _detect_remote(self, gray, started):
+        key = list(capture_key(self.header))
+        variant = 'original' if self.attempt == 1 else 'restored'
+        shape = list(gray.shape)
+        reply = exchange(dict(key=key, variant=variant, shape=shape), gray, started + .25)
+        if reply['key'] != key or reply['variant'] != variant or reply['shape'] != shape:
+            raise ValueError('mismatched frame')
+        result = _decode_markers(reply['markers'], gray.shape)
+        self.failures = 0
+        self._record_success((time.monotonic() - started) * 1000., reply['ms'])
+        return result
+
+    def detectMarkers(self, gray):
         self.attempt += 1
         started = time.monotonic()
-        if started >= self.retry_at:
-            key = list(capture_key(self.header))
-            variant = 'original' if self.attempt == 1 else 'restored'
-            shape = list(gray.shape)
+        if self.local_nano is not None:
             try:
-                reply = exchange(dict(key=key, variant=variant, shape=shape), gray, started + .25)
-                if (reply['key'] != key or reply['variant'] != variant or reply['shape'] != shape
-                        or len(reply['markers']) > 256):
-                    raise ValueError('mismatched frame')
-                corners, ids = [], []
-                for mid, points in reply['markers']:
-                    quad = np.asarray(points, np.float32).reshape(1,4,2)
-                    if (type(mid) is not int or not 0 <= mid < 1024 or not np.isfinite(quad).all()
-                            or np.any(quad < 0) or np.any(quad >= np.array(shape[::-1]))):
-                        raise ValueError('invalid Nano result')
-                    corners.append(quad)
-                    ids.append(mid)
-                elapsed = (time.monotonic()-started)*1000.
-                self.failures = 0
-                if lock is not None:
-                    with lock:
-                        metrics['nano_requests_ok'] += 1
-                        metrics['nano_roundtrip_ms_last'] = round(elapsed,2)
-                        metrics['nano_roundtrip_ms_max'] = max(metrics['nano_roundtrip_ms_max'], round(elapsed,2))
-                        metrics['nano_host_ms_last'] = round(float(reply['ms']),2)
-                else:
-                    metrics['nano_requests_ok'] += 1
-                    metrics['nano_roundtrip_ms_last'] = round(elapsed,2)
-                    metrics['nano_roundtrip_ms_max'] = max(metrics['nano_roundtrip_ms_max'], round(elapsed,2))
-                    metrics['nano_host_ms_last'] = round(float(reply['ms']),2)
-                return corners, np.array(ids,np.int32).reshape(-1,1) if ids else None, []
+                return self._detect_local(gray, started)
+            except Exception as exc:
+                self._record_error(exc)
+        elif started >= self.retry_at:
+            try:
+                return self._detect_remote(gray, started)
             except (OSError, EOFError, ValueError, TypeError, KeyError) as exc:
-                self.failures = min(self.failures+1, 5)
+                self.failures = min(self.failures + 1, 5)
                 if isinstance(exc, FileNotFoundError) and not DIRECTORY.is_dir():
                     delay = 60.0
                 elif isinstance(exc, TimeoutError) and self.failures == 1:
                     delay = 0.0
                 else:
-                    delay = .08 * 2**(self.failures-1)
+                    delay = .08 * 2**(self.failures - 1)
                 self.retry_at = time.monotonic() + delay
-                if lock is not None:
-                    with lock:
-                        metrics['nano_request_errors'] += 1
-                        metrics['nano_last_error'] = type(exc).__name__
-                else:
-                    metrics['nano_request_errors'] += 1
-                    metrics['nano_last_error'] = type(exc).__name__
-        if lock is not None:
-            with lock:
-                metrics['opencv_fallback_calls'] += 1
-        else:
-            metrics['opencv_fallback_calls'] += 1
+                self._record_error(exc)
+        self._update_metrics(lambda m: m.__setitem__('opencv_fallback_calls', m.get('opencv_fallback_calls', 0) + 1))
         if self.fallback is not None:
             return self.fallback.detectMarkers(gray)
         return cv2.aruco.detectMarkers(gray, self.node.dictionary, parameters=self.node.params)
@@ -127,13 +174,15 @@ class MacArucoDepth(ArucoDepth):
 
     def __init__(self):
         super().__init__()
-        self.detector = MacNano(self, self.detector)
+        local_nano = None if DIRECTORY.is_dir() else _try_load_local_nano()
+        self.detector = MacNano(self, self.detector, local_nano=local_nano)
+        detector_name = 'local_aruco_nano' if local_nano is not None else 'mac_aruco_nano'
         with self._metrics_lock:
-            self.metrics.update(detector='mac_aruco_nano', dictionary='DICT_ARUCO_ORIGINAL',
+            self.metrics.update(detector=detector_name, dictionary='DICT_ARUCO_ORIGINAL',
                                 nano_requests_ok=0, nano_request_errors=0, opencv_fallback_calls=0,
                                 nano_roundtrip_ms_max=0., nano_roundtrip_ms_last=0., nano_host_ms_last=0.,
-                                nano_last_error=None, superseded_pairs=0, pairs_processed=0,
-                                stale_pairs=0, pair_errors=0)
+                                nano_last_error=None, nano_last_error_detail=None,
+                                superseded_pairs=0, pairs_processed=0, stale_pairs=0, pair_errors=0)
         self.pending_pair = None
         self.condition = Condition()
         self.closing = False

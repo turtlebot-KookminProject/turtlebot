@@ -41,16 +41,28 @@ def interior(free, res, clearance):
     return dist[1:-1,1:-1]*res >= clearance + 1.5*res
 
 
-def cost_mask(grid, res, origin, shape, other_res, other_origin, clearance):
-    """Treat unknown and inscribed/lethal costs as obstacles, without double-eroding inflation halos."""
-    lethal_clear = interior((grid >= 0) & (grid < 100), res, clearance + max(0., other_res - res) * .5)
-    safe = lethal_clear & (grid >= 0) & (grid < 99)
+def cost_masks(grid, res, origin, shape, other_res, other_origin, *clearances):
+    """Evaluate one or more clearances on a costmap raster without repeating distance transform or reprojection."""
+    dist = cv2.distanceTransform(np.pad(((grid >= 0) & (grid < 100)).astype('uint8'), 1),
+                                 cv2.DIST_L2, cv2.DIST_MASK_PRECISE)[1:-1, 1:-1] * res
+    non_inscribed = (grid >= 0) & (grid < 99)
     rr, cc = np.indices(shape)
     look = cell(world(np.stack((rr, cc), axis=-1), other_res, other_origin), res, origin)
     r, c = look[..., 0], look[..., 1]
-    valid = (r >= 0) & (c >= 0) & (r < safe.shape[0]) & (c < safe.shape[1])
-    valid[valid] = safe[r[valid], c[valid]]
-    return valid
+    in_bounds = (r >= 0) & (c >= 0) & (r < grid.shape[0]) & (c < grid.shape[1])
+    pad = max(0., other_res - res) * .5
+    masks = []
+    for clr in clearances:
+        safe = (dist >= (clr + pad) + 1.5 * res) & non_inscribed
+        out = in_bounds.copy()
+        out[in_bounds] = safe[r[in_bounds], c[in_bounds]]
+        masks.append(out)
+    return masks
+
+
+def cost_mask(grid, res, origin, shape, other_res, other_origin, clearance):
+    """Treat unknown and inscribed/lethal costs as obstacles, without double-eroding inflation halos."""
+    return cost_masks(grid, res, origin, shape, other_res, other_origin, clearance)[0]
 
 
 def _distances(safe,start,steps):

@@ -38,6 +38,7 @@ cp -r "$BUNDLE/ws_src/osp_tb4" "$BUNDLE/ws_src/autopilot_package" "$BUNDLE/demo/
 rm -rf "$HOME/tb4_demo/demo"
 cp -r "$BUNDLE/demo" "$HOME/tb4_demo/demo"
 bash "$BUNDLE/demo/stage_route_fixture.bash" "$BUNDLE" "$HOME/tb4_demo/demo"
+bash "$HOME/tb4_demo/demo/mac_aruco/build.sh"
 mkdir -p "$HOME/tb4_demo/macos/jepa_view"
 cp -R "$BUNDLE/macos/jepa_view/." "$HOME/tb4_demo/macos/jepa_view/"
 chmod +x "$HOME/tb4_demo/demo/demo.sh"

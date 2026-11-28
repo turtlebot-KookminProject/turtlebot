@@ -305,6 +305,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
             cost_scaling_dist=0.28,
             cost_scaling_gain=0.85,
             inflation_cost_scaling_factor=float(cost_scaling if cost_scaling is not None else DEFAULT_COST_SCALING),
+            max_allowed_time_to_collision_up_to_carrot=0.7,
         )
     if nav2_stack == "smac_mppi":
         c["FollowPath"] = _mppi_controller_params(speed, max_w)
@@ -313,11 +314,34 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
 
     for name in ("local_costmap", "global_costmap"):
         _configure_costmap(params(name), robot_radius, cost_scaling, inflation_radius, virtual, raised_costmap)
-    # global_costmap uses SLAM /map (static_layer) + virtual_layer + raised_snapshot + inflation_layer;
-    # drop persistent LiDAR obstacle_layer accumulation that left phantom blobs across interior aisles.
+    # global_costmap uses SLAM /map (static_layer) + short-range self-clearing obstacle_layer
+    # (inf_is_valid + raytrace_max_range > obstacle_max_range prevents persistent interior ghosts
+    # while allowing NavFn to route around unmapped table/chair legs near the robot)
+    # + virtual_layer + raised_snapshot + inflation_layer.
     gcm = params("global_costmap")
-    gcm["plugins"] = [pl for pl in gcm["plugins"] if pl != "obstacle_layer"]
-    gcm.pop("obstacle_layer", None)
+    if "obstacle_layer" in gcm:
+        gcm["obstacle_layer"]["footprint_clearing_enabled"] = True
+        gcm["obstacle_layer"]["combination_method"] = 1
+        gcm["obstacle_layer"]["scan"].update(
+            clearing=True,
+            marking=True,
+            inf_is_valid=True,
+            observation_persistence=0.0,
+            obstacle_max_range=3.0,
+            raytrace_max_range=6.5,
+            obstacle_min_range=0.0,
+            raytrace_min_range=0.0,
+        )
+    lcm = params("local_costmap")
+    if "voxel_layer" in lcm and "scan" in lcm["voxel_layer"]:
+        lcm["voxel_layer"]["scan"].update(
+            clearing=True,
+            marking=True,
+            inf_is_valid=True,
+            observation_persistence=0.0,
+            obstacle_max_range=3.5,
+            raytrace_max_range=6.5,
+        )
 
     if scan_topic == "/demo/scan_walled":
         # The studio registration node republishes every SLAM grid, even before lock.
@@ -333,7 +357,7 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
     if plugin_cfg is not None:
         planner["GridBased"] = plugin_cfg
     else:
-        planner["GridBased"].update(tolerance=0.5, allow_unknown=True)
+        planner["GridBased"].update(tolerance=0.5, allow_unknown=True, use_astar=True)
 
     b = params("behavior_server")
     b["behavior_plugins"] = ["spin", "wait"]

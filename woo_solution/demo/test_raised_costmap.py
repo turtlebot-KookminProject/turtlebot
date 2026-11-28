@@ -70,13 +70,30 @@ class CollisionTest(unittest.TestCase):
             cm['plugins'].remove('raised_snapshot')
         self.assertEqual(on,off)
 
-    def test_global_costmap_omits_obstacle_layer_while_local_keeps_voxel(self):
+    def test_global_costmap_uses_short_range_self_clearing_obstacle_layer(self):
         cfg = nav_params(.306, .40, raised_costmap=True, adaptive_velocity=True)
         gcm = cfg['global_costmap']['global_costmap']['ros__parameters']
         lcm = cfg['local_costmap']['local_costmap']['ros__parameters']
-        self.assertNotIn('obstacle_layer', gcm['plugins'])
-        self.assertNotIn('obstacle_layer', gcm)
-        self.assertEqual(gcm['plugins'], ['static_layer', 'virtual_layer', 'raised_snapshot', 'inflation_layer'])
+        self.assertEqual(
+            gcm['plugins'],
+            ['static_layer', 'obstacle_layer', 'virtual_layer', 'raised_snapshot', 'inflation_layer'],
+        )
+        obs = gcm['obstacle_layer']
+        self.assertTrue(obs['footprint_clearing_enabled'])
+        self.assertEqual(obs['combination_method'], 1)
+        gscan = obs['scan']
+        self.assertTrue(gscan['inf_is_valid'])
+        self.assertTrue(gscan['clearing'])
+        self.assertTrue(gscan['marking'])
+        self.assertEqual(gscan['observation_persistence'], 0.0)
+        self.assertEqual(gscan['obstacle_max_range'], 3.0)
+        self.assertEqual(gscan['raytrace_max_range'], 6.5)
+
         self.assertIn('voxel_layer', lcm['plugins'])
+        lscan = lcm['voxel_layer']['scan']
+        self.assertTrue(lscan['inf_is_valid'])
+        self.assertEqual(lscan['observation_persistence'], 0.0)
+        self.assertEqual(lscan['obstacle_max_range'], 3.5)
+        self.assertEqual(lscan['raytrace_max_range'], 6.5)
 
 if __name__=='__main__': unittest.main()
