@@ -1,0 +1,4 @@
+{"time": 1795829084.7219067, "event": "lease_runner_start", "mode": "backup_only", "check_seconds": null}
+{"time": 1795829084.7251577, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1795829103.8125947, "event": "lease_acquired", "node": "/_do_not_use/motion_control", "old": "none", "active": "backup_only", "changed": true}
+{"time": 1795829788.7292066, "event": "lease_runner_stop"}

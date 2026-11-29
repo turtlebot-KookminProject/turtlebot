@@ -1,0 +1,4 @@
+{"stamp": 1795834574.8294778, "raw": [0], "gate": {"status": "retry", "width_px": 7, "edges": 32, "support": 0.65625, "gyro_width_px": 8.251950735248101}, "processing_ms": 245.7684259998132, "published": [], "quality": []}
+{"stamp": 1795834633.429602, "raw": [1023], "gate": {"status": "retry", "width_px": 7, "edges": 27, "support": 0.6296296296296297, "gyro_width_px": 5.18559751378848}, "processing_ms": 152.2293930001979, "published": [], "quality": []}
+{"stamp": 1795834674.9798033, "raw": [0], "gate": {"status": "retry", "width_px": 9, "edges": 25, "support": 0.84, "gyro_width_px": 7.591309903235924}, "processing_ms": 233.2067420002204, "published": [], "quality": []}
+{"stamp": 1795834773.580111, "raw": [0], "gate": {"status": "retry", "width_px": 7, "edges": 22, "support": 0.6818181818181818, "gyro_width_px": 4.514899231685604}, "processing_ms": 138.62092999988818, "published": [], "quality": []}

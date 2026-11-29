@@ -1,0 +1,13 @@
+{
+  "radius_m": 2.5,
+  "timeout_radius_m": 1.0,
+  "skipped_candidates": 0,
+  "zones": [
+    {
+      "x": -2.569,
+      "y": 7.934,
+      "reason": "bumped",
+      "radius_m": 0.5516791274492698
+    }
+  ]
+}

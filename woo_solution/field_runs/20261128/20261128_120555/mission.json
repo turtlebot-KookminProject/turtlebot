@@ -1,0 +1,93 @@
+{
+  "state": "finished",
+  "reason": "all_targets_found",
+  "elapsed_sec": 542.8361673355103,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 7,
+      "x": 6.9783846298029575,
+      "y": 1.7551367101760365,
+      "z": 0.004296170450141441,
+      "confirmed": false,
+      "observations": 18,
+      "closest_m": 2.2446284122352482,
+      "quality_observations": 13,
+      "odom_xyz": [
+        7.013477882240923,
+        1.6567607942423044,
+        0.004296170450141441
+      ],
+      "observation_span_sec": 6.750030755996704
+    },
+    {
+      "id": 23,
+      "x": 7.04846598157832,
+      "y": 1.4748650966701597,
+      "z": 0.02765500432466746,
+      "confirmed": true,
+      "observations": 60,
+      "closest_m": 0.9521672718426802,
+      "quality_observations": 60,
+      "odom_xyz": [
+        7.04846598157832,
+        1.4748650966701597,
+        0.02765500432466746
+      ],
+      "observation_span_sec": 3.2001142501831055
+    },
+    {
+      "id": 32,
+      "x": 0.28797975185537883,
+      "y": 3.5045141496411367,
+      "z": 0.0885972614690964,
+      "confirmed": true,
+      "observations": 53,
+      "closest_m": 1.0288710972595678,
+      "quality_observations": 53,
+      "odom_xyz": [
+        0.28797975185537883,
+        3.5045141496411367,
+        0.0885972614690964
+      ],
+      "observation_span_sec": 18.25003671646118
+    },
+    {
+      "id": 42,
+      "x": 15.107836507415321,
+      "y": -5.647170685984614,
+      "z": 0.24509272814448227,
+      "confirmed": true,
+      "observations": 25,
+      "closest_m": 1.3583292060978456,
+      "quality_observations": 20,
+      "odom_xyz": [
+        15.107836507415321,
+        -5.647170685984614,
+        0.24509272814448227
+      ],
+      "observation_span_sec": 1.2999961376190186
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      0.034044306693338924,
+      -0.3285075103081199,
+      0.04576673353656005
+    ],
+    "quaternion_xyzw": [
+      0.0033683775873130976,
+      0.0013489895957447837,
+      0.023334266369208812,
+      0.999721134253203
+    ]
+  }
+}

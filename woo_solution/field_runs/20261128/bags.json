@@ -1,0 +1,37 @@
+[
+  {
+    "path": "20261128_102440/bag/bag_0.mcap",
+    "bytes": 213722219,
+    "sha256": "a3f08cfe5f02e663a2465ee9fb3354da225540110ec7b7946e7db4025f21e6fa"
+  },
+  {
+    "path": "20261128_105738/bag/bag_0.mcap",
+    "bytes": 442545526,
+    "sha256": "5c587dd0eecc20a892476a3565c9445cf3119d41c6ab0efb36a03525640dca7b"
+  },
+  {
+    "path": "20261128_113512/bag/bag_0.mcap",
+    "bytes": 157306064,
+    "sha256": "c19cd696785957b030b630dd69a709d4695fc64002d9fa9efb8dd11125787237"
+  },
+  {
+    "path": "20261128_115015/bag/bag_0.mcap",
+    "bytes": 197234224,
+    "sha256": "c67755ff0cc3ff5ae128b38334488cf93cfcb9d85325f6a7decde681e57f654a"
+  },
+  {
+    "path": "20261128_120555/bag/bag_0.mcap",
+    "bytes": 176709863,
+    "sha256": "bdec716a37abd4859b0bd49338baead25dcf07b8e73f58c23d904ff569154212"
+  },
+  {
+    "path": "20261128_125514/bag/bag_0.mcap",
+    "bytes": 575449560,
+    "sha256": "b01cde29f9156c54e66f2d0853e9d60274bb9f7948db965a9d6374082cadedc3"
+  },
+  {
+    "path": "20261128_135916/bag/bag_0.mcap",
+    "bytes": 90366201,
+    "sha256": "046cd07d50c86e8a98b84cd087a46cc0209dcdb39eb79effbc9b6334fda5a857"
+  }
+]

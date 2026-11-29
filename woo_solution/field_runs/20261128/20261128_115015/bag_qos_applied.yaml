@@ -1,0 +1,40 @@
+/demo/estop:
+  depth: 10
+  durability: transient_local
+  history: keep_last
+  reliability: reliable
+/demo/guard_state:
+  depth: 10
+  durability: transient_local
+  history: keep_last
+  reliability: reliable
+/map:
+  depth: 1
+  durability: transient_local
+  history: keep_last
+  reliability: reliable
+/oakd/rgb/camera_info:
+  depth: 5
+  durability: volatile
+  history: keep_last
+  reliability: reliable
+/odom:
+  depth: 20
+  durability: volatile
+  history: keep_last
+  reliability: best_effort
+/scan:
+  depth: 20
+  durability: volatile
+  history: keep_last
+  reliability: best_effort
+/tf:
+  depth: 100
+  durability: volatile
+  history: keep_last
+  reliability: best_effort
+/tf_static:
+  depth: 100
+  durability: transient_local
+  history: keep_last
+  reliability: reliable

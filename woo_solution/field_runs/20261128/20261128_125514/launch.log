@@ -1,0 +1,1029 @@
+[INFO] [launch]: All log files can be found below /home/rnd/.ros/log/2026-11-28-12-55-18-452395-RND-NT-Gram-40358
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [40391]
+[INFO] [controller_server-2]: process started with pid [40392]
+[INFO] [planner_server-3]: process started with pid [40393]
+[INFO] [smoother_server-4]: process started with pid [40394]
+[INFO] [behavior_server-5]: process started with pid [40395]
+[INFO] [bt_navigator-6]: process started with pid [40396]
+[INFO] [velocity_smoother-7]: process started with pid [40397]
+[INFO] [lifecycle_manager-8]: process started with pid [40398]
+[INFO] [python3-9]: process started with pid [40399]
+[INFO] [python3-10]: process started with pid [40400]
+[INFO] [python3-11]: process started with pid [40401]
+[INFO] [python3-12]: process started with pid [40402]
+[INFO] [python3-13]: process started with pid [40403]
+[INFO] [python3-14]: process started with pid [40404]
+[INFO] [rviz2-15]: process started with pid [40405]
+[INFO] [ros2-16]: process started with pid [40406]
+[INFO] [python3-17]: process started with pid [40407]
+[lifecycle_manager-8] [INFO] [1795838118.956489587] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1795838118.979873238] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[rviz2-15] QStandardPaths: runtime directory '/run/user/1000' is not owned by UID 1000, but a directory permissions 0755 owned by UID 0 GID 0
+[async_slam_toolbox_node-1] [INFO] [1795838119.060199060] [slam_toolbox]: Node using stack size 40000000
+[async_slam_toolbox_node-1] [INFO] [1795838119.286646328] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-1] [INFO] [1795838119.324983873] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1795838119.329428095] [slam_toolbox]: CeresSolver: Using HuberLoss loss function.
+[async_slam_toolbox_node-1] [INFO] [1795838119.329467361] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[rviz2-15] [INFO] [1795838119.334045621] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-15] [INFO] [1795838119.334276458] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[rviz2-15] [INFO] [1795838119.363120047] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1795838119.562746934] [slam_toolbox]: Activating
+[lifecycle_manager-8] [INFO] [1795838119.637208336] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-8] [INFO] [1795838119.637264551] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[rviz2-15] [INFO] [1795838119.778838557] [rviz2]: Stereo is NOT SUPPORTED
+[ros2-16] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1795838119.937447565] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-16] [INFO] [1795838119.937434670] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-16] [INFO] [1795838119.969828561] [rosbag2_recorder]: Starting recording to '/home/rnd/tb4_demo/runs/20261128_125514/bag'
+[ros2-16] [INFO] [1795838119.982060415] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[ros2-16] [INFO] [1795838119.982221796] [rosbag2_recorder]: Listening for topics...
+[ros2-16] [INFO] [1795838119.982240799] [rosbag2_recorder]: Recording...
+[ros2-16] [INFO] [1795838119.982550793] [rosbag2_recorder]: Topics discovery started.
+[ros2-16] [INFO] [1795838120.019740705] [rosbag2_recorder]: Subscribed to topic '/diagnostics'
+[lifecycle_manager-8] [INFO] [1795838120.048720588] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[ros2-16] [INFO] [1795838120.105100502] [rosbag2_recorder]: Subscribed to topic '/demo/scan_filtered'
+[lifecycle_manager-8] [INFO] [1795838120.158099915] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1795838120.182229694] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[ros2-16] [INFO] [1795838120.239138929] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-16] [INFO] [1795838120.240193028] [rosbag2_recorder]: Subscribed to topic '/scan'
+[ros2-16] [INFO] [1795838120.340712440] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-16] [INFO] [1795838120.341162162] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-16] [INFO] [1795838120.343486122] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[ros2-16] [INFO] [1795838120.346045126] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-16] [INFO] [1795838120.348702202] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[ros2-16] [INFO] [1795838120.378888532] [rosbag2_recorder]: Subscribed to topic '/demo/nav_raw'
+[lifecycle_manager-8] [INFO] [1795838120.392953900] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[ros2-16] [WARN] [1795838120.464355677] [rosbag2_cpp]: Message definition for topic '/navigate_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1795838120.467203820] [rosbag2_recorder]: Subscribed to topic '/navigate_to_pose/_action/status'
+[ros2-16] [INFO] [1795838120.476628878] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[ros2-16] [INFO] [1795838120.477392573] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-16] [INFO] [1795838120.481310998] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-16] [INFO] [1795838120.505212871] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-16] [INFO] [1795838120.506742980] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[lifecycle_manager-8] [INFO] [1795838120.532708006] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1795838120.541537121] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[ros2-16] [INFO] [1795838120.542278833] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[ros2-16] [INFO] [1795838120.610284735] [rosbag2_recorder]: Overriding subscription profile for /oakd/rgb/camera_info
+[ros2-16] [INFO] [1795838120.611999170] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[python3-12] [INFO] [1795838121.112330126] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[lifecycle_manager-8] [INFO] [1795838121.355880018] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795838121.355959254] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[python3-12] [INFO] [1795838121.491581348] [autopilot]: {"time": 1795838121.4910355, "event": "furniture_end_enabled", "raised_depth": true, "max_detour_sec": 8.0, "sweep_after_sec": 420.0, "low_frontiers": 1, "dwell_sec": 0.8}
+[ros2-16] [INFO] [1795838122.320617977] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-16] [INFO] [1795838122.322856093] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-16] [INFO] [1795838122.324683498] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-16] [INFO] [1795838122.327551803] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-16] [INFO] [1795838122.329201150] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[ros2-16] [INFO] [1795838122.332057438] [rosbag2_recorder]: Subscribed to topic '/imu'
+[ros2-16] [INFO] [1795838122.622164420] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-16] [INFO] [1795838122.623672678] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-16] [INFO] [1795838122.669398001] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-16] [WARN] [1795838122.671417531] [rosbag2_cpp]: Message definition for topic '/compute_path_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1795838122.673586539] [rosbag2_recorder]: Subscribed to topic '/compute_path_to_pose/_action/status'
+[async_slam_toolbox_node-1] [INFO] [1795838122.753354386] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1795838122.548 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795838122.756112401] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795838121.475 for reason 'discarding message because the queue is full'
+[ros2-16] [WARN] [1795838123.197393471] [rosbag2_cpp]: Message definition for topic '/follow_path/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1795838123.198846438] [rosbag2_recorder]: Subscribed to topic '/follow_path/_action/status'
+[ros2-16] [INFO] [1795838123.492809446] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[ros2-16] [INFO] [1795838123.494973464] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-16] [INFO] [1795838123.498957260] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-16] [INFO] [1795838123.500747452] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-16] [INFO] [1795838123.502300670] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[python3-12] [INFO] [1795838123.550324038] [autopilot]: {"time": 1795838123.549721, "event": "seen_size_range", "size_m": 0.05, "fx": 1018.5528564453125, "far_m": 2.3148928555575283}
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[rviz2-15] [INFO] [1795838125.347466317] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795838124.056 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795838125.637740046] [rviz2]: Trying to create a map of size 263 x 237 using 1 swatches
+[rviz2-15] [ERROR] [1795838125.680589342] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-15] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-15]  GLSL link result : 
+[rviz2-15] active samplers with a different type refer to the same texture image unit
+[rviz2-15] [ERROR] [1795838126.312327490] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1795838126.296165 but the latest data is at time 1795838126.268538, when looking up transform from frame [rplidar_link] to frame [map]
+[rviz2-15] [ERROR] [1795838126.535606014] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1795838126.482294 but the latest data is at time 1795838126.462565, when looking up transform from frame [rplidar_link] to frame [map]
+[lifecycle_manager-8] [INFO] [1795838127.469429944] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795838127.469510841] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1795838127.580574981] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795838127.580635330] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[lifecycle_manager-8] [INFO] [1795838127.688116471] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1795838127.688187111] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[ros2-16] [INFO] [1795838127.733814911] [rosbag2_recorder]: Subscribed to topic '/woo/trace_3a65258f18fc46168490615ebbb54db7/hazards'
+[lifecycle_manager-8] [INFO] [1795838127.835314036] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1795838127.835398382] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1795838127.943431402] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1795838127.943526728] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-8] [INFO] [1795838127.943544986] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[python3-12] [INFO] [1795838131.420785840] [autopilot]: {"time": 1795838131.4203932, "event": "origin_check", "ok": true, "map_to_odom": [2.780346886598017e-09, 2.7355461449606624e-09, -1.2256636025670972e-05], "start_pose_in_map": [-0.0005542560012584344, 6.405537965446221e-05, -0.0013272587340106207]}
+[python3-12] [INFO] [1795838131.422364842] [autopilot]: {"time": 1795838131.421798, "event": "started"}
+[python3-12] [INFO] [1795838131.422947782] [autopilot]: {"time": 1795838131.4226246, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+[python3-12] [INFO] [1795838131.620112936] [autopilot]: {"time": 1795838131.6196206, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 103, "close_cells": 47}
+[python3-12] [INFO] [1795838151.417788494] [autopilot]: {"time": 1795838151.4173632, "event": "raised_costmap_stats", "cells_published": 215, "added": 342, "expired": 120, "cleared": 7, "max_age_s": 7.618}
+[python3-12] [INFO] [1795838159.038038967] [autopilot]: {"time": 1795838159.0375087, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1795838159.843924623] [autopilot]: {"time": 1795838159.8434408, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 1, "queued_sides": 1, "start_snapped": 1, "placements": 12, "unreachable": 12, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.0003777299698656757, -0.0052732447456492965, 0.5948846009211547], "rank_stamp": 1795838159.8343232, "rgb_stamp": 1795838159.6985211, "cost_stamp": 1795838159.3570304, "slam_stamp": 1795838159.4190106, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838159.879834223] [autopilot]: {"time": 1795838159.8794055, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 15.53, "greedy_cost_s": 15.53, "saved_s": 0.0, "solve_ms": 4.51}
+[python3-12] [INFO] [1795838159.898896039] [autopilot]: {"time": 1795838159.898367, "event": "navigate", "kind": "explore", "x": 1.320289126331235, "y": 0.2258158232246874, "path_distance_m": 1.4035534115078492, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[controller_server-2] [WARN] [1795838160.008502867] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[python3-12] [INFO] [1795838161.820057616] [autopilot]: {"time": 1795838161.819643, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 522, "close_cells": 195}
+[rviz2-15] [INFO] [1795838163.622395298] [rviz2]: Trying to create a map of size 284 x 238 using 1 swatches
+[python3-12] [INFO] [1795838164.739472979] [autopilot]: {"time": 1795838164.738839, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838164.827581537] [autopilot]: {"time": 1795838164.8271077, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838165.887089274] [autopilot]: {"time": 1795838165.8861783, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 3, "queued_sides": 3, "start_snapped": 1, "placements": 36, "unreachable": 32, "occluded": 2, "endpoint_clearance": 1, "before_tier": 1, "tier_removed_generation": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [1.1552934526140577, 0.16533116539577486, 0.07526737903834622], "rank_stamp": 1795838165.8434348, "rgb_stamp": 1795838165.6985004, "cost_stamp": 1795838164.358444, "slam_stamp": 1795838165.436736, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838166.030383772] [autopilot]: {"time": 1795838166.0297892, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 65.98, "greedy_cost_s": 76.56, "saved_s": 10.58, "solve_ms": 21.2}
+[python3-12] [INFO] [1795838166.074965797] [autopilot]: {"time": 1795838166.0740137, "event": "navigate", "kind": "explore", "x": 1.8652921247365302, "y": 0.1258158217345713, "path_distance_m": 0.7414213672853487, "action_timeout_sec": 45.0}
+[rviz2-15] [INFO] [1795838167.627260613] [rviz2]: Trying to create a map of size 294 x 239 using 1 swatches
+[python3-12] [INFO] [1795838168.088582162] [autopilot]: {"time": 1795838168.0872056, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838168.233349520] [autopilot]: {"time": 1795838168.2322357, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838169.567935321] [autopilot]: {"time": 1795838169.566787, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 64.3, "greedy_cost_s": 69.98, "saved_s": 5.68, "solve_ms": 47.39}
+[python3-12] [INFO] [1795838169.598270497] [autopilot]: {"time": 1795838169.5975065, "event": "navigate", "kind": "explore", "x": 2.49344623770014, "y": 0.11890590110559351, "path_distance_m": 0.8207106903481969, "action_timeout_sec": 45.0}
+[rviz2-15] [INFO] [1795838171.627697441] [rviz2]: Trying to create a map of size 300 x 241 using 1 swatches
+[python3-12] [INFO] [1795838171.852171844] [autopilot]: {"time": 1795838171.8513865, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838172.030463531] [autopilot]: {"time": 1795838172.0297124, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838172.964045668] [autopilot]: {"time": 1795838172.963256, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 4, "queued_sides": 6, "start_snapped": 1, "placements": 48, "unreachable": 37, "endpoint_clearance": 1, "occluded": 1, "policy_filtered": 2, "before_tier": 7, "tier_removed_generation": 7, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [2.3625672824887647, 0.11732855223907387, -0.05979754403416918], "rank_stamp": 1795838172.8826623, "rgb_stamp": 1795838172.6985266, "cost_stamp": 1795838172.3585932, "slam_stamp": 1795838172.4744742, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838173.240369372] [autopilot]: {"time": 1795838173.2393012, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[planner_server-3] [WARN] [1795838173.242923658] [planner_server]: No planners specified in action call. Server will use only plugin GridBased  in server. This warning will appear once.
+[python3-12] [INFO] [1795838173.281048388] [autopilot]: {"time": 1795838173.2802382, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.22977183647545146, "x": 2.992712818316873, "y": -2.3225140924104206, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838173.354083812] [autopilot]: {"time": 1795838173.3530135, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 80.39, "greedy_cost_s": 83.4, "saved_s": 3.01, "solve_ms": 71.18}
+[python3-12] [INFO] [1795838173.446892612] [autopilot]: {"time": 1795838173.4461646, "event": "navigate", "kind": "explore", "x": 3.4427128250223955, "y": 0.02748594260730819, "path_distance_m": 1.1414213732458132, "action_timeout_sec": 45.0}
+[rviz2-15] [INFO] [1795838176.650657527] [rviz2]: Trying to create a map of size 330 x 241 using 1 swatches
+[controller_server-2] [WARN] [1795838177.369354917] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838177.519610344] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1795838177.660274136] [autopilot]: {"time": 1795838177.6594684, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838177.836267055] [autopilot]: {"time": 1795838177.8350422, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838177.848914475] [autopilot]: {"time": 1795838177.8480902, "event": "bump", "x": 3.3666302527975955, "y": 0.19700105831331927, "lidar_front": 0.288, "wall_half_m": 0.15, "bearing_deg": 60.0, "pose_source": "latest", "exclusion_m": 0.3}
+[python3-12] [INFO] [1795838177.850492032] [autopilot]: {"time": 1795838177.8496633, "event": "recovery_start", "why": "bump", "n": 1, "x": 3.256153739707926, "y": 0.006751380112413909, "reverse_waypoints": 7, "trail_m": 3.29, "radial": 0.332}
+[python3-12] [INFO] [1795838178.657628559] [autopilot]: {"time": 1795838178.6569357, "event": "recovery_reversed", "moved_m": 0.06, "reached": 0, "of": 7, "sec": 0.8, "radial": 0.252, "backup_limit": true}
+[python3-12] [INFO] [1795838178.806224758] [autopilot]: {"time": 1795838178.805432, "event": "bumper_escape_waypoint", "xy": [2.525451776854555, -0.7725140693136208], "clearance_m": 0.7}
+[python3-12] [INFO] [1795838178.837549383] [autopilot]: {"time": 1795838178.8364384, "event": "navigate", "kind": "recovery", "x": 2.525451776854555, "y": -0.7725140693136208, "path_distance_m": 1.098528153793202, "action_timeout_sec": 45.0}
+[python3-11] [INFO] [1795838179.198453743] [aruco_depth]: Depth observation: ID 2, odom=[10.092  0.58  -0.082]
+[python3-12] [INFO] [1795838181.419918427] [autopilot]: {"time": 1795838181.4187312, "event": "raised_costmap_stats", "cells_published": 16, "added": 424, "expired": 401, "cleared": 7, "max_age_s": 7.619}
+[python3-12] [INFO] [1795838187.342359502] [autopilot]: {"time": 1795838187.3415036, "event": "action_result", "kind": "recovery", "status": 4}
+[python3-12] [INFO] [1795838187.357047976] [autopilot]: {"time": 1795838187.3563676, "event": "recovery_end", "outcome": "retraced", "moved_m": 0.83, "sec": 9.5, "radial": 0.527}
+[python3-12] [INFO] [1795838188.228446785] [autopilot]: {"time": 1795838188.2275183, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 1, "current_sides": 24, "queued_sides": 28, "placements": 288, "unreachable": 216, "endpoint_clearance": 6, "occluded": 25, "policy_filtered": 5, "before_tier": 34, "tier_removed_generation": 34, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [2.6366976838055205, -0.6530348686938318, -2.3047668145909235], "rank_stamp": 1795838188.0977232, "rgb_stamp": 1795838187.898568, "cost_stamp": 1795838187.3586054, "slam_stamp": 1795838187.4708703, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838188.465023000] [autopilot]: {"time": 1795838188.4643612, "event": "tier1_hop_filter", "rejected": 9, "kept": 0}
+[python3-12] [INFO] [1795838188.522441948] [autopilot]: {"time": 1795838188.521742, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.06008909425847009, "x": 3.1254517857952515, "y": -4.522514125192975, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838188.568916077] [autopilot]: {"time": 1795838188.568233, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.07651715046210683, "x": 2.525451776854555, "y": -4.92251413115344, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838188.681274970] [autopilot]: {"time": 1795838188.6802375, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 71.64, "greedy_cost_s": 82.23, "saved_s": 10.59, "solve_ms": 110.53}
+[python3-12] [INFO] [1795838188.721181503] [autopilot]: {"time": 1795838188.720426, "event": "navigate", "kind": "explore", "x": 4.525451806656877, "y": -3.422514108801698, "path_distance_m": 3.537005821214374, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838191.821847329] [autopilot]: {"time": 1795838191.8207448, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 962, "close_cells": 418}
+[rviz2-15] [INFO] [1795838195.625333757] [rviz2]: Trying to create a map of size 342 x 241 using 1 swatches
+[rviz2-15] [INFO] [1795838197.641842258] [rviz2]: Trying to create a map of size 355 x 241 using 1 swatches
+[rviz2-15] [INFO] [1795838200.649751896] [rviz2]: Trying to create a map of size 381 x 241 using 1 swatches
+[rviz2-15] [INFO] [1795838202.635012265] [rviz2]: Trying to create a map of size 387 x 241 using 1 swatches
+[controller_server-2] [WARN] [1795838204.545141736] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.595082759] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.645033343] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.695265874] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.745205856] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.795295322] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.845294255] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838204.895143456] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.045042807] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.345028752] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.395029679] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.445060125] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.495140132] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.545236931] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.595226425] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.645003788] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.695127141] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.745249940] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.795007701] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838205.844993830] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838205.845107455] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838205.845193098] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1795838206.903227669] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838206.954238927] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.003475962] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.053803337] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.103332110] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.153443744] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.203316810] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.253437437] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.303519470] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.353455101] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838207.403329338] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838207.403418950] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838207.403499197] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1795838208.713328898] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838208.763216736] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838208.813581938] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838208.863226611] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838208.914273831] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838208.963361862] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838209.013325245] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838209.063326362] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838209.113327184] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838209.163276745] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838209.163363619] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838209.163426871] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1795838209.192462744] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1795838209.192759837] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1795838209.195204716] [autopilot]: {"time": 1795838209.1943123, "event": "blocked_zone_skipped", "x": 4.525451806656877, "y": -3.422514108801698, "reason": "nav2_aborted", "kind": "explore", "elapsed_sec": 20.5, "moved_m": 3.47, "radius_m": null, "open_spot_plan_fail": false}
+[python3-12] [INFO] [1795838209.196289236] [autopilot]: {"time": 1795838209.1955535, "event": "action_result", "kind": "explore", "status": 6}
+[python3-12] [INFO] [1795838209.241417451] [autopilot]: {"time": 1795838209.2407913, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838210.318148841] [autopilot]: {"time": 1795838210.3173194, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 32, "queued_sides": 32, "start_snapped": 1, "placements": 384, "unreachable": 305, "endpoint_clearance": 2, "occluded": 11, "policy_filtered": 16, "before_tier": 46, "tier_removed_generation": 46, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [4.892124896730003, -3.290781519524159, -2.335212264914832], "rank_stamp": 1795838210.1401339, "rgb_stamp": 1795838209.898659, "cost_stamp": 1795838208.3599837, "slam_stamp": 1795838209.5247633, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838210.521567311] [autopilot]: {"time": 1795838210.5203686, "event": "tier1_hop_filter", "rejected": 12, "kept": 0}
+[python3-12] [INFO] [1795838210.567866171] [autopilot]: {"time": 1795838210.56658, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.007309269580437934, "x": 2.625451778344671, "y": -4.972514131898498, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838210.616418554] [autopilot]: {"time": 1795838210.6152031, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.16948945873762117, "x": 6.975451843164722, "y": -4.522514125192975, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838210.698654890] [autopilot]: {"time": 1795838210.6973565, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 70.5, "greedy_cost_s": 72.9, "saved_s": 2.41, "solve_ms": 80.07}
+[python3-12] [INFO] [1795838210.931897357] [autopilot]: {"time": 1795838210.93095, "event": "navigate", "kind": "explore", "x": 10.675451898299018, "y": -4.372514122957801, "path_distance_m": 6.3177670471084255, "action_timeout_sec": 45.58883523554213}
+[python3-12] [INFO] [1795838211.420163580] [autopilot]: {"time": 1795838211.4189587, "event": "raised_costmap_stats", "cells_published": 86, "added": 703, "expired": 599, "cleared": 18, "max_age_s": 5.819}
+[rviz2-15] [INFO] [1795838217.644378105] [rviz2]: Trying to create a map of size 407 x 241 using 1 swatches
+[planner_server-3] [ERROR] [1795838218.126197952] [planner_server]: Failed to create a plan from potential when a legal potential was found. This shouldn't happen.
+[planner_server-3] [WARN] [1795838218.126435485] [planner_server]: GridBased plugin failed to plan from (5.58, -3.57) to (10.68, -4.37): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-3] [WARN] [1795838218.126498038] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1795838222.019968617] [autopilot]: {"time": 1795838222.0193782, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 1468, "close_cells": 608}
+[rviz2-15] [INFO] [1795838223.656588214] [rviz2]: Trying to create a map of size 407 x 242 using 1 swatches
+[rviz2-15] [INFO] [1795838227.655566499] [rviz2]: Trying to create a map of size 454 x 242 using 1 swatches
+[bt_navigator-6] [ERROR] [1795838230.874781296] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1795838230.877708234] [autopilot]: {"time": 1795838230.8767676, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1795838230.880548604] [autopilot]: {"time": 1795838230.879478, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1795838231.021025930] [autopilot]: {"time": 1795838231.020012, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1795838231.024587261] [autopilot]: {"time": 1795838231.0235407, "event": "inspection", "id": 2, "attempt": 1, "view_bearing": 0.0, "quality_observations": 0}
+[python3-12] [INFO] [1795838231.077645353] [autopilot]: {"time": 1795838231.0769207, "event": "navigate", "kind": "approach", "x": 9.625451882652799, "y": 1.2274859604887016, "path_distance_m": 5.365685504904178, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml]
+[planner_server-3] [ERROR] [1795838231.232537469] [planner_server]: Failed to create a plan from potential when a legal potential was found. This shouldn't happen.
+[planner_server-3] [WARN] [1795838231.232681251] [planner_server]: GridBased plugin failed to plan from (9.20, -3.91) to (9.63, 1.23): "Failed to create plan with tolerance of: 0.500000"
+[planner_server-3] [WARN] [1795838231.232720620] [planner_server]: [compute_path_to_pose] [ActionServer] Aborting handle.
+[rviz2-15] [INFO] [1795838238.630675325] [rviz2]: Trying to create a map of size 454 x 243 using 1 swatches
+[rviz2-15] [INFO] [1795838240.647833518] [rviz2]: Trying to create a map of size 454 x 247 using 1 swatches
+[python3-12] [INFO] [1795838241.418016012] [autopilot]: {"time": 1795838241.4173145, "event": "raised_costmap_stats", "cells_published": 6, "added": 788, "expired": 759, "cleared": 23, "max_age_s": 7.418}
+[python3-11] [INFO] [1795838244.136897135] [aruco_depth]: Depth observation: ID 7, odom=[9.359 3.531 0.037]
+[python3-12] [INFO] [1795838251.122949475] [autopilot]: {"time": 1795838251.1215377, "event": "target_confirmed", "id": 7, "observations": 20, "closest": 1.707763115629345}
+[python3-12] [INFO] [1795838252.022533144] [autopilot]: {"time": 1795838252.0207512, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 2056, "close_cells": 841}
+[python3-12] [INFO] [1795838259.083670480] [autopilot]: {"time": 1795838259.082878, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1795838261.256256465] [autopilot]: {"time": 1795838261.2550187, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [9.58584834476481, 1.1535968705730888], "input_yaw": -1.0913294832002618, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 136, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838261.257649855] [autopilot]: {"time": 1795838261.2568624, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838261.258552277] [autopilot]: {"time": 1795838261.2579222, "event": "near_sector_action", "seq": 1, "action": "skip"}
+[python3-12] [INFO] [1795838261.890850489] [autopilot]: {"time": 1795838261.8896332, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 11, "current_sides": 21, "queued_sides": 32, "placements": 252, "unreachable": 98, "endpoint_clearance": 5, "occluded": 51, "policy_filtered": 44, "before_tier": 46, "tier_removed_generation": 31, "recalled_views": 5, "shortlisted": 6, "tier_removed": 0, "after_tier": 6, "selected": 1}, "pose": [9.58584834476481, 1.1535968705730888, -1.0913294832002618], "rank_stamp": 1795838261.7087586, "rgb_stamp": 1795838261.2987878, "cost_stamp": 1795838261.360022, "slam_stamp": 1795838260.4828925, "input_gate": "passed", "chosen": {"start_rc": [139, 254], "origin": [-3.149548307709535, -5.797514144191956, 0.0], "resolution": 0.05000000074505806, "moves": "WWWWWWWWWWWWWWWWWWWWNNNNNNNNNNNNNNNNNNNNNNNNNWNWNWWNNNNNNN", "center": [9.425451879672567, 2.227485975389863], "target": [9.225451876692334, 2.277485976134921], "goal": [8.375451864026347, 2.8774859850756176], "stage": false, "path_m": 2.9000000432133675, "estimated_s": 16.36421551726727}}, "shortlist": 6, "accepted": [[[9.225451876692334, 2.277485976134921], 2], [[9.225451876692334, 2.277485976134921], 0], [[9.225451876692334, 2.277485976134921], 1], [[8.225451861791173, 0.1274859440974243], 3], [[9.225451876692334, 2.277485976134921], 2], [[9.225451876692334, 2.277485976134921], 3]], "tier_rejected": []}
+[python3-12] [INFO] [1795838261.922601547] [autopilot]: {"time": 1795838261.9215322, "event": "surface_route_goal", "x": 8.375451864026347, "y": 2.8774859850756176, "yaw": -0.6146629519221651, "target": [9.225451876692334, 2.277485976134921], "normal": 2.5535900500422257, "band": 2, "region": [9.425451879672567, 2.227485975389863], "path_m": 2.9000000432133675, "predicted_s": 16.36421551726727, "score": 4.621996168318135}
+[python3-12] [INFO] [1795838261.985490031] [autopilot]: {"time": 1795838261.9844165, "event": "navigate", "kind": "coverage", "x": 8.375451864026347, "y": 2.8774859850756176, "path_distance_m": 2.197056307586404, "action_timeout_sec": 45.0}
+[controller_server-2] [WARN] [1795838270.048840048] [controller_server]: Control loop missed its desired rate of 20.0000 Hz. Current loop rate is 2.9376 Hz.
+[python3-12] [INFO] [1795838271.421841776] [autopilot]: {"time": 1795838271.420412, "event": "raised_costmap_stats", "cells_published": 15, "added": 888, "expired": 849, "cleared": 24, "max_age_s": 6.42}
+[python3-12] [INFO] [1795838282.221169796] [autopilot]: {"time": 1795838282.2201505, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 2508, "close_cells": 1122}
+[python3-12] [INFO] [1795838283.983078414] [autopilot]: {"time": 1795838283.9820056, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838283.984338711] [autopilot]: {"time": 1795838283.9835455, "event": "outline_dwell_start", "goal": [8.375451864026347, 2.8774859850756176], "target": [9.225451876692334, 2.277485976134921], "until": 1795838285.7834918}
+[python3-12] [INFO] [1795838283.985568953] [autopilot]: {"time": 1795838283.984675, "event": "surface_route_result", "target": [9.225451876692334, 2.277485976134921], "goal": [8.375451864026347, 2.8774859850756176], "band": 2, "status": 4, "cancelled": false}
+[python3-12] [INFO] [1795838285.681426993] [autopilot]: {"time": 1795838285.6805842, "event": "outline_dwell_end", "verified": true, "matched_frames": 2, "reason": "two_pairs"}
+[python3-12] [INFO] [1795838286.384953995] [autopilot]: {"time": 1795838286.383545, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 2, "end_strip_filtered": 11, "current_sides": 19, "queued_sides": 32, "placements": 228, "tried_direction": 10, "unreachable": 52, "endpoint_clearance": 5, "occluded": 59, "policy_filtered": 62, "before_tier": 33, "tier_removed_generation": 31, "recalled_views": 1, "shortlisted": 1, "tier_removed": 0, "after_tier": 1, "selected": 1}, "pose": [8.429818413510418, 2.7915363733506133, -0.5854282047672633], "rank_stamp": 1795838285.9863567, "rgb_stamp": 1795838285.698918, "cost_stamp": 1795838285.3602133, "slam_stamp": 1795838285.4643648, "input_gate": "passed", "chosen": {"start_rc": [171, 232], "origin": [-3.1845369543617643, -5.797514144191956, 0.0], "resolution": 0.05000000074505806, "moves": "SSSSESESESSSSSSSSSSEEEE", "center": [9.465463234137925, 2.227485975389863], "target": [9.240463230785164, 2.277485976134921], "goal": [8.790463224079641, 1.9774859716645725], "stage": false, "path_m": 1.1500000171363354, "estimated_s": 11.243381009557021}}, "shortlist": 1, "accepted": [[[9.240463230785164, 2.277485976134921], 0]], "tier_rejected": []}
+[python3-12] [INFO] [1795838286.441945245] [autopilot]: {"time": 1795838286.440622, "event": "surface_route_goal", "x": 8.790463224079641, "y": 1.9774859716645725, "yaw": 0.5880026035475674, "target": [9.240463230785164, 2.277485976134921], "normal": 3.141592653589793, "band": 0, "region": [9.465463234137925, 2.227485975389863], "path_m": 1.1500000171363354, "predicted_s": 11.243381009557021, "score": 3.6980861179611586}
+[python3-12] [INFO] [1795838286.521764023] [autopilot]: {"time": 1795838286.5208657, "event": "navigate", "kind": "coverage", "x": 8.790463224079641, "y": 1.9774859716645725, "path_distance_m": 0.9449747609118043, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838294.877662764] [autopilot]: {"time": 1795838294.8767047, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838294.878951112] [autopilot]: {"time": 1795838294.8782372, "event": "outline_dwell_start", "goal": [8.790463224079641, 1.9774859716645725], "target": [9.240463230785164, 2.277485976134921], "until": 1795838296.6780248}
+[python3-12] [INFO] [1795838294.879947020] [autopilot]: {"time": 1795838294.879284, "event": "surface_route_result", "target": [9.240463230785164, 2.277485976134921], "goal": [8.790463224079641, 1.9774859716645725], "band": 0, "status": 4, "cancelled": false}
+[python3-12] [INFO] [1795838296.093948278] [autopilot]: {"time": 1795838296.0924385, "event": "outline_dwell_end", "verified": true, "matched_frames": 2, "reason": "two_pairs"}
+[python3-12] [INFO] [1795838297.363402170] [autopilot]: {"time": 1795838297.362551, "event": "executor_stall", "gap_s": 1.01}
+[python3-12] [INFO] [1795838297.425617394] [autopilot]: {"time": 1795838297.4246535, "event": "tier1_hop_filter", "rejected": 4, "kept": 0}
+[python3-12] [INFO] [1795838297.501914480] [autopilot]: {"time": 1795838297.5007415, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.03239863306483625, "x": 11.590463265802892, "y": 4.177486004447127, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838297.582560421] [autopilot]: {"time": 1795838297.5816224, "event": "clearance_path_check", "checked": 1, "accepted": 1, "min_clearance_m": 0.3064015828378395, "x": 6.890463195767435, "y": 5.527486024563695, "reason": "clear", "tier": 1}
+[python3-12] [INFO] [1795838297.857556998] [autopilot]: {"time": 1795838297.8563354, "event": "global_view", "x": 6.890463195767435, "y": 5.527486024563695, "path_m": 4.24, "unseen_cells": 39}
+[python3-12] [INFO] [1795838297.870576020] [autopilot]: {"time": 1795838297.8691473, "event": "near_sector_decision", "seq": 2, "context": "terminal", "xy": [6.890463195767435, 5.527486024563695], "input_yaw": 2.068490635422536, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 171, "cutoff_m": 1.71, "near_rays": [[0.698132, 0.84], [0.785398, 0.68], [0.872665, 0.6], [0.959931, 0.6], [1.047198, 0.64], [2.094395, 0.64], [2.181662, 0.6], [2.268928, 0.64], [2.356194, 0.68], [2.443461, 0.84]], "native_rays": 0, "native_first": 2.068490635422536, "proposal_first": 2.068490635422536, "chosen_first": 2.068490635422536, "native_slots": 0, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838297.970850538] [autopilot]: {"time": 1795838297.969802, "event": "navigate", "kind": "coverage", "x": 6.890463195767435, "y": 5.527486024563695, "path_distance_m": 4.2370058316451855, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838297.973276344] [autopilot]: {"time": 1795838297.972092, "event": "near_sector_action", "seq": 2, "action": "nav_request", "kind": "coverage", "xy": [6.890463195767435, 5.527486024563695], "yaw": 2.068490635422536}
+[python3-12] [INFO] [1795838301.419892672] [autopilot]: {"time": 1795838301.4189482, "event": "raised_costmap_stats", "cells_published": 54, "added": 1059, "expired": 973, "cleared": 32, "max_age_s": 7.419}
+[controller_server-2] [WARN] [1795838305.350653368] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.400644925] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.450928172] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.500630061] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.550926102] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.600672493] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.650637759] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.700620919] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.750640152] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838305.800917418] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838305.801048632] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838305.801181355] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[rviz2-15] [INFO] [1795838310.664307153] [rviz2]: Trying to create a map of size 455 x 247 using 1 swatches
+[python3-12] [INFO] [1795838312.420193609] [autopilot]: {"time": 1795838312.419557, "event": "tiered_stats", "tier": 1, "candidates_t1": 1, "candidates_t2": 0, "switch_s": null, "wide_cells": 2670, "close_cells": 1210}
+[rviz2-15] [INFO] [1795838315.656525284] [rviz2]: Trying to create a map of size 455 x 248 using 1 swatches
+[rviz2-15] [INFO] [1795838317.639990782] [rviz2]: Trying to create a map of size 455 x 250 using 1 swatches
+[python3-12] [INFO] [1795838320.838598201] [autopilot]: {"time": 1795838320.8381793, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838321.044099422] [autopilot]: {"time": 1795838321.0436532, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [6.958129395783354, 5.488256596532125], "input_yaw": 2.138996883526699, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 195, "cutoff_m": 1.71, "near_rays": [], "native_rays": 1, "native_first": 2.4783685378319484, "proposal_first": 2.4783685378319484, "chosen_first": 2.4783685378319484, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838321.044727290] [autopilot]: {"time": 1795838321.044403, "event": "scan", "angle_rad": 0.3393716543052494, "novel_rays": 1}
+[python3-12] [INFO] [1795838321.045644532] [autopilot]: {"time": 1795838321.0452194, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": 0.3393716543052494, "allowance_s": 8}
+[python3-12] [INFO] [1795838322.646713817] [autopilot]: {"time": 1795838322.6463237, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1795838323.612169789] [autopilot]: {"time": 1795838323.6117136, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 2, "end_strip_filtered": 8, "current_sides": 23, "queued_sides": 32, "placements": 276, "unreachable": 126, "occluded": 47, "tried_direction": 12, "policy_filtered": 39, "before_tier": 48, "tier_removed_generation": 48, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [6.958409320817936, 5.488498414509722, 2.5689460632005177], "rank_stamp": 1795838323.4812713, "rgb_stamp": 1795838323.2989688, "cost_stamp": 1795838323.3586402, "slam_stamp": 1795838322.5201502, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838323.729690784] [autopilot]: {"time": 1795838323.7291706, "event": "tier1_hop_filter", "rejected": 12, "kept": 0}
+[python3-12] [INFO] [1795838323.758656572] [autopilot]: {"time": 1795838323.7582002, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.005037478403711819, "x": 3.458420229376353, "y": 4.721419179832318, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838323.789450069] [autopilot]: {"time": 1795838323.7888968, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.005002856711864047, "x": 3.558420230866469, "y": 4.821419181322434, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838323.813235258] [autopilot]: {"time": 1795838323.8127024, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 57.92, "greedy_cost_s": 57.92, "saved_s": 0.0, "solve_ms": 22.84}
+[python3-12] [INFO] [1795838323.865234270] [autopilot]: {"time": 1795838323.8647192, "event": "navigate", "kind": "explore", "x": 1.4584201995740305, "y": 3.5714191626959826, "path_distance_m": 6.287005862192553, "action_timeout_sec": 45.43502931096276}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[async_slam_toolbox_node-1] WARNING: Logging before InitGoogleLogging() is written to STDERR
+[async_slam_toolbox_node-1] W20261128 12:58:48.062493 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:58:50.389844 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[python3-12] [INFO] [1795838331.417478549] [autopilot]: {"time": 1795838331.4170368, "event": "raised_costmap_stats", "cells_published": 83, "added": 1438, "expired": 1317, "cleared": 38, "max_age_s": 7.418}
+[async_slam_toolbox_node-1] W20261128 12:58:52.729095 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:58:55.059916 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:58:57.457477 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[python3-12] [INFO] [1795838342.420910458] [autopilot]: {"time": 1795838342.4200926, "event": "tiered_stats", "tier": 1, "candidates_t1": 1, "candidates_t2": 0, "switch_s": null, "wide_cells": 3210, "close_cells": 1428}
+[async_slam_toolbox_node-1] W20261128 12:59:04.724579 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[python3-12] [INFO] [1795838344.804107036] [autopilot]: {"time": 1795838344.8029811, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838344.970498223] [autopilot]: {"time": 1795838344.9690833, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838346.132989387] [autopilot]: {"time": 1795838346.1321788, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 18, "current_sides": 14, "queued_sides": 32, "placements": 168, "unreachable": 126, "tried_direction": 1, "occluded": 11, "policy_filtered": 8, "before_tier": 21, "tier_removed_generation": 10, "recalled_views": 7, "shortlisted": 9, "tier_removed": 0, "after_tier": 9, "selected": 1}, "pose": [1.6045904032929026, 3.6462722334454623, -2.759280134096633], "rank_stamp": 1795838345.9254122, "rgb_stamp": 1795838345.6990857, "cost_stamp": 1795838344.360691, "slam_stamp": 1795838345.5066316, "input_gate": "passed", "chosen": {"start_rc": [192, 96], "origin": [-3.217757204706869, -5.954177306303345, 0.0], "resolution": 0.05000000074505806, "moves": "EEEEEEEEEEEEEEEEEEEENNNNNNNNNNNNNNNNNNNNENENNNNNNNNNNNNNNNNN", "center": [2.9822428876803304, 4.4958228494137895], "target": [2.9572428873078014, 4.5208228497863185], "goal": [2.707242883582511, 5.570822865432538], "stage": false, "path_m": 3.0000000447034836, "estimated_s": 19.120273528087317}}, "shortlist": 9, "accepted": [[[2.9572428873078014, 4.5208228497863185], 2], [[2.9572428873078014, 4.5208228497863185], 1], [[2.9572428873078014, 4.5208228497863185], 1], [[2.9572428873078014, 4.5208228497863185], 2], [[2.9572428873078014, 4.5208228497863185], 2], [[2.9572428873078014, 4.5208228497863185], 3], [[2.9572428873078014, 4.5208228497863185], 3], [[2.9572428873078014, 4.5208228497863185], 3], [[2.9572428873078014, 4.5208228497863185], 2]], "tier_rejected": []}
+[python3-12] [INFO] [1795838346.170244995] [autopilot]: {"time": 1795838346.1691327, "event": "surface_route_goal", "x": 2.707242883582511, "y": 5.570822865432538, "yaw": -1.337053145925995, "target": [2.9572428873078014, 4.5208228497863185], "normal": 2.356194490192345, "band": 2, "region": [2.9822428876803304, 4.4958228494137895], "path_m": 3.0000000447034836, "predicted_s": 19.120273528087317, "score": 1.631337086609105}
+[python3-12] [INFO] [1795838346.234451973] [autopilot]: {"time": 1795838346.2333257, "event": "navigate", "kind": "coverage", "x": 2.707242883582511, "y": 5.570822865432538, "path_distance_m": 2.3556349537121, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml]
+[async_slam_toolbox_node-1] W20261128 12:59:13.152181 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:59:15.451920 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:59:17.806224 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[python3-12] [INFO] [1795838361.418784375] [autopilot]: {"time": 1795838361.417992, "event": "raised_costmap_stats", "cells_published": 218, "added": 1754, "expired": 1497, "cleared": 39, "max_age_s": 7.818}
+[python3-12] [INFO] [1795838364.532809132] [autopilot]: {"time": 1795838364.5320947, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838364.534295849] [autopilot]: {"time": 1795838364.5333, "event": "outline_dwell_start", "goal": [2.707242883582511, 5.570822865432538], "target": [2.9572428873078014, 4.5208228497863185], "until": 1795838366.3332498}
+[python3-12] [INFO] [1795838364.536411346] [autopilot]: {"time": 1795838364.5354037, "event": "surface_route_result", "target": [2.9572428873078014, 4.5208228497863185], "goal": [2.707242883582511, 5.570822865432538], "band": 2, "status": 4, "cancelled": false}
+[python3-12] [INFO] [1795838366.384569224] [autopilot]: {"time": 1795838366.3838046, "event": "outline_dwell_end", "verified": false, "matched_frames": 1, "reason": "cap"}
+[python3-12] [INFO] [1795838366.766182275] [autopilot]: {"time": 1795838366.7653377, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1795838366.833012527] [autopilot]: {"time": 1795838366.8320167, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.025824842575781472, "x": 4.347166082550329, "y": 2.470822819238938, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838366.956986594] [autopilot]: {"time": 1795838366.9559476, "event": "navigate", "kind": "explore", "x": 11.097166183133167, "y": 0.2208227857113254, "path_distance_m": 10.645332039205185, "action_timeout_sec": 67.22666019602592}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[controller_server-2] [WARN] [1795838369.718043650] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838369.767878011] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838369.818030724] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838369.869531901] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838369.920481104] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[async_slam_toolbox_node-1] W20261128 12:59:29.960189 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[controller_server-2] [WARN] [1795838369.968219789] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838370.018539030] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838370.068449893] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838370.117980482] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838370.167959877] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838370.218198584] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838370.218312395] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838370.218405753] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1795838372.621190610] [autopilot]: {"time": 1795838372.6203861, "event": "tiered_stats", "tier": 1, "candidates_t1": 1, "candidates_t2": 0, "switch_s": null, "wide_cells": 3564, "close_cells": 1548}
+[async_slam_toolbox_node-1] W20261128 12:59:33.584268 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[async_slam_toolbox_node-1] W20261128 12:59:34.847786 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[rviz2-15] [INFO] [1795838379.660450502] [rviz2]: Trying to create a map of size 455 x 252 using 1 swatches
+[python3-12] [INFO] [1795838385.554416015] [autopilot]: {"time": 1795838385.5526054, "event": "track_reseeded", "id": 2, "moved_m": 1.71, "x": 8.562092174520926, "y": -0.4346094031909346, "views": 5}
+[python3-12] [INFO] [1795838385.752691757] [autopilot]: {"time": 1795838385.7512038, "event": "marker_priority_cancel", "id": 2, "interrupted": "explore"}
+[python3-12] [INFO] [1795838385.799140556] [autopilot]: {"time": 1795838385.7980862, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1795838385.802258407] [autopilot]: {"time": 1795838385.801125, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1795838385.823691560] [autopilot]: {"time": 1795838385.822487, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1795838385.950943881] [autopilot]: {"time": 1795838385.949252, "event": "marker_pull", "id": 2, "x": 9.751809140928742, "y": -0.052524775195608164, "marker_dist_before": 4.22, "marker_dist_after": 1.25, "pull": 1}
+[python3-12] [INFO] [1795838386.077556863] [autopilot]: {"time": 1795838386.0759788, "event": "navigate", "kind": "coverage", "x": 9.751809140928742, "y": -0.052524775195608164, "path_distance_m": 5.109798050786586, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml]
+[python3-12] [INFO] [1795838386.537865845] [autopilot]: {"time": 1795838386.536167, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1795838387.080926075] [autopilot]: {"time": 1795838387.0797935, "event": "marker_pull", "id": 2, "x": 7.4018091059110125, "y": -0.9025247878615952, "marker_dist_before": 4.12, "marker_dist_after": 1.25, "pull": 2}
+[python3-12] [INFO] [1795838387.188607281] [autopilot]: {"time": 1795838387.1871524, "event": "navigate", "kind": "coverage", "x": 7.4018091059110125, "y": -0.9025247878615952, "path_distance_m": 4.242031084889484, "action_timeout_sec": 45.0}
+[bt_navigator-6] [ERROR] [1795838387.292130632] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1795838387.315821495] [autopilot]: {"time": 1795838387.3148699, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1795838387.318850299] [autopilot]: {"time": 1795838387.3178544, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1795838387.424240946] [autopilot]: {"time": 1795838387.4228, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1795838387.433824833] [autopilot]: {"time": 1795838387.43254, "event": "inspection", "id": 2, "attempt": 2, "view_bearing": -0.5, "quality_observations": 16}
+[python3-12] [INFO] [1795838387.536714562] [autopilot]: {"time": 1795838387.535465, "event": "navigate", "kind": "approach", "x": 8.251809118577, "y": 0.947475239705553, "path_distance_m": 3.124873780717164, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838391.420034439] [autopilot]: {"time": 1795838391.4186928, "event": "raised_costmap_stats", "cells_published": 12, "added": 1836, "expired": 1784, "cleared": 40, "max_age_s": 7.369}
+[python3-12] [INFO] [1795838393.775890853] [autopilot]: {"time": 1795838393.7742028, "event": "track_reseeded", "id": 2, "moved_m": 0.62, "x": 8.03043145454736, "y": 0.17725348354766873, "views": 5}
+[python3-12] [INFO] [1795838399.294858420] [autopilot]: {"time": 1795838399.2933478, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1795838401.430639870] [autopilot]: {"time": 1795838401.429904, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [8.203045060655867, 0.985559828666764], "input_yaw": -1.4165510718980083, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 275, "cutoff_m": 1.71, "near_rays": [[2.70526, 1.28]], "native_rays": 1, "native_first": -2.7401679256310976, "proposal_first": -3.089233776029963, "chosen_first": -3.089233776029963, "native_slots": 1, "gain_rays": 1, "reason": "gain"}
+[python3-12] [INFO] [1795838401.432264403] [autopilot]: {"time": 1795838401.4312885, "event": "scan", "angle_rad": 1.6726827041319547, "novel_rays": 1}
+[python3-12] [INFO] [1795838401.434480775] [autopilot]: {"time": 1795838401.4335308, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": -1.6726827041319547, "allowance_s": 15}
+[python3-12] [INFO] [1795838402.623127742] [autopilot]: {"time": 1795838402.6217742, "event": "tiered_stats", "tier": 1, "candidates_t1": 1, "candidates_t2": 0, "switch_s": null, "wide_cells": 3851, "close_cells": 1738}
+[python3-12] [INFO] [1795838402.966992071] [autopilot]: {"time": 1795838402.9650538, "event": "target_confirmed", "id": 2, "observations": 5, "closest": 0.6828397687598424}
+[async_slam_toolbox_node-1] [INFO] [1795838404.205792027] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1795838403.969 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795838404.220036314] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795838125.333 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795838407.339598213] [autopilot]: {"time": 1795838407.3384304, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1795838408.240194754] [autopilot]: {"time": 1795838408.2386749, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [8.214039744493935, 0.9755738474923494], "input_yaw": 3.10789786098547, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 282, "cutoff_m": 1.71, "near_rays": [[2.792527, 1.24]], "native_rays": 1, "native_first": 3.10789786098547, "proposal_first": 3.10789786098547, "chosen_first": 3.10789786098547, "native_slots": 1, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838408.242842100] [autopilot]: {"time": 1795838408.240788, "event": "scan_limited", "requested": 1, "kept": 0, "xy": [8.214039744493935, 0.9755738474923494]}
+[python3-12] [INFO] [1795838408.245764326] [autopilot]: {"time": 1795838408.244671, "event": "scan_skipped", "novel_rays": 1}
+[python3-12] [INFO] [1795838408.247488119] [autopilot]: {"time": 1795838408.2461932, "event": "near_sector_action", "seq": 5, "action": "skip"}
+[python3-12] [INFO] [1795838408.935766148] [autopilot]: {"time": 1795838408.934774, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 2, "end_strip_filtered": 14, "current_sides": 16, "queued_sides": 32, "placements": 192, "unreachable": 35, "occluded": 26, "endpoint_clearance": 4, "tried_direction": 14, "policy_filtered": 97, "before_tier": 6, "tier_removed_generation": 2, "recalled_views": 4, "shortlisted": 4, "tier_removed": 0, "after_tier": 4, "selected": 1}, "pose": [8.214039744493935, 0.9755738474923494, 3.10789786098547], "rank_stamp": 1795838408.6726685, "rgb_stamp": 1795838407.9495888, "cost_stamp": 1795838407.3609653, "slam_stamp": 1795838407.543055, "input_gate": "passed", "chosen": {"start_rc": [141, 228], "origin": [-3.223191052413825, -6.077524864975104, 0.0], "resolution": 0.05000000074505806, "moves": "WWWWWWWWWWNNN", "center": [8.126809116714355, 0.22247522890221116], "target": [8.00180911485171, 0.44747523225497243], "goal": [7.701809110381361, 1.1474752426857853], "stage": false, "path_m": 0.6500000096857548, "estimated_s": 11.37247691003725}}, "shortlist": 4, "accepted": [[[8.00180911485171, 0.44747523225497243], 1], [[8.00180911485171, 0.44747523225497243], 0], [[8.00180911485171, 0.44747523225497243], 2], [[8.00180911485171, 0.44747523225497243], 3]], "tier_rejected": []}
+[python3-12] [INFO] [1795838408.962150028] [autopilot]: {"time": 1795838408.9608772, "event": "corner_probe_skipped", "reason": "dispatch_recheck"}
+[python3-12] [INFO] [1795838409.392255140] [autopilot]: {"time": 1795838409.391231, "event": "tier1_hop_filter", "rejected": 10, "kept": 0}
+[python3-12] [INFO] [1795838409.475455308] [autopilot]: {"time": 1795838409.4741485, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.09319450836322161, "x": 5.851809082814213, "y": -1.2025247923319435, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838409.568460930] [autopilot]: {"time": 1795838409.5676038, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.048068370966068, "x": 12.051809175201413, "y": 1.1974752434308433, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838409.622954961] [autopilot]: {"time": 1795838409.6217422, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 24.83, "greedy_cost_s": 24.83, "saved_s": 0.0, "solve_ms": 52.52}
+[python3-12] [INFO] [1795838409.714393186] [autopilot]: {"time": 1795838409.713539, "event": "navigate", "kind": "explore", "x": 12.101809175946471, "y": -0.5525247826461888, "path_distance_m": 4.583452446214368, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1795838421.420009556] [autopilot]: {"time": 1795838421.4191177, "event": "raised_costmap_stats", "cells_published": 53, "added": 1917, "expired": 1820, "cleared": 44, "max_age_s": 7.569}
+[rviz2-15] [INFO] [1795838425.665174205] [rviz2]: Trying to create a map of size 456 x 252 using 1 swatches
+[python3-12] [INFO] [1795838425.851670061] [autopilot]: {"time": 1795838425.8507612, "event": "bump", "x": 10.534553468021734, "y": 0.13956786887569408, "lidar_front": 3.697, "wall_half_m": 0.15, "bearing_deg": -60.0, "pose_source": "latest", "exclusion_m": 0.3}
+[python3-12] [INFO] [1795838425.853211823] [autopilot]: {"time": 1795838425.8524663, "event": "recovery_start", "why": "bump", "n": 2, "x": 10.534394015529841, "y": 0.35956781109137476, "reverse_waypoints": 7, "trail_m": 41.59, "radial": 0.363}
+[bt_navigator-6] [ERROR] [1795838425.874688905] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1795838425.877538128] [autopilot]: {"time": 1795838425.8768163, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1795838425.879352115] [autopilot]: {"time": 1795838425.8786147, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1795838426.021163805] [autopilot]: {"time": 1795838426.0200145, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1795838426.357397508] [autopilot]: {"time": 1795838426.3564177, "event": "recovery_reversed", "moved_m": 0.02, "reached": 0, "of": 7, "sec": 0.5, "radial": 0.362, "backup_limit": true}
+[python3-12] [INFO] [1795838426.577013762] [autopilot]: {"time": 1795838426.5760622, "event": "recovery_end", "outcome": "no_clear_departure", "moved_m": 0.03, "sec": 0.6, "radial": 0.363}
+[python3-12] [INFO] [1795838427.077388547] [autopilot]: {"time": 1795838427.0761638, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838428.512314558] [autopilot]: {"time": 1795838428.5114844, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 1, "end_strip_filtered": 22, "current_sides": 9, "queued_sides": 32, "start_snapped": 1, "placements": 108, "tried_direction": 9, "unreachable": 28, "occluded": 14, "endpoint_clearance": 2, "policy_filtered": 47, "before_tier": 4, "tier_removed_generation": 4, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [10.486733740202853, 0.37208941841465637, -0.5145703709005619], "rank_stamp": 1795838428.1795123, "rgb_stamp": 1795838427.5993264, "cost_stamp": 1795838427.362792, "slam_stamp": 1795838427.5522761, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838429.044305059] [autopilot]: {"time": 1795838429.043297, "event": "executor_stall", "gap_s": 1.38}
+[python3-12] [INFO] [1795838429.048155245] [autopilot]: {"time": 1795838429.0472791, "event": "tier1_hop_filter", "rejected": 4, "kept": 0}
+[python3-12] [INFO] [1795838429.134919168] [autopilot]: {"time": 1795838429.134148, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.034673760112668685, "x": 12.351809179671761, "y": 3.8974752836639786, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838429.251722761] [autopilot]: {"time": 1795838429.2504268, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.027872216102026844, "x": 12.351809179671761, "y": 4.6974752955849075, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1795838429.508818482] [autopilot]: {"time": 1795838429.5079708, "event": "tier1_hop_filter", "rejected": 4, "kept": 0}
+[python3-12] [INFO] [1795838429.563163930] [autopilot]: {"time": 1795838429.5621018, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 13.18, "greedy_cost_s": 13.18, "saved_s": 0.0, "solve_ms": 52.55}
+[python3-12] [INFO] [1795838429.651748289] [autopilot]: {"time": 1795838429.6503344, "event": "navigate", "kind": "explore", "x": 12.601809183397052, "y": 0.047475226294507955, "path_distance_m": 2.224264101856046, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml]
+[python3-12] [INFO] [1795838431.622200312] [autopilot]: {"time": 1795838431.6210601, "event": "tiered_switch", "tier": 2, "elapsed_s": 300.1998679637909, "reason": "time"}
+[python3-12] [INFO] [1795838432.822017699] [autopilot]: {"time": 1795838432.8209317, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 0, "switch_s": 300.1998679637909, "wide_cells": 4104, "close_cells": 1905}
+[python3-12] [INFO] [1795838439.042881954] [autopilot]: {"time": 1795838439.0417056, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1795838439.284537929] [autopilot]: {"time": 1795838439.2838066, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838440.347380910] [autopilot]: {"time": 1795838440.3464189, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 21, "current_sides": 11, "queued_sides": 32, "placements": 132, "tried_direction": 9, "unreachable": 31, "occluded": 21, "endpoint_clearance": 2, "policy_filtered": 59, "before_tier": 5, "tier_removed_generation": 0, "recalled_views": 4, "shortlisted": 5, "tier_removed": 0, "after_tier": 5, "selected": 1}, "pose": [12.536195735037252, 0.10521971858718326, -0.17438277994212567], "rank_stamp": 1795838440.136262, "rgb_stamp": 1795838439.649349, "cost_stamp": 1795838438.3611817, "slam_stamp": 1795838439.484305, "input_gate": "passed", "chosen": {"start_rc": [123, 315], "origin": [-3.223191052413825, -6.077524864975104, 0.0], "resolution": 0.05000000074505806, "moves": "WWWWNWNWWWWWWWWWWWWWWWWWWWWWWWWWNNNNNNNNNNNNNNWNWNWNWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWNN", "center": [8.126809116714355, 0.22247522890221116], "target": [8.00180911485171, 0.44747523225497243], "goal": [7.701809110381361, 1.1474752426857853], "stage": false, "path_m": 5.900000087916851, "estimated_s": 29.41605964815197}}, "shortlist": 5, "accepted": [[[8.00180911485171, 0.44747523225497243], 1], [[8.301809119322058, -0.052524775195608164], 0], [[8.00180911485171, 0.44747523225497243], 0], [[8.00180911485171, 0.44747523225497243], 2], [[8.00180911485171, 0.44747523225497243], 3]], "tier_rejected": []}
+[python3-12] [INFO] [1795838440.384889524] [autopilot]: {"time": 1795838440.3840432, "event": "surface_route_goal", "x": 7.701809110381361, "y": 1.1474752426857853, "yaw": -1.1659045405098123, "target": [8.00180911485171, 0.44747523225497243], "normal": 2.498091544796506, "band": 1, "region": [8.126809116714355, 0.22247522890221116], "path_m": 5.900000087916851, "predicted_s": 29.41605964815197, "score": 3.860876543607164}
+[python3-12] [INFO] [1795838440.459299259] [autopilot]: {"time": 1795838440.458499, "event": "navigate", "kind": "coverage", "x": 7.701809110381361, "y": 1.1474752426857853, "path_distance_m": 5.284924319243251, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838451.417984374] [autopilot]: {"time": 1795838451.4173002, "event": "raised_costmap_stats", "cells_published": 27, "added": 2001, "expired": 1930, "cleared": 44, "max_age_s": 7.717}
+[python3-12] [INFO] [1795838463.020896425] [autopilot]: {"time": 1795838463.0196977, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 0, "switch_s": 300.1998679637909, "wide_cells": 4219, "close_cells": 2019}
+[python3-12] [INFO] [1795838468.364320491] [autopilot]: {"time": 1795838468.3631365, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838468.366246139] [autopilot]: {"time": 1795838468.3650944, "event": "outline_dwell_start", "goal": [7.701809110381361, 1.1474752426857853], "target": [8.00180911485171, 0.44747523225497243], "until": 1795838470.1650217}
+[python3-12] [INFO] [1795838468.367663383] [autopilot]: {"time": 1795838468.3665345, "event": "surface_route_result", "target": [8.00180911485171, 0.44747523225497243], "goal": [7.701809110381361, 1.1474752426857853], "band": 1, "status": 4, "cancelled": false}
+[python3-12] [INFO] [1795838470.557776965] [autopilot]: {"time": 1795838470.5569682, "event": "outline_dwell_end", "verified": false, "matched_frames": 1, "reason": "cap"}
+[python3-12] [INFO] [1795838471.476467288] [autopilot]: {"time": 1795838471.4755576, "event": "executor_stall", "gap_s": 1.32}
+[python3-12] [INFO] [1795838471.531167392] [autopilot]: {"time": 1795838471.5302012, "event": "global_view", "x": 11.051809160300252, "y": -3.8025248310749626, "path_m": 6.67, "unseen_cells": 17}
+[python3-12] [INFO] [1795838471.538090995] [autopilot]: {"time": 1795838471.536757, "event": "near_sector_decision", "seq": 6, "context": "terminal", "xy": [11.051809160300252, -3.8025248310749626], "input_yaw": -0.9914072810691048, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 342, "cutoff_m": 1.71, "near_rays": [[4.537856, 1.68], [4.625123, 1.64], [4.712389, 1.64], [4.799655, 1.64], [4.886922, 1.68]], "native_rays": 12, "native_first": -2.129302687433082, "proposal_first": -2.129302687433082, "chosen_first": -2.129302687433082, "native_slots": 2, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838471.625396287] [autopilot]: {"time": 1795838471.6240795, "event": "navigate", "kind": "coverage", "x": 11.051809160300252, "y": -3.8025248310749626, "path_distance_m": 6.668376717773898, "action_timeout_sec": 47.34188358886949}
+[python3-12] [INFO] [1795838471.627522823] [autopilot]: {"time": 1795838471.6263344, "event": "near_sector_action", "seq": 6, "action": "nav_request", "kind": "coverage", "xy": [11.051809160300252, -3.8025248310749626], "yaw": -2.129302687433082}
+[controller_server-2] [WARN] [1795838479.401612254] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.451618928] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.501831557] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.701600010] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.751565865] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.801580596] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.851636324] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.901745497] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838479.951570693] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838480.001563604] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838480.051587820] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838480.101575175] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838480.151579521] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838480.151643717] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838480.151694584] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1795838481.534892247] [autopilot]: {"time": 1795838481.5344794, "event": "raised_costmap_stats", "cells_published": 17, "added": 2090, "expired": 2018, "cleared": 55, "max_age_s": 7.634}
+[rviz2-15] [INFO] [1795838487.645219199] [rviz2]: Trying to create a map of size 457 x 252 using 1 swatches
+[python3-12] [INFO] [1795838493.020732686] [autopilot]: {"time": 1795838493.0199597, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 6, "switch_s": 300.1998679637909, "wide_cells": 4399, "close_cells": 2141}
+[python3-12] [INFO] [1795838500.542096522] [autopilot]: {"time": 1795838500.5411391, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838500.692736697] [autopilot]: {"time": 1795838500.691525, "event": "arrival_face", "turn_deg": 41.33496598648058, "target": [11.401809165515658, -5.452524855661879], "unseen_cells": 1, "seconds": 2.404770842213174}
+[python3-12] [INFO] [1795838503.398428670] [autopilot]: {"time": 1795838503.3977942, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1795838503.399363123] [autopilot]: {"time": 1795838503.398845, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1795838503.400031129] [autopilot]: {"time": 1795838503.399538, "event": "arrival_face_result", "status": 4, "seconds": 2.703169584274292, "dwell_s": 0.8}
+[python3-12] [INFO] [1795838504.752683481] [autopilot]: {"time": 1795838504.7518566, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 23, "current_sides": 9, "queued_sides": 32, "placements": 108, "occluded": 10, "unreachable": 68, "endpoint_clearance": 1, "policy_filtered": 26, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [11.101815518590426, -3.725279381125969, -1.3360647084686246], "rank_stamp": 1795838504.578221, "rgb_stamp": 1795838504.0497546, "cost_stamp": 1795838503.3615158, "slam_stamp": 1795838503.4493694, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838505.146901872] [autopilot]: {"time": 1795838505.1459262, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 3, "n_views": 2, "k": 5, "tour_cost_s": 99.37, "greedy_cost_s": 117.22, "saved_s": 17.85, "solve_ms": 74.01}
+[python3-12] [INFO] [1795838505.149613982] [autopilot]: {"time": 1795838505.1486237, "event": "local_view", "x": 14.651809213944432, "y": -3.6025248280947304, "path_m": 3.59, "unseen_cells": 20, "streak": 1}
+[python3-12] [INFO] [1795838505.155275219] [autopilot]: {"time": 1795838505.1540172, "event": "near_sector_decision", "seq": 7, "context": "terminal", "xy": [14.651809213944432, -3.6025248280947304], "input_yaw": 0.03456503673058303, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 376, "cutoff_m": 1.71, "near_rays": [], "native_rays": 18, "native_first": -0.38397343543875273, "proposal_first": -0.38397343543875273, "chosen_first": -0.38397343543875273, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838505.226609550] [autopilot]: {"time": 1795838505.2258255, "event": "navigate", "kind": "coverage", "x": 14.651809213944432, "y": -3.6025248280947304, "path_distance_m": 3.591421409753658, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838505.228329029] [autopilot]: {"time": 1795838505.2273984, "event": "near_sector_action", "seq": 7, "action": "nav_request", "kind": "coverage", "xy": [14.651809213944432, -3.6025248280947304], "yaw": -0.38397343543875273}
+[python3-12] [INFO] [1795838511.418513755] [autopilot]: {"time": 1795838511.4176989, "event": "raised_costmap_stats", "cells_published": 112, "added": 2363, "expired": 2188, "cleared": 63, "max_age_s": 7.717}
+[python3-12] [INFO] [1795838521.743449813] [autopilot]: {"time": 1795838521.742282, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838521.973333527] [autopilot]: {"time": 1795838521.9724963, "event": "near_sector_decision", "seq": 8, "context": "sector", "xy": [14.595841473386917, -3.636093170877621], "input_yaw": -0.24016254828548952, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 394, "cutoff_m": 1.71, "near_rays": [], "native_rays": 3, "native_first": -1.5184374492350674, "proposal_first": -1.5184374492350674, "chosen_first": -1.5184374492350674, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838521.974756181] [autopilot]: {"time": 1795838521.9739683, "event": "scan", "angle_rad": 1.278274900949578, "novel_rays": 3}
+[python3-12] [INFO] [1795838521.976782790] [autopilot]: {"time": 1795838521.97588, "event": "near_sector_action", "seq": 8, "action": "spin_request", "kind": "scan", "delta_rad": -1.278274900949578, "allowance_s": 13}
+[python3-12] [INFO] [1795838523.026023740] [autopilot]: {"time": 1795838523.0247407, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 11, "switch_s": 300.1998679637909, "wide_cells": 5038, "close_cells": 2413}
+[python3-12] [INFO] [1795838526.478743833] [autopilot]: {"time": 1795838526.478133, "event": "action_result", "kind": "scan", "status": 4}
+[rviz2-15] [INFO] [1795838526.686611496] [rviz2]: Trying to create a map of size 458 x 252 using 1 swatches
+[python3-12] [INFO] [1795838527.431112545] [autopilot]: {"time": 1795838527.430283, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 23, "current_sides": 9, "queued_sides": 32, "placements": 108, "unreachable": 108, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [14.597149924210923, -3.63270153337219, -1.6942811222515641], "rank_stamp": 1795838527.3653398, "rgb_stamp": 1795838526.8497508, "cost_stamp": 1795838525.3607745, "slam_stamp": 1795838526.489902, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838527.730188488] [autopilot]: {"time": 1795838527.729512, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 3, "n_views": 3, "k": 5, "tour_cost_s": 91.63, "greedy_cost_s": 114.61, "saved_s": 22.99, "solve_ms": 66.38}
+[python3-12] [INFO] [1795838527.786244404] [autopilot]: {"time": 1795838527.7854733, "event": "local_view", "x": 13.95180920351362, "y": -4.102524835545311, "path_m": 0.84, "unseen_cells": 7, "streak": 2}
+[python3-12] [INFO] [1795838527.790001913] [autopilot]: {"time": 1795838527.789304, "event": "near_sector_decision", "seq": 9, "context": "terminal", "xy": [13.95180920351362, -4.102524835545311], "input_yaw": -2.5123054033955734, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 399, "cutoff_m": 1.71, "near_rays": [[4.101524, 1.64], [4.18879, 1.56], [4.886922, 0.8], [4.974188, 0.84], [5.323254, 0.92], [5.410521, 0.96]], "native_rays": 6, "native_first": -2.565635000431665, "proposal_first": -2.565635000431665, "chosen_first": -2.565635000431665, "native_slots": 2, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838527.858127591] [autopilot]: {"time": 1795838527.8574064, "event": "navigate", "kind": "coverage", "x": 13.95180920351362, "y": -4.102524835545311, "path_distance_m": 0.836396115531166, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838527.859476006] [autopilot]: {"time": 1795838527.858758, "event": "near_sector_action", "seq": 9, "action": "nav_request", "kind": "coverage", "xy": [13.95180920351362, -4.102524835545311], "yaw": -2.565635000431665}
+[python3-12] [INFO] [1795838532.212095742] [autopilot]: {"time": 1795838532.2113557, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838532.413343951] [autopilot]: {"time": 1795838532.4125187, "event": "near_sector_decision", "seq": 10, "context": "sector", "xy": [14.039308297648985, -4.04124349309894], "input_yaw": -2.5306518112635428, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 404, "cutoff_m": 1.71, "near_rays": [[5.235988, 0.92]], "native_rays": 2, "native_first": -2.827434388230814, "proposal_first": -2.827434388230814, "chosen_first": -2.827434388230814, "native_slots": 1, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838532.414513925] [autopilot]: {"time": 1795838532.4138517, "event": "scan", "angle_rad": 0.29678257696727117, "novel_rays": 2}
+[python3-12] [INFO] [1795838532.416084874] [autopilot]: {"time": 1795838532.4154055, "event": "near_sector_action", "seq": 10, "action": "spin_request", "kind": "scan", "delta_rad": -0.29678257696727117, "allowance_s": 8}
+[python3-12] [INFO] [1795838533.719393637] [autopilot]: {"time": 1795838533.7184262, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1795838534.870898372] [autopilot]: {"time": 1795838534.87004, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 23, "current_sides": 9, "queued_sides": 32, "placements": 108, "unreachable": 108, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [14.01015309854055, -4.067715851294647, -2.903971897203192], "rank_stamp": 1795838534.7952883, "rgb_stamp": 1795838534.249714, "cost_stamp": 1795838534.35992, "slam_stamp": 1795838533.527787, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838535.192985409] [autopilot]: {"time": 1795838535.1918733, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 3, "n_views": 2, "k": 4, "tour_cost_s": 90.23, "greedy_cost_s": 94.68, "saved_s": 4.45, "solve_ms": 61.09}
+[python3-12] [INFO] [1795838535.252880531] [autopilot]: {"time": 1795838535.2520945, "event": "local_view", "x": 13.95180920351362, "y": -0.9025247878615952, "path_m": 3.17, "unseen_cells": 11, "streak": 3}
+[python3-12] [INFO] [1795838535.256800262] [autopilot]: {"time": 1795838535.2559016, "event": "near_sector_decision", "seq": 11, "context": "terminal", "xy": [13.95180920351362, -0.9025247878615952], "input_yaw": 1.5892272168356725, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 406, "cutoff_m": 1.71, "near_rays": [[0.0, 1.68]], "native_rays": 9, "native_first": 0.2268918027592619, "proposal_first": 0.2268918027592619, "chosen_first": 0.2268918027592619, "native_slots": 3, "gain_rays": 0, "reason": "no_additional_framed_rays"}
+[python3-12] [INFO] [1795838535.327497203] [autopilot]: {"time": 1795838535.32644, "event": "navigate", "kind": "coverage", "x": 13.95180920351362, "y": -0.9025247878615952, "path_distance_m": 3.1707107253659257, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838535.329155043] [autopilot]: {"time": 1795838535.328271, "event": "near_sector_action", "seq": 11, "action": "nav_request", "kind": "coverage", "xy": [13.95180920351362, -0.9025247878615952], "yaw": 0.22689180275926193}
+[python3-12] [INFO] [1795838541.418593490] [autopilot]: {"time": 1795838541.417532, "event": "raised_costmap_stats", "cells_published": 19, "added": 2932, "expired": 2845, "cleared": 68, "max_age_s": 7.917}
+[python3-12] [INFO] [1795838553.220532000] [autopilot]: {"time": 1795838553.2197337, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 26, "switch_s": 300.1998679637909, "wide_cells": 5368, "close_cells": 2597}
+[python3-12] [INFO] [1795838554.284979281] [autopilot]: {"time": 1795838554.2836034, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838554.566610009] [autopilot]: {"time": 1795838554.565746, "event": "near_sector_decision", "seq": 12, "context": "sector", "xy": [13.975479239632168, -0.9827187893138936], "input_yaw": 0.37489807335296266, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 426, "cutoff_m": 1.71, "near_rays": [], "native_rays": 4, "native_first": 0.1396253401595473, "proposal_first": 0.1396253401595473, "chosen_first": 0.1396253401595473, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838554.567785720] [autopilot]: {"time": 1795838554.5670872, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [13.975479239632168, -0.9827187893138936]}
+[python3-12] [INFO] [1795838554.569304542] [autopilot]: {"time": 1795838554.568176, "event": "scan", "angle_rad": 0.23527273319341546, "novel_rays": 4}
+[python3-12] [INFO] [1795838554.571588603] [autopilot]: {"time": 1795838554.5706165, "event": "near_sector_action", "seq": 12, "action": "spin_request", "kind": "scan", "delta_rad": -0.23527273319341546, "allowance_s": 8}
+[python3-12] [INFO] [1795838555.573617982] [autopilot]: {"time": 1795838555.5727236, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1795838556.674540581] [autopilot]: {"time": 1795838556.6734283, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 17, "current_sides": 9, "queued_sides": 32, "placements": 108, "unreachable": 69, "endpoint_clearance": 3, "occluded": 10, "policy_filtered": 24, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [13.974211327977674, -0.9817677675108856, -0.03453666259576292], "rank_stamp": 1795838556.4732103, "rgb_stamp": 1795838555.8497932, "cost_stamp": 1795838555.3613713, "slam_stamp": 1795838555.5562463, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838556.858664850] [autopilot]: {"time": 1795838556.8578925, "event": "navigate", "kind": "explore", "x": -1.0981910207488577, "y": -4.052524834800253, "path_distance_m": 16.313351608325792, "action_timeout_sec": 95.56675804162896}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1795838571.418797236] [autopilot]: {"time": 1795838571.417918, "event": "raised_costmap_stats", "cells_published": 15, "added": 3139, "expired": 3052, "cleared": 72, "max_age_s": 7.517}
+[python3-12] [INFO] [1795838583.221347465] [autopilot]: {"time": 1795838583.2204764, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 26, "switch_s": 300.1998679637909, "wide_cells": 5640, "close_cells": 2756}
+[rviz2-15] [INFO] [1795838595.715736366] [rviz2]: Trying to create a map of size 459 x 252 using 1 swatches
+[python3-12] [INFO] [1795838601.418684990] [autopilot]: {"time": 1795838601.4178529, "event": "raised_costmap_stats", "cells_published": 91, "added": 3278, "expired": 3101, "cleared": 86, "max_age_s": 7.967}
+[async_slam_toolbox_node-1] W20261128 13:03:25.164990 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[python3-12] [INFO] [1795838613.420782086] [autopilot]: {"time": 1795838613.419638, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 26, "switch_s": 300.1998679637909, "wide_cells": 5988, "close_cells": 2950}
+[controller_server-2] [WARN] [1795838618.959543622] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.009384842] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.059418826] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.109403919] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.159401523] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.209485279] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.259644344] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.309380491] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.359384707] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838619.409441778] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838619.409618159] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838619.409748296] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1795838620.470643602] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.520856790] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.570790804] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.620787251] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.670866152] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.720849557] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.770832310] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.820831451] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.872556421] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.920983155] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838620.971008310] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838620.971158008] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838620.971422581] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1795838622.030483423] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.080551007] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.130700832] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.180647128] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.230562193] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.280552264] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.330601761] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.380686498] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.430619885] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.480777756] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838622.530649608] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838622.530755635] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838622.530856551] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1795838622.559744432] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1795838622.560042177] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1795838622.562578032] [autopilot]: {"time": 1795838622.5618546, "event": "blocked_zone_skipped", "x": -1.0981910207488577, "y": -4.052524834800253, "reason": "nav2_aborted", "kind": "explore", "elapsed_sec": 65.7, "moved_m": 15.07, "radius_m": null, "open_spot_plan_fail": false}
+[python3-12] [INFO] [1795838622.563459158] [autopilot]: {"time": 1795838622.5628638, "event": "action_result", "kind": "explore", "status": 6}
+[python3-12] [INFO] [1795838622.747521622] [autopilot]: {"time": 1795838622.746378, "event": "near_sector_decision", "seq": 13, "context": "sector", "xy": [-0.7694694296555041, -4.1201070668813085], "input_yaw": -2.9261179861703557, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 494, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838622.748720611] [autopilot]: {"time": 1795838622.7480385, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838622.749607177] [autopilot]: {"time": 1795838622.7489498, "event": "near_sector_action", "seq": 13, "action": "skip"}
+[python3-12] [INFO] [1795838622.969751920] [autopilot]: {"time": 1795838622.968353, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 32, "current_sides": 0, "queued_sides": 32, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.7694694296555041, -4.1201070668813085, -2.9261179861703557], "rank_stamp": 1795838622.907775, "rgb_stamp": 1795838622.700082, "cost_stamp": 1795838621.3628814, "slam_stamp": 1795838622.4936726, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838623.910582000] [autopilot]: {"time": 1795838623.9097743, "event": "local_view", "x": 0.29372904555210777, "y": -2.489284705526156, "path_m": 2.11, "unseen_cells": 17, "streak": 1}
+[python3-12] [INFO] [1795838623.914753703] [autopilot]: {"time": 1795838623.9138756, "event": "near_sector_decision", "seq": 14, "context": "terminal", "xy": [0.29372904555210777, -2.489284705526156], "input_yaw": 0.9930584564335584, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 495, "cutoff_m": 1.71, "near_rays": [], "native_rays": 16, "native_first": 1.7802368370342165, "proposal_first": 1.7802368370342165, "chosen_first": 1.7802368370342165, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838624.004868848] [autopilot]: {"time": 1795838624.0035024, "event": "navigate", "kind": "coverage", "x": 0.29372904555210777, "y": -2.489284705526156, "path_distance_m": 2.114213593877332, "action_timeout_sec": 45.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261128_125514/navigate_transit.xml]
+[python3-12] [INFO] [1795838624.007032871] [autopilot]: {"time": 1795838624.0058477, "event": "near_sector_action", "seq": 14, "action": "nav_request", "kind": "coverage", "xy": [0.29372904555210777, -2.489284705526156], "yaw": 1.7802368370342165}
+[python3-12] [INFO] [1795838631.417939061] [autopilot]: {"time": 1795838631.417353, "event": "raised_costmap_stats", "cells_published": 132, "added": 3688, "expired": 3469, "cleared": 87, "max_age_s": 6.166}
+[python3-12] [INFO] [1795838638.628030020] [autopilot]: {"time": 1795838638.627643, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838638.879093389] [autopilot]: {"time": 1795838638.878477, "event": "near_sector_decision", "seq": 15, "context": "sector", "xy": [0.2306868508265886, -2.531927402722437], "input_yaw": 1.730473789665703, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 511, "cutoff_m": 1.71, "near_rays": [], "native_rays": 5, "native_first": 1.7802368370342165, "proposal_first": 1.7802368370342165, "chosen_first": 1.7802368370342165, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838638.879978249] [autopilot]: {"time": 1795838638.8794484, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [0.2306868508265886, -2.531927402722437]}
+[python3-12] [INFO] [1795838638.880669216] [autopilot]: {"time": 1795838638.8803093, "event": "scan", "angle_rad": 0.04976304736851356, "novel_rays": 5}
+[python3-12] [INFO] [1795838638.881256514] [autopilot]: {"time": 1795838638.880858, "event": "near_sector_action", "seq": 15, "action": "dwell", "yaw": 1.730473789665703, "dwell_s": 0.75}
+[python3-12] [INFO] [1795838639.903148292] [autopilot]: {"time": 1795838639.902669, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 27, "current_sides": 5, "queued_sides": 32, "placements": 60, "unreachable": 60, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [0.23128619005405465, -2.5315060656554147, 1.7734760591859717], "rank_stamp": 1795838639.8568091, "rgb_stamp": 1795838639.7000942, "cost_stamp": 1795838639.3590865, "slam_stamp": 1795838639.5292718, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+[python3-12] [INFO] [1795838639.903755110] [autopilot]: {"time": 1795838639.9034111, "event": "local_view_yield", "reason": "search_wider_map"}
+[python3-12] [INFO] [1795838640.611612360] [autopilot]: {"time": 1795838640.6111417, "event": "tsp_plan", "phase": "coverage", "chosen_kind": "coverage", "k": 2, "tour_cost_s": 24.18, "greedy_cost_s": 24.18, "saved_s": 0.0, "solve_ms": 24.27}
+[python3-12] [INFO] [1795838640.614894207] [autopilot]: {"time": 1795838640.6141894, "event": "near_sector_decision", "seq": 16, "context": "terminal", "xy": [0.29372904555210777, 2.3107153659994175], "input_yaw": 1.5579015438039074, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 512, "cutoff_m": 1.71, "near_rays": [], "native_rays": 14, "native_first": -1.5184374492350674, "proposal_first": -1.5184374492350674, "chosen_first": -1.5184374492350674, "native_slots": 5, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838640.659082797] [autopilot]: {"time": 1795838640.6584783, "event": "navigate", "kind": "coverage", "x": 0.29372904555210777, "y": 2.3107153659994175, "path_distance_m": 4.870710750697899, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838640.660075158] [autopilot]: {"time": 1795838640.6595638, "event": "near_sector_action", "seq": 16, "action": "nav_request", "kind": "coverage", "xy": [0.29372904555210777, 2.3107153659994175], "yaw": -1.5184374492350674}
+[python3-12] [INFO] [1795838643.619812896] [autopilot]: {"time": 1795838643.619361, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 29, "switch_s": 300.1998679637909, "wide_cells": 6314, "close_cells": 3151}
+[async_slam_toolbox_node-1] W20261128 13:04:13.631361 40391 preprocessor.cc:67] Specified options.num_threads: 50 exceeds maximum available from the threading model Ceres was compiled with: 8.  Bounding to maximum number available.
+[rviz2-15] [INFO] [1795838653.748150358] [rviz2]: Trying to create a map of size 459 x 251 using 1 swatches
+[python3-12] [INFO] [1795838661.419534726] [autopilot]: {"time": 1795838661.4182298, "event": "raised_costmap_stats", "cells_published": 28, "added": 3767, "expired": 3650, "cleared": 89, "max_age_s": 5.967}
+[python3-12] [INFO] [1795838664.114115676] [autopilot]: {"time": 1795838664.1131048, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838664.442488308] [autopilot]: {"time": 1795838664.4413579, "event": "near_sector_decision", "seq": 17, "context": "sector", "xy": [0.29433534667021255, 2.2435018831057794], "input_yaw": -1.3959887117973966, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 536, "cutoff_m": 1.71, "near_rays": [], "native_rays": 5, "native_first": -1.3959887117973966, "proposal_first": -1.3959887117973966, "chosen_first": -1.3959887117973966, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1795838664.443946266] [autopilot]: {"time": 1795838664.4429686, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [0.29433534667021255, 2.2435018831057794]}
+[python3-12] [INFO] [1795838664.445546030] [autopilot]: {"time": 1795838664.444581, "event": "scan", "angle_rad": 0.0, "novel_rays": 5}
+[python3-12] [INFO] [1795838664.447741114] [autopilot]: {"time": 1795838664.4466949, "event": "near_sector_action", "seq": 17, "action": "dwell", "yaw": -1.3959887117973966, "dwell_s": 0.75}
+[python3-12] [INFO] [1795838665.547057756] [autopilot]: {"time": 1795838665.5455897, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"end_strip_filtered": 24, "current_sides": 8, "queued_sides": 32, "placements": 96, "endpoint_clearance": 2, "unreachable": 74, "occluded": 2, "policy_filtered": 12, "before_tier": 5, "tier_removed_generation": 0, "recalled_views": 0, "shortlisted": 4, "tier_removed": 0, "after_tier": 4, "selected": 1}, "pose": [0.29487486937478447, 2.243932775849278, -1.4952460610456146], "rank_stamp": 1795838665.3055773, "rgb_stamp": 1795838665.1002238, "cost_stamp": 1795838664.3629832, "slam_stamp": 1795838664.5238597, "input_gate": "passed", "chosen": {"start_rc": [165, 71], "origin": [-3.2902773744020406, -6.0504953460635775, 0.0], "resolution": 0.05000000074505806, "moves": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEENNNENNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNENENEEEENNNNNNNN", "center": [2.959722718730217, 4.524504811516202], "target": [2.8847227176126298, 4.524504811516202], "goal": [2.284722708671933, 4.924504817476667], "stage": false, "path_m": 4.700000070035458, "estimated_s": 24.49948146741358}}, "shortlist": 4, "accepted": [[[2.8847227176126298, 4.524504811516202], 1], [[2.8847227176126298, 4.524504811516202], 2], [[2.8847227176126298, 4.524504811516202], 2], [[2.8847227176126298, 4.524504811516202], 3]], "tier_rejected": []}
+[python3-12] [INFO] [1795838665.594344511] [autopilot]: {"time": 1795838665.5930576, "event": "surface_route_goal", "x": 2.284722708671933, "y": 4.924504817476667, "yaw": -0.588002603547567, "target": [2.8847227176126298, 4.524504811516202], "normal": 3.141592653589793, "band": 1, "region": [2.959722718730217, 4.524504811516202], "path_m": 4.700000070035458, "predicted_s": 24.49948146741358, "score": 2.472913089580489}
+[python3-12] [INFO] [1795838665.670163353] [autopilot]: {"time": 1795838665.6690028, "event": "navigate", "kind": "coverage", "x": 2.284722708671933, "y": 4.924504817476667, "path_distance_m": 3.528427177323852, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838673.620371464] [autopilot]: {"time": 1795838673.6195536, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 29, "switch_s": 300.1998679637909, "wide_cells": 6522, "close_cells": 3200}
+[rviz2-15] [INFO] [1795838683.700602911] [rviz2]: Trying to create a map of size 459 x 252 using 1 swatches
+[python3-12] [INFO] [1795838686.681429281] [autopilot]: {"time": 1795838686.6798618, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838686.683198812] [autopilot]: {"time": 1795838686.6819336, "event": "outline_dwell_start", "goal": [2.284722708671933, 4.924504817476667], "target": [2.8847227176126298, 4.524504811516202], "until": 1795838688.481879}
+[python3-12] [INFO] [1795838686.684784276] [autopilot]: {"time": 1795838686.683649, "event": "surface_route_result", "target": [2.8847227176126298, 4.524504811516202], "goal": [2.284722708671933, 4.924504817476667], "band": 1, "status": 4, "cancelled": false}
+[python3-12] [INFO] [1795838688.844757509] [autopilot]: {"time": 1795838688.843527, "event": "outline_dwell_end", "verified": false, "matched_frames": 1, "reason": "cap"}
+[python3-12] [INFO] [1795838689.343858597] [autopilot]: {"time": 1795838689.342667, "event": "local_view", "x": 0.28472267886961067, "y": 3.886716527775395, "path_m": 2.36, "unseen_cells": 8, "streak": 1}
+[python3-12] [INFO] [1795838689.348466572] [autopilot]: {"time": 1795838689.3475745, "event": "near_sector_decision", "seq": 18, "context": "terminal", "xy": [0.28472267886961067, 3.886716527775395], "input_yaw": -2.6594818521015844, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 560, "cutoff_m": 1.71, "near_rays": [[1.919862, 1.68]], "native_rays": 7, "native_first": 2.4958198303518913, "proposal_first": 2.408553367752175, "chosen_first": 2.408553367752175, "native_slots": 1, "gain_rays": 1, "reason": "gain"}
+[python3-12] [INFO] [1795838689.414417500] [autopilot]: {"time": 1795838689.4136457, "event": "navigate", "kind": "coverage", "x": 0.28472267886961067, "y": 3.886716527775395, "path_distance_m": 2.3642135976026224, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838689.415887254] [autopilot]: {"time": 1795838689.4151044, "event": "near_sector_action", "seq": 18, "action": "nav_request", "kind": "coverage", "xy": [0.28472267886961067, 3.886716527775395], "yaw": 2.408553367752175}
+[python3-12] [INFO] [1795838691.419385536] [autopilot]: {"time": 1795838691.4184785, "event": "raised_costmap_stats", "cells_published": 84, "added": 4019, "expired": 3843, "cleared": 92, "max_age_s": 7.767}
+[python3-12] [INFO] [1795838703.820466788] [autopilot]: {"time": 1795838703.8197243, "event": "tiered_stats", "tier": 2, "candidates_t1": 1, "candidates_t2": 30, "switch_s": 300.1998679637909, "wide_cells": 6741, "close_cells": 3328}
+[python3-12] [INFO] [1795838706.169168546] [autopilot]: {"time": 1795838706.168433, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838706.354973575] [autopilot]: {"time": 1795838706.3542264, "event": "arrival_face", "turn_deg": -38.69693269931329, "target": [-0.1081344698415598, 5.479573694367959], "unseen_cells": 7, "seconds": 2.251296286752246}
+[python3-12] [INFO] [1795838708.760364131] [autopilot]: {"time": 1795838708.7590892, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1795838708.762200000] [autopilot]: {"time": 1795838708.761085, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1795838708.763556293] [autopilot]: {"time": 1795838708.7624853, "event": "arrival_face_result", "status": 4, "seconds": 2.4028122425079346, "dwell_s": 0.8}
+[python3-12] [INFO] [1795838709.708035089] [autopilot]: {"time": 1795838709.707314, "event": "local_view_yield", "reason": "search_wider_map"}
+[python3-12] [INFO] [1795838710.586900445] [autopilot]: {"time": 1795838710.5861137, "event": "executor_stall", "gap_s": 1.53}
+[python3-12] [INFO] [1795838710.639673937] [autopilot]: {"time": 1795838710.63843, "event": "tsp_plan", "phase": "coverage", "chosen_kind": "coverage", "k": 2, "tour_cost_s": 59.39, "greedy_cost_s": 59.39, "saved_s": 0.0, "solve_ms": 51.01}
+[python3-12] [INFO] [1795838710.644470477] [autopilot]: {"time": 1795838710.6432183, "event": "near_sector_decision", "seq": 19, "context": "terminal", "xy": [-1.2152773434821311, 4.886716542676556], "input_yaw": 2.588504333845998, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 581, "cutoff_m": 1.71, "near_rays": [], "native_rays": 7, "native_first": 2.7401679256310976, "proposal_first": 2.7401679256310976, "chosen_first": 2.7401679256310976, "native_slots": 2, "gain_rays": 0, "reason": "deadline"}
+[python3-12] [INFO] [1795838710.731250315] [autopilot]: {"time": 1795838710.7299647, "event": "navigate", "kind": "coverage", "x": -1.2152773434821311, "y": 4.886716542676556, "path_distance_m": 1.9435029132148902, "action_timeout_sec": 45.0}
+[python3-12] [INFO] [1795838710.733227918] [autopilot]: {"time": 1795838710.7321243, "event": "near_sector_action", "seq": 19, "action": "nav_request", "kind": "coverage", "xy": [-1.2152773434821311, 4.886716542676556], "yaw": 2.7401679256310976}
+[controller_server-2] [WARN] [1795838713.705606088] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838713.755447437] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838713.805613117] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838713.905295312] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.055663887] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.105432512] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.155640534] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.205656882] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.255503105] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.305662174] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.355633197] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.405625346] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.455581747] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838714.505351912] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838714.505500073] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838714.505624094] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1795838715.564525989] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.614297381] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.664407831] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.714647302] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.764313343] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.814638029] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.864702446] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.915040720] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838715.964293029] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838716.016093024] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1795838716.064315819] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1795838716.064409590] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1795838716.064501649] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1795838721.418725572] [autopilot]: {"time": 1795838721.417803, "event": "raised_costmap_stats", "cells_published": 175, "added": 4484, "expired": 4213, "cleared": 96, "max_age_s": 7.766}
+[rviz2-15] [INFO] [1795838721.749759392] [rviz2]: Trying to create a map of size 459 x 255 using 1 swatches
+[python3-12] [INFO] [1795838730.566683435] [autopilot]: {"time": 1795838730.5658119, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1795838730.768276268] [autopilot]: {"time": 1795838730.767426, "event": "near_sector_decision", "seq": 20, "context": "sector", "xy": [-1.1432136693616652, 4.848833259274615], "input_yaw": 2.6680848463860394, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 601, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "deadline"}
+[python3-12] [INFO] [1795838730.769893062] [autopilot]: {"time": 1795838730.768837, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1795838730.772294584] [autopilot]: {"time": 1795838730.7712138, "event": "near_sector_action", "seq": 20, "action": "skip"}
+[python3-12] [INFO] [1795838731.840985766] [autopilot]: {"time": 1795838731.8397775, "event": "executor_stall", "gap_s": 1.06}
+[python3-12] [INFO] [1795838731.886891603] [autopilot]: {"time": 1795838731.8857117, "event": "tsp_plan", "phase": "coverage", "chosen_kind": "coverage", "k": 2, "tour_cost_s": 51.07, "greedy_cost_s": 54.79, "saved_s": 3.72, "solve_ms": 44.27}
+[python3-12] [INFO] [1795838731.891480440] [autopilot]: {"time": 1795838731.89026, "event": "near_sector_decision", "seq": 21, "context": "terminal", "xy": [11.684722848742847, 4.949054125217323], "input_yaw": 0.007868937847312414, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 602, "cutoff_m": 1.71, "near_rays": [], "native_rays": 10, "native_first": -1.2566380614359183, "proposal_first": -1.2566380614359183, "chosen_first": -1.2566380614359183, "native_slots": 2, "gain_rays": 0, "reason": "deadline"}
+[python3-12] [INFO] [1795838731.959119934] [autopilot]: {"time": 1795838731.9583359, "event": "navigate", "kind": "coverage", "x": 11.684722848742847, "y": 4.949054125217323, "path_distance_m": 12.891421548334456, "action_timeout_sec": 78.45710774167227}
+[python3-12] [INFO] [1795838731.960584552] [autopilot]: {"time": 1795838731.959782, "event": "near_sector_action", "seq": 21, "action": "nav_request", "kind": "coverage", "xy": [11.684722848742847, 4.949054125217323], "yaw": -1.2566380614359183}
+[python3-12] [INFO] [1795838731.966731689] [autopilot]: {"time": 1795838731.96575, "event": "demo_metrics", "depth_frames_skipped_blur": 56, "depth_frames_skipped_stale": 69, "local_views": 5, "blocked_zones": 0, "skipped_candidates": 0, "scan_angular": 0.3, "blur_angular": 0.45, "camera_seen_range": 2.3148928555575283, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.4, "virtual_goal_clearance": 0.45, "view_rules": "v13", "seen_min_distance_m": 1.68, "virtual_trims": 0, "seen_face_bins": 0, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 0, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 0, "scan_repositions": 0, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 2, "start_blocked_recoveries": 0, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 33812, "raised_skipped_views": 54, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 2, "bump_walls": []}
+[python3-12] [INFO] [1795838731.968095803] [autopilot]: {"time": 1795838731.9673088, "event": "finished", "reason": "timeout"}
+[bt_navigator-6] [ERROR] [1795838732.070933698] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1795838732.078664626] [autopilot]: {"time": 1795838732.0778983, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1795838751.418610624] [autopilot]: {"time": 1795838751.4178016, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838781.417221093] [autopilot]: {"time": 1795838781.416823, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838811.418702075] [autopilot]: {"time": 1795838811.4177895, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838841.418078622] [autopilot]: {"time": 1795838841.4173167, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838871.417577550] [autopilot]: {"time": 1795838871.417128, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838901.418181804] [autopilot]: {"time": 1795838901.417431, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838931.417330523] [autopilot]: {"time": 1795838931.4169014, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838961.418263734] [autopilot]: {"time": 1795838961.4173584, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795838991.417646827] [autopilot]: {"time": 1795838991.4170008, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839021.417892180] [autopilot]: {"time": 1795839021.417279, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839051.417921016] [autopilot]: {"time": 1795839051.4172544, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839081.417281365] [autopilot]: {"time": 1795839081.4168494, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839111.418431310] [autopilot]: {"time": 1795839111.4176705, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839141.418168527] [autopilot]: {"time": 1795839141.4174035, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839171.417318381] [autopilot]: {"time": 1795839171.4168472, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839201.417251787] [autopilot]: {"time": 1795839201.4168591, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839231.418306070] [autopilot]: {"time": 1795839231.4173558, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839261.419547019] [autopilot]: {"time": 1795839261.4182963, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839291.418100572] [autopilot]: {"time": 1795839291.4172611, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839321.417733042] [autopilot]: {"time": 1795839321.4171574, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839351.417292556] [autopilot]: {"time": 1795839351.4168465, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839381.417437360] [autopilot]: {"time": 1795839381.4170115, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839411.417836113] [autopilot]: {"time": 1795839411.4172382, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839441.417537711] [autopilot]: {"time": 1795839441.416917, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839471.417475015] [autopilot]: {"time": 1795839471.4170477, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839501.417434918] [autopilot]: {"time": 1795839501.4169564, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839531.417836847] [autopilot]: {"time": 1795839531.4171908, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839561.417311379] [autopilot]: {"time": 1795839561.4169288, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839591.417585805] [autopilot]: {"time": 1795839591.4170215, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[python3-12] [INFO] [1795839621.417906989] [autopilot]: {"time": 1795839621.4173048, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [ERROR] [1795839643.037081694] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1795839644.243251 but the latest data is at time 1795839643.024482, when looking up transform from frame [rplidar_link] to frame [map]
+[rviz2-15] [INFO] [1795839643.197339800] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839642.992 for reason 'unknown'
+[rviz2-15] [INFO] [1795839645.783409692] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839644.515 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839648.311350473] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839647.045 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839650.871899471] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839649.576 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839651.417462264] [autopilot]: {"time": 1795839651.4170153, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839653.399779671] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839652.118 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839655.927695360] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839654.660 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839658.456163237] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839657.191 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839661.015389405] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839659.733 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839663.543793663] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839662.263 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839666.103508061] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839664.806 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839668.631409477] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839667.348 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839671.159377466] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839669.890 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839673.687420497] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839672.421 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839676.247916400] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839674.951 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839678.776347777] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839677.493 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839681.303469497] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839680.023 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839681.418619865] [autopilot]: {"time": 1795839681.4178293, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839683.831920479] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839682.567 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839686.359348789] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839685.096 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839688.919638609] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839687.638 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839691.447265372] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839690.168 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839693.976291156] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839692.711 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839696.536152375] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839695.253 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839699.063455865] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839697.783 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839701.591971730] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839700.326 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839704.151389820] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839702.868 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839706.679451013] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839705.398 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839709.207426509] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839707.941 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839711.417909568] [autopilot]: {"time": 1795839711.4172945, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839711.768179842] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839710.473 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839714.295870081] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839713.013 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839716.823495872] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839715.544 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839719.351507872] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839718.086 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839721.911565529] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839720.616 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839724.439265459] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839723.158 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839726.967866455] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839725.688 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839729.496186710] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839728.231 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839732.055706973] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839730.761 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839734.583694975] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839733.303 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839737.112105432] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839735.846 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839739.671429597] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839738.376 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839741.417227916] [autopilot]: {"time": 1795839741.4167795, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839742.199604427] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839740.918 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839744.728223804] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839743.461 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839747.287999601] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839746.003 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839749.816191359] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839748.533 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839752.343314885] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839751.075 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839754.903705166] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839753.618 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839757.432167933] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839756.160 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839759.959745796] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839758.690 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839762.520017369] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839761.233 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839765.047754898] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839763.803 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839767.607849127] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839766.318 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839770.135483710] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839768.860 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839771.420957874] [autopilot]: {"time": 1795839771.4197977, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839772.696016699] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839771.403 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839775.223723717] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839773.945 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839777.783684224] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839776.488 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839780.312058590] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839779.042 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839782.871779314] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839781.584 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839790.231573880] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839788.954 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839792.759338926] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839791.484 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839795.319498976] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839794.026 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839797.848052279] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839796.569 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839800.407634656] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839799.111 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839801.417335993] [autopilot]: {"time": 1795839801.416893, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839802.935612110] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839801.654 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839805.496151988] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839804.196 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839808.023971611] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839806.738 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839810.551365445] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839809.281 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839813.111745504] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839811.823 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839815.639760289] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839814.366 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839818.168085340] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839816.909 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839820.727799233] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839819.451 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839823.255321975] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839821.980 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839825.784141963] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839824.524 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839828.343996945] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839827.054 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839830.872157113] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839829.595 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839831.418559833] [autopilot]: {"time": 1795839831.4175763, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839833.399700170] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839832.138 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839835.959521988] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839834.680 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839838.487397468] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839837.211 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839841.047793254] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839839.754 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839843.575423345] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839842.295 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839846.104233619] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839844.838 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839848.663684593] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839847.368 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839851.191326572] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839849.910 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839853.720326479] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839852.453 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839856.280035806] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839854.995 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839858.808051033] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839857.538 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839861.335960684] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839860.068 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839861.417662581] [autopilot]: {"time": 1795839861.417061, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839863.895488895] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839862.610 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839866.423586438] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839865.153 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839868.983852309] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839867.695 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839871.511449624] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839870.237 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839874.040020325] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839872.780 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839876.599870838] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839875.322 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839879.127667650] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839877.865 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839881.687380043] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839880.395 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839884.215492410] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839882.937 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839886.743863647] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839885.480 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839889.303710400] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839888.022 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839891.417318165] [autopilot]: {"time": 1795839891.4168603, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839891.831449867] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839890.564 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839894.392153160] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839893.109 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839896.919578043] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839895.649 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839899.447415345] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839898.179 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839902.007674148] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839900.722 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839904.535287519] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839903.264 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839907.096173118] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839905.807 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839909.623514515] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839908.349 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839912.184225044] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839910.891 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839914.711315878] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839913.434 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839917.271831995] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839915.989 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839919.799255731] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839918.531 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839921.417655274] [autopilot]: {"time": 1795839921.4171395, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839922.359352836] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839921.078 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839924.888107729] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839923.616 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839927.416026966] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839926.146 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839929.975815412] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839928.690 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839932.503761341] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839931.231 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839935.063681537] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839933.773 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839937.591823106] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839936.316 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839940.119754820] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839938.858 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839942.679697777] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839941.401 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839945.207971366] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839943.943 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839947.767808127] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839946.485 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839950.296011329] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839949.028 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839951.417244422] [autopilot]: {"time": 1795839951.4168036, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839952.855536864] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839951.558 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839955.383933707] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839954.100 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839957.911841730] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839956.643 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839960.471949258] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839959.185 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839963.000129836] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839961.727 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839965.559960153] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839964.270 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839968.088222246] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839966.825 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839970.647834957] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839969.367 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839973.176183948] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839971.909 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839975.736056880] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839974.452 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839978.264126006] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839976.994 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839980.824236721] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839979.537 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795839981.417343586] [autopilot]: {"time": 1795839981.4169126, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795839983.351873907] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839982.079 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839985.880289325] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839984.622 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839988.439677156] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839987.152 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839990.967641970] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839989.694 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839993.496127980] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839992.237 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839996.055648676] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839994.779 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795839998.583937074] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839997.321 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840001.143868131] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795839999.864 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840003.671311823] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840002.395 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840006.231910554] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840004.936 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840008.759475714] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840007.479 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840011.287667932] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840010.022 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840011.417829641] [autopilot]: {"time": 1795840011.41726, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840013.848283352] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840012.563 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840016.375930252] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840015.094 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840018.904200567] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840017.636 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840021.464051788] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840020.178 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840023.991566813] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840022.721 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840026.519890195] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840025.263 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840029.079502373] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840027.794 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840031.608127602] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840030.336 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840034.167313734] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840032.878 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840036.696082886] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840035.421 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840039.223578955] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840037.963 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840041.417939868] [autopilot]: {"time": 1795840041.4172533, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840041.784076528] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840040.506 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840044.311811292] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840043.048 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840046.872109909] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840045.591 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840049.400237571] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840048.133 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840051.959784422] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840050.663 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840054.488143908] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840053.205 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840057.015361020] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840055.748 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840059.575500895] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840058.290 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840062.103592811] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840060.833 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840064.664210057] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840063.375 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840067.191750449] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840065.918 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840069.719663561] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840068.460 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840071.417923417] [autopilot]: {"time": 1795840071.4172292, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840072.279455398] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840071.003 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840074.808210052] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840073.532 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840077.336082261] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840076.075 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840079.895897696] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840078.619 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840082.423830118] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840081.160 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840084.984225289] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840083.690 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840087.511570660] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840086.232 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840090.040172522] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840088.775 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840092.599875278] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840091.305 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840095.127578110] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840093.847 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840097.655395518] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840096.390 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840100.215741385] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840098.932 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840101.418172343] [autopilot]: {"time": 1795840101.4175537, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840102.744423932] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840101.474 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840105.271969027] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840104.017 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840107.832194701] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840106.548 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840110.359335087] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840109.089 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840112.888190850] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840111.632 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840115.447863305] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840114.176 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840117.975814421] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840116.716 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840120.535866840] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840119.259 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840123.063516748] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840121.791 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840125.624211409] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840124.331 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840128.152153227] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840126.874 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840130.679800950] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840129.416 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840131.417597245] [autopilot]: {"time": 1795840131.4170518, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840133.239591875] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840131.947 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840135.767573273] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840134.489 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840138.295981035] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840137.031 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840140.855528152] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840139.574 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840143.383834468] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840142.116 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840145.943640365] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840144.646 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840148.472122950] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840147.189 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840151.000284969] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840149.731 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840153.531339985] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840152.261 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840156.087773858] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840154.804 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840158.615476520] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840157.347 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840161.144239471] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840159.876 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840161.418753353] [autopilot]: {"time": 1795840161.4181504, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840163.704118591] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840162.419 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840166.232175790] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840164.951 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840168.759857117] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840167.491 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840171.319803117] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840170.023 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840173.848266806] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840172.564 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840176.376278101] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840175.094 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840178.903506748] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840177.636 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840181.464196625] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840180.179 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840183.991989359] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840182.709 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840186.519683912] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840185.252 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840189.079828594] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840187.782 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840191.418156241] [autopilot]: {"time": 1795840191.417295, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840191.607899612] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840190.324 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840194.135784769] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840192.866 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840196.695484552] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840195.397 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840199.223616512] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840197.939 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840201.751451752] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840200.469 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840204.279541224] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840203.011 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840206.839682845] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840205.554 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840209.368199381] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840208.084 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840211.895592872] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840210.627 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840214.455402716] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840213.157 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840216.983711571] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840215.699 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840219.511297085] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840218.242 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840221.417327242] [autopilot]: {"time": 1795840221.4169052, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840222.071643848] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840220.773 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840224.599975090] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840223.314 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840227.127726948] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840225.856 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840229.655900620] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840228.386 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840232.215618213] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840230.929 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840234.743740720] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840233.459 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840237.271959437] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840236.002 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840239.799301105] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840238.532 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840242.359445945] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840241.074 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840244.887615075] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840243.604 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840247.416003490] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840246.147 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840249.975406453] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840248.678 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840251.419046939] [autopilot]: {"time": 1795840251.418301, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840252.503622795] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840251.219 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840255.031532965] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840253.750 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840257.559716105] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840256.292 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840260.087983395] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840258.822 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840262.648024945] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840261.364 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840265.175678950] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840263.894 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840267.704094293] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840266.424 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840270.231404762] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840268.967 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840272.792875879] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840271.498 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840275.320292142] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840274.039 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840277.849856162] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840276.570 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840280.375454556] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840279.112 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840281.417789715] [autopilot]: {"time": 1795840281.4171467, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840282.936185237] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840281.654 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840285.463981669] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840284.197 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840288.023640110] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840286.731 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840290.551410106] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840289.270 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840293.079764332] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840291.800 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840295.608092259] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840294.342 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840298.135587324] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840296.872 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840300.695583175] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840299.414 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840303.224201534] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840301.945 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840305.752114585] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840304.487 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840308.311624011] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840307.017 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840310.839932486] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840309.559 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840311.417409391] [autopilot]: {"time": 1795840311.4169722, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840313.368103241] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840312.089 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840315.895389500] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840314.632 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840318.456056579] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840317.175 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840320.984076892] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840319.705 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840323.511652048] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840322.248 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840326.040193688] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840324.778 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840328.599802348] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840327.307 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840331.127809268] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840329.850 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840333.656466146] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840332.380 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840336.184235392] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840334.923 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840338.744294913] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840337.465 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840341.272174530] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840339.995 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840341.420234125] [autopilot]: {"time": 1795840341.4189794, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840343.799553413] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840342.537 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840346.359410814] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840345.080 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840348.888567769] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840347.610 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840351.416158955] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840350.154 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840353.944236001] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840352.682 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840356.503790876] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840355.225 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840359.031965400] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840357.755 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840361.560190921] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840360.297 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840364.119778775] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840362.828 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840366.647336500] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840365.370 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840369.175660025] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840367.900 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1795840371.433928466] [autopilot]: {"time": 1795840371.4312768, "event": "raised_costmap_stats", "cells_published": 0, "added": 4737, "expired": 4636, "cleared": 101, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1795840371.705292694] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840370.319 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840374.248054035] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840372.985 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840376.796509901] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1795840375.515 for reason 'discarding message because the queue is full'
+[rviz2-15] [INFO] [1795840378.612486265] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1795840378.612561226] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1795840378.612685350] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-8] [INFO] [1795840378.613516451] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1795840378.612948918] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] Unregistering sensor: Custom Described Lidar
+[INFO] [python3-10]: process has finished cleanly [pid 40400]
+[INFO] [python3-14]: process has finished cleanly [pid 40404]
+[INFO] [python3-17]: sending signal 'SIGINT' to process[python3-17]
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 40397]
+[INFO] [python3-13]: process has finished cleanly [pid 40403]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 40394]
+[INFO] [python3-11]: process has finished cleanly [pid 40401]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 40395]
+[INFO] [rviz2-15]: process has finished cleanly [pid 40405]
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 40391]
+[INFO] [ros2-16]: sending signal 'SIGINT' to process[ros2-16]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 40398]
+[INFO] [python3-12]: sending signal 'SIGINT' to process[python3-12]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 40396]
+[INFO] [python3-9]: sending signal 'SIGINT' to process[python3-9]
+[INFO] [planner_server-3]: sending signal 'SIGINT' to process[planner_server-3]
+[INFO] [controller_server-2]: sending signal 'SIGINT' to process[controller_server-2]
+[lifecycle_manager-8] [INFO] [1795840379.181437600] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[INFO] [controller_server-2]: process has finished cleanly [pid 40392]
+[INFO] [python3-12]: process has finished cleanly [pid 40402]
+[INFO] [planner_server-3]: process has finished cleanly [pid 40393]
+[INFO] [python3-17]: process has finished cleanly [pid 40407]
+[INFO] [python3-9]: process has finished cleanly [pid 40399]
+[ERROR] [ros2-16]: process[ros2-16] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [ros2-16]: sending signal 'SIGTERM' to process[ros2-16]
+[ros2-16] [INFO] [1795840384.546750386] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-16] [INFO] [1795840384.546873335] [rosbag2_recorder]: Pausing recording.
+[ros2-16] [INFO] [1795840384.546905423] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[ros2-16] [INFO] [1795840384.557947273] [rosbag2_recorder]: Recording stopped
+[ros2-16] [WARN] [1795840384.557974204] [rosbag2_recorder]: Number of messages lost on the transport layer: 1419
+[ros2-16] [INFO] [1795840384.563298471] [rosbag2_recorder]: Event publisher thread: Exited
+[INFO] [ros2-16]: process has finished cleanly [pid 40406]

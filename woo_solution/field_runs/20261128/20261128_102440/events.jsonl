@@ -1,0 +1,382 @@
+{"time": 1795829087.0001073, "event": "furniture_end_enabled", "raised_depth": true, "max_detour_sec": 8.0, "sweep_after_sec": 420.0, "low_frontiers": 1, "dwell_sec": 0.8}
+{"time": 1795829090.275181, "event": "seen_size_range", "size_m": 0.05, "fx": 1018.5528564453125, "far_m": 2.3148928555575283}
+{"time": 1795829111.455905, "event": "origin_check", "ok": true, "map_to_odom": [1.474720003847016e-07, -4.454350876424821e-08, 0.0002821322628466447], "start_pose_in_map": [-0.00015559992967888607, 0.00041104596241315033, -0.0015029609781072428]}
+{"time": 1795829111.457328, "event": "started"}
+{"time": 1795829111.4579856, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1795829111.6562016, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 236, "close_cells": 79}
+{"time": 1795829116.9422667, "event": "raised_costmap_stats", "cells_published": 185, "added": 246, "expired": 48, "cleared": 13, "max_age_s": 7.995}
+{"time": 1795829139.2722607, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829140.0855546, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 0, "queued_sides": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.011574293119052382, -0.01052569690776999, 0.6585200930462743], "rank_stamp": 1795829140.0753517, "rgb_stamp": 1795829139.9953098, "cost_stamp": 1795829139.9546807, "slam_stamp": 1795829139.280867, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829140.1114872, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 12.18, "greedy_cost_s": 12.18, "saved_s": 0.0, "solve_ms": 3.36}
+{"time": 1795829140.1318448, "event": "navigate", "kind": "explore", "x": -0.4744942804788961, "y": 0.4561757009037777, "path_distance_m": 0.6363961125509338, "action_timeout_sec": 45.0}
+{"time": 1795829141.8554773, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 661, "close_cells": 235}
+{"time": 1795829145.5062847, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829145.6639059, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [-0.3098931053197262, 0.3148363100036201], "input_yaw": 2.417160819901112, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 45, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829145.664634, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829145.6650636, "event": "near_sector_action", "seq": 1, "action": "skip"}
+{"time": 1795829145.883496, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 7, "queued_sides": 7, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.317864054290372, 0.3217367852059348, 2.4165679803386184], "rank_stamp": 1795829145.8683465, "rgb_stamp": 1795829145.7953484, "cost_stamp": 1795829143.9545856, "slam_stamp": 1795829145.2624497, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829145.915318, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 5, "n_views": 0, "k": 5, "tour_cost_s": 32.1, "greedy_cost_s": 33.16, "saved_s": 1.06, "solve_ms": 6.04}
+{"time": 1795829145.9409397, "event": "navigate", "kind": "explore", "x": -1.0552854055649394, "y": 0.3061756986686035, "path_distance_m": 0.7500000111758709, "action_timeout_sec": 45.0}
+{"time": 1795829146.942055, "event": "raised_costmap_stats", "cells_published": 37, "added": 618, "expired": 556, "cleared": 25, "max_age_s": 7.596}
+{"time": 1795829149.2428951, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829149.263727, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [-0.8789409430882184, 0.4590862463469815], "input_yaw": -2.75896571406867, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 48, "cutoff_m": 1.71, "near_rays": [], "native_rays": 4, "native_first": -0.48869119055841237, "proposal_first": -0.48869119055841237, "chosen_first": -0.48869119055841237, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829149.2644637, "event": "scan", "angle_rad": 2.270274523510258, "novel_rays": 4}
+{"time": 1795829149.265257, "event": "near_sector_action", "seq": 2, "action": "spin_request", "kind": "scan", "delta_rad": 2.270274523510258, "allowance_s": 19}
+{"time": 1795829157.0719488, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829157.891178, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 17, "queued_sides": 23, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.9131766539555766, 0.4417502700687455, -0.4080931273438687], "rank_stamp": 1795829157.8738525, "rgb_stamp": 1795829157.7953122, "cost_stamp": 1795829156.9548743, "slam_stamp": 1795829157.2312562, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829157.9673836, "event": "tier1_hop_filter", "rejected": 3, "kept": 1}
+{"time": 1795829157.9835048, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 1, "k": 6, "tour_cost_s": 68.47, "greedy_cost_s": 71.92, "saved_s": 3.45, "solve_ms": 15.22}
+{"time": 1795829158.02424, "event": "navigate", "kind": "explore", "x": -0.49131981013581694, "y": 2.1061757254906937, "path_distance_m": 1.8156854520050594, "action_timeout_sec": 45.0}
+{"time": 1795829166.7768762, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829166.8642852, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [-0.5638173906431533, 1.9060281777570889], "input_yaw": 1.3188928457231757, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 66, "cutoff_m": 1.71, "near_rays": [], "native_rays": 2, "native_first": 2.827434388230814, "proposal_first": 2.827434388230814, "chosen_first": 2.827434388230814, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829166.864944, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [-0.5638173906431533, 1.9060281777570889]}
+{"time": 1795829166.8655062, "event": "scan", "angle_rad": 1.508541542507638, "novel_rays": 2}
+{"time": 1795829166.86626, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": 1.508541542507638, "allowance_s": 15}
+{"time": 1795829172.0554564, "event": "tiered_stats", "tier": 1, "candidates_t1": 1, "candidates_t2": 0, "switch_s": null, "wide_cells": 928, "close_cells": 386}
+{"time": 1795829172.5678065, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829173.5017023, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 3, "current_sides": 28, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.5443567022158896, 2.0038803301355066, 2.9120743990430826], "rank_stamp": 1795829173.4806097, "rgb_stamp": 1795829173.3952892, "cost_stamp": 1795829172.955134, "slam_stamp": 1795829173.2164383, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829173.5992155, "event": "tier1_hop_filter", "rejected": 6, "kept": 1}
+{"time": 1795829173.6288981, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 1, "k": 6, "tour_cost_s": 71.61, "greedy_cost_s": 75.16, "saved_s": 3.55, "solve_ms": 28.72}
+{"time": 1795829173.6980217, "event": "navigate", "kind": "explore", "x": -0.43154184022412956, "y": 2.681290058700453, "path_distance_m": 0.7707106896031388, "action_timeout_sec": 45.0}
+{"time": 1795829176.9420364, "event": "raised_costmap_stats", "cells_published": 24, "added": 868, "expired": 809, "cleared": 35, "max_age_s": 4.496}
+{"time": 1795829178.1500514, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829178.2662213, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [-0.5613196693779398, 2.5092529002380246], "input_yaw": 1.2067600606813593, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 77, "cutoff_m": 1.71, "near_rays": [], "native_rays": 1, "native_first": -0.9948386736367674, "proposal_first": -0.9948386736367674, "chosen_first": -0.9948386736367674, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829178.2670107, "event": "scan", "angle_rad": 2.201598734318127, "novel_rays": 1}
+{"time": 1795829178.2679398, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": -2.201598734318127, "allowance_s": 18}
+{"time": 1795829185.7688642, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829186.7106633, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 18, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-0.49440877198512134, 2.5149516794560065, -1.0873795006991556], "rank_stamp": 1795829186.6892314, "rgb_stamp": 1795829186.5953631, "cost_stamp": 1795829184.9554381, "slam_stamp": 1795829186.216873, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829186.8383908, "event": "tier1_hop_filter", "rejected": 8, "kept": 0}
+{"time": 1795829186.8732436, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.004055006291497472, "x": 2.0684581970287734, "y": 3.6812900736016143, "reason": "raised", "tier": 1}
+{"time": 1795829186.8989902, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.012714895261512739, "x": 2.0684581970287734, "y": 3.481290070621382, "reason": "raised", "tier": 1}
+{"time": 1795829186.947903, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 100.1, "greedy_cost_s": 101.39, "saved_s": 1.29, "solve_ms": 47.98}
+{"time": 1795829186.973361, "event": "navigate", "kind": "explore", "x": 2.0184581962837154, "y": 5.031290093718182, "path_distance_m": 3.9284271832843163, "action_timeout_sec": 45.0}
+{"time": 1795829202.0556965, "event": "tiered_stats", "tier": 1, "candidates_t1": 2, "candidates_t2": 0, "switch_s": null, "wide_cells": 1274, "close_cells": 573}
+{"time": 1795829202.437738, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829202.5091412, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [1.7821923821276358, 4.976810427870124], "input_yaw": 0.23984444978504899, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 102, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829202.5103369, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829202.511148, "event": "near_sector_action", "seq": 5, "action": "skip"}
+{"time": 1795829202.7946043, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 15, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [1.8449604550410565, 4.991240258506462, 0.21556938365348496], "rank_stamp": 1795829202.752081, "rgb_stamp": 1795829202.5953808, "cost_stamp": 1795829200.9589186, "slam_stamp": 1795829202.2028484, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829203.310986, "event": "tier1_hop_filter", "rejected": 8, "kept": 0}
+{"time": 1795829203.3304112, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.006324319187565066, "x": 2.568458204479354, "y": 4.231290081797253, "reason": "raised", "tier": 1}
+{"time": 1795829203.3565354, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.04481170838410789, "x": 2.7684582074595863, "y": 4.431290084777485, "reason": "raised", "tier": 1}
+{"time": 1795829203.584942, "event": "tier1_hop_filter", "rejected": 12, "kept": 0}
+{"time": 1795829203.6324584, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 52.02, "greedy_cost_s": 60.36, "saved_s": 8.34, "solve_ms": 46.17}
+{"time": 1795829203.7996292, "event": "navigate", "kind": "explore", "x": 0.918458179892438, "y": 5.281290097443472, "path_distance_m": 1.0742640847197105, "action_timeout_sec": 45.0}
+{"time": 1795829203.8059444, "event": "executor_stall", "gap_s": 1.23}
+{"time": 1795829206.9432502, "event": "raised_costmap_stats", "cells_published": 19, "added": 987, "expired": 929, "cleared": 39, "max_age_s": 5.497}
+{"time": 1795829211.9445467, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829212.08725, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829213.0307462, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 3, "current_sides": 14, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [1.0714844915305144, 5.306892525234297, 3.0004413291975878], "rank_stamp": 1795829212.9707167, "rgb_stamp": 1795829212.795415, "cost_stamp": 1795829210.9630373, "slam_stamp": 1795829212.218387, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829213.5673616, "event": "tier1_hop_filter", "rejected": 8, "kept": 0}
+{"time": 1795829213.5966291, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": null, "x": 3.9184582245959216, "y": 6.481290115324866, "reason": "unknown_or_occupied", "tier": 1}
+{"time": 1795829213.6287444, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.03378943756281301, "x": 2.8684582089497024, "y": 6.681290118305098, "reason": "raised", "tier": 1}
+{"time": 1795829213.826007, "event": "tier1_hop_filter", "rejected": 11, "kept": 1}
+{"time": 1795829213.8993979, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 1, "k": 7, "tour_cost_s": 77.35, "greedy_cost_s": 81.09, "saved_s": 3.73, "solve_ms": 72.17}
+{"time": 1795829213.9016056, "event": "local_view", "x": 1.5684581895781928, "y": 3.9812900780719627, "path_m": 1.56, "unseen_cells": 21, "streak": 1}
+{"time": 1795829213.9094532, "event": "near_sector_decision", "seq": 6, "context": "terminal", "xy": [1.5684581895781928, 3.9812900780719627], "input_yaw": -1.2121097983004108, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 112, "cutoff_m": 1.71, "near_rays": [[5.323254, 1.56], [5.410521, 1.44], [5.497787, 1.4], [5.585054, 1.36], [5.67232, 1.32], [5.759587, 1.28], [5.846853, 1.28], [5.934119, 1.28], [6.021386, 1.28], [6.108652, 1.28]], "native_rays": 0, "native_first": -1.2121097983004108, "proposal_first": -0.6632241157578456, "chosen_first": -0.6632241157578456, "native_slots": 0, "gain_rays": 7, "reason": "gain"}
+{"time": 1795829213.9511776, "event": "navigate", "kind": "coverage", "x": 1.5684581895781928, "y": 3.9812900780719627, "path_distance_m": 1.5571068043892466, "action_timeout_sec": 45.0}
+{"time": 1795829213.9524777, "event": "near_sector_action", "seq": 6, "action": "nav_request", "kind": "coverage", "xy": [1.5684581895781928, 3.9812900780719627], "yaw": -0.6632241157578456}
+{"time": 1795829213.9590454, "event": "executor_stall", "gap_s": 1.18}
+{"time": 1795829216.0553505, "event": "robot_offline", "odom_age_s": 2.1}
+{"time": 1795829218.017761, "event": "action_result", "kind": "coverage", "status": 6}
+{"time": 1795829218.4554846, "event": "robot_online", "offline_s": 2.4}
+{"time": 1795829218.4699373, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829219.5173316, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 3, "current_sides": 14, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [1.0714403984197702, 5.306958433313916, 3.000954791432465], "rank_stamp": 1795829219.453421, "rgb_stamp": 1795829219.1953757, "cost_stamp": 1795829218.9571404, "slam_stamp": 1795829213.1274362, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829220.1612127, "event": "tier1_hop_filter", "rejected": 8, "kept": 0}
+{"time": 1795829220.2182698, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.03220183055269808, "x": 3.9184582245959216, "y": 6.481290115324866, "reason": "raised", "tier": 1}
+{"time": 1795829220.2704804, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.017186582454142285, "x": 2.8684582089497024, "y": 6.681290118305098, "reason": "raised", "tier": 1}
+{"time": 1795829220.5651433, "event": "tier1_hop_filter", "rejected": 12, "kept": 0}
+{"time": 1795829220.626192, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 67.04, "greedy_cost_s": 70.84, "saved_s": 3.81, "solve_ms": 58.84}
+{"time": 1795829220.8405783, "event": "navigate", "kind": "explore", "x": -1.9815418633209294, "y": 8.231290141401898, "path_distance_m": 4.66126990667914, "action_timeout_sec": 45.0}
+{"time": 1795829220.8503006, "event": "executor_stall", "gap_s": 1.67}
+{"time": 1795829232.2555068, "event": "tiered_stats", "tier": 1, "candidates_t1": 3, "candidates_t2": 0, "switch_s": null, "wide_cells": 1645, "close_cells": 794}
+{"time": 1795829236.9420316, "event": "raised_costmap_stats", "cells_published": 54, "added": 1063, "expired": 968, "cleared": 41, "max_age_s": 7.996}
+{"time": 1795829237.082137, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1795829237.2684329, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829238.3522842, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 4, "current_sides": 24, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-1.877876548885153, 8.097361617066692, 2.314888309818822], "rank_stamp": 1795829238.3182366, "rgb_stamp": 1795829238.195428, "cost_stamp": 1795829237.9557753, "slam_stamp": 1795829237.2803664, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829238.664116, "event": "tier1_hop_filter", "rejected": 1, "kept": 7}
+{"time": 1795829238.7330916, "event": "global_view", "x": -4.781344105856695, "y": 7.281290127245795, "path_m": 3.23, "unseen_cells": 34}
+{"time": 1795829238.741735, "event": "near_sector_decision", "seq": 7, "context": "terminal", "xy": [-4.781344105856695, 7.281290127245795], "input_yaw": -2.8675939744632357, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 136, "cutoff_m": 1.71, "near_rays": [], "native_rays": 9, "native_first": -0.8377570409572783, "proposal_first": -0.8377570409572783, "chosen_first": -0.8377570409572783, "native_slots": 4, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829238.7721343, "event": "navigate", "kind": "coverage", "x": -4.781344105856695, "y": 7.281290127245795, "path_distance_m": 3.231370898049654, "action_timeout_sec": 45.0}
+{"time": 1795829238.7729678, "event": "near_sector_action", "seq": 7, "action": "nav_request", "kind": "coverage", "xy": [-4.781344105856695, 7.281290127245795], "yaw": -0.8377570409572783}
+{"time": 1795829254.751571, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829254.8711798, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829255.7490087, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 8, "current_sides": 27, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-4.721115945058696, 7.332261005546823, -0.849549483605685], "rank_stamp": 1795829255.7139282, "rgb_stamp": 1795829255.5954864, "cost_stamp": 1795829253.9562645, "slam_stamp": 1795829255.1876786, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829255.911099, "event": "tier1_hop_filter", "rejected": 7, "kept": 4}
+{"time": 1795829255.9603794, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 2, "k": 8, "tour_cost_s": 107.7, "greedy_cost_s": 118.06, "saved_s": 10.36, "solve_ms": 48.32}
+{"time": 1795829255.9737692, "event": "local_view", "x": -4.470226544201523, "y": 5.581290101913821, "path_m": 1.85, "unseen_cells": 31, "streak": 1}
+{"time": 1795829255.980197, "event": "near_sector_decision", "seq": 8, "context": "terminal", "xy": [-4.470226544201523, 5.581290101913821], "input_yaw": -1.4284791383487878, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 154, "cutoff_m": 1.71, "near_rays": [], "native_rays": 1, "native_first": -0.2268918027592628, "proposal_first": -0.2268918027592628, "chosen_first": -0.2268918027592628, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829256.014179, "event": "navigate", "kind": "coverage", "x": -4.470226544201523, "y": 5.581290101913821, "path_distance_m": 1.8535534182133715, "action_timeout_sec": 45.0}
+{"time": 1795829256.0151381, "event": "near_sector_action", "seq": 8, "action": "nav_request", "kind": "coverage", "xy": [-4.470226544201523, 5.581290101913821], "yaw": -0.22689180275926282}
+{"time": 1795829262.4555721, "event": "tiered_stats", "tier": 1, "candidates_t1": 14, "candidates_t2": 0, "switch_s": null, "wide_cells": 2167, "close_cells": 1094}
+{"time": 1795829265.3663707, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829265.478598, "event": "near_sector_decision", "seq": 9, "context": "sector", "xy": [-4.493101936480844, 5.661874488584673], "input_yaw": -0.3115128703530485, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 164, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829265.4792926, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829265.479892, "event": "near_sector_action", "seq": 9, "action": "skip"}
+{"time": 1795829265.7486033, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 4, "current_sides": 30, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-4.493027474999172, 5.661735303947237, -0.2635207198219841], "rank_stamp": 1795829265.7160823, "rgb_stamp": 1795829265.5954533, "cost_stamp": 1795829263.956346, "slam_stamp": 1795829265.1814756, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829265.9090815, "event": "tier1_hop_filter", "rejected": 4, "kept": 7}
+{"time": 1795829265.9739347, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 4, "k": 10, "tour_cost_s": 119.6, "greedy_cost_s": 169.89, "saved_s": 50.29, "solve_ms": 63.89}
+{"time": 1795829266.0731883, "event": "local_view", "x": -6.070226568043381, "y": 2.7440897710850534, "path_m": 3.56, "unseen_cells": 32, "streak": 2}
+{"time": 1795829266.0759988, "event": "near_sector_decision", "seq": 10, "context": "terminal", "xy": [-6.070226568043381, 2.7440897710850534], "input_yaw": -2.0663727734923114, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 164, "cutoff_m": 1.71, "near_rays": [], "native_rays": 10, "native_first": -0.7504905783575602, "proposal_first": -0.7504905783575602, "chosen_first": -0.7504905783575602, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829266.1116486, "event": "navigate", "kind": "coverage", "x": -6.070226568043381, "y": 2.7440897710850534, "path_distance_m": 3.5627417528859406, "action_timeout_sec": 45.0}
+{"time": 1795829266.1126351, "event": "near_sector_action", "seq": 10, "action": "nav_request", "kind": "coverage", "xy": [-6.070226568043381, 2.7440897710850534], "yaw": -0.7504905783575601}
+{"time": 1795829266.2991219, "event": "marker_priority_cancel", "id": 42, "interrupted": "coverage"}
+{"time": 1795829266.3244965, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829266.3256443, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1795829266.4555197, "event": "follow_path_handoff_complete"}
+{"time": 1795829266.493804, "event": "marker_pull", "id": 42, "x": 2.529773560106605, "y": 8.394089855276615, "marker_dist_before": 6.37, "marker_dist_after": 1.34, "pull": 1}
+{"time": 1795829266.530481, "event": "navigate", "kind": "coverage", "x": 2.529773560106605, "y": 8.394089855276615, "path_distance_m": 8.139087417807842, "action_timeout_sec": 54.6954370890392}
+{"time": 1795829266.6941664, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829266.6952095, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1795829266.8553395, "event": "follow_path_handoff_complete"}
+{"time": 1795829266.8578198, "event": "inspection", "id": 42, "attempt": 1, "view_bearing": 0.0, "quality_observations": 1}
+{"time": 1795829266.8963158, "event": "navigate", "kind": "approach", "x": 0.3797735280691086, "y": 7.8940898478260335, "path_distance_m": 5.78198060149768, "action_timeout_sec": 45.0}
+{"time": 1795829266.9432604, "event": "raised_costmap_stats", "cells_published": 9, "added": 1143, "expired": 1088, "cleared": 46, "max_age_s": 5.397}
+{"time": 1795829271.288263, "event": "track_reseeded", "id": 42, "moved_m": 1.08, "x": 0.5911774326210383, "y": 7.151484872483467, "views": 5}
+{"time": 1795829276.3983922, "event": "target_confirmed", "id": 42, "observations": 23, "closest": 1.8936206479075266}
+{"time": 1795829287.7514963, "event": "action_result", "kind": "approach", "status": 4}
+{"time": 1795829287.7526724, "event": "inspection_complete", "id": 42, "remaining_hold_s": 2.0}
+{"time": 1795829287.8946376, "event": "near_sector_decision", "seq": 11, "context": "sector", "xy": [0.3235236090157393, 7.877468640016563], "input_yaw": -0.2935037523828938, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 186, "cutoff_m": 1.71, "near_rays": [], "native_rays": 2, "native_first": -0.38397343543875273, "proposal_first": -0.38397343543875273, "chosen_first": -0.38397343543875273, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829287.896165, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [0.3235236090157393, 7.877468640016563]}
+{"time": 1795829287.897961, "event": "scan", "angle_rad": 0.09046968305585912, "novel_rays": 2}
+{"time": 1795829287.8995008, "event": "near_sector_action", "seq": 11, "action": "spin_request", "kind": "scan", "delta_rad": -0.09046968305585912, "allowance_s": 8}
+{"time": 1795829288.3013473, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829289.1568356, "event": "structure_views", "source_id": 42, "count": 3, "centre": [-0.24522648124411717, 6.919089833297401]}
+{"time": 1795829289.262499, "event": "navigate", "kind": "structure_view", "x": -0.22022648087158814, "y": 8.594089858256847, "path_distance_m": 0.9278174731307599, "action_timeout_sec": 45.0}
+{"time": 1795829292.4573185, "event": "tiered_stats", "tier": 1, "candidates_t1": 21, "candidates_t2": 0, "switch_s": null, "wide_cells": 2479, "close_cells": 1227}
+{"time": 1795829296.9423695, "event": "raised_costmap_stats", "cells_published": 10, "added": 1182, "expired": 1119, "cleared": 53, "max_age_s": 7.396}
+{"time": 1795829302.7699077, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829304.1486273, "event": "navigate", "kind": "structure_view", "x": 1.3297735422252117, "y": 6.94408983366993, "path_distance_m": 2.4349242767749484, "action_timeout_sec": 45.0}
+{"time": 1795829321.2012153, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829322.5156195, "event": "navigate", "kind": "structure_view", "x": -1.820226504713446, "y": 6.94408983366993, "path_distance_m": 3.5642136154840163, "action_timeout_sec": 45.0}
+{"time": 1795829322.6554275, "event": "tiered_stats", "tier": 1, "candidates_t1": 21, "candidates_t2": 0, "switch_s": null, "wide_cells": 2607, "close_cells": 1365}
+{"time": 1795829326.942329, "event": "raised_costmap_stats", "cells_published": 8, "added": 1227, "expired": 1164, "cleared": 55, "max_age_s": 6.596}
+{"time": 1795829340.3679783, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829341.7641184, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 7, "current_sides": 19, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-1.7680191516032018, 7.006360483155519, -0.03751776750906255], "rank_stamp": 1795829341.7198493, "rgb_stamp": 1795829341.5958455, "cost_stamp": 1795829340.956644, "slam_stamp": 1795829341.2121303, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829341.9852476, "event": "tier1_hop_filter", "rejected": 8, "kept": 1}
+{"time": 1795829342.0345678, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 1, "k": 7, "tour_cost_s": 134.51, "greedy_cost_s": 136.06, "saved_s": 1.55, "solve_ms": 48.35}
+{"time": 1795829342.2359657, "event": "navigate", "kind": "explore", "x": 5.3797736025749145, "y": 11.794089905940563, "path_distance_m": 9.138225235560995, "action_timeout_sec": 59.691126177804975}
+{"time": 1795829348.301142, "event": "bump", "x": -1.4461536096339072, "y": 7.931475202677139, "lidar_front": 0.155, "wall_half_m": 0.15, "bearing_deg": 60.0, "pose_source": "latest", "exclusion_m": 0.3}
+{"time": 1795829348.3023577, "event": "recovery_start", "why": "bump", "n": 1, "x": -1.3459913234509135, "y": 7.735598924310931, "reverse_waypoints": 8, "trail_m": 29.27, "radial": 0.157}
+{"time": 1795829348.3083267, "event": "bump", "x": -1.3347962686034092, "y": 7.955313900466316, "lidar_front": 0.155, "wall_half_m": 0.15, "bearing_deg": 30.0, "pose_source": "latest", "exclusion_m": 0.4}
+{"time": 1795829348.3312197, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829348.3336327, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1795829348.4598444, "event": "follow_path_handoff_complete"}
+{"time": 1795829348.4817889, "event": "bumper_retrace_handoff", "reason": "contact"}
+{"time": 1795829348.7141697, "event": "recovery_end", "outcome": "no_clear_departure", "moved_m": 0.0, "sec": 0.3, "radial": 0.157}
+{"time": 1795829349.310828, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829350.549967, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 9, "current_sides": 22, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-1.3439701915750608, 7.738773733423883, 0.9454457146031486], "rank_stamp": 1795829350.446165, "rgb_stamp": 1795829349.595657, "cost_stamp": 1795829348.962689, "slam_stamp": 1795829349.2564971, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829350.9786642, "event": "tier1_hop_filter", "rejected": 9, "kept": 0}
+{"time": 1795829351.0887794, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.041593552619937066, "x": 3.079773568302244, "y": 8.894089862727196, "reason": "raised", "tier": 1}
+{"time": 1795829351.1933844, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.18562911479724153, "x": 2.7297735630868374, "y": 9.144089866452486, "reason": "raised", "tier": 1}
+{"time": 1795829351.2924736, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 107.55, "greedy_cost_s": 110.82, "saved_s": 3.27, "solve_ms": 97.28}
+{"time": 1795829351.388, "event": "navigate", "kind": "explore", "x": 5.029773597359508, "y": 14.244089942448408, "path_distance_m": 9.728174738013095, "action_timeout_sec": 62.640873690065476}
+{"time": 1795829351.3915467, "event": "executor_stall", "gap_s": 1.61}
+{"time": 1795829352.655771, "event": "tiered_stats", "tier": 1, "candidates_t1": 22, "candidates_t2": 0, "switch_s": null, "wide_cells": 2697, "close_cells": 1439}
+{"time": 1795829356.9434478, "event": "raised_costmap_stats", "cells_published": 35, "added": 1328, "expired": 1219, "cleared": 74, "max_age_s": 5.197}
+{"time": 1795829358.7894957, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829358.7919462, "event": "blocked_zone", "x": 5.029773597359508, "y": 14.244089942448408, "reason": "nav2_aborted", "kind": "explore", "elapsed_sec": 7.4, "moved_m": 0.17, "radius_m": 0.8, "open_spot_plan_fail": false}
+{"time": 1795829358.794212, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829358.8558517, "event": "follow_path_handoff_complete"}
+{"time": 1795829358.8999205, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829360.0149186, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 6, "current_sides": 19, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-1.1573239113530833, 7.827410158783387, 0.746239777175372], "rank_stamp": 1795829359.9534836, "rgb_stamp": 1795829359.7956953, "cost_stamp": 1795829358.959229, "slam_stamp": 1795829359.2421854, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829360.3033087, "event": "tier1_hop_filter", "rejected": 6, "kept": 0}
+{"time": 1795829360.3082056, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": null, "x": 3.079773568302244, "y": 8.894089862727196, "reason": "no_path", "tier": 1}
+{"time": 1795829360.314661, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": null, "x": 3.0297735675571857, "y": 9.04408986496237, "reason": "no_path", "tier": 1}
+{"time": 1795829360.3852963, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 118.01, "greedy_cost_s": 119.66, "saved_s": 1.65, "solve_ms": 68.76}
+{"time": 1795829360.6961265, "event": "navigate", "kind": "explore", "x": -0.5202264853419365, "y": 14.744089949898989, "path_distance_m": 7.210660279227025, "action_timeout_sec": 50.053301396135126}
+{"time": 1795829363.035099, "event": "instant_abort", "n": 1, "x": -0.5202264853419365, "y": 14.744089949898989}
+{"time": 1795829363.0361993, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829363.1011007, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829364.4057357, "event": "tier1_hop_filter", "rejected": 6, "kept": 0}
+{"time": 1795829364.411922, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": null, "x": 3.8297735794781147, "y": 8.844089861982138, "reason": "no_path", "tier": 1}
+{"time": 1795829364.4183502, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": null, "x": 4.029773582458347, "y": 8.844089861982138, "reason": "no_path", "tier": 1}
+{"time": 1795829364.5788367, "event": "tier1_hop_filter", "rejected": 5, "kept": 0}
+{"time": 1795829364.6484838, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 114.42, "greedy_cost_s": 116.56, "saved_s": 2.13, "solve_ms": 68.41}
+{"time": 1795829364.961901, "event": "navigate", "kind": "explore", "x": -0.8202264898122849, "y": 13.844089936487944, "path_distance_m": 6.215685517570165, "action_timeout_sec": 45.078427587850825}
+{"time": 1795829364.9673107, "event": "executor_stall", "gap_s": 1.19}
+{"time": 1795829367.0770156, "event": "instant_abort", "n": 2, "x": -0.8202264898122849, "y": 13.844089936487944}
+{"time": 1795829367.0785697, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829367.256309, "event": "virtual_trim_near_robot", "x": -1.13, "y": 7.8, "nearest_m": 0.16, "removed": 13}
+{"time": 1795829367.2598324, "event": "recovery_start", "why": "start_blocked", "n": 2, "x": -1.1293056436747586, "y": 7.800932779197334, "reverse_waypoints": 7, "trail_m": 29.43, "radial": 0.307}
+{"time": 1795829367.2799256, "event": "bumper_retrace_handoff", "reason": "towards_contact"}
+{"time": 1795829367.7409003, "event": "navigate", "kind": "recovery", "x": -1.3225072149882897, "y": 7.284901429132926, "path_distance_m": 0.5828427211596522, "action_timeout_sec": 45.0}
+{"time": 1795829376.0716085, "event": "action_result", "kind": "recovery", "status": 4}
+{"time": 1795829376.0791783, "event": "recovery_end", "outcome": "retraced", "moved_m": 0.35, "sec": 8.8, "radial": 0.311}
+{"time": 1795829376.7029665, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829377.6201873, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 7, "current_sides": 19, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-1.1514221221682615, 7.4195866707004425, -2.0517143713848105], "rank_stamp": 1795829377.5525022, "rgb_stamp": 1795829377.395927, "cost_stamp": 1795829376.9586284, "slam_stamp": 1795829377.2412412, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829378.1051872, "event": "tier1_hop_filter", "rejected": 7, "kept": 0}
+{"time": 1795829378.1877189, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.03317837506545271, "x": 3.8297735794781147, "y": 8.844089861982138, "reason": "raised", "tier": 1}
+{"time": 1795829378.2763486, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.033177577343503115, "x": 4.029773582458347, "y": 8.844089861982138, "reason": "raised", "tier": 1}
+{"time": 1795829378.4838471, "event": "tier1_hop_filter", "rejected": 5, "kept": 2}
+{"time": 1795829378.5683978, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 1, "k": 7, "tour_cost_s": 121.26, "greedy_cost_s": 123.58, "saved_s": 2.32, "solve_ms": 82.46}
+{"time": 1795829378.9631903, "event": "navigate", "kind": "explore", "x": -4.220226540476233, "y": 0.29408973457720844, "path_distance_m": 8.44264081292442, "action_timeout_sec": 56.2132040646221}
+{"time": 1795829378.972827, "event": "executor_stall", "gap_s": 1.59}
+{"time": 1795829382.8557963, "event": "tiered_stats", "tier": 1, "candidates_t1": 24, "candidates_t2": 0, "switch_s": null, "wide_cells": 2777, "close_cells": 1480}
+{"time": 1795829386.9426887, "event": "raised_costmap_stats", "cells_published": 15, "added": 1383, "expired": 1250, "cleared": 118, "max_age_s": 7.646}
+{"time": 1795829399.489152, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829399.4917812, "event": "blocked_zone", "x": -4.220226540476233, "y": 0.29408973457720844, "reason": "nav2_aborted", "kind": "explore", "elapsed_sec": 20.5, "moved_m": 3.98, "radius_m": 2.5, "open_spot_plan_fail": false}
+{"time": 1795829399.494331, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829399.6558635, "event": "follow_path_handoff_complete"}
+{"time": 1795829399.7209167, "event": "near_sector_decision", "seq": 12, "context": "sector", "xy": [-2.4999647357330086, 3.6728426924717854], "input_yaw": -1.4074957473284957, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 297, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829399.7222707, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829399.723266, "event": "near_sector_action", "seq": 12, "action": "skip"}
+{"time": 1795829400.0663059, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 6, "current_sides": 22, "queued_sides": 27, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-2.499742284073983, 3.6731200428910276, -1.4084646731053323], "rank_stamp": 1795829399.9811928, "rgb_stamp": 1795829399.7957742, "cost_stamp": 1795829398.9821258, "slam_stamp": 1795829399.2694128, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829400.6623104, "event": "tier1_hop_filter", "rejected": 6, "kept": 0}
+{"time": 1795829400.7593043, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.018844100251385703, "x": -6.770226578474194, "y": 3.244089778535634, "reason": "raised", "tier": 1}
+{"time": 1795829400.8503356, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.01886869640762359, "x": -6.87022657996431, "y": 2.544089768104821, "reason": "raised", "tier": 1}
+{"time": 1795829401.1052897, "event": "tier1_hop_filter", "rejected": 9, "kept": 0}
+{"time": 1795829401.179263, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 117.92, "greedy_cost_s": 135.06, "saved_s": 17.15, "solve_ms": 72.49}
+{"time": 1795829401.579088, "event": "navigate", "kind": "explore", "x": -7.620226591140181, "y": 0.8940897435179052, "path_distance_m": 6.318376712558493, "action_timeout_sec": 45.59188356279246}
+{"time": 1795829401.589414, "event": "executor_stall", "gap_s": 1.81}
+{"time": 1795829411.6561234, "event": "tiered_switch", "tier": 2, "elapsed_s": 300.1993057727814, "reason": "time"}
+{"time": 1795829413.055315, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 0, "switch_s": 300.1993057727814, "wide_cells": 3040, "close_cells": 1693}
+{"time": 1795829416.9422824, "event": "raised_costmap_stats", "cells_published": 3, "added": 1429, "expired": 1302, "cleared": 124, "max_age_s": 5.996}
+{"time": 1795829421.3990617, "event": "bump", "x": -6.839200300467811, "y": 1.5189194635788839, "lidar_front": 1.802, "wall_half_m": 0.6, "bearing_deg": 0.0, "pose_source": "latest", "exclusion_m": 0.3}
+{"time": 1795829421.400121, "event": "blocked_zone", "x": -7.620226591140181, "y": 0.8940897435179052, "reason": "bumped", "kind": "explore", "radius_m": 1.0}
+{"time": 1795829421.4017494, "event": "recovery_start", "why": "bump", "n": 3, "x": -6.673686551961965, "y": 1.663851168376501, "reverse_waypoints": 7, "trail_m": 38.5, "radial": 0.622}
+{"time": 1795829421.4223819, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829421.4234366, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1795829421.4553587, "event": "follow_path_handoff_complete"}
+{"time": 1795829422.6791413, "event": "recovery_reversed", "moved_m": 0.11, "reached": 0, "of": 7, "sec": 1.3, "radial": 0.235, "backup_limit": true}
+{"time": 1795829422.8556197, "event": "recovery_end", "outcome": "no_clear_departure", "moved_m": 0.12, "sec": 1.4, "radial": 0.295}
+{"time": 1795829423.3541799, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829424.4275568, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 2, "current_sides": 16, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-6.634657179740546, 1.7791969237016347, -1.9988888481890248], "rank_stamp": 1795829424.3830473, "rgb_stamp": 1795829424.095852, "cost_stamp": 1795829422.956602, "slam_stamp": 1795829423.2689135, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829424.7769892, "event": "global_view", "x": -6.3702265725137295, "y": 5.403702084154453, "path_m": 3.79, "unseen_cells": 18}
+{"time": 1795829424.810441, "event": "navigate", "kind": "coverage", "x": -6.3702265725137295, "y": 5.403702084154453, "path_distance_m": 3.7863961594895916, "action_timeout_sec": 45.0}
+{"time": 1795829443.0555553, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 3, "switch_s": 300.1993057727814, "wide_cells": 3423, "close_cells": 1881}
+{"time": 1795829446.0504234, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829446.1647708, "event": "arrival_face", "turn_deg": 30.775591190821476, "target": [-6.970226581454426, 6.803702105016079], "unseen_cells": 1, "seconds": 1.7904513184253243}
+{"time": 1795829446.9442205, "event": "raised_costmap_stats", "cells_published": 43, "added": 1742, "expired": 1569, "cleared": 130, "max_age_s": 7.597}
+{"time": 1795829448.0683978, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1795829448.069473, "event": "scan_replaced_by_arrival_view"}
+{"time": 1795829448.0702038, "event": "arrival_face_result", "status": 4, "seconds": 1.9020564556121826, "dwell_s": 0.8}
+{"time": 1795829449.2005386, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 2, "current_sides": 19, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-6.418540675474468, 5.322248168399788, 2.049801785913129], "rank_stamp": 1795829449.1301913, "rgb_stamp": 1795829448.9959486, "cost_stamp": 1795829448.9579089, "slam_stamp": 1795829448.3000212, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829449.498312, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 1, "k": 7, "tour_cost_s": 82.65, "greedy_cost_s": 123.77, "saved_s": 41.12, "solve_ms": 69.88}
+{"time": 1795829449.523796, "event": "local_view", "x": -5.170226554632336, "y": 8.203702125877705, "path_m": 3.42, "unseen_cells": 13, "streak": 1}
+{"time": 1795829449.5264518, "event": "near_sector_decision", "seq": 13, "context": "terminal", "xy": [-5.170226554632336, 8.203702125877705], "input_yaw": 1.1619808097635183, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 345, "cutoff_m": 1.71, "near_rays": [], "native_rays": 13, "native_first": 2.827434388230814, "proposal_first": 2.827434388230814, "chosen_first": 2.827434388230814, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829449.5768387, "event": "navigate", "kind": "coverage", "x": -5.170226554632336, "y": 8.203702125877705, "path_distance_m": 3.417767003895065, "action_timeout_sec": 45.0}
+{"time": 1795829449.578147, "event": "near_sector_action", "seq": 13, "action": "nav_request", "kind": "coverage", "xy": [-5.170226554632336, 8.203702125877705], "yaw": 2.827434388230814}
+{"time": 1795829465.4307694, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829465.5805662, "event": "scan_skipped", "novel_rays": 4}
+{"time": 1795829466.6067257, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 6, "current_sides": 24, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-5.2086795727184585, 8.13139520395611, 2.81054306775662], "rank_stamp": 1795829466.5229256, "rgb_stamp": 1795829466.0960338, "cost_stamp": 1795829465.9587834, "slam_stamp": 1795829465.304644, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829466.9784296, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 4, "k": 10, "tour_cost_s": 83.12, "greedy_cost_s": 126.3, "saved_s": 43.17, "solve_ms": 107.99}
+{"time": 1795829467.0068533, "event": "local_view", "x": -6.070226568043381, "y": 8.103702124387588, "path_m": 0.87, "unseen_cells": 10, "streak": 2}
+{"time": 1795829467.009893, "event": "near_sector_decision", "seq": 14, "context": "terminal", "xy": [-6.070226568043381, 8.103702124387588], "input_yaw": -3.109460282254694, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 362, "cutoff_m": 1.71, "near_rays": [], "native_rays": 9, "native_first": 0.8377570409572783, "proposal_first": 0.8377570409572783, "chosen_first": 0.8377570409572783, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829467.0695858, "event": "navigate", "kind": "coverage", "x": -6.070226568043381, "y": 8.103702124387588, "path_distance_m": 0.8707106910932549, "action_timeout_sec": 45.0}
+{"time": 1795829467.0707912, "event": "near_sector_action", "seq": 14, "action": "nav_request", "kind": "coverage", "xy": [-6.070226568043381, 8.103702124387588], "yaw": 0.8377570409572783}
+{"time": 1795829473.0556314, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 18, "switch_s": 300.1993057727814, "wide_cells": 3677, "close_cells": 2069}
+{"time": 1795829476.8225102, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829476.9319308, "event": "scan_skipped", "novel_rays": 6}
+{"time": 1795829476.9422457, "event": "raised_costmap_stats", "cells_published": 227, "added": 2110, "expired": 1751, "cleared": 132, "max_age_s": 7.996}
+{"time": 1795829477.9602876, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 4, "current_sides": 24, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-6.014866596785779, 8.16380510499404, 0.8738459140050556], "rank_stamp": 1795829477.9031596, "rgb_stamp": 1795829477.796032, "cost_stamp": 1795829476.9577546, "slam_stamp": 1795829477.2309437, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829478.1504602, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 6, "n_views": 4, "k": 10, "tour_cost_s": 83.78, "greedy_cost_s": 116.56, "saved_s": 32.78, "solve_ms": 56.13}
+{"time": 1795829478.342496, "event": "local_view", "x": -6.3702265725137295, "y": 9.003702137798633, "path_m": 0.99, "unseen_cells": 7, "streak": 3}
+{"time": 1795829478.3443742, "event": "near_sector_decision", "seq": 15, "context": "terminal", "xy": [-6.3702265725137295, 9.003702137798633], "input_yaw": 1.971056093697431, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 374, "cutoff_m": 1.71, "near_rays": [], "native_rays": 5, "native_first": 0.40142472795869466, "proposal_first": 0.40142472795869466, "chosen_first": 0.40142472795869466, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829478.3789818, "event": "navigate", "kind": "coverage", "x": -6.3702265725137295, "y": 9.003702137798633, "path_distance_m": 0.9949747616568624, "action_timeout_sec": 45.0}
+{"time": 1795829478.3799658, "event": "near_sector_action", "seq": 15, "action": "nav_request", "kind": "coverage", "xy": [-6.3702265725137295, 9.003702137798633], "yaw": 0.40142472795869466}
+{"time": 1795829488.932317, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1795829489.0925174, "event": "near_sector_decision", "seq": 16, "context": "sector", "xy": [-6.302219631132797, 8.966840734897874], "input_yaw": 0.47172248540422196, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 385, "cutoff_m": 1.71, "near_rays": [], "native_rays": 4, "native_first": 0.05235887755982915, "proposal_first": 0.05235887755982915, "chosen_first": 0.05235887755982915, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829489.093146, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [-6.302219631132797, 8.966840734897874]}
+{"time": 1795829489.0936072, "event": "scan", "angle_rad": 0.41936360784439275, "novel_rays": 4}
+{"time": 1795829489.0943258, "event": "near_sector_action", "seq": 16, "action": "spin_request", "kind": "scan", "delta_rad": -0.41936360784439275, "allowance_s": 9}
+{"time": 1795829490.4899123, "event": "marker_priority_cancel", "id": 2, "interrupted": "scan"}
+{"time": 1795829490.495834, "event": "action_result", "kind": "scan", "status": 5}
+{"time": 1795829490.6924567, "event": "marker_pull", "id": 2, "x": -2.570226515889317, "y": 9.403702143759098, "marker_dist_before": 3.59, "marker_dist_after": 1.25, "pull": 1}
+{"time": 1795829490.7328844, "event": "navigate", "kind": "coverage", "x": -2.570226515889317, "y": 9.403702143759098, "path_distance_m": 3.936396161724766, "action_timeout_sec": 45.0}
+{"time": 1795829495.2323844, "event": "target_confirmed", "id": 2, "observations": 60, "closest": 1.8835040767712081}
+{"time": 1795829495.2586327, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1795829495.5097058, "event": "near_sector_decision", "seq": 17, "context": "sector", "xy": [-4.97372981809333, 8.972151547849828], "input_yaw": -0.017121441486060002, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 392, "cutoff_m": 1.71, "near_rays": [], "native_rays": 3, "native_first": -2.129302687433082, "proposal_first": -2.129302687433082, "chosen_first": -2.129302687433082, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829495.5113485, "event": "scan_limited", "requested": 2, "kept": 1, "xy": [-4.97372981809333, 8.972151547849828]}
+{"time": 1795829495.512007, "event": "scan", "angle_rad": 2.112181245947022, "novel_rays": 3}
+{"time": 1795829495.513319, "event": "near_sector_action", "seq": 17, "action": "spin_request", "kind": "scan", "delta_rad": -2.112181245947022, "allowance_s": 18}
+{"time": 1795829503.0146239, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1795829503.2555938, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 29, "switch_s": 300.1993057727814, "wide_cells": 3806, "close_cells": 2152}
+{"time": 1795829503.9035485, "event": "structure_views", "source_id": 2, "count": 3, "centre": [-3.1452265244574846, 8.428702129230466]}
+{"time": 1795829503.9764485, "event": "navigate", "kind": "structure_view", "x": -4.870226550161988, "y": 8.253702126622763, "path_distance_m": 0.7207106888580808, "action_timeout_sec": 45.0}
+{"time": 1795829506.9422464, "event": "raised_costmap_stats", "cells_published": 25, "added": 2320, "expired": 2161, "cleared": 134, "max_age_s": 7.996}
+{"time": 1795829513.88001, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829515.4110107, "event": "navigate", "kind": "structure_view", "x": -3.1702265248300137, "y": 10.10370215418991, "path_distance_m": 2.524873771776467, "action_timeout_sec": 45.0}
+{"time": 1795829533.2557564, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 29, "switch_s": 300.1993057727814, "wide_cells": 3986, "close_cells": 2247}
+{"time": 1795829536.6147835, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829536.949353, "event": "raised_costmap_stats", "cells_published": 68, "added": 2515, "expired": 2305, "cleared": 142, "max_age_s": 7.402}
+{"time": 1795829537.9847867, "event": "navigate", "kind": "structure_view", "x": -3.1702265248300137, "y": 6.753702104271021, "path_distance_m": 3.8520815854176185, "action_timeout_sec": 45.0}
+{"time": 1795829556.8391995, "event": "action_result", "kind": "structure_view", "status": 4}
+{"time": 1795829558.157478, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 13, "current_sides": 28, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.225963136013023, 6.692739280600509, 1.5410248430249358], "rank_stamp": 1795829558.1040263, "rgb_stamp": 1795829557.9463136, "cost_stamp": 1795829557.9562755, "slam_stamp": 1795829557.2432346, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829558.1874979, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 4, "n_views": 0, "k": 4, "tour_cost_s": 66.93, "greedy_cost_s": 66.93, "saved_s": 0.0, "solve_ms": 29.18}
+{"time": 1795829558.4622707, "event": "navigate", "kind": "explore", "x": -4.369050722451902, "y": 14.925731721706857, "path_distance_m": 9.284924378847897, "action_timeout_sec": 60.424621894239486}
+{"time": 1795829562.2583158, "event": "blocked_zone", "x": -4.369050722451902, "y": 14.925731721706857, "reason": "nav2_aborted", "kind": "explore", "elapsed_sec": 3.8, "moved_m": 0.06, "radius_m": 0.8, "open_spot_plan_fail": false}
+{"time": 1795829562.2598433, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829562.4996269, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829563.4554524, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 29, "switch_s": 300.1993057727814, "wide_cells": 4047, "close_cells": 2278}
+{"time": 1795829563.553843, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 13, "current_sides": 28, "queued_sides": 32, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.216093966542899, 6.756051241026203, 1.2427678736379502], "rank_stamp": 1795829563.4969773, "rgb_stamp": 1795829563.3462822, "cost_stamp": 1795829561.956921, "slam_stamp": 1795829563.1934836, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829563.7448547, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 3, "n_views": 0, "k": 3, "tour_cost_s": 49.12, "greedy_cost_s": 59.09, "saved_s": 9.97, "solve_ms": 28.18}
+{"time": 1795829564.007994, "event": "navigate", "kind": "explore", "x": -1.6190506814737091, "y": 13.02573169339465, "path_distance_m": 7.444112660621338, "action_timeout_sec": 51.22056330310669}
+{"time": 1795829566.9420304, "event": "raised_costmap_stats", "cells_published": 32, "added": 2604, "expired": 2422, "cleared": 150, "max_age_s": 7.995}
+{"time": 1795829567.0814764, "event": "instant_abort", "n": 1, "x": -1.6190506814737091, "y": 13.02573169339465}
+{"time": 1795829567.0823, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829567.4873543, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829568.5135858, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 46.7, "greedy_cost_s": 53.57, "saved_s": 6.87, "solve_ms": 28.08}
+{"time": 1795829568.8210146, "event": "navigate", "kind": "explore", "x": -0.21905066061208345, "y": 13.725731703825463, "path_distance_m": 8.2805087761525, "action_timeout_sec": 55.402543880762494}
+{"time": 1795829571.8947842, "event": "instant_abort", "n": 2, "x": -0.21905066061208345, "y": 13.725731703825463}
+{"time": 1795829571.8955865, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829572.2598634, "event": "recovery_start", "why": "start_blocked", "n": 4, "x": -3.2161585089134235, "y": 6.756025201560946, "reverse_waypoints": 8, "trail_m": 55.02, "radial": 0.299}
+{"time": 1795829581.0793507, "event": "recovery_reversed", "moved_m": 0.3, "reached": 2, "of": 8, "sec": 8.8, "radial": 0.303, "backup_limit": false}
+{"time": 1795829581.2124417, "event": "navigate", "kind": "recovery", "x": -3.781199534264141, "y": 7.9602732277198545, "path_distance_m": 1.2535534092726748, "action_timeout_sec": 45.0}
+{"time": 1795829589.4098635, "event": "action_result", "kind": "recovery", "status": 6}
+{"time": 1795829589.4797087, "event": "recovery_end", "outcome": "nav_status_6", "moved_m": 0.3, "sec": 17.2, "radial": 0.294}
+{"time": 1795829590.2517138, "event": "near_sector_decision", "seq": 18, "context": "sector", "xy": [-3.486216281898343, 6.882191501275526], "input_yaw": 1.169206291036715, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 486, "cutoff_m": 1.71, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829590.2530756, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829590.2539897, "event": "near_sector_action", "seq": 18, "action": "skip"}
+{"time": 1795829590.483725, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 7, "current_sides": 22, "queued_sides": 26, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.486216281898343, 6.882191501275526, 1.169206291036715], "rank_stamp": 1795829590.3567166, "rgb_stamp": 1795829589.9464014, "cost_stamp": 1795829588.9608312, "slam_stamp": 1795829589.3127997, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829591.1762118, "event": "global_view", "x": -3.869050715001322, "y": 12.02573167849349, "path_m": 5.51, "unseen_cells": 18}
+{"time": 1795829591.1813288, "event": "near_sector_decision", "seq": 19, "context": "terminal", "xy": [-3.869050715001322, 12.02573167849349], "input_yaw": 1.6450894814203134, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 486, "cutoff_m": 1.71, "near_rays": [], "native_rays": 18, "native_first": 2.827434388230814, "proposal_first": 2.827434388230814, "chosen_first": 2.827434388230814, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829591.2577722, "event": "navigate", "kind": "coverage", "x": -3.869050715001322, "y": 12.02573167849349, "path_distance_m": 5.510660253895054, "action_timeout_sec": 45.0}
+{"time": 1795829591.2596784, "event": "near_sector_action", "seq": 19, "action": "nav_request", "kind": "coverage", "xy": [-3.869050715001322, 12.02573167849349], "yaw": 2.827434388230814}
+{"time": 1795829591.2743423, "event": "executor_stall", "gap_s": 1.02}
+{"time": 1795829593.4555566, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 37, "switch_s": 300.1993057727814, "wide_cells": 4068, "close_cells": 2303}
+{"time": 1795829596.384345, "event": "instant_abort", "n": 1, "x": -3.869050715001322, "y": 12.02573167849349}
+{"time": 1795829596.385731, "event": "action_result", "kind": "coverage", "status": 6}
+{"time": 1795829596.5416873, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829597.0334425, "event": "raised_costmap_stats", "cells_published": 29, "added": 2660, "expired": 2478, "cleared": 153, "max_age_s": 7.836}
+{"time": 1795829597.615457, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"retained_sides_revalidated": 7, "current_sides": 22, "queued_sides": 26, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.4839920676752967, 6.885534985551762, 2.0380056545287513], "rank_stamp": 1795829597.525219, "rgb_stamp": 1795829597.3466506, "cost_stamp": 1795829595.9590695, "slam_stamp": 1795829597.197015, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829598.395772, "event": "navigate", "kind": "explore", "x": 4.930949416128897, "y": 11.375731668807735, "path_distance_m": 10.405382541968489, "action_timeout_sec": 66.02691270984243}
+{"time": 1795829598.4075959, "event": "executor_stall", "gap_s": 1.03}
+{"time": 1795829606.18525, "event": "instant_abort", "n": 2, "x": 4.930949416128897, "y": 11.375731668807735}
+{"time": 1795829606.186354, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1795829606.260287, "event": "recovery_start", "why": "start_blocked", "n": 5, "x": -3.492177467334321, "y": 6.88376963966028, "reverse_waypoints": 7, "trail_m": 55.23, "radial": 0.286}
+{"time": 1795829623.455573, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 37, "switch_s": 300.1993057727814, "wide_cells": 4119, "close_cells": 2337}
+{"time": 1795829626.943821, "event": "raised_costmap_stats", "cells_published": 9, "added": 2732, "expired": 2567, "cleared": 156, "max_age_s": 5.747}
+{"time": 1795829635.7789946, "event": "recovery_reversed", "moved_m": 0.41, "reached": 0, "of": 7, "sec": 29.5, "radial": 0.304, "backup_limit": false}
+{"time": 1795829635.9247425, "event": "navigate", "kind": "recovery", "x": -3.793380006845581, "y": 7.619135738323129, "path_distance_m": 1.344974766872269, "action_timeout_sec": 45.0}
+{"time": 1795829643.0168815, "event": "action_result", "kind": "recovery", "status": 6}
+{"time": 1795829643.0789928, "event": "recovery_end", "outcome": "nav_status_6", "moved_m": 0.45, "sec": 36.8, "radial": 0.316}
+{"time": 1795829643.6982248, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829644.5655892, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 15, "queued_sides": 17, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.042060454650332, 6.827067016304285, 2.6258290066000702], "rank_stamp": 1795829644.4992223, "rgb_stamp": 1795829644.346603, "cost_stamp": 1795829642.957117, "slam_stamp": 1795829644.20155, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829644.775855, "event": "tsp_plan", "phase": "frontier_local", "chosen_kind": "local_view", "n_frontiers": 1, "n_views": 1, "k": 2, "tour_cost_s": 55.64, "greedy_cost_s": 76.68, "saved_s": 21.03, "solve_ms": 27.7}
+{"time": 1795829645.021006, "event": "local_view", "x": -6.569050755234457, "y": 6.625731598027219, "path_m": 3.66, "unseen_cells": 5, "streak": 1}
+{"time": 1795829645.0232608, "event": "near_sector_decision", "seq": 20, "context": "terminal", "xy": [-6.569050755234457, 6.625731598027219], "input_yaw": -3.0845703380183274, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 541, "cutoff_m": 1.71, "near_rays": [], "native_rays": 3, "native_first": 1.710421666954443, "proposal_first": 1.710421666954443, "chosen_first": 1.710421666954443, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1795829645.062886, "event": "navigate", "kind": "coverage", "x": -6.569050755234457, "y": 6.625731598027219, "path_distance_m": 3.662132088925984, "action_timeout_sec": 45.0}
+{"time": 1795829645.0637414, "event": "near_sector_action", "seq": 20, "action": "nav_request", "kind": "coverage", "xy": [-6.569050755234457, 6.625731598027219], "yaw": 1.7104216669544432}
+{"time": 1795829648.3053906, "event": "instant_abort", "n": 1, "x": -6.569050755234457, "y": 6.625731598027219}
+{"time": 1795829648.3059764, "event": "action_result", "kind": "coverage", "status": 6}
+{"time": 1795829648.504111, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1795829649.5773466, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 15, "queued_sides": 17, "no_safe_travel": 1, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-3.0420487496680506, 6.827008144211069, 2.6253771976084024], "rank_stamp": 1795829649.501661, "rgb_stamp": 1795829649.3466034, "cost_stamp": 1795829647.9564793, "slam_stamp": 1795829649.2324822, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1795829650.051848, "event": "navigate", "kind": "explore", "x": 4.680949412403606, "y": 10.875731661357154, "path_distance_m": 9.37756506734762, "action_timeout_sec": 60.887825336738096}
+{"time": 1795829653.455686, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 38, "switch_s": 300.1993057727814, "wide_cells": 4153, "close_cells": 2355}
+{"time": 1795829656.942184, "event": "raised_costmap_stats", "cells_published": 34, "added": 2824, "expired": 2627, "cleared": 163, "max_age_s": 7.945}
+{"time": 1795829680.516962, "event": "follow_path_handoff_started", "active": true}
+{"time": 1795829680.5189207, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1795829680.656053, "event": "follow_path_handoff_complete"}
+{"time": 1795829680.6599813, "event": "inspection", "id": 7, "attempt": 1, "view_bearing": 0.0, "quality_observations": 0}
+{"time": 1795829680.7503085, "event": "navigate", "kind": "approach", "x": 5.031369933594377, "y": 9.032843473963265, "path_distance_m": 2.5970563135468687, "action_timeout_sec": 45.0}
+{"time": 1795829683.8101103, "event": "tiered_stats", "tier": 2, "candidates_t1": 24, "candidates_t2": 38, "switch_s": 300.1993057727814, "wide_cells": 4358, "close_cells": 2485}
+{"time": 1795829686.9507563, "event": "raised_costmap_stats", "cells_published": 99, "added": 2967, "expired": 2695, "cleared": 173, "max_age_s": 7.903}
+{"time": 1795829697.5390134, "event": "action_result", "kind": "approach", "status": 4}
+{"time": 1795829698.0541997, "event": "target_confirmed", "id": 7, "observations": 5, "closest": 1.3498349607984161}
+{"time": 1795829698.0580778, "event": "inspection_complete", "id": 7, "remaining_hold_s": 1.482}
+{"time": 1795829698.0618787, "event": "demo_metrics", "depth_frames_skipped_blur": 72, "depth_frames_skipped_stale": 83, "local_views": 7, "blocked_zones": 7, "skipped_candidates": 0, "scan_angular": 0.3, "blur_angular": 0.45, "camera_seen_range": 2.3148928555575283, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.4, "virtual_goal_clearance": 0.45, "view_rules": "v13", "seen_min_distance_m": 1.68, "virtual_trims": 1, "seen_face_bins": 0, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 0, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 0, "scan_repositions": 0, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 2, "start_blocked_recoveries": 3, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 28764, "raised_skipped_views": 105, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 1, "bump_walls": []}
+{"time": 1795829698.0634353, "event": "finished", "reason": "all_targets_found"}
+{"time": 1795829716.942313, "event": "raised_costmap_stats", "cells_published": 0, "added": 3220, "expired": 3044, "cleared": 176, "max_age_s": 0.0}
+{"time": 1795829746.9435139, "event": "raised_costmap_stats", "cells_published": 0, "added": 3220, "expired": 3044, "cleared": 176, "max_age_s": 0.0}
+{"time": 1795829776.942501, "event": "raised_costmap_stats", "cells_published": 0, "added": 3220, "expired": 3044, "cleared": 176, "max_age_s": 0.0}

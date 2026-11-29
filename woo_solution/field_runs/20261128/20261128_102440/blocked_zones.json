@@ -1,0 +1,49 @@
+{
+  "radius_m": 2.5,
+  "timeout_radius_m": 1.0,
+  "skipped_candidates": 0,
+  "zones": [
+    {
+      "x": 5.03,
+      "y": 14.244,
+      "reason": "nav2_aborted",
+      "radius_m": 0.8
+    },
+    {
+      "x": -1.129,
+      "y": 7.801,
+      "reason": "stuck",
+      "radius_m": 0.8
+    },
+    {
+      "x": -4.22,
+      "y": 0.294,
+      "reason": "nav2_aborted",
+      "radius_m": 2.5
+    },
+    {
+      "x": -7.62,
+      "y": 0.894,
+      "reason": "bumped",
+      "radius_m": 1.0
+    },
+    {
+      "x": -4.369,
+      "y": 14.926,
+      "reason": "nav2_aborted",
+      "radius_m": 0.8
+    },
+    {
+      "x": -3.216,
+      "y": 6.756,
+      "reason": "stuck",
+      "radius_m": 0.8
+    },
+    {
+      "x": -3.492,
+      "y": 6.884,
+      "reason": "stuck",
+      "radius_m": 0.8
+    }
+  ]
+}
