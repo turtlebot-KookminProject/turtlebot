@@ -1,0 +1,611 @@
+{
+  "release_tag": "field-runs-20261128-raw",
+  "asset_name": "20261128_raw_frames_npy_png.tar.zst",
+  "download_url": "https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_raw_frames_npy_png.tar.zst",
+  "bytes": 86450919,
+  "sha256": "9bc564c99b57338d14514213dcc8619536f1aa9dc37cdc3400332f1569df9dce",
+  "file_count": 150,
+  "raw_total_bytes": 147444795,
+  "files": [
+    {
+      "path": "20261128_102440/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_0.png",
+      "bytes": 1133497
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_1023.png",
+      "bytes": 1042215
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_2.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_2.png",
+      "bytes": 1044674
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_341.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_341.png",
+      "bytes": 1100045
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_42.png",
+      "bytes": 1148725
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_512.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_512.png",
+      "bytes": 1155167
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_682.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_682.png",
+      "bytes": 1044133
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/candidate_rejected_7.png",
+      "bytes": 1074746
+    },
+    {
+      "path": "20261128_102440/motion_rgb_original_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/motion_rgb_original_7.png",
+      "bytes": 974177
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_0.png",
+      "bytes": 936924
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_1023.png",
+      "bytes": 971466
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_102440/motion_rgb_rejected_42.png",
+      "bytes": 771244
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_0.png",
+      "bytes": 682390
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_1011.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_1011.png",
+      "bytes": 933961
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_1023.png",
+      "bytes": 1001419
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_340.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_340.png",
+      "bytes": 1366184
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_341.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_341.png",
+      "bytes": 1029937
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_42.png",
+      "bytes": 884420
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_5.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_5.png",
+      "bytes": 1002583
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_511.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_511.png",
+      "bytes": 1333581
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_682.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_682.png",
+      "bytes": 1414759
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_687.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_687.png",
+      "bytes": 1333377
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_7.png",
+      "bytes": 1325628
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_768.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_768.png",
+      "bytes": 1112620
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_84.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_84.png",
+      "bytes": 1372511
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_85.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/candidate_rejected_85.png",
+      "bytes": 884251
+    },
+    {
+      "path": "20261128_105738/motion_rgb_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_105738/motion_rgb_rejected_0.png",
+      "bytes": 999333
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_0.png",
+      "bytes": 596918
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_1023.png",
+      "bytes": 961439
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_16.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_16.png",
+      "bytes": 1282685
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_23.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_23.png",
+      "bytes": 971669
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_256.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_256.png",
+      "bytes": 712773
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_340.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_340.png",
+      "bytes": 1056252
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_341.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_341.png",
+      "bytes": 1119458
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_42.png",
+      "bytes": 834924
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_682.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_682.png",
+      "bytes": 979130
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_7.png",
+      "bytes": 1293336
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_87.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/candidate_rejected_87.png",
+      "bytes": 983129
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_0.png",
+      "bytes": 821686
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_1023.png",
+      "bytes": 1078848
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_23.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_113512/motion_rgb_rejected_23.png",
+      "bytes": 1010512
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_0.png",
+      "bytes": 1317794
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_1.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_1.png",
+      "bytes": 965943
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_1023.png",
+      "bytes": 1299812
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_20.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_20.png",
+      "bytes": 1159556
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_256.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_256.png",
+      "bytes": 1102347
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_340.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_340.png",
+      "bytes": 811709
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_341.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_341.png",
+      "bytes": 1322505
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_42.png",
+      "bytes": 1017114
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_682.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_682.png",
+      "bytes": 1378317
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/candidate_rejected_7.png",
+      "bytes": 897889
+    },
+    {
+      "path": "20261128_115015/motion_rgb_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/motion_rgb_rejected_0.png",
+      "bytes": 927727
+    },
+    {
+      "path": "20261128_115015/motion_rgb_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_115015/motion_rgb_rejected_1023.png",
+      "bytes": 1027052
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_0.png",
+      "bytes": 1344012
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_1023.png",
+      "bytes": 1342043
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_23.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_23.png",
+      "bytes": 892385
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_341.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_341.png",
+      "bytes": 786957
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_42.png",
+      "bytes": 1119985
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_682.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_682.png",
+      "bytes": 997456
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_7.png",
+      "bytes": 1084437
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_85.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/candidate_rejected_85.png",
+      "bytes": 989120
+    },
+    {
+      "path": "20261128_120555/motion_rgb_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/motion_rgb_rejected_0.png",
+      "bytes": 1050848
+    },
+    {
+      "path": "20261128_120555/motion_rgb_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_120555/motion_rgb_rejected_1023.png",
+      "bytes": 842931
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_0.png",
+      "bytes": 1044183
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_1023.png",
+      "bytes": 1051269
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_2.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_2.png",
+      "bytes": 1216532
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_7.png",
+      "bytes": 1026831
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_767.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_125514/candidate_rejected_767.png",
+      "bytes": 956234
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_0.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_0.png",
+      "bytes": 1004057
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_1023.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_1023.png",
+      "bytes": 838175
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_2.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_2.png",
+      "bytes": 1040777
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_42.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_42.png",
+      "bytes": 822873
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/candidate_rejected_7.png",
+      "bytes": 877683
+    },
+    {
+      "path": "20261128_135916/motion_rgb_original_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/motion_rgb_original_7.png",
+      "bytes": 980803
+    },
+    {
+      "path": "20261128_135916/motion_rgb_rejected_7.npy",
+      "bytes": 921728
+    },
+    {
+      "path": "20261128_135916/motion_rgb_rejected_7.png",
+      "bytes": 1001113
+    }
+  ]
+}

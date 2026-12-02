@@ -46,7 +46,30 @@
 
 ---
 
-## 3. 아카이브 구성 및 제외 기준
+## 3. 아카이브 구성 및 Raw Data 다운로드
 
-- **포함 항목**: 7개 전 회차의 설정·지도·마커·로그(`run_args.json`, `nav2_*.yaml`, `slam_demo.yaml`, `map.pgm`, `map.yaml`, `map_with_markers.png`, `markers.*`, `events.jsonl`, `mission.json`, `trail.json`, `perception_metrics.json`, `planner_metrics.json`, `observation_samples.jsonl`, `vm_telemetry.jsonl`, `launch.log`, `bag/metadata.yaml`), 7차 주행 `detection_*.png` 3장, 대용량 bag 해시 인덱스 [bags.json](bags.json)
-- **제외 항목 (원본 대용량 바이너리)**: `bag/*.mcap`(총 `1.85 GB`, SHA-256 해시는 [bags.json](bags.json)에 보관), `*.npy`, `candidate_rejected_*.png`, `motion_rgb_*.png`, 1~6차 `detection_*.png`, `pi_motion_trace.jsonl`, `create3_messages_*.log.gz`, 0바이트 `hang_traceback.txt`
+2026-11-28 실전 7회 주행의 **모든 실질 파일(0바이트 빈 `hang_traceback.txt` 제외 `100%`)**이 아래 두 경로에 무손실 보관되어 있습니다.
+
+### 3-1. Git 저장소 직접 포함 파일 (`436`개, `62.39 MB`)
+- **설정·지도·마커·일반 로그**: 7개 전 회차의 `run_args.json`, `nav2_*.yaml`, `slam_demo.yaml`, `map.pgm`, `map.yaml`, `map_with_markers.png`, `markers.*`, `events.jsonl`, `mission.json`, `trail.json`, `perception_metrics.json`, `planner_metrics.json`, `observation_samples.jsonl`, `vm_telemetry.jsonl`, `launch.log`, `bag/metadata.yaml`
+- **추가 포함된 고속 추적·베이스·검출 로그**: 전 7회 `pi_motion_trace.jsonl` (`7`개, `33.76 MB`), 전 7회 `create3_messages_*.log.gz` (`125`개, `2.52 MB`), 전 7회 `detection_*.png` (`18`개, `16.44 MB`), [dashboard.log](dashboard.log) (`9.9 KB`), 매니페스트 [bags.json](bags.json) · [raw_frames_manifest.json](raw_frames_manifest.json)
+
+### 3-2. GitHub Release 대용량 바이너리 ([field-runs-20261128-raw](https://github.com/turtlebot-KookminProject/turtlebot/releases/tag/field-runs-20261128-raw))
+
+GitHub 단일 파일 100 MB 제한을 넘는 `.mcap` 원본과 150개의 원시 깊이/프레임 파일(`.npy`, 거부/모션 `.png`)은 GitHub Release 에셋으로 무손실 업로드되어 있습니다.
+
+```bash
+# 전체 Release 바이너리 일괄 다운로드
+gh release download field-runs-20261128-raw -R turtlebot-KookminProject/turtlebot
+```
+
+| 에셋 파일명 | 포함 원본 | 용량 (Bytes) | SHA-256 |
+| --- | --- | ---: | --- |
+| [20261128_102440_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_102440_bag_0.mcap) | 1차 ROS Bag 원본 | `213,722,219` (`213.72 MB`) | `a3f08cfe5f02e663a2465ee9fb3354da225540110ec7b7946e7db4025f21e6fa` |
+| [20261128_105738_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_105738_bag_0.mcap) | 2차 ROS Bag 원본 | `442,545,526` (`442.55 MB`) | `5c587dd0eecc20a892476a3565c9445cf3119d41c6ab0efb36a03525640dca7b` |
+| [20261128_113512_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_113512_bag_0.mcap) | 3차 ROS Bag 원본 | `157,306,064` (`157.31 MB`) | `c19cd696785957b030b630dd69a709d4695fc64002d9fa9efb8dd11125787237` |
+| [20261128_115015_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_115015_bag_0.mcap) | 4차 ROS Bag 원본 | `197,234,224` (`197.23 MB`) | `c67755ff0cc3ff5ae128b38334488cf93cfcb9d85325f6a7decde681e57f654a` |
+| [20261128_120555_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_120555_bag_0.mcap) | 5차 ROS Bag 원본 | `176,709,863` (`176.71 MB`) | `bdec716a37abd4859b0bd49338baead25dcf07b8e73f58c23d904ff569154212` |
+| [20261128_125514_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_125514_bag_0.mcap) | 6차 ROS Bag 원본 | `575,449,560` (`575.45 MB`) | `b01cde29f9156c54e66f2d0853e9d60274bb9f7948db965a9d6374082cadedc3` |
+| [20261128_135916_bag_0.mcap](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_135916_bag_0.mcap) | 7차 ROS Bag 원본 | `90,366,201` (`90.37 MB`) | `046cd07d50c86e8a98b84cd087a46cc0209dcdb39eb79effbc9b6334fda5a857` |
+| [20261128_raw_frames_npy_png.tar.zst](https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_raw_frames_npy_png.tar.zst) | `.npy`(75) + `candidate_rejected_*.png`(61) + `motion_rgb_*.png`(14) 총 150개 (`147.44 MB` 원본) | `86,450,919` (`86.45 MB`) | `9bc564c99b57338d14514213dcc8619536f1aa9dc37cdc3400332f1569df9dce` |
