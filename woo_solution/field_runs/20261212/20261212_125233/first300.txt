@@ -1,0 +1,2 @@
+0.02 300.0 move turn idle missing 141.4 117.85 40.1 0.65 speed 0.264 dist 37.26 rad 42.62
+0.02 300.0 move turn idle missing 132.22 122.12 45.66 0.0 speed 0.269 dist 35.59 rad 46.6

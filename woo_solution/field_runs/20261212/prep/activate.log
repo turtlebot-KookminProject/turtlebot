@@ -1,0 +1,20 @@
+sha256:4d4b878da063dcaf84f243a82d5c77df531b92e11bd20cec9f29c4cad0835ea5
+woo-tb4-runtime
+Container 'woo-tb4-runtime' is running.
+sha256:4d4b878da063dcaf84f243a82d5c77df531b92e11bd20cec9f29c4cad0835ea5
+Starting >>> osp_tb4
+Starting >>> tb4_raised_snapshot
+Finished <<< osp_tb4 [2.11s]
+Starting >>> autopilot_package
+Finished <<< autopilot_package [2.37s]
+--- stderr: tb4_raised_snapshot
+gmake[2]: *** No rule to make target '/opt/ros/jazzy/lib/libfastcdr.so.2.2.7', needed by 'libtb4_raised_snapshot.so'.  Stop.
+gmake[2]: *** Waiting for unfinished jobs....
+gmake[1]: *** [CMakeFiles/Makefile2:137: CMakeFiles/tb4_raised_snapshot.dir/all] Error 2
+gmake: *** [Makefile:146: all] Error 2
+---
+Failed   <<< tb4_raised_snapshot [6.97s, exited with code 2]
+
+Summary: 2 packages finished [7.12s]
+  1 package failed: tb4_raised_snapshot
+  1 package had stderr output: tb4_raised_snapshot

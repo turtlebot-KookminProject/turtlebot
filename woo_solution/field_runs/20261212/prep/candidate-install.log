@@ -1,0 +1,12 @@
+Starting >>> osp_tb4
+Starting >>> tb4_raised_snapshot
+Finished <<< osp_tb4 [1.33s]
+Starting >>> autopilot_package
+Finished <<< autopilot_package [1.37s]
+Finished <<< tb4_raised_snapshot [6.29s]
+
+Summary: 3 packages finished [6.38s]
+workspace import OK
+Installed. With the LAN cable in: bash ~/tb4_demo/field.sh net, then ssh-copy-id tb4 once
+(robot password from the team), then bash ~/tb4_demo/field.sh link.
+INSTALL_COMPLETE

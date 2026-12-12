@@ -1,0 +1,14 @@
+/usr/bin/grep
+........................................................................ [100%]
+=============================== warnings summary ===============================
+tb4_demo/demo/test_rgb_transport.py: 7 warnings
+tb4_demo_ws/src/osp_tb4/test/test_aruco_tf_fallback.py: 8 warnings
+  Warning: 'osp_tb4.aruco_depth' found in sys.modules after import of package 'osp_tb4', but prior to execution of 'osp_tb4.aruco_depth'; this may result in unpredictable behaviour
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 15 warnings in 2.15s
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 9.821s
+
+OK

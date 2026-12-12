@@ -1,0 +1,8 @@
+Starting >>> osp_tb4
+Starting >>> tb4_raised_snapshot
+Finished <<< tb4_raised_snapshot [1.19s]
+Finished <<< osp_tb4 [1.37s]
+Starting >>> autopilot_package
+Finished <<< autopilot_package [1.36s]
+
+Summary: 3 packages finished [2.82s]

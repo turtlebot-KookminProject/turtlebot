@@ -1,0 +1,3 @@
+{"time": 1797045772.3652282, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+{"time": 1797045799.381584, "event": "raised_costmap_stats", "cells_published": 30, "added": 35, "expired": 0, "cleared": 5, "evicted": 0, "max_age_s": 13.581}
+{"time": 1797045829.382095, "event": "raised_costmap_stats", "cells_published": 78, "added": 116, "expired": 0, "cleared": 38, "evicted": 0, "max_age_s": 31.231}

@@ -1,0 +1,10 @@
+run,detector,result,ids,seconds,meters,tf_failed,paired,nano_errors,fallback,missing_or_empty
+20261128_102440,mac_aruco_nano,all_targets_found,2 7 42,586.62,65.44,23,13806,12,13204,
+20261128_105738,mac_aruco_nano,timeout,,600.21,72.22,55,14602,13,14359,
+20261128_113512,mac_aruco_nano,all_targets_found,7 23 42,387.04,50.88,26,11615,10,10906,
+20261128_115015,mac_aruco_nano,timeout,7 42,600.03,70.87,3,13154,11,12308,
+20261128_120555,mac_aruco_nano,all_targets_found,23 32 42,542.84,67.0,11,12675,11,11573,
+20261128_125514,local_aruco_nano,timeout,2 7,600.56,70.68,19,39023,1,1,motion_rgb.jsonl
+20261128_135916,local_aruco_nano,all_targets_found,2 7 42,233.02,29.26,78,7116,0,0,
+20261212_122442,local_aruco_nano,all_targets_found,4 42 993,223.79,27.5,0,5010,0,0,
+20261212_123134,local_aruco_nano,all_targets_found,4 723 993,248.82,32.04,39,5944,0,0,

@@ -1,0 +1,10 @@
+20261212_122442 finished 223.79 scan 21.1 0.396
+confirmed [(4, 6.03), (993, 97.5), (42, 222.28)]
+{'navigate': 11, 'scan': 4, 'recovery_start': 0, 'bump': 0, 'blocked_zone': 0, 'executor_stall': 3, 'marker_pull': 1, 'inspection': 2}
+window -0.8 223.3 {'paired': 4481, 'tf_failed': 0, 'nano_request_errors': 0, 'opencv_fallback_calls': 0}
+distance 27.496
+20261212_123134 finished 248.82 scan 27.72 0.294
+confirmed [(4, 8.0), (723, 182.55), (993, 248.63)]
+{'navigate': 14, 'scan': 6, 'recovery_start': 0, 'bump': 0, 'blocked_zone': 0, 'executor_stall': 0, 'marker_pull': 2, 'inspection': 2}
+window 0.8 249.0 {'paired': 4960, 'tf_failed': 22, 'nano_request_errors': 0, 'opencv_fallback_calls': 0}
+distance 32.038

@@ -1,0 +1,19 @@
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+..                                                                       [100%]
+2 passed in 0.26s
+7b3e5b0bda4cc1084ea1ba959715634c10ac73877c62dc68ca096aa7880a0c45  libnano.so
+2809f83229c3e0f6bf6296599ef4770f232c0baa34f2aaeb16d9a02e397e1952  /home/rnd/tb4_demo/prep/20261212/nano/libnano.so
+	libopencv_aruco.so.406 => /lib/x86_64-linux-gnu/libopencv_aruco.so.406 (0x000070b79a9bc000)
+	libopencv_imgproc.so.406 => /lib/x86_64-linux-gnu/libopencv_imgproc.so.406 (0x000070b79a462000)
+	libopencv_core.so.406 => /lib/x86_64-linux-gnu/libopencv_core.so.406 (0x000070b79a0ee000)
+	libopencv_calib3d.so.406 => /lib/x86_64-linux-gnu/libopencv_calib3d.so.406 (0x000070b79996f000)
+	libopencv_features2d.so.406 => /lib/x86_64-linux-gnu/libopencv_features2d.so.406 (0x000070b799079000)
+	libopencv_flann.so.406 => /lib/x86_64-linux-gnu/libopencv_flann.so.406 (0x000070b799010000)
+Starting >>> osp_tb4
+Finished <<< osp_tb4 [1.44s]
+Starting >>> tb4_raised_snapshot
+Finished <<< tb4_raised_snapshot [1.12s]
+Starting >>> autopilot_package
+Finished <<< autopilot_package [1.36s]
+
+Summary: 3 packages finished [4.03s]

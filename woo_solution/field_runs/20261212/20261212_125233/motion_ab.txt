@@ -1,0 +1,22 @@
+20261212_124250 1797046999.4967167 1797047403.0982714 8464
+0.02 403.6 move turn idle missing 197.43 157.88 47.64 0.65 speed 0.265 dist 52.27 rad 57.31
+0.04 403.6 move turn idle missing 195.72 159.49 47.74 0.65 speed 0.267 dist 52.21 rad 57.89
+0.02 375.9 move turn idle missing 197.43 134.11 43.69 0.65 speed 0.265 dist 52.27 rad 50.44
+0.04 375.9 move turn idle missing 195.72 135.72 43.79 0.65 speed 0.267 dist 52.21 rad 51.02
+0.02 120.0 move turn idle missing 63.9 46.19 9.25 0.65 speed 0.272 dist 17.37 rad 17.32
+0.04 120.0 move turn idle missing 63.28 46.81 9.25 0.65 speed 0.274 dist 17.35 rad 17.51
+0.3 revisit m 7.9 0.151
+0.5 revisit m 9.37 0.179
+0.75 revisit m 12.61 0.24
+goals [('goals_lost', 0), ('goals_rejected', 0), ('nav2_outages', 0), ('room_rejected_candidates', 0)]
+20261212_125233 1797047582.1307075 1797047920.4985533 7184
+0.02 338.4 move turn idle missing 152.4 136.37 49.6 0.0 speed 0.268 dist 40.92 rad 52.15
+0.04 338.4 move turn idle missing 151.43 136.96 49.97 0.0 speed 0.27 dist 40.89 rad 52.31
+0.02 317.2 move turn idle missing 152.4 118.16 46.62 0.0 speed 0.268 dist 40.92 rad 45.29
+0.04 317.2 move turn idle missing 151.43 118.75 46.99 0.0 speed 0.27 dist 40.89 rad 45.45
+0.02 120.0 move turn idle missing 65.94 34.87 19.18 0.0 speed 0.273 dist 17.97 rad 13.31
+0.04 120.0 move turn idle missing 65.62 34.97 19.4 0.0 speed 0.274 dist 17.96 rad 13.33
+0.3 revisit m 0.5 0.012
+0.5 revisit m 0.89 0.022
+0.75 revisit m 1.46 0.035
+goals [('goals_lost', 0), ('goals_rejected', 0), ('nav2_outages', 0), ('room_rejected_candidates', 0)]

@@ -1,0 +1,68 @@
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+field arm: cand_hc_combo_v113_clean_rp40 (max_w 0.40, scan_w 0.40, scan_dwell 0.75, Nav2 smac_rpp, robot_radius 0.245, inflation 0.45)
+정리 생략(TB4_NO_CLEANUP=1)
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+field arm: field7_params_20261128 (11/28 run-7 parameter values on this code; max_w 0.40, scan_w 0.30)
+정리 생략(TB4_NO_CLEANUP=1)
+{
+ "default_arm": "cand_hc_combo_v113_clean_rp40",
+ "params_keys": 279,
+ "override_keys": 250,
+ "extra_env_keys": 44,
+ "args_default": [
+  "start",
+  "--speed",
+  "0.306",
+  "--max-w",
+  "0.40",
+  "--scan-w",
+  "0.40",
+  "--targets",
+  "3",
+  "--time-limit",
+  "600",
+  "--view-rules",
+  "v13",
+  "--no-rviz",
+  "--record"
+ ],
+ "args_field7": [
+  "start",
+  "--speed",
+  "0.306",
+  "--max-w",
+  "0.40",
+  "--scan-w",
+  "0.30",
+  "--targets",
+  "3",
+  "--time-limit",
+  "600",
+  "--view-rules",
+  "v13",
+  "--no-rviz",
+  "--record"
+ ],
+ "errors": []
+}
+test_field_arm: PASS
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+TB4_RESEARCH_PROFILE=R720FaceRaised TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3}
+TB4_RESEARCH_PROFILE=R720FaceRaised TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+TB4_RESEARCH_PROFILE=R720Outline TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true}
+TB4_RESEARCH_PROFILE=R720Outline TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+TB4_RESEARCH_PROFILE=R720OutlineBounded TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true}
+TB4_RESEARCH_PROFILE=R720OutlineBounded TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+TB4_RESEARCH_PROFILE=R720NearFace TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0}
+TB4_RESEARCH_PROFILE=R720NearFace TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0}
+/home/rnd/tb4_demo/field.sh: line 120: grep: command not found
+Passed profile mappings, wrapper starts, control dispatch and early rejection (/home/rnd/tb4_demo).
+/opt/ros/jazzy

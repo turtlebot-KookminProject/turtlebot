@@ -1,0 +1,234 @@
+[INFO] [launch]: All log files can be found below /home/rnd/.ros/log/2026-12-12-12-22-45-969496-RND-NT-Gram-1389
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [1424]
+[INFO] [controller_server-2]: process started with pid [1425]
+[INFO] [planner_server-3]: process started with pid [1426]
+[INFO] [smoother_server-4]: process started with pid [1427]
+[INFO] [behavior_server-5]: process started with pid [1428]
+[INFO] [bt_navigator-6]: process started with pid [1429]
+[INFO] [velocity_smoother-7]: process started with pid [1430]
+[INFO] [lifecycle_manager-8]: process started with pid [1431]
+[INFO] [python3-9]: process started with pid [1444]
+[INFO] [python3-10]: process started with pid [1447]
+[INFO] [python3-11]: process started with pid [1448]
+[INFO] [python3-12]: process started with pid [1453]
+[INFO] [python3-13]: process started with pid [1454]
+[INFO] [python3-14]: process started with pid [1460]
+[INFO] [rviz2-15]: process started with pid [1463]
+[INFO] [ros2-16]: process started with pid [1468]
+[INFO] [python3-17]: process started with pid [1469]
+[async_slam_toolbox_node-1] [INFO] [1797045766.433970612] [slam_toolbox]: Node using stack size 40000000
+[rviz2-15] QStandardPaths: runtime directory '/run/user/1000' is not owned by UID 1000, but a directory permissions 0755 owned by UID 0 GID 0
+[lifecycle_manager-8] [INFO] [1797045766.971708510] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1797045766.987580918] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1797045767.120924387] [slam_toolbox]: Configuring
+[lifecycle_manager-8] [INFO] [1797045767.192728833] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-8] [INFO] [1797045767.192790388] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1797045767.222026036] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1797045767.236928687] [slam_toolbox]: CeresSolver: Using HuberLoss loss function.
+[async_slam_toolbox_node-1] [INFO] [1797045767.236979753] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1797045767.429206512] [slam_toolbox]: Activating
+[rviz2-15] [INFO] [1797045767.433719288] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-15] [INFO] [1797045767.433949122] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[rviz2-15] [INFO] [1797045767.516062103] [rviz2]: Stereo is NOT SUPPORTED
+[lifecycle_manager-8] [INFO] [1797045767.552732886] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[ros2-16] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797045767.834986352] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-16] [INFO] [1797045767.835666464] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-16] [INFO] [1797045767.847857179] [rosbag2_recorder]: Starting recording to '/home/rnd/tb4_demo/runs/20261212_122241/bag'
+[rviz2-15] [INFO] [1797045767.852533072] [rviz2]: Stereo is NOT SUPPORTED
+[ros2-16] [INFO] [1797045767.853727760] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[ros2-16] [INFO] [1797045767.854541830] [rosbag2_recorder]: Listening for topics...
+[ros2-16] [INFO] [1797045767.857503950] [rosbag2_recorder]: Recording...
+[ros2-16] [INFO] [1797045767.854788211] [rosbag2_recorder]: Topics discovery started.
+[ros2-16] [INFO] [1797045767.959975429] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-16] [INFO] [1797045767.969018111] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-16] [INFO] [1797045767.970334970] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-16] [INFO] [1797045767.976280639] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-16] [INFO] [1797045768.020184110] [rosbag2_recorder]: Subscribed to topic '/demo/scan_filtered'
+[lifecycle_manager-8] [INFO] [1797045768.030805572] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[ros2-16] [INFO] [1797045768.037883228] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-16] [INFO] [1797045768.039417478] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-16] [INFO] [1797045768.042055274] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[lifecycle_manager-8] [INFO] [1797045768.093143654] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[ros2-16] [INFO] [1797045768.110522188] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[lifecycle_manager-8] [INFO] [1797045768.146602597] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[lifecycle_manager-8] [INFO] [1797045768.282611436] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797045768.293249387] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[ros2-16] [INFO] [1797045768.378797424] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-16] [INFO] [1797045768.379911812] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[ros2-16] [INFO] [1797045768.525583579] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-16] [INFO] [1797045768.526748293] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-16] [INFO] [1797045768.762567098] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[ros2-16] [INFO] [1797045769.098894577] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-16] [INFO] [1797045769.109480500] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-16] [INFO] [1797045769.114217285] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-16] [INFO] [1797045769.218264597] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-16] [INFO] [1797045769.227899134] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-16] [INFO] [1797045769.231614305] [rosbag2_recorder]: Subscribed to topic '/imu'
+[ros2-16] [INFO] [1797045769.258035224] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-16] [INFO] [1797045769.259504016] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-16] [INFO] [1797045769.309296797] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[python3-12] [INFO] [1797045769.367830192] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-16] [INFO] [1797045769.413449385] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-16] [INFO] [1797045769.414512120] [rosbag2_recorder]: Subscribed to topic '/scan'
+[ros2-16] [INFO] [1797045769.432844542] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[ros2-16] [INFO] [1797045769.990019604] [rosbag2_recorder]: Subscribed to topic '/demo/nav_raw'
+[ros2-16] [INFO] [1797045770.122866829] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-16] [WARN] [1797045770.124741434] [rosbag2_cpp]: Message definition for topic '/compute_path_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797045770.126657772] [rosbag2_recorder]: Subscribed to topic '/compute_path_to_pose/_action/status'
+[ros2-16] [WARN] [1797045770.331683372] [rosbag2_cpp]: Message definition for topic '/follow_path/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797045770.334119771] [rosbag2_recorder]: Subscribed to topic '/follow_path/_action/status'
+[ros2-16] [INFO] [1797045770.337988642] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[ros2-16] [WARN] [1797045770.429418603] [rosbag2_cpp]: Message definition for topic '/navigate_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797045770.431083066] [rosbag2_recorder]: Subscribed to topic '/navigate_to_pose/_action/status'
+[ros2-16] [INFO] [1797045770.453303135] [rosbag2_recorder]: Subscribed to topic '/diagnostics'
+[async_slam_toolbox_node-1] [INFO] [1797045771.083076791] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797045770.865 for reason 'discarding message because the queue is full'
+[ros2-16] [INFO] [1797045771.159817264] [rosbag2_recorder]: Overriding subscription profile for /oakd/rgb/camera_info
+[ros2-16] [INFO] [1797045771.161875766] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[rviz2-15] [INFO] [1797045771.221207933] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1797045769.905 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1797045772.365949485] [autopilot]: {"time": 1797045772.3652282, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[lifecycle_manager-8] [INFO] [1797045773.105226074] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797045773.105318607] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[rviz2-15] [INFO] [1797045773.495399586] [rviz2]: Trying to create a map of size 237 x 202 using 1 swatches
+[rviz2-15] [ERROR] [1797045773.529698593] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-15] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-15]  GLSL link result : 
+[rviz2-15] active samplers with a different type refer to the same texture image unit
+[rviz2-15] [INFO] [1797045773.781373898] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1797045772.510 for reason 'discarding message because the queue is full'
+[async_slam_toolbox_node-1] [INFO] [1797045774.057290007] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797045773.829 for reason 'discarding message because the queue is full'
+[rviz2-15] [ERROR] [1797045774.663147360] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797045774.699390 but the latest data is at time 1797045774.594454, when looking up transform from frame [rplidar_link] to frame [map]
+[rviz2-15] [ERROR] [1797045774.872583426] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797045774.862091 but the latest data is at time 1797045774.850512, when looking up transform from frame [rplidar_link] to frame [map]
+[ros2-16] [INFO] [1797045775.522771493] [rosbag2_recorder]: Subscribed to topic '/woo/trace_0ce41ea6300c45369db8f11a00a2368b/hazards'
+[lifecycle_manager-8] [INFO] [1797045775.721892278] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797045775.721987003] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797045775.830257215] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797045775.830318974] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797045775.941469868] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797045775.941535487] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[lifecycle_manager-8] [INFO] [1797045776.101936208] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1797045776.102013052] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797045776.210934289] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1797045776.211011712] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-8] [INFO] [1797045776.211026166] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[python3-12] [INFO] [1797045799.382220581] [autopilot]: {"time": 1797045799.381584, "event": "raised_costmap_stats", "cells_published": 30, "added": 35, "expired": 0, "cleared": 5, "evicted": 0, "max_age_s": 13.581}
+[python3-12] [INFO] [1797045829.382927901] [autopilot]: {"time": 1797045829.382095, "event": "raised_costmap_stats", "cells_published": 78, "added": 116, "expired": 0, "cleared": 38, "evicted": 0, "max_age_s": 31.231}
+[lifecycle_manager-8] [INFO] [1797045851.818135106] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797045851.818308270] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-8] [INFO] [1797045851.818414943] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[rviz2-15] [INFO] [1797045851.818736690] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] [INFO] [1797045851.819779473] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] Unregistering sensor: Custom Described Lidar
+[INFO] [python3-10]: process has finished cleanly [pid 1447]
+[python3-13] Traceback (most recent call last):
+[python3-13]   File "/home/rnd/tb4_demo/demo/demo_relay.py", line 273, in <module>
+[python3-13]     main()
+[python3-13]   File "/home/rnd/tb4_demo/demo/demo_relay.py", line 264, in main
+[python3-13]     rclpy.spin(node)
+[python3-13]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-13]     executor.spin_once()
+[python3-13]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-13]     self._spin_once_impl(timeout_sec)
+[python3-13]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-13]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-13]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-13]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-13]     return next(self._cb_iter)
+[python3-13]            ^^^^^^^^^^^^^^^^^^^
+[python3-13]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 765, in _wait_for_ready_callbacks
+[python3-13]     wait_set = _rclpy.WaitSet(
+[python3-13]                ^^^^^^^^^^^^^^^
+[python3-13] rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130
+[python3-14] Traceback (most recent call last):
+[python3-14]   File "/home/rnd/tb4_demo/demo/rear_cable_filter.py", line 199, in <module>
+[python3-14]     main()
+[python3-14]   File "/home/rnd/tb4_demo/demo/rear_cable_filter.py", line 189, in main
+[python3-14]     rclpy.spin(node)
+[python3-14]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-14]     executor.spin_once()
+[python3-14]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-14]     self._spin_once_impl(timeout_sec)
+[python3-14]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-14]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-14]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-14]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-14]     return next(self._cb_iter)
+[python3-14]            ^^^^^^^^^^^^^^^^^^^
+[python3-14]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 765, in _wait_for_ready_callbacks
+[python3-14]     wait_set = _rclpy.WaitSet(
+[python3-14]                ^^^^^^^^^^^^^^^
+[python3-14] rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130
+[python3-11] Traceback (most recent call last):
+[python3-11]   File "/home/rnd/tb4_demo/demo/mac_aruco/mac_aruco_depth.py", line 340, in <module>
+[python3-11]     rclpy.spin(node)
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-11]     executor.spin_once()
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-11]     self._spin_once_impl(timeout_sec)
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-11]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-11]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-11]     return next(self._cb_iter)
+[python3-11]            ^^^^^^^^^^^^^^^^^^^
+[python3-11]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 765, in _wait_for_ready_callbacks
+[python3-11]     wait_set = _rclpy.WaitSet(
+[python3-11]                ^^^^^^^^^^^^^^^
+[python3-11] rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130
+[lifecycle_manager-8] [INFO] [1797045852.356533721] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[ERROR] [python3-13]: process has died [pid 1454, exit code 1, cmd '/usr/bin/python3 /home/rnd/tb4_demo/demo/demo_relay.py --ros-args -r __node:=demo_relay --params-file /tmp/launch_params_pj5n0j_d -r /cmd_vel:=/cmd_vel'].
+[INFO] [python3-17]: sending signal 'SIGINT' to process[python3-17]
+[ERROR] [python3-14]: process has died [pid 1460, exit code 1, cmd '/usr/bin/python3 /home/rnd/tb4_demo/demo/rear_cable_filter.py --ros-args -r __node:=rear_cable_filter --params-file /tmp/launch_params_itnm35qs'].
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 1430]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 1428]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 1427]
+[ERROR] [python3-11]: process has died [pid 1448, exit code 1, cmd '/usr/bin/python3 /home/rnd/tb4_demo/demo/mac_aruco/mac_aruco_depth.py --ros-args -r __node:=aruco_depth --params-file /tmp/launch_params_16sd8u4a -r /oakd/rgb/preview/image_raw/compressed:=/oakd/rgb/image_raw/compressed -r /oakd/stereo/image_raw:=/oakd/stereo/image_raw -r /oakd/rgb/camera_info:=/oakd/rgb/camera_info'].
+[INFO] [python3-17]: process has finished cleanly [pid 1469]
+[INFO] [ros2-16]: sending signal 'SIGINT' to process[ros2-16]
+[INFO] [rviz2-15]: sending signal 'SIGINT' to process[rviz2-15]
+[INFO] [python3-12]: sending signal 'SIGINT' to process[python3-12]
+[INFO] [python3-9]: sending signal 'SIGINT' to process[python3-9]
+[INFO] [lifecycle_manager-8]: sending signal 'SIGINT' to process[lifecycle_manager-8]
+[INFO] [bt_navigator-6]: sending signal 'SIGINT' to process[bt_navigator-6]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 1431]
+[INFO] [planner_server-3]: sending signal 'SIGINT' to process[planner_server-3]
+[INFO] [controller_server-2]: sending signal 'SIGINT' to process[controller_server-2]
+[INFO] [async_slam_toolbox_node-1]: sending signal 'SIGINT' to process[async_slam_toolbox_node-1]
+[python3-12] Traceback (most recent call last):
+[python3-12]   File "/home/rnd/tb4_demo/demo/demo_autopilot.py", line 10470, in <module>
+[python3-12]     main()
+[python3-12]   File "/home/rnd/tb4_demo/demo/demo_autopilot.py", line 10460, in main
+[python3-12]     rclpy.spin(node)
+[python3-12]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[python3-12]     executor.spin_once()
+[python3-12]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[python3-12]     self._spin_once_impl(timeout_sec)
+[python3-12]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[python3-12]     handler, entity, node = self.wait_for_ready_callbacks(
+[python3-12]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[python3-12]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[python3-12]     return next(self._cb_iter)
+[python3-12]            ^^^^^^^^^^^^^^^^^^^
+[python3-12]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 765, in _wait_for_ready_callbacks
+[python3-12]     wait_set = _rclpy.WaitSet(
+[python3-12]                ^^^^^^^^^^^^^^^
+[python3-12] rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 1424]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 1429]
+[INFO] [controller_server-2]: process has finished cleanly [pid 1425]
+[ERROR] [python3-12]: process has died [pid 1453, exit code 1, cmd '/usr/bin/python3 /home/rnd/tb4_demo/demo/demo_autopilot.py --ros-args -r __node:=autopilot --params-file /tmp/launch_params_jvr66oik -r /oakd/rgb/preview/image_raw/compressed:=/oakd/rgb/image_raw/compressed -r /oakd/stereo/image_raw:=/demo/depth_for_autopilot -r /oakd/rgb/camera_info:=/oakd/rgb/camera_info -r /cmd_vel:=/demo/mission_stop_twist'].
+[INFO] [planner_server-3]: process has finished cleanly [pid 1426]
+[INFO] [python3-9]: process has finished cleanly [pid 1444]
+[ERROR] [rviz2-15]: process[rviz2-15] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [rviz2-15]: sending signal 'SIGTERM' to process[rviz2-15]
+[ERROR] [rviz2-15]: process has died [pid 1463, exit code -15, cmd '/opt/ros/jazzy/lib/rviz2/rviz2 -d /home/rnd/tb4_demo/demo/demo.rviz --ros-args -r __node:=rviz2'].
+[ERROR] [ros2-16]: process[ros2-16] failed to terminate '12' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [ros2-16]: sending signal 'SIGTERM' to process[ros2-16]
+[ros2-16] [INFO] [1797045864.666815889] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-16] [INFO] [1797045864.666970305] [rosbag2_recorder]: Pausing recording.
+[ros2-16] [INFO] [1797045864.668775863] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[ros2-16] [INFO] [1797045864.682692498] [rosbag2_recorder]: Recording stopped
+[ros2-16] [WARN] [1797045864.682729277] [rosbag2_recorder]: Number of messages lost on the transport layer: 1720
+[ros2-16] [INFO] [1797045864.722957199] [rosbag2_recorder]: Event publisher thread: Exited
+[INFO] [ros2-16]: process has finished cleanly [pid 1468]

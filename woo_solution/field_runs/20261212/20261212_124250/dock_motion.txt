@@ -1,0 +1,11 @@
+20261212_124250 1797046999.4967167 1797047403.0982714 8464
+0.02 403.6 move turn idle missing 197.43 157.88 47.64 0.65 speed 0.265 dist 52.27 rad 57.31
+0.04 403.6 move turn idle missing 195.72 159.49 47.74 0.65 speed 0.267 dist 52.21 rad 57.89
+0.02 375.9 move turn idle missing 197.43 134.11 43.69 0.65 speed 0.265 dist 52.27 rad 50.44
+0.04 375.9 move turn idle missing 195.72 135.72 43.79 0.65 speed 0.267 dist 52.21 rad 51.02
+0.02 120.0 move turn idle missing 63.9 46.19 9.25 0.65 speed 0.272 dist 17.37 rad 17.32
+0.04 120.0 move turn idle missing 63.28 46.81 9.25 0.65 speed 0.274 dist 17.35 rad 17.51
+0.3 revisit m 7.9 0.151
+0.5 revisit m 9.37 0.179
+0.75 revisit m 12.61 0.24
+goals [('goals_lost', 0), ('goals_rejected', 0), ('nav2_outages', 0), ('room_rejected_candidates', 0)]

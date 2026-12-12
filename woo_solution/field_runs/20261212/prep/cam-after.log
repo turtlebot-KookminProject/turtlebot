@@ -1,0 +1,4 @@
+ERROR: found 0 OAK-D container processes; expected exactly one. Stop conflicting camera operations or recover the robot bringup while stationary.
+{'container': '/oakd_container', 'components': [(1, '/oakd')]}
+{'pipeline_type': 'RGBD', 'rgbd_resolution': '1280x720', 'ir_enabled': False, 'i_laser_dot_brightness': 0}
+IR dot: 0 mA

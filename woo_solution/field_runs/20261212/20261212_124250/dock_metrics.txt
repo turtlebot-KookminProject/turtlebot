@@ -1,0 +1,5 @@
+20261212_124250 finished 403.61 scan 27.72 0.294
+confirmed [(817, 106.27), (993, 210.03), (42, 403.54)]
+{'navigate': 27, 'scan': 9, 'recovery_start': 2, 'bump': 1, 'blocked_zone': 0, 'executor_stall': 2, 'marker_pull': 3, 'inspection': 2}
+window -0.1 404.1 {'paired': 8079, 'tf_failed': 112, 'nano_request_errors': 0, 'opencv_fallback_calls': 0}
+distance 52.432

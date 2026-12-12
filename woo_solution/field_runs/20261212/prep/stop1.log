@@ -1,0 +1,11 @@
+run: /home/rnd/tb4_demo/runs/20261212_122442
+  markers.csv
+  map.yaml
+  map.pgm
+  map_with_markers.png
+  mission.json
+  origin_check.json
+id,x,y
+4,-0.27852288583976637,1.2538374482551877
+42,15.381233818977076,5.7047141150380725
+993,4.096073950802427,8.258624341969645

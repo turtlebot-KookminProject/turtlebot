@@ -1,0 +1,20 @@
+live detector library /home/rnd/tb4_demo/demo/mac_aruco/libnano.so
+Nav2 snapshot plugin loaded
+20261128_125514 candidate_rejected_0.png []
+20261128_125514 candidate_rejected_1023.png [1023]
+20261128_125514 candidate_rejected_2.png [2]
+20261128_125514 candidate_rejected_7.png [7]
+20261128_125514 candidate_rejected_767.png []
+20261128_125514 detection_2.png [2]
+20261128_125514 detection_7.png [7]
+20261128_135916 candidate_rejected_0.png [0, 7]
+20261128_135916 candidate_rejected_1023.png []
+20261128_135916 candidate_rejected_2.png [2]
+20261128_135916 candidate_rejected_42.png [42]
+20261128_135916 candidate_rejected_7.png [7]
+20261128_135916 detection_2.png [2]
+20261128_135916 detection_42.png []
+20261128_135916 detection_7.png [7]
+20261128_135916 motion_rgb_original_7.png [7]
+20261128_135916 motion_rgb_rejected_7.png [7]
+live identical frames 50 with markers 0

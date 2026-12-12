@@ -1,0 +1,11 @@
+TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard TB4_AUTOPILOT_PARAMS={"scan_policy":"sector","weave":true,"furniture_end_looks":true,"size_agnostic":false,"phone_gate":false,"marker_size_min":0.15,"marker_size_max":0.25,"seen_size_m":0.05,"end_size_m":0.05,"tiered_seen":true,"tier1_raised_clearance_m":0.23,"tiered_switch_s":300.0,"arrival_face_yaw":true,"arrival_face_range_m":1.9,"arrival_face_max_turn_s":3.0,"raised_costmap":true,"raised_min_z":0.3,"outline_inspection":true,"structure_pair_retire":true,"local_view_max_streak":1,"near_sector":true,"near_sector_record":true,"motion_published_retry":true,"clutter_navigation":true,"prefer_unvisited":true,"bumper_escape":true,"mac_aruco_nano":true,"raised_clearance_max_z":0.45,"raised_clearance_path_check":true,"tiered_soft_fallback":true,"raised_clearance_starve_s":30.0,"tsp_exploration":true,"tsp_frontier_only":false,"tsp_local_radius":5.0,"tsp_local_max_streak":3,"tsp_coverage":true,"global_view_every":3,"frontier_split_span":2.5,"scan_dwell":0.75,"irls_marker_fusion":true,"scan_goal_clearance":0.40,"goal_prefilter":"all","drive_by_mode":"adaptive","drive_by_scan_min_rays":12,"drive_by_skip_confirm_scan":true,"drive_by_explore_scan":true,"outline_frontier_cooldown_s":24.0,"outline_frontier_max_path_m":3.5,"outline_frontier_max_goals":6,"revisit_gaussian_radius":2.0,"confirmed_repel_radius":2.0}
+field arm: cand_hc_combo_v113_clean_rp40 (max_w 0.40, scan_w 0.40, scan_dwell 0.75, Nav2 smac_rpp, robot_radius 0.245, inflation 0.45)
+cleanup: no leftover processes
+trim: /usr/bin/python3 -c from ros2cli.daemon.daemonize import main; main() --name ros2-daemon --ros-domain-id 0 --rmw-implementation rmw_cyclonedds_cpp
+trim: stopped 1 process(es)
+대시보드: http://127.0.0.1:8770/ (Ubuntu 브라우저)
+Resetting odom origin at the start pose (robot must be still)...
+{"ok": true, "odom_before": [-0.12287840247154236, 0.003371558617800474, 3.1130330521960436], "odom_after": [0.0, 0.0, -2.529966822995657e-11]}
+Started: /home/rnd/tb4_demo/runs/20261212_122241 (log: /home/rnd/tb4_demo/runs/20261212_122241/launch.log). Waiting for SLAM map and Nav2...
+{"ready": true, "map_cells": [237, 202], "state": "waiting", "navigation_states": {"controller_server": 3, "planner_server": 3, "behavior_server": 3, "velocity_smoother": 3, "bt_navigator": 3}}
+READY. Give the start signal with:  demo.sh go

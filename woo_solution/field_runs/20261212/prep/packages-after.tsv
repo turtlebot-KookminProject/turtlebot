@@ -1,0 +1,703 @@
+libopencv-calib3d-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-calib3d406	
+libopencv-calib3d406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-contrib-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-contrib406	
+libopencv-contrib406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-core-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-core4.5	
+libopencv-core406	
+libopencv-core406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-dev	4.6.0+dfsg-13.1ubuntu1
+libopencv-dnn-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-dnn406	
+libopencv-dnn406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-features2d-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-features2d406	
+libopencv-features2d406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-flann-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-flann406	
+libopencv-flann406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-highgui-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-highgui406	
+libopencv-highgui406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-imgcodecs-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-imgcodecs406	
+libopencv-imgcodecs406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-imgproc-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-imgproc406	
+libopencv-imgproc406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-java	
+libopencv-ml-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-ml406	
+libopencv-ml406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-objdetect-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-objdetect406	
+libopencv-objdetect406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-photo-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-photo406	
+libopencv-photo406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-shape-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-shape406	
+libopencv-shape406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-stitching-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-stitching406	
+libopencv-stitching406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-superres-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-superres406	
+libopencv-superres406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-video-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-video406	
+libopencv-video406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-videoio-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-videoio406	
+libopencv-videoio406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-videostab-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-videostab406	
+libopencv-videostab406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-viz-dev:amd64	4.6.0+dfsg-13.1ubuntu1
+libopencv-viz406	
+libopencv-viz406t64:amd64	4.6.0+dfsg-13.1ubuntu1
+python3-all	
+python3-appdirs	1.4.4-4
+python3-apt	
+python3-argcomplete	3.1.4-1ubuntu0.1
+python3-atomicwrites	
+python3-attr	23.2.0-2
+python3-babel	
+python3-brotli	1.1.0-2ubuntu0.1
+python3-bs4	
+python3-cairo	1.25.1-2build2
+python3-cairocffi	
+python3-catkin-pkg	
+python3-catkin-pkg-modules	1.1.1-1
+python3-cffi-backend-api-9729	
+python3-cffi-backend-api-max	
+python3-cffi-backend-api-min	
+python3-cffi-backend:amd64	1.16.0-2build1
+python3-colcon-argcomplete	0.3.3+upstream-1
+python3-colcon-bash	0.5.0-100
+python3-colcon-cd	0.2.1-100
+python3-colcon-cmake	0.2.30+upstream-1
+python3-colcon-common-extensions	0.3.0-100
+python3-colcon-core	0.21.3+upstream-1
+python3-colcon-defaults	0.2.9+upstream-1
+python3-colcon-devtools	0.3.0-100
+python3-colcon-library-path	0.2.1-100
+python3-colcon-metadata	0.3.1+upstream-1
+python3-colcon-mixin	0.3.2+upstream-1
+python3-colcon-notification	0.3.3+upstream-1
+python3-colcon-output	0.2.15+upstream-1
+python3-colcon-override-check	
+python3-colcon-package-information	0.4.1+upstream-1
+python3-colcon-package-selection	0.2.10-100
+python3-colcon-parallel-executor	0.3.0-100
+python3-colcon-pkg-config	0.1.0-100
+python3-colcon-powershell	0.5.0+upstream-1
+python3-colcon-python-setup-py	0.2.9-100
+python3-colcon-recursive-crawl	0.2.3-100
+python3-colcon-ros	0.5.0+upstream-1
+python3-colcon-test-result	0.3.8-100
+python3-colcon-zsh	0.5.0-100
+python3-contourpy	1.0.7-2build1
+python3-cryptography	41.0.7-4ubuntu0.4
+python3-cryptography-vectors	
+python3-cssselect	
+python3-cycler	0.11.0-2
+python3-dateutil	2.8.2-3ubuntu1
+python3-dbus	1.3.2-5build3
+python3-decorator	5.1.1-5
+python3-defcon	
+python3-deprecated	1.2.14-1
+python3-dev	3.12.3-0ubuntu2.1
+python3-distlib	0.3.8-1
+python3-distro	1.9.0-1
+python3-distutils	
+python3-doc	
+python3-docutils	0.20.1+dfsg-3
+python3-empy	3.3.4-2
+python3-exceptiongroup	
+python3-f2py	
+python3-filelock	3.13.1-1
+python3-flake8	7.0.0-1
+python3-flake8-builtins	2.1.0-1
+python3-flake8-comprehensions	3.14.0-1
+python3-flake8-docstrings	1.6.0-2
+python3-flake8-import-order	0.18.2-2
+python3-flake8-polyfill	
+python3-flake8-quotes	3.4.0-1
+python3-flaky	
+python3-fonttools	4.46.0-1build2
+python3-fs	2.4.16-3
+python3-gdbm	
+python3-gi	
+python3-gi-cairo	
+python3-gmpy2	
+python3-gobject	
+python3-html5lib	
+python3-icalendar	
+python3-imaging	
+python3-imaging-tk	
+python3-importlib-metadata	4.12.0-1
+python3-iniconfig	1.1.1-2
+python3-iptables	
+python3-jinja2	3.1.2-1ubuntu1.3
+python3-kiwisolver	1.4.4-2build1
+python3-lark	1.1.9-1
+python3-lxml:amd64	5.2.1-1ubuntu0.2
+python3-lz4	4.0.2+dfsg-1build4
+python3-m2r	
+python3-markupsafe	2.1.5-1build2
+python3-matplotlib	3.6.3-1ubuntu5
+python3-mccabe	0.7.0-1
+python3-migrate	
+python3-minimal	3.12.3-0ubuntu2.1
+python3-more-itertools	10.2.0-1
+python3-mpi4py	3.1.5-5ubuntu2
+python3-mpmath	1.2.1-3
+python3-munkres	
+python3-notify2	0.3-5
+python3-numpy	1:1.26.4+ds-6ubuntu1
+python3-numpy-abi9	
+python3-numpy-api17	
+python3-numpy-dev	
+python3-olefile	
+python3-opencv:amd64	4.6.0+dfsg-13.1ubuntu1
+python3-packaging	24.0-1
+python3-pgmagick	
+python3-pil.imagetk:amd64	10.2.0-1ubuntu1.5
+python3-pil:amd64	10.2.0-1ubuntu1.5
+python3-pillow	
+python3-pkg-resources	68.1.2-2ubuntu1.2
+python3-pluggy	1.4.0-1
+python3-profiler	
+python3-protobuf	3.21.12-8.2ubuntu0.4
+python3-psutil	5.9.8-2build2
+python3-pycodestyle	2.11.1-1
+python3-pydocstyle	6.3.0-1.1
+python3-pydot	1.4.2-2
+python3-pyflakes	3.2.0-1
+python3-pygments	2.17.2+dfsg-1
+python3-pykdl:amd64	1.5.1-4build1
+python3-pylama	
+python3-pyparsing	3.1.1-1
+python3-pyqt5	5.15.10+dfsg-1build6
+python3-pyqt5.qsci	
+python3-pyqt5.qtchart	
+python3-pyqt5.qtsvg	5.15.10+dfsg-1build6
+python3-pyqt5.qtwebengine	
+python3-pyqt5.sip	12.13.0-1build3
+python3-pyside2.qtcore	5.15.13-1
+python3-pyside2.qtgui	5.15.13-1
+python3-pyside2.qtsvg	5.15.13-1
+python3-pyside2.qtwidgets	5.15.13-1
+python3-pytest	7.4.4-1
+python3-pytest-cov	
+python3-pytest-flake8	
+python3-pytest-mock	
+python3-pytest-repeat	
+python3-pytest-rerunfailures	
+python3-pytest-xdist	
+python3-pytest-xvfb	
+python3-pythran	
+python3-regex	
+python3-roman	3.3-3
+python3-rosdep	0.27.0-1
+python3-rosdep-modules	0.27.0-1
+python3-rosdep2	
+python3-rosdistro	
+python3-rosdistro-modules	1.1.0-1
+python3-rospkg	
+python3-rospkg-modules	1.6.3-1
+python3-scipy	1.11.4-6build1
+python3-setuptools	68.1.2-2ubuntu1.2
+python3-sip	4.19.25+dfsg-5build3
+python3-sip-dev	4.19.25+dfsg-5build3
+python3-six	1.16.0-4
+python3-skbio	
+python3-snowballstemmer	2.2.0-4build1
+python3-sphinx	
+python3-spyder	
+python3-stemmer	
+python3-supported-max	
+python3-supported-min	
+python3-sympy	1.12-7
+python3-tk-dbg	
+python3-tk:amd64	3.12.3-0ubuntu1
+python3-toml	
+python3-tomli	
+python3-tornado	
+python3-translate	
+python3-typeguard	4.1.5-1
+python3-typing-extensions	
+python3-tz	2024.1-2
+python3-ufolib2	0.16.0+dfsg1-1
+python3-unicodedata2	15.1.0+ds-1build1
+python3-vcstool	0.3.0-1
+python3-venv	
+python3-vobject	
+python3-vtk6	
+python3-vtk7	
+python3-vtk9	9.1.0+really9.1.0+dfsg2-7.1build3
+python3-wrapt	1.15.0-2build3
+python3-yaml	6.0.1-2build2
+python3-zipp	1.0.0-6ubuntu0.1
+ros-jazzy-ackermann-msgs	2.0.2-6noble.20261105.054428
+ros-jazzy-ackermann-steering-controller	4.43.1-1noble.20261105.142124
+ros-jazzy-action-msgs	2.0.4-1noble.20261105.051812
+ros-jazzy-action-tutorials-cpp	0.33.11-1noble.20261105.103212
+ros-jazzy-action-tutorials-interfaces	0.33.11-1noble.20261105.052829
+ros-jazzy-action-tutorials-py	0.33.11-1noble.20261105.085619
+ros-jazzy-actionlib-msgs	5.3.8-1noble.20261105.054427
+ros-jazzy-actuator-msgs	0.0.1-4noble.20261105.054428
+ros-jazzy-admittance-controller	4.43.1-1noble.20261105.141207
+ros-jazzy-ament-cmake	2.5.7-1noble.20261025.225914
+ros-jazzy-ament-cmake-auto	2.5.7-1noble.20261031.120940
+ros-jazzy-ament-cmake-copyright	0.17.5-1noble.20261025.230424
+ros-jazzy-ament-cmake-core	2.5.7-1noble.20261024.193249
+ros-jazzy-ament-cmake-cppcheck	0.17.5-1noble.20261025.230313
+ros-jazzy-ament-cmake-cpplint	0.17.5-1noble.20261025.230429
+ros-jazzy-ament-cmake-export-definitions	2.5.7-1noble.20261025.200000
+ros-jazzy-ament-cmake-export-dependencies	2.5.7-1noble.20261025.201752
+ros-jazzy-ament-cmake-export-include-directories	2.5.7-1noble.20261025.195958
+ros-jazzy-ament-cmake-export-interfaces	2.5.7-1noble.20261025.201729
+ros-jazzy-ament-cmake-export-libraries	2.5.7-1noble.20261025.200044
+ros-jazzy-ament-cmake-export-link-flags	2.5.7-1noble.20261025.200049
+ros-jazzy-ament-cmake-export-targets	2.5.7-1noble.20261025.201824
+ros-jazzy-ament-cmake-flake8	0.17.5-1noble.20261025.225921
+ros-jazzy-ament-cmake-gen-version-h	2.5.7-1noble.20261025.200052
+ros-jazzy-ament-cmake-gmock	2.5.7-1noble.20261025.230715
+ros-jazzy-ament-cmake-gtest	2.5.7-1noble.20261025.230436
+ros-jazzy-ament-cmake-include-directories	2.5.7-1noble.20261025.200108
+ros-jazzy-ament-cmake-libraries	2.5.7-1noble.20261025.200118
+ros-jazzy-ament-cmake-lint-cmake	0.17.5-1noble.20261025.225930
+ros-jazzy-ament-cmake-pep257	0.17.5-1noble.20261025.225946
+ros-jazzy-ament-cmake-pytest	2.5.7-1noble.20261025.230611
+ros-jazzy-ament-cmake-python	2.5.7-1noble.20261025.200156
+ros-jazzy-ament-cmake-ros	0.12.2-1noble.20261031.121514
+ros-jazzy-ament-cmake-target-dependencies	2.5.7-1noble.20261025.201826
+ros-jazzy-ament-cmake-test	2.5.7-1noble.20261025.201953
+ros-jazzy-ament-cmake-uncrustify	0.17.5-1noble.20261031.121002
+ros-jazzy-ament-cmake-version	2.5.7-1noble.20261025.200158
+ros-jazzy-ament-cmake-xmllint	0.17.5-1noble.20261025.225643
+ros-jazzy-ament-copyright	0.17.5-1noble.20260410.105859
+ros-jazzy-ament-cppcheck	0.17.5-1noble.20260410.080408
+ros-jazzy-ament-cpplint	0.17.5-1noble.20260410.080348
+ros-jazzy-ament-flake8	0.17.5-1noble.20260410.113507
+ros-jazzy-ament-index-cpp	1.8.4-1noble.20261025.230122
+ros-jazzy-ament-index-python	1.8.4-1noble.20260519.010916
+ros-jazzy-ament-lint	0.17.5-1noble.20260410.080358
+ros-jazzy-ament-lint-auto	0.17.5-1noble.20261025.225944
+ros-jazzy-ament-lint-cmake	0.17.5-1noble.20260410.080405
+ros-jazzy-ament-lint-common	0.17.5-1noble.20261031.121345
+ros-jazzy-ament-package	0.16.5-1noble.20260121.174946
+ros-jazzy-ament-pep257	0.17.5-1noble.20260410.113520
+ros-jazzy-ament-uncrustify	0.17.5-1noble.20260410.080359
+ros-jazzy-ament-xmllint	0.17.5-1noble.20260410.113521
+ros-jazzy-angles	1.16.1-1noble.20261025.230138
+ros-jazzy-backward-ros	1.0.8-1noble.20260225.051215
+ros-jazzy-battery-state-broadcaster	4.43.1-1noble.20261105.142721
+ros-jazzy-behaviortree-cpp	4.11.0-1noble.20261109.015207
+ros-jazzy-bicycle-steering-controller	4.43.1-1noble.20261105.141815
+ros-jazzy-bond	4.2.0-1noble.20261105.054459
+ros-jazzy-bondcpp	4.2.0-1noble.20261105.091739
+ros-jazzy-builtin-interfaces	2.0.4-1noble.20261104.171803
+ros-jazzy-chained-filter-controller	4.43.1-1noble.20261105.145450
+ros-jazzy-class-loader	2.7.1-1noble.20261031.122417
+ros-jazzy-common-interfaces	5.3.8-1noble.20261105.063420
+ros-jazzy-composition	0.33.11-1noble.20261105.092656
+ros-jazzy-composition-interfaces	2.0.4-1noble.20261105.054016
+ros-jazzy-compressed-depth-image-transport	4.0.7-1noble.20261105.115010
+ros-jazzy-compressed-image-transport	4.0.7-1noble.20261105.115017
+ros-jazzy-console-bridge-vendor	1.7.2-1noble.20260603.150411
+ros-jazzy-control-msgs	5.11.0-1noble.20261105.065814
+ros-jazzy-control-toolbox	4.11.1-1noble.20261105.110503
+ros-jazzy-controller-interface	4.50.0-1noble.20261105.135745
+ros-jazzy-controller-manager	4.50.0-1noble.20261105.140731
+ros-jazzy-controller-manager-msgs	4.50.0-1noble.20261105.054735
+ros-jazzy-costmap-queue	1.3.14-1noble.20261106.080908
+ros-jazzy-cv-bridge	4.1.0-1noble.20261105.092050
+ros-jazzy-cyclonedds	0.10.5-1noble.20260225.142613
+ros-jazzy-demo-nodes-cpp	0.33.11-1noble.20261105.092654
+ros-jazzy-demo-nodes-cpp-native	0.33.11-1noble.20261105.093346
+ros-jazzy-demo-nodes-py	0.33.11-1noble.20261105.085713
+ros-jazzy-depthimage-to-laserscan	2.5.1-3noble.20261105.094045
+ros-jazzy-desktop	0.11.0-1noble.20261105.164848
+ros-jazzy-diagnostic-msgs	5.3.8-1noble.20261105.060146
+ros-jazzy-diagnostic-updater	4.2.7-1noble.20261105.090716
+ros-jazzy-diff-drive-controller	4.43.1-1noble.20261105.141205
+ros-jazzy-domain-coordinator	0.12.2-1noble.20260911.044440
+ros-jazzy-dummy-map-server	0.33.11-1noble.20261105.092251
+ros-jazzy-dummy-robot-bringup	0.33.11-1noble.20261105.114431
+ros-jazzy-dummy-sensors	0.33.11-1noble.20261105.092021
+ros-jazzy-dwb-core	1.3.14-1noble.20261109.090517
+ros-jazzy-dwb-critics	1.3.14-1noble.20261109.091629
+ros-jazzy-dwb-msgs	1.3.14-1noble.20261105.062001
+ros-jazzy-dwb-plugins	1.3.14-1noble.20261109.091633
+ros-jazzy-effort-controllers	4.43.1-1noble.20261105.145612
+ros-jazzy-eigen3-cmake-module	0.3.1-1noble.20260603.150413
+ros-jazzy-example-interfaces	0.12.1-1noble.20261105.053151
+ros-jazzy-examples-rclcpp-minimal-action-client	0.19.7-1noble.20261105.103254
+ros-jazzy-examples-rclcpp-minimal-action-server	0.19.7-1noble.20261105.103320
+ros-jazzy-examples-rclcpp-minimal-client	0.19.7-1noble.20261105.090139
+ros-jazzy-examples-rclcpp-minimal-composition	0.19.7-1noble.20261105.093416
+ros-jazzy-examples-rclcpp-minimal-publisher	0.19.7-1noble.20261105.090726
+ros-jazzy-examples-rclcpp-minimal-service	0.19.7-1noble.20261105.090206
+ros-jazzy-examples-rclcpp-minimal-subscriber	0.19.7-1noble.20261105.093417
+ros-jazzy-examples-rclcpp-minimal-timer	0.19.7-1noble.20261105.102704
+ros-jazzy-examples-rclcpp-multithreaded-executor	0.19.7-1noble.20261105.090728
+ros-jazzy-examples-rclpy-executors	0.19.7-1noble.20261105.091122
+ros-jazzy-examples-rclpy-minimal-action-client	0.19.7-1noble.20261105.101610
+ros-jazzy-examples-rclpy-minimal-action-server	0.19.7-1noble.20261105.085732
+ros-jazzy-examples-rclpy-minimal-client	0.19.7-1noble.20261105.085742
+ros-jazzy-examples-rclpy-minimal-publisher	0.19.7-1noble.20261105.091149
+ros-jazzy-examples-rclpy-minimal-service	0.19.7-1noble.20261105.090227
+ros-jazzy-examples-rclpy-minimal-subscriber	0.19.7-1noble.20261105.091150
+ros-jazzy-fastcdr	2.2.8-1noble.20260901.205404
+ros-jazzy-fastrtps	2.14.7-1noble.20260911.035053
+ros-jazzy-fastrtps-cmake-module	3.6.4-1noble.20260603.150331
+ros-jazzy-filters	2.2.2-1noble.20261105.102704
+ros-jazzy-foonathan-memory-vendor	1.3.1-3noble.20260225.055155
+ros-jazzy-force-torque-sensor-broadcaster	4.43.1-1noble.20261105.141326
+ros-jazzy-forward-command-controller	4.43.1-1noble.20261105.140920
+ros-jazzy-generate-parameter-library	0.7.7-1noble.20261105.103719
+ros-jazzy-generate-parameter-library-py	0.7.7-1noble.20261006.141408
+ros-jazzy-geographic-msgs	1.0.6-2noble.20261105.060458
+ros-jazzy-geometry-msgs	5.3.8-1noble.20261105.055127
+ros-jazzy-geometry2	0.36.23-1noble.20261105.112046
+ros-jazzy-gmock-vendor	1.14.9000-2noble.20260225.143751
+ros-jazzy-gpio-controllers	4.43.1-1noble.20261105.143343
+ros-jazzy-gps-msgs	3.1.1-1noble.20261105.055133
+ros-jazzy-gps-sensor-broadcaster	4.43.1-1noble.20261105.142804
+ros-jazzy-gripper-controllers	4.43.1-1noble.20261105.143357
+ros-jazzy-gtest-vendor	1.14.9000-2noble.20260225.055309
+ros-jazzy-gz-cmake-vendor	0.0.12-1noble.20261025.230435
+ros-jazzy-gz-common-vendor	0.0.10-1noble.20261031.120939
+ros-jazzy-gz-dartsim-vendor	0.0.3-1noble.20260225.232143
+ros-jazzy-gz-fuel-tools-vendor	0.0.6-1noble.20261031.123122
+ros-jazzy-gz-gui-vendor	0.0.5-1noble.20261031.124008
+ros-jazzy-gz-math-vendor	0.0.11-1noble.20261025.231053
+ros-jazzy-gz-msgs-vendor	0.0.8-1noble.20261031.121010
+ros-jazzy-gz-ogre-next-vendor	0.0.5-1noble.20260225.232146
+ros-jazzy-gz-physics-vendor	0.0.10-1noble.20261031.122410
+ros-jazzy-gz-plugin-vendor	0.0.5-1noble.20261025.231105
+ros-jazzy-gz-rendering-vendor	0.0.8-1noble.20261031.121817
+ros-jazzy-gz-ros2-control	1.2.20-1noble.20261105.145510
+ros-jazzy-gz-sensors-vendor	0.0.7-1noble.20261031.124010
+ros-jazzy-gz-sim-vendor	0.0.13-1noble.20261031.125555
+ros-jazzy-gz-tools-vendor	0.0.8-1noble.20261025.230735
+ros-jazzy-gz-transport-vendor	0.0.9-1noble.20261031.122401
+ros-jazzy-gz-utils-vendor	0.0.5-1noble.20261025.230754
+ros-jazzy-hardware-interface	4.50.0-1noble.20261105.130006
+ros-jazzy-iceoryx-binding-c	2.0.6-1noble.20260225.140829
+ros-jazzy-iceoryx-hoofs	2.0.6-1noble.20260225.055330
+ros-jazzy-iceoryx-posh	2.0.6-1noble.20260225.135341
+ros-jazzy-iceoryx-utils	
+ros-jazzy-image-geometry	4.1.0-1noble.20261105.070217
+ros-jazzy-image-tools	0.33.11-1noble.20261105.093415
+ros-jazzy-image-transport	5.1.8-1noble.20261105.094051
+ros-jazzy-image-transport-plugins	4.0.7-1noble.20261105.120750
+ros-jazzy-imu-sensor-broadcaster	4.43.1-1noble.20261105.142803
+ros-jazzy-interactive-markers	2.5.5-1noble.20261105.105736
+ros-jazzy-intra-process-demo	0.33.11-1noble.20261105.090756
+ros-jazzy-irobot-create-common-bringup	3.0.4-1noble.20261105.170102
+ros-jazzy-irobot-create-control	3.0.4-1noble.20261105.165209
+ros-jazzy-irobot-create-description	3.0.4-1noble.20261105.165953
+ros-jazzy-irobot-create-gz-bringup	3.0.4-1noble.20261105.170341
+ros-jazzy-irobot-create-gz-plugins	3.0.4-1noble.20261105.170321
+ros-jazzy-irobot-create-gz-toolbox	3.0.4-1noble.20261105.105803
+ros-jazzy-irobot-create-msgs	3.0.0-2noble.20261105.055708
+ros-jazzy-irobot-create-nodes	3.0.4-1noble.20261105.153415
+ros-jazzy-irobot-create-toolbox	3.0.4-1noble.20261105.102723
+ros-jazzy-joint-limits	4.50.0-1noble.20261105.103758
+ros-jazzy-joint-state-broadcaster	4.43.1-1noble.20261105.142814
+ros-jazzy-joint-state-publisher	2.4.3-1noble.20261105.091206
+ros-jazzy-joint-trajectory-controller	4.43.1-1noble.20261105.142658
+ros-jazzy-joy	3.3.0-3noble.20261105.094108
+ros-jazzy-kdl-parser	2.11.0-3noble.20261031.123449
+ros-jazzy-keyboard-handler	0.3.2-1noble.20260225.235108
+ros-jazzy-kinematics-interface	1.7.2-2noble.20261105.102729
+ros-jazzy-laser-geometry	2.7.2-1noble.20261105.092219
+ros-jazzy-launch	3.4.13-1noble.20261025.200209
+ros-jazzy-launch-ros	0.26.13-1noble.20261105.085658
+ros-jazzy-launch-testing	3.4.13-1noble.20261025.202303
+ros-jazzy-launch-testing-ament-cmake	3.4.13-1noble.20261031.121005
+ros-jazzy-launch-testing-ros	0.26.13-1noble.20261105.101710
+ros-jazzy-launch-xml	3.4.13-1noble.20261025.201942
+ros-jazzy-launch-yaml	3.4.13-1noble.20261025.202007
+ros-jazzy-libcurl-vendor	3.4.4-1noble.20260225.235243
+ros-jazzy-liblz4-vendor	0.26.11-1noble.20260603.150356
+ros-jazzy-libstatistics-collector	1.7.4-1noble.20261105.084333
+ros-jazzy-libyaml-vendor	1.6.4-2noble.20260603.150356
+ros-jazzy-lifecycle	0.33.11-1noble.20261105.090304
+ros-jazzy-lifecycle-msgs	2.0.4-1noble.20261105.053320
+ros-jazzy-logging-demo	0.33.11-1noble.20261105.092348
+ros-jazzy-magnetometer-broadcaster	4.43.1-1noble.20261105.142821
+ros-jazzy-map-msgs	2.4.1-2noble.20261105.061819
+ros-jazzy-marine-acoustic-msgs	2.1.0-2noble.20261105.060320
+ros-jazzy-mcap-vendor	0.26.11-1noble.20260603.151024
+ros-jazzy-mecanum-drive-controller	4.43.1-1noble.20261105.140524
+ros-jazzy-message-filters	4.11.18-1noble.20261105.090818
+ros-jazzy-nav-2d-msgs	1.3.14-1noble.20261105.060810
+ros-jazzy-nav-2d-utils	1.3.14-1noble.20261105.140932
+ros-jazzy-nav-msgs	5.3.8-1noble.20261105.060954
+ros-jazzy-nav2-amcl	1.3.14-1noble.20261105.140844
+ros-jazzy-nav2-behavior-tree	1.3.14-1noble.20261109.020950
+ros-jazzy-nav2-behaviors	1.3.14-1noble.20261109.090519
+ros-jazzy-nav2-bringup	1.3.14-1noble.20261109.092855
+ros-jazzy-nav2-bt-navigator	1.3.14-1noble.20261109.090516
+ros-jazzy-nav2-collision-monitor	1.3.14-1noble.20261105.142218
+ros-jazzy-nav2-common	1.3.14-1noble.20261105.101726
+ros-jazzy-nav2-constrained-smoother	1.3.14-1noble.20261109.090535
+ros-jazzy-nav2-controller	1.3.14-1noble.20261109.090518
+ros-jazzy-nav2-core	1.3.14-1noble.20261109.090217
+ros-jazzy-nav2-costmap-2d	1.3.14-1noble.20261105.140901
+ros-jazzy-nav2-dwb-controller	1.3.14-1noble.20261109.092119
+ros-jazzy-nav2-graceful-controller	1.3.14-1noble.20261109.090533
+ros-jazzy-nav2-lifecycle-manager	1.3.14-1noble.20261105.140635
+ros-jazzy-nav2-map-server	1.3.14-1noble.20261105.140934
+ros-jazzy-nav2-minimal-tb3-sim	1.0.1-1noble.20261105.143350
+ros-jazzy-nav2-minimal-tb4-description	1.0.1-1noble.20261105.114929
+ros-jazzy-nav2-minimal-tb4-sim	1.0.1-1noble.20261105.143340
+ros-jazzy-nav2-mppi-controller	1.3.14-1noble.20261109.090517
+ros-jazzy-nav2-msgs	1.3.14-1noble.20261105.125517
+ros-jazzy-nav2-navfn-planner	1.3.14-1noble.20261109.090519
+ros-jazzy-nav2-planner	1.3.14-1noble.20261109.090519
+ros-jazzy-nav2-regulated-pure-pursuit-controller	1.3.14-1noble.20261109.090520
+ros-jazzy-nav2-rotation-shim-controller	1.3.14-1noble.20261109.091635
+ros-jazzy-nav2-route	1.3.14-1noble.20261109.090519
+ros-jazzy-nav2-rviz-plugins	1.3.14-1noble.20261109.091659
+ros-jazzy-nav2-simple-commander	1.3.14-1noble.20261105.135701
+ros-jazzy-nav2-smac-planner	1.3.14-1noble.20261109.090634
+ros-jazzy-nav2-smoother	1.3.14-1noble.20261109.090654
+ros-jazzy-nav2-theta-star-planner	1.3.14-1noble.20261109.090656
+ros-jazzy-nav2-util	1.3.14-1noble.20261105.140119
+ros-jazzy-nav2-velocity-smoother	1.3.14-1noble.20261105.142444
+ros-jazzy-nav2-voxel-grid	1.3.14-1noble.20261105.102752
+ros-jazzy-nav2-waypoint-follower	1.3.14-1noble.20261109.090703
+ros-jazzy-navigation2	1.3.14-1noble.20261109.092756
+ros-jazzy-omni-wheel-drive-controller	4.43.1-1noble.20261105.141349
+ros-jazzy-ompl	1.7.0-2noble.20260225.055751
+ros-jazzy-opennav-docking	1.3.14-1noble.20261109.091645
+ros-jazzy-opennav-docking-bt	1.3.14-1noble.20261109.090714
+ros-jazzy-opennav-docking-core	1.3.14-1noble.20261105.150107
+ros-jazzy-orocos-kdl-vendor	0.5.2-1noble.20260603.150813
+ros-jazzy-osrf-pycommon	2.1.7-1noble.20260225.055811
+ros-jazzy-pal-statistics	2.8.2-1noble.20261105.091426
+ros-jazzy-pal-statistics-msgs	2.8.2-1noble.20261105.054408
+ros-jazzy-parallel-gripper-controller	4.43.1-1noble.20261105.143416
+ros-jazzy-parameter-traits	0.7.7-1noble.20261105.103430
+ros-jazzy-pcl-conversions	2.6.5-1noble.20261105.091206
+ros-jazzy-pcl-msgs	1.0.0-9noble.20261105.061709
+ros-jazzy-pendulum-control	0.33.11-1noble.20261105.091401
+ros-jazzy-pendulum-msgs	0.33.11-1noble.20261105.053359
+ros-jazzy-pid-controller	4.43.1-1noble.20261105.140649
+ros-jazzy-pluginlib	5.4.6-1noble.20261031.122708
+ros-jazzy-point-cloud-transport	4.0.10-1noble.20261105.094227
+ros-jazzy-pose-broadcaster	4.43.1-1noble.20261105.141444
+ros-jazzy-position-controllers	4.43.1-1noble.20261105.145637
+ros-jazzy-pybind11-vendor	3.1.3-1noble.20260226.000033
+ros-jazzy-python-cmake-module	0.11.1-2noble.20260226.000327
+ros-jazzy-python-orocos-kdl-vendor	0.5.2-1noble.20260603.151028
+ros-jazzy-python-qt-binding	2.2.2-1noble.20260226.000339
+ros-jazzy-qt-dotgraph	2.7.6-1noble.20260330.190755
+ros-jazzy-qt-gui	2.7.6-1noble.20260519.011141
+ros-jazzy-qt-gui-cpp	2.7.6-1noble.20261031.123115
+ros-jazzy-qt-gui-py-common	2.7.6-1noble.20260519.011126
+ros-jazzy-quality-of-service-demo-cpp	0.33.11-1noble.20261105.092650
+ros-jazzy-quality-of-service-demo-py	0.33.11-1noble.20261105.091310
+ros-jazzy-range-sensor-broadcaster	4.43.1-1noble.20261105.142853
+ros-jazzy-rcl	9.2.11-1noble.20261105.083913
+ros-jazzy-rcl-action	9.2.11-1noble.20261105.084244
+ros-jazzy-rcl-interfaces	2.0.4-1noble.20261105.053447
+ros-jazzy-rcl-lifecycle	9.2.11-1noble.20261105.084252
+ros-jazzy-rcl-logging-interface	3.1.1-1noble.20261031.122133
+ros-jazzy-rcl-logging-spdlog	3.1.1-1noble.20261031.122410
+ros-jazzy-rcl-yaml-param-parser	9.2.11-1noble.20261104.170930
+ros-jazzy-rclcpp	28.1.23-1noble.20261105.084818
+ros-jazzy-rclcpp-action	28.1.23-1noble.20261105.102757
+ros-jazzy-rclcpp-components	28.1.23-1noble.20261105.091748
+ros-jazzy-rclcpp-lifecycle	28.1.23-1noble.20261105.085939
+ros-jazzy-rclpy	7.1.13-1noble.20261105.084753
+ros-jazzy-rcpputils	2.11.4-1noble.20261031.122131
+ros-jazzy-rcutils	6.7.7-1noble.20261031.121858
+ros-jazzy-realtime-tools	3.14.1-1noble.20261105.103417
+ros-jazzy-resource-retriever	3.4.4-1noble.20261031.121912
+ros-jazzy-rmw	7.3.4-1noble.20261104.092047
+ros-jazzy-rmw-connextdds	
+ros-jazzy-rmw-cyclonedds-cpp	2.2.4-1noble.20261105.063358
+ros-jazzy-rmw-dds-common	3.1.1-1noble.20261105.053553
+ros-jazzy-rmw-fastrtps-cpp	8.4.5-1noble.20261105.065411
+ros-jazzy-rmw-fastrtps-shared-cpp	8.4.5-1noble.20261105.063410
+ros-jazzy-rmw-implementation	2.15.7-1noble.20261105.083506
+ros-jazzy-rmw-implementation-cmake	7.3.4-1noble.20261031.121243
+ros-jazzy-robot-localization	3.8.4-1noble.20261105.105419
+ros-jazzy-robot-state-publisher	3.3.4-1noble.20261105.103958
+ros-jazzy-ros-base	0.11.0-1noble.20261105.164630
+ros-jazzy-ros-core	0.11.0-1noble.20261105.150350
+ros-jazzy-ros-environment	4.2.1-1noble.20260225.043405
+ros-jazzy-ros-gz	1.0.25-1noble.20261105.155008
+ros-jazzy-ros-gz-bridge	1.0.25-1noble.20261105.093704
+ros-jazzy-ros-gz-image	1.0.25-1noble.20261105.100212
+ros-jazzy-ros-gz-interfaces	1.0.25-1noble.20261105.060808
+ros-jazzy-ros-gz-sim	1.0.25-1noble.20261105.125630
+ros-jazzy-ros-gz-sim-demos	1.0.25-1noble.20261105.154053
+ros-jazzy-ros-workspace	1.0.3-7noble.20260224.191628
+ros-jazzy-ros2-control-cmake	0.4.0-1noble.20261025.230630
+ros-jazzy-ros2-controllers	4.43.1-1noble.20261105.164907
+ros-jazzy-ros2action	0.32.14-1noble.20261105.102221
+ros-jazzy-ros2bag	0.26.11-1noble.20261105.163929
+ros-jazzy-ros2cli	0.32.14-1noble.20261105.101733
+ros-jazzy-ros2cli-common-extensions	0.3.1-1noble.20261105.150105
+ros-jazzy-ros2component	0.32.14-1noble.20261105.125612
+ros-jazzy-ros2doctor	0.32.14-1noble.20261105.101947
+ros-jazzy-ros2interface	0.32.14-1noble.20261105.102042
+ros-jazzy-ros2launch	0.26.13-1noble.20261105.125738
+ros-jazzy-ros2lifecycle	0.32.14-1noble.20261105.102617
+ros-jazzy-ros2multicast	0.32.14-1noble.20261105.125423
+ros-jazzy-ros2node	0.32.14-1noble.20261105.102417
+ros-jazzy-ros2param	0.32.14-1noble.20261105.102627
+ros-jazzy-ros2pkg	0.32.14-1noble.20261105.125438
+ros-jazzy-ros2plugin	5.4.6-1noble.20261105.125802
+ros-jazzy-ros2run	0.32.14-1noble.20261105.125759
+ros-jazzy-ros2service	0.32.14-1noble.20261105.102404
+ros-jazzy-ros2topic	0.32.14-1noble.20261105.102241
+ros-jazzy-rosbag2	0.26.11-1noble.20261105.164454
+ros-jazzy-rosbag2-compression	0.26.11-1noble.20261105.125924
+ros-jazzy-rosbag2-compression-zstd	0.26.11-1noble.20261105.162045
+ros-jazzy-rosbag2-cpp	0.26.11-1noble.20261105.103444
+ros-jazzy-rosbag2-interfaces	0.26.11-1noble.20261105.053651
+ros-jazzy-rosbag2-py	0.26.11-1noble.20261105.145218
+ros-jazzy-rosbag2-storage	0.26.11-1noble.20261105.103038
+ros-jazzy-rosbag2-storage-default-plugins	0.26.11-1noble.20261105.162013
+ros-jazzy-rosbag2-storage-mcap	0.26.11-1noble.20261105.125916
+ros-jazzy-rosbag2-storage-sqlite3	0.26.11-1noble.20261105.125937
+ros-jazzy-rosbag2-transport	0.26.11-1noble.20261105.140846
+ros-jazzy-rosgraph-msgs	2.0.4-1noble.20261105.054006
+ros-jazzy-rosidl-adapter	4.6.10-1noble.20261103.144927
+ros-jazzy-rosidl-cli	4.6.10-1noble.20261103.144109
+ros-jazzy-rosidl-cmake	4.6.10-1noble.20261103.204039
+ros-jazzy-rosidl-core-generators	0.2.1-1noble.20261104.171153
+ros-jazzy-rosidl-core-runtime	0.2.1-1noble.20261104.171211
+ros-jazzy-rosidl-default-generators	1.6.1-1noble.20261105.052201
+ros-jazzy-rosidl-default-runtime	1.6.1-1noble.20261105.052217
+ros-jazzy-rosidl-dynamic-typesupport	0.1.2-3noble.20261104.091531
+ros-jazzy-rosidl-dynamic-typesupport-fastrtps	0.1.0-3noble.20261104.091828
+ros-jazzy-rosidl-generator-c	4.6.10-1noble.20261104.081142
+ros-jazzy-rosidl-generator-cpp	4.6.10-1noble.20261104.091921
+ros-jazzy-rosidl-generator-py	0.22.2-1noble.20261104.170349
+ros-jazzy-rosidl-generator-rs	0.5.0-1noble.20261104.092037
+ros-jazzy-rosidl-generator-type-description	4.6.10-1noble.20261103.162049
+ros-jazzy-rosidl-parser	4.6.10-1noble.20261103.145923
+ros-jazzy-rosidl-pycommon	4.6.10-1noble.20261103.161734
+ros-jazzy-rosidl-runtime-c	4.6.10-1noble.20261104.081319
+ros-jazzy-rosidl-runtime-cpp	4.6.10-1noble.20261104.091418
+ros-jazzy-rosidl-runtime-py	0.13.3-1noble.20261103.162053
+ros-jazzy-rosidl-typesupport-c	3.2.3-1noble.20261104.091547
+ros-jazzy-rosidl-typesupport-cpp	3.2.3-1noble.20261104.170227
+ros-jazzy-rosidl-typesupport-fastrtps-c	3.6.4-1noble.20261104.170915
+ros-jazzy-rosidl-typesupport-fastrtps-cpp	3.6.4-1noble.20261104.170319
+ros-jazzy-rosidl-typesupport-interface	4.6.10-1noble.20261104.080519
+ros-jazzy-rosidl-typesupport-introspection-c	4.6.10-1noble.20261104.091111
+ros-jazzy-rosidl-typesupport-introspection-cpp	4.6.10-1noble.20261104.092402
+ros-jazzy-rpyutils	0.4.2-1noble.20260225.142204
+ros-jazzy-rqt-action	2.2.1-1noble.20261105.151031
+ros-jazzy-rqt-bag	1.5.6-1noble.20261105.145912
+ros-jazzy-rqt-bag-plugins	1.5.6-1noble.20261105.164632
+ros-jazzy-rqt-common-plugins	1.2.0-4noble.20261105.164757
+ros-jazzy-rqt-console	2.2.2-1noble.20261105.140530
+ros-jazzy-rqt-graph	1.5.6-1noble.20261105.151049
+ros-jazzy-rqt-gui	1.6.4-1noble.20261105.101724
+ros-jazzy-rqt-gui-cpp	1.6.4-1noble.20261105.103039
+ros-jazzy-rqt-gui-py	1.6.4-1noble.20261105.125541
+ros-jazzy-rqt-image-view	1.3.0-2noble.20261105.103701
+ros-jazzy-rqt-msg	1.5.3-1noble.20261105.145319
+ros-jazzy-rqt-plot	1.4.5-1noble.20261105.141055
+ros-jazzy-rqt-publisher	1.7.3-1noble.20261105.145422
+ros-jazzy-rqt-py-common	1.6.4-1noble.20261105.101733
+ros-jazzy-rqt-py-console	1.2.3-1noble.20261105.145451
+ros-jazzy-rqt-reconfigure	1.6.4-1noble.20261105.145406
+ros-jazzy-rqt-robot-monitor	1.0.6-1noble.20261105.145438
+ros-jazzy-rqt-service-caller	1.2.2-1noble.20261105.152429
+ros-jazzy-rqt-shell	1.2.3-1noble.20261105.152407
+ros-jazzy-rqt-srv	1.2.3-1noble.20261105.151046
+ros-jazzy-rqt-topic	1.7.5-1noble.20261105.145229
+ros-jazzy-rsl	1.3.0-1noble.20261105.103048
+ros-jazzy-rttest	0.17.1-3noble.20260225.225641
+ros-jazzy-rviz-assimp-vendor	14.1.24-1noble.20260911.033744
+ros-jazzy-rviz-common	14.1.24-1noble.20261105.104010
+ros-jazzy-rviz-default-plugins	14.1.24-1noble.20261105.110836
+ros-jazzy-rviz-ogre-vendor	14.1.24-1noble.20260911.033743
+ros-jazzy-rviz-rendering	14.1.24-1noble.20261031.122134
+ros-jazzy-rviz2	14.1.24-1noble.20261105.153247
+ros-jazzy-sdformat-urdf	1.0.2-1noble.20261031.123456
+ros-jazzy-sdformat-vendor	0.0.14-1noble.20261031.120928
+ros-jazzy-sdl2-vendor	3.3.0-3noble.20260225.225708
+ros-jazzy-sensor-msgs	5.3.8-1noble.20261105.060814
+ros-jazzy-sensor-msgs-py	5.3.8-1noble.20261105.063444
+ros-jazzy-service-msgs	2.0.4-1noble.20261104.172346
+ros-jazzy-shape-msgs	5.3.8-1noble.20261105.060831
+ros-jazzy-simulation-interfaces	1.5.1-1noble.20261105.055737
+ros-jazzy-slam-toolbox	2.8.5-1noble.20261105.115130
+ros-jazzy-smclib	4.2.0-1noble.20261025.230251
+ros-jazzy-spdlog-vendor	1.6.2-1noble.20260603.150612
+ros-jazzy-sqlite3-vendor	0.26.11-1noble.20260603.150654
+ros-jazzy-sros2	0.13.6-1noble.20261105.102428
+ros-jazzy-sros2-cmake	0.13.6-1noble.20261105.125454
+ros-jazzy-state-interfaces-broadcaster	4.43.1-1noble.20261105.143555
+ros-jazzy-statistics-msgs	2.0.4-1noble.20261105.053737
+ros-jazzy-std-msgs	5.3.8-1noble.20261105.053803
+ros-jazzy-std-srvs	5.3.8-1noble.20261105.053807
+ros-jazzy-steering-controllers-library	4.43.1-1noble.20261105.140821
+ros-jazzy-stereo-msgs	5.3.8-1noble.20261105.061719
+ros-jazzy-tango-icons-vendor	0.3.1-1noble.20260225.230515
+ros-jazzy-tcb-span	1.3.2-1noble.20260618.160922
+ros-jazzy-teleop-twist-joy	2.6.5-1noble.20261105.115428
+ros-jazzy-teleop-twist-keyboard	2.4.1-1noble.20261105.090256
+ros-jazzy-tf2	0.36.23-1noble.20261105.065623
+ros-jazzy-tf2-bullet	0.36.23-1noble.20261105.105004
+ros-jazzy-tf2-eigen	0.36.23-1noble.20261105.104956
+ros-jazzy-tf2-eigen-kdl	0.36.23-1noble.20261105.083803
+ros-jazzy-tf2-geometry-msgs	0.36.23-1noble.20261105.105021
+ros-jazzy-tf2-kdl	0.36.23-1noble.20261105.105217
+ros-jazzy-tf2-msgs	0.36.23-1noble.20261105.060904
+ros-jazzy-tf2-py	0.36.23-1noble.20261105.091749
+ros-jazzy-tf2-ros	0.36.23-1noble.20261105.103321
+ros-jazzy-tf2-ros-py	0.36.23-1noble.20261105.092016
+ros-jazzy-tf2-sensor-msgs	0.36.23-1noble.20261105.104423
+ros-jazzy-tf2-tools	0.36.23-1noble.20261105.092155
+ros-jazzy-theora-image-transport	4.0.7-1noble.20261105.115751
+ros-jazzy-tinyxml2-vendor	0.9.2-1noble.20260225.230621
+ros-jazzy-tl-expected	1.3.2-1noble.20260618.160931
+ros-jazzy-tlsf	0.9.1-2noble.20261031.120940
+ros-jazzy-tlsf-cpp	0.17.1-3noble.20261105.091056
+ros-jazzy-topic-monitor	0.33.11-1noble.20261105.091249
+ros-jazzy-tracetools	8.2.6-1noble.20261031.121956
+ros-jazzy-trajectory-msgs	5.3.8-1noble.20261105.060952
+ros-jazzy-tricycle-controller	4.43.1-1noble.20261105.140831
+ros-jazzy-tricycle-steering-controller	4.43.1-1noble.20261105.141824
+ros-jazzy-turtlebot4-description	2.1.1-1noble.20261106.080855
+ros-jazzy-turtlebot4-desktop	2.0.1-1noble.20261106.082237
+ros-jazzy-turtlebot4-gz-bringup	2.0.2-1noble.20261110.082955
+ros-jazzy-turtlebot4-gz-gui-plugins	2.0.2-1noble.20261031.125603
+ros-jazzy-turtlebot4-gz-toolbox	2.0.2-1noble.20261105.103349
+ros-jazzy-turtlebot4-msgs	2.1.1-1noble.20261105.062450
+ros-jazzy-turtlebot4-navigation	2.1.1-1noble.20261109.093825
+ros-jazzy-turtlebot4-node	2.1.1-1noble.20261105.103330
+ros-jazzy-turtlebot4-simulator	2.0.2-1noble.20261110.084928
+ros-jazzy-turtlebot4-viz	2.0.1-1noble.20261106.081551
+ros-jazzy-turtlesim	1.8.4-1noble.20261105.103213
+ros-jazzy-type-description-interfaces	2.0.4-1noble.20261105.051836
+ros-jazzy-uncrustify-vendor	3.0.1-1noble.20260225.230730
+ros-jazzy-unique-identifier-msgs	2.5.1-1noble.20261104.171806
+ros-jazzy-urdf	2.10.1-2noble.20261031.123217
+ros-jazzy-urdf-parser-plugin	2.10.1-2noble.20261031.122018
+ros-jazzy-urdfdom	4.0.2-1noble.20260603.151654
+ros-jazzy-urdfdom-headers	1.1.3-1noble.20260603.150728
+ros-jazzy-velocity-controllers	4.43.1-1noble.20261105.145707
+ros-jazzy-vision-msgs	4.1.1-3noble.20261105.061031
+ros-jazzy-visualization-msgs	5.3.8-1noble.20261105.062110
+ros-jazzy-xacro	2.1.1-1noble.20261025.230251
+ros-jazzy-yaml-cpp-vendor	9.0.1-1noble.20260225.230938
+ros-jazzy-zstd-image-transport	4.0.7-1noble.20261105.115915
+ros-jazzy-zstd-vendor	0.26.11-1noble.20260603.150731

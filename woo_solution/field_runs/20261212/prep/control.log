@@ -1,0 +1,14 @@
+Starting >>> osp_tb4
+Starting >>> tb4_raised_snapshot
+Finished <<< osp_tb4 [1.41s]
+Starting >>> autopilot_package
+Finished <<< autopilot_package [1.47s]
+Finished <<< tb4_raised_snapshot [6.41s]
+
+Summary: 3 packages finished [6.50s]
+Added SSH alias 'tb4' (ubuntu@192.168.185.3) to ~/.ssh/config.
+workspace import OK
+Installed. With the LAN cable in: bash ~/tb4_demo/field.sh net, then ssh-copy-id tb4 once
+(robot password from the team), then bash ~/tb4_demo/field.sh link.
+..                                                                       [100%]
+2 passed in 0.25s

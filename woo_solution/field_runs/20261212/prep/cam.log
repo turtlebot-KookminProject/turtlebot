@@ -1,0 +1,9 @@
+{'pipeline_type': 'RGBD', 'rgbd_resolution': '1280x720', 'ir_enabled': False, 'i_laser_dot_brightness': 0}
+requested profile: /home/ubuntu/tb4_demo_wireless/oakd_mission_rgbd_720p.yaml
+requested IR dot: 0 mA
+{'unloaded': '/oakd', 'id': 1, 'success': True, 'error': ''}
+{'loaded': '/oakd', 'id': 2, 'success': True, 'error': '', 'profile': '/home/ubuntu/tb4_demo_wireless/oakd_mission_rgbd_720p.yaml'}
+Component loaded; verify live RGB-D frames before a mission.
+{'container': '/oakd_container', 'components': [(2, '/oakd')]}
+{'pipeline_type': 'RGBD', 'rgbd_resolution': '1280x720', 'ir_enabled': False, 'i_laser_dot_brightness': 0}
+IR dot: 0 mA

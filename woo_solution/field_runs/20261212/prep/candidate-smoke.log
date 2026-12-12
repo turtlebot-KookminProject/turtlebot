@@ -1,0 +1,44 @@
+/home/rnd/tb4_demo/prep/20261212/updated.qBiI
+live detector library /home/rnd/tb4_demo/demo/mac_aruco/libnano.so
+Nav2 snapshot plugin loaded
+20261128_125514 candidate_rejected_0.png []
+20261128_125514 candidate_rejected_1023.png [1023]
+20261128_125514 candidate_rejected_2.png [2]
+20261128_125514 candidate_rejected_7.png [7]
+20261128_125514 candidate_rejected_767.png []
+20261128_125514 detection_2.png [2]
+20261128_125514 detection_7.png [7]
+20261128_135916 candidate_rejected_0.png [0, 7]
+20261128_135916 candidate_rejected_1023.png []
+20261128_135916 candidate_rejected_2.png [2]
+20261128_135916 candidate_rejected_42.png [42]
+20261128_135916 candidate_rejected_7.png [7]
+20261128_135916 detection_2.png [2]
+20261128_135916 detection_42.png []
+candidate detection differs [[7, [19.941242218017578, 366.33306884765625, 112.43938446044922, 384.25897216796875, 100.5941162109375, 495.380126953125, -3.432133913040161, 486.497314453125]]] [[7, [19.941242218017578, 366.33306884765625, 112.43938446044922, 384.25897216796875, 100.5941162109375, 495.380126953125, 0.0, 486.497314453125]]]
+20261128_135916 detection_7.png [7]
+20261128_135916 motion_rgb_original_7.png [7]
+20261128_135916 motion_rgb_rejected_7.png [7]
+live frames checked 50 with markers 0
+   16 /home/rnd/tb4_demo/prep/20261212/updated.qBiI/pi_motion_trace.jsonl
+   12 /home/rnd/tb4_demo/prep/20261212/updated.qBiI/vm_telemetry.jsonl
+   28 total
+{"time": 1797045624.898649, "event": "start", "pi_file": "~/tb4_demo_wireless/sessions/motion_fd9a22a7117745d1898b20dba739d929.jsonl"}
+/home/rnd/tb4_demo/prep/20261212/updated.qBiI/create3_messages_1797045628150930090.log.gz:	 OK
+/home/rnd/tb4_demo/prep/20261212/updated.qBiI/create3_messages_1797045648929763055.log.gz:	 OK
+
+Files:             bag_0.mcap
+Bag size:          662.4 KiB
+Storage id:        mcap
+ROS Distro:        jazzy
+Duration:          19.338848474s
+Start:             Dec 12 2026 12:20:25.514007197 (1797045625.514007197)
+End:               Dec 12 2026 12:20:44.852855671 (1797045644.852855671)
+Messages:          1320
+Topic information: Topic: /battery_state | Type: sensor_msgs/msg/BatteryState | Count: 4 | Serialization Format: cdr
+                   Topic: /oakd/rgb/camera_info | Type: sensor_msgs/msg/CameraInfo | Count: 388 | Serialization Format: cdr
+                   Topic: /odom | Type: nav_msgs/msg/Odometry | Count: 350 | Serialization Format: cdr
+                   Topic: /scan | Type: sensor_msgs/msg/LaserScan | Count: 0 | Serialization Format: cdr
+                   Topic: /tf | Type: tf2_msgs/msg/TFMessage | Count: 578 | Serialization Format: cdr
+Service:           0
+Service information: 

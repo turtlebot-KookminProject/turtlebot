@@ -1,0 +1,111 @@
+{
+ "checks": {
+  "scan": {
+   "count": 37,
+   "rate_hz": 4.88,
+   "age_ms_median": -14.3,
+   "age_ms_p95": -13.7,
+   "ok": false
+  },
+  "odom": {
+   "count": 104,
+   "rate_hz": 13.58,
+   "age_ms_median": 22.0,
+   "age_ms_p95": 32.6,
+   "ok": true
+  },
+  "rgb": {
+   "count": 107,
+   "rate_hz": 13.74,
+   "age_ms_median": 69.3,
+   "age_ms_p95": 75.3,
+   "ok": true
+  },
+  "depth": {
+   "count": 102,
+   "rate_hz": 13.07,
+   "age_ms_median": 66.3,
+   "age_ms_p95": 72.3,
+   "ok": true
+  },
+  "info": {
+   "count": 108,
+   "rate_hz": 13.88,
+   "age_ms_median": 73.6,
+   "age_ms_p95": 81.6,
+   "ok": true
+  },
+  "rgbd_exact_pairs": {
+   "pairs": 101,
+   "with_info": 0,
+   "ok": true
+  },
+  "tf": {
+   "chain": {
+    "odom->base_link": true,
+    "base_link->rplidar_link": true,
+    "base_link->oakd_rgb_camera_optical_frame": true
+   },
+   "ok": true
+  },
+  "create3": {
+   "battery": 1.0,
+   "docked": false,
+   "wheels": true,
+   "ok": true
+  },
+  "reset_pose_service": {
+   "ok": true
+  },
+  "cmd_vel": {
+   "types": [
+    "geometry_msgs/msg/TwistStamped"
+   ],
+   "subscribers": 1,
+   "publishers": 0,
+   "ok": true
+  },
+  "no_leftovers": {
+   "clock_publishers": 0,
+   "map_publishers": 0,
+   "ok": true
+  }
+ },
+ "warnings": [
+  "scan"
+ ],
+ "meta": {
+  "depth": [
+   "oakd_rgb_camera_optical_frame",
+   640,
+   360,
+   "16UC1"
+  ],
+  "rgb": [
+   "oakd_rgb_camera_optical_frame",
+   1280,
+   720,
+   "jpeg"
+  ],
+  "info": [
+   "",
+   1280,
+   720,
+   [
+    1018.55,
+    639.6,
+    387.57
+   ]
+  ],
+  "wheels": true,
+  "battery": 1.0,
+  "docked": false,
+  "scan": [
+   "rplidar_link",
+   720
+  ]
+ },
+ "ready": false
+}
+
+NOT READY: scan

@@ -1,0 +1,479 @@
+.........EEEEEEEEEEEEEEEEEEE.....                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of OutlineTests.test_budget_freshness_and_actual_frontier_fallback _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_confirmed_marker_face_skipped_and_box_deprioritized _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_cost_mask_avoids_double_erosion_and_prioritizes_box_from_snapped_start _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_default_off_and_launch_routes_exact_pair_and_radius _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_deferred_queue_survives_ordinary_travel_stale_entries_are_inert _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_____ ERROR at setup of OutlineTests.test_distinct_xy_both_ends_and_ranges _____
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_dwell_distinct_fresh_exact_pairs_and_deadline _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_hard_tier_parity_real_safe_hops_and_height_filter _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_independent_optical_projection_and_unknown_corner _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_inspected_structures_and_low_score_confirmed_box_skipped _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_narrow_aisle_reachability_preserves_strict_endpoint_policy _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+______ ERROR at setup of OutlineTests.test_offline_run5_map_reachability _______
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_path_tier_clear_adjacent_departure_and_veto_conditions _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_path_tier_clear_allows_detour_around_raised_box_and_blocks_path_collision _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_physical_and_cost_and_policy_entire_path _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_reobserved_component_merging_into_wall_invalidates_choice _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_spatially_distinct_unjoined_components_in_rotated_map _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_start_local_snap_widened_and_near_obstacle_fallback _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+_ ERROR at setup of OutlineTests.test_tier_veto_generates_alternate_and_dispatch_rechecks _
+
+grid = <module 'test_outline_inspection' from '/home/rnd/tb4_demo/demo/test_outline_inspection.py'>
+robot = (2.4, 3.2), origin = (0.0, 0.0, 0.0), res = 0.05
+
+    def setup(grid=None, robot=(2.4,3.2), origin=(0.,0.,0.), res=.05):
+        node = SensorFixture()
+        if grid is None:
+            grid = np.zeros((150,225),np.int8)
+            grid[61:70,83:96] = 100
+        node.g,node.xy,node.origin,node.res = grid,np.asarray(robot),origin,res
+        node.tiers,node.raised = tiers()
+        node.started, node.limit, node.travel_speed = 0., 600., .3
+        node.scan_clearance = node.virtual_clearance = node.observe_until = 0.
+        node.events = []
+        node.t=100.
+        node.max_w=.7
+        node.rec,node.finished=None,False
+        origin_msg = NS(position=NS(x=0., y=0.), orientation=NS(x=0., y=0., z=0., w=1.))
+        node.map_msg = NS(header=header(node.t))
+>       node.sweep_cost = NS(header=header(node.t), data=grid.ravel().copy(), info=NS(origin=origin_msg))
+E       AttributeError: module 'test_outline_inspection' has no attribute 'ravel'
+
+test_outline_inspection.py:69: AttributeError
+=========================== short test summary info ============================
+ERROR test_outline_inspection.py::OutlineTests::test_budget_freshness_and_actual_frontier_fallback
+ERROR test_outline_inspection.py::OutlineTests::test_confirmed_marker_face_skipped_and_box_deprioritized
+ERROR test_outline_inspection.py::OutlineTests::test_cost_mask_avoids_double_erosion_and_prioritizes_box_from_snapped_start
+ERROR test_outline_inspection.py::OutlineTests::test_default_off_and_launch_routes_exact_pair_and_radius
+ERROR test_outline_inspection.py::OutlineTests::test_deferred_queue_survives_ordinary_travel_stale_entries_are_inert
+ERROR test_outline_inspection.py::OutlineTests::test_distinct_xy_both_ends_and_ranges
+ERROR test_outline_inspection.py::OutlineTests::test_dwell_distinct_fresh_exact_pairs_and_deadline
+ERROR test_outline_inspection.py::OutlineTests::test_hard_tier_parity_real_safe_hops_and_height_filter
+ERROR test_outline_inspection.py::OutlineTests::test_independent_optical_projection_and_unknown_corner
+ERROR test_outline_inspection.py::OutlineTests::test_inspected_structures_and_low_score_confirmed_box_skipped
+ERROR test_outline_inspection.py::OutlineTests::test_narrow_aisle_reachability_preserves_strict_endpoint_policy
+ERROR test_outline_inspection.py::OutlineTests::test_offline_run5_map_reachability
+ERROR test_outline_inspection.py::OutlineTests::test_path_tier_clear_adjacent_departure_and_veto_conditions
+ERROR test_outline_inspection.py::OutlineTests::test_path_tier_clear_allows_detour_around_raised_box_and_blocks_path_collision
+ERROR test_outline_inspection.py::OutlineTests::test_physical_and_cost_and_policy_entire_path
+ERROR test_outline_inspection.py::OutlineTests::test_reobserved_component_merging_into_wall_invalidates_choice
+ERROR test_outline_inspection.py::OutlineTests::test_spatially_distinct_unjoined_components_in_rotated_map
+ERROR test_outline_inspection.py::OutlineTests::test_start_local_snap_widened_and_near_obstacle_fallback
+ERROR test_outline_inspection.py::OutlineTests::test_tier_veto_generates_alternate_and_dispatch_rechecks
+14 passed, 19 errors in 1.21s

@@ -1,0 +1,31 @@
+Available 42 selected 28 missing set()
+updating apt;3.2.2ubuntu0.1;amd64;ubuntu-resolute-updates-main
+updating gcc-16-base;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating gir1.2-mutter-18;50.1-0ubuntu2.6;amd64;ubuntu-resolute-updates-main
+updating gnome-control-center;1:50.3-0ubuntu0.3;amd64;ubuntu-resolute-updates-main
+updating gnome-control-center-data;1:50.3-0ubuntu0.3;all;ubuntu-resolute-updates-main
+updating gnome-control-center-faces;1:50.3-0ubuntu0.3;all;ubuntu-resolute-updates-main
+updating gnome-session;50.1-0ubuntu0.2;all;ubuntu-resolute-updates-universe
+updating gnome-session-bin;50.1-0ubuntu0.2;amd64;ubuntu-resolute-updates-main
+updating gnome-session-common;50.1-0ubuntu0.2;all;ubuntu-resolute-updates-main
+updating libapt-pkg7.0;3.2.2ubuntu0.1;amd64;ubuntu-resolute-updates-main
+updating libasan8;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libatomic1;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libcc1-0;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libgcc-s1;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libgfortran5;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libgomp1;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libhwasan0;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libitm1;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating liblsan0;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libmutter-18-0;50.1-0ubuntu2.6;amd64;ubuntu-resolute-updates-main
+updating libquadmath0;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libstdc++6;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libtsan2;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating libubsan1;16-20260322-1ubuntu1.1;amd64;ubuntu-resolute-security-main
+updating mutter-common;50.1-0ubuntu2.6;all;ubuntu-resolute-updates-main
+updating mutter-common-bin;50.1-0ubuntu2.6;amd64;ubuntu-resolute-updates-main
+updating tailscale;1.106.5;amd64;local
+updating ubuntu-session;50.1-0ubuntu0.2;all;ubuntu-resolute-updates-main
+Applying
+155

@@ -1,0 +1,7 @@
+UNDOCK: the robot backs off the dock and turns around by itself
+Goal accepted with ID: 420d76f999ee4b20a98b2f9f566b9ad5
+
+Result:
+    is_docked: false
+
+Goal finished with status: SUCCEEDED
