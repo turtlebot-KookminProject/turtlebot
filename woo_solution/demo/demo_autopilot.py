@@ -1233,6 +1233,18 @@ class DemoAutopilot(Autopilot):
         self.recovery_start_blocked_min_m = float(self.declare_parameter("recovery_start_blocked_min_m", 0.30).value)
         if not math.isfinite(self.recovery_start_blocked_min_m) or not (0.20 <= self.recovery_start_blocked_min_m <= 1.20):
             raise ValueError("recovery_start_blocked_min_m must be finite and within 0.20-1.20")
+        # 2026-12-12 v3.2 bump quick escape (field runs 1128/1212: 9-42 s from a bump to normal driving). On a
+        # bump recovery (needs bumper_escape + recovery_escape_v3): turn in place away from every recorded
+        # contact, then drive forward bump_quick_drive_m at bump_quick_speed, then normal planning. No reverse:
+        # after each bump the Create 3 bump reflex backs off a few cm and re-arms its backup limit, which
+        # refused every later reverse command (odom 0) even under the backup_only lease. Off = identical.
+        self.bump_quick_escape = bool(self.declare_parameter("bump_quick_escape", False).value)
+        self.bump_quick_drive_m = float(self.declare_parameter("bump_quick_drive_m", 0.35).value)
+        if not math.isfinite(self.bump_quick_drive_m) or not (0.15 <= self.bump_quick_drive_m <= 0.50):
+            raise ValueError("bump_quick_drive_m must be finite and within 0.15-0.50")
+        self.bump_quick_speed = float(self.declare_parameter("bump_quick_speed", 0.12).value)
+        if not math.isfinite(self.bump_quick_speed) or not (0.05 <= self.bump_quick_speed <= 0.15):
+            raise ValueError("bump_quick_speed must be finite and within 0.05-0.15")
         # 2026-12-12 v3 (field telemetry 140012), both 0 = off (identical decisions):
         # approach_reseed_retarget_m: when the track of the marker being approached is reseeded by at least this
         #   distance, cancel that approach and clear its retry lock so the next tick re-approaches the new estimate.
@@ -4502,6 +4514,7 @@ class DemoAutopilot(Autopilot):
             front = None
         c, s_ = math.cos(contact_yaw), math.sin(contact_yaw)
         hit = (x + 0.22 * c, y + 0.22 * s_)
+        self._last_bump_hit = hit
         if escape:
             escape.update(pose)
             radius = escape.record(hit)
@@ -9730,6 +9743,57 @@ class DemoAutopilot(Autopilot):
                    x=pose[0], y=pose[1],
                    reverse_waypoints=len(wps), trail_m=round(self.trail.length(), 2), radial=self.guard_radial,
                    **({"escalated": escalated, "spot_fails": len(spot_fails)} if v3 else {}))
+        if why == "bump" and getattr(self, "bump_quick_escape", False):
+            self._begin_bump_quick(self.rec, pose, now)
+
+    # Contact cone for the bump quick escape: open_sector_escape_yaw drops headings within 0.55 rad of each
+    # avoid yaw, so these offsets exclude |heading - contact| < 1.65 rad (94.5 deg). Driving forward on any
+    # remaining heading moves the robot away from the contact point.
+    BUMP_QUICK_CONE = (-1.1, -0.55, 0.0, 0.55, 1.1)
+
+    def _begin_bump_quick(self, r, pose, now):
+        """v3.2: answer a bump with an in-place turn away from the contact plus a short forward drive.
+
+        Uses the existing open_sector phase (LiDAR + raised-point heading, fresh-front / radial / raised
+        checks while driving) with every recorded contact <= 0.45 m away excluded. Never reverses. Returns
+        False (and leaves the existing reverse/retrace recovery untouched) when it cannot start."""
+        escape = getattr(self, "bumper_escape", None)
+        radial = getattr(self, "guard_radial", None)
+        # BumperEscape merges hits < 0.20 m apart (one -60 + one -30 deg event become one disk), so the raw
+        # contact points of this recovery are kept as well.
+        raw = r.setdefault("quick_hits", []) if r is not None else []
+        last = getattr(self, "_last_bump_hit", None)
+        if last is not None and tuple(last) not in raw:
+            raw.append(tuple(last))
+        contacts = ([math.atan2(h[1] - pose[1], h[0] - pose[0]) for h in list(escape.hits) + raw
+                     if math.dist(h, pose[:2]) <= 0.45] if escape is not None else [])
+        reason = None
+        if r is None or escape is None or not getattr(self, "recovery_escape_v3", False):
+            reason = "needs_bumper_escape_v3"
+        elif not contacts:
+            reason = "no_contact"
+        elif radial is not None and radial < self._escape_min_radial(0.25):
+            reason = "tight"
+        else:
+            cones = [c + k for c in contacts for k in self.BUMP_QUICK_CONE]
+            r["avoid_yaws"] = [y for y in r.get("avoid_yaws", []) if y not in r.get("quick_cones", ())] + cones
+            r["quick_cones"] = cones
+            if not self._begin_open_sector(r, pose, now):
+                reason = "no_open_sector"
+        if reason is not None:
+            if r is not None and r.get("quick"):
+                r["quick"] = False
+            self.event("bump_quick_skipped", reason=reason, radial=radial, contacts=len(contacts))
+            return False
+        r["quick"] = True
+        r["quick_n"] = r.get("quick_n", 0) + 1
+        r["open_sector_tried"] = True
+        self.event("bump_quick_escape", n=r["quick_n"], turn_deg=round(math.degrees(
+                       math.remainder(r["escape_yaw"] - pose[2], 2.0 * math.pi)), 1),
+                   clear_m=round(r["escape_clear_m"], 2), radial=radial,
+                   contact_deg=[round(math.degrees(math.remainder(c - pose[2], 2.0 * math.pi)), 1)
+                                for c in contacts])
+        return True
 
     def _on_reverse_veto(self, stamp):
         # A queued stop from a previous recovery must not cancel this attempt.
@@ -9780,6 +9844,10 @@ class DemoAutopilot(Autopilot):
             if interrupt:
                 if interrupt == 'contact' and r['phase'] == 'reverse' and r.get('why') == 'bump' and now - r['t0'] < 0.5:
                     self.event('bumper_contact_debounce', sec=round(now - r['t0'], 3))
+                elif (interrupt == 'contact' and r.get('quick') and r['phase'] == 'open_sector'
+                        and r.get('quick_n', 0) < 3 and self._begin_bump_quick(r, pose, now)):
+                    # Same or a new contact while turning away / driving off: re-aim away from all contacts.
+                    pass
                 else:
                     if interrupt == 'path' and r.get('target_source') == 'trail':
                         r['prefer_reposition'] = True
@@ -9912,7 +9980,9 @@ class DemoAutopilot(Autopilot):
             sub = r.get("open_sub", "turn")
             guard_fresh = (time.monotonic() - getattr(self, "_guard_at", -math.inf)) <= 1.5
             bumped = bool(escape and self._bumper_pressed(now))
-            if bumped:
+            # Bump quick escape: an in-place turn of the round base cannot press further into the contact,
+            # so the still-pressed bumper of the contact being left does not end the turn.
+            if bumped and not (r.get("quick") and sub == "turn"):
                 self._send_recovery()
                 self._end_recovery("open_sector_bumped", pose, now)
                 return
@@ -9976,6 +10046,11 @@ class DemoAutopilot(Autopilot):
                         raised_ok = False
             drive_goal = (0.50 if (r["why"] == "start_blocked" or r.get("escalated")) else 0.35) if v3 else 0.35
             drive_timeout = (7.5 if drive_goal > 0.40 else 5.0) if v3 else 5.0
+            drive_v = 0.08
+            if r.get("quick"):
+                drive_goal = float(getattr(self, "bump_quick_drive_m", 0.35))
+                drive_v = float(getattr(self, "bump_quick_speed", 0.12))
+                drive_timeout = drive_goal / drive_v + 2.0
             if moved_d >= drive_goal or not (front_ok and radial_ok and raised_ok) or (now - r["drive_t"]) >= drive_timeout:
                 self._send_recovery()
                 self.event("recovery_open_sector", moved_m=round(moved_d, 2),
@@ -9986,7 +10061,7 @@ class DemoAutopilot(Autopilot):
                 else:
                     self._finish_open_sector_fail(r, pose, now, "open_sector_blocked")
                 return
-            self._send_recovery(0.08, 0.0)
+            self._send_recovery(drive_v, 0.0)
             return
         if r["phase"] == "escalated_reverse":
             moved_rev = math.dist(pose[:2], r["esc_rev_start"])
@@ -10164,7 +10239,8 @@ class DemoAutopilot(Autopilot):
                 spots.clear()
                 spots.extend(kept)
         self.event("recovery_end", outcome=outcome, moved_m=round(moved_total, 2),
-                   sec=round(now - r["t0"], 1), radial=self.guard_radial)
+                   sec=round(now - r["t0"], 1), radial=self.guard_radial,
+                   **({"quick": True} if r.get("quick") else {}))
 
     def finish(self, reason):
         self._nflb_arrival_pending = None

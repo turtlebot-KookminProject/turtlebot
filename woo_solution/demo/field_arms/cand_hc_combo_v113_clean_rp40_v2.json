@@ -280,7 +280,10 @@
     "marker_hint_cooldown_s": 15.0,
     "marker_hint_min_remaining_s": 40.0,
     "full_scan_closed_loop": true,
-    "full_scan_trim_deg": 0.0
+    "full_scan_trim_deg": 0.0,
+    "bump_quick_escape": true,
+    "bump_quick_drive_m": 0.35,
+    "bump_quick_speed": 0.12
   },
   "extra_env": {
     "TB4_NAV2_STACK": "smac_rpp",
@@ -355,7 +358,10 @@
     "marker_hint_cooldown_s": 15.0,
     "marker_hint_min_remaining_s": 40.0,
     "full_scan_closed_loop": true,
-    "full_scan_trim_deg": 0.0
+    "full_scan_trim_deg": 0.0,
+    "bump_quick_escape": true,
+    "bump_quick_drive_m": 0.35,
+    "bump_quick_speed": 0.12
   },
   "v2_extra_env": {
     "TB4_ROBOT_RADIUS": "0.22",
