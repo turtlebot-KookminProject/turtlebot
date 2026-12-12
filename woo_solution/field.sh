@@ -36,11 +36,14 @@ case "${1:-}" in
     # mapping as the sim runner). TB4_FIELD_ARM=field7: the 11/28 run-7 parameter values on this code
     # (demo/field_arm_field7.bash); the field-proven 11/28 code itself is commit 8365d91 (FIELD_TEST_20261212_ko.md).
     # TB4_FIELD_ARM=profile: improved_profile.bash alone (offline tests).
-    case "${TB4_FIELD_ARM:-clean_rp40}" in
+    # v2 tree (woo/field-v2-20261212): default clean_rp40_v2 = clean_rp40 + start escape + stall attribution
+    # (demo/field_arm_clean_rp40_v2.bash); TB4_FIELD_ARM=clean_rp40 runs the 12/12 arm unchanged on this code.
+    case "${TB4_FIELD_ARM:-clean_rp40_v2}" in
+      clean_rp40_v2) source ./field_arm_clean_rp40_v2.bash || exit 2 ;;
       clean_rp40) source ./field_arm_clean_rp40.bash || exit 2 ;;
       field7) source ./field_arm_field7.bash || exit 2 ;;
       profile) export TB4_FIELD_ARM_NAME=improved_profile_only ;;
-      *) echo "TB4_FIELD_ARM must be clean_rp40, field7 or profile" >&2; exit 2 ;;
+      *) echo "TB4_FIELD_ARM must be clean_rp40_v2, clean_rp40, field7 or profile" >&2; exit 2 ;;
     esac
     if [[ $1 == start && ( ${TB4_RESEARCH_PROFILE:-} == R720Outline || ${TB4_RESEARCH_PROFILE:-} == R720OutlineBounded || ${TB4_RESEARCH_PROFILE:-} == R720OpticalAlignment || ${TB4_RESEARCH_PROFILE:-} == R720OpticalShortLocal || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNear || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedRetry ) ]]; then
       echo "$TB4_RESEARCH_PROFILE requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
