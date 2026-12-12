@@ -1215,6 +1215,24 @@ class DemoAutopilot(Autopilot):
         self.recovery_start_blocked_min_m = float(self.declare_parameter("recovery_start_blocked_min_m", 0.30).value)
         if not math.isfinite(self.recovery_start_blocked_min_m) or not (0.20 <= self.recovery_start_blocked_min_m <= 1.20):
             raise ValueError("recovery_start_blocked_min_m must be finite and within 0.20-1.20")
+        # 2026-12-12 v2: the mission start / first departure is never held. Before the robot has moved
+        # start_escape_depart_m from its start pose: escape on the FIRST start block (no 2nd-abort wait,
+        # no start_blocked_suppressed / 6-unblock cooldown), allow the in-place turn and short back-out down
+        # to start_escape_turn_min_radial_m (round base, rear check unchanged), and shrink the Nav2 costmap
+        # robot_radius to start_escape_radius_m until departure, then restore start_escape_restore_radius_m.
+        self.start_escape_enabled = bool(self.declare_parameter("start_escape_enabled", False).value)
+        self.start_escape_radius_m = float(self.declare_parameter("start_escape_radius_m", 0.175).value)
+        self.start_escape_restore_radius_m = float(self.declare_parameter("start_escape_restore_radius_m", 0.245).value)
+        self.start_escape_depart_m = float(self.declare_parameter("start_escape_depart_m", 0.6).value)
+        self.start_escape_turn_min_radial_m = float(self.declare_parameter("start_escape_turn_min_radial_m", 0.20).value)
+        for _name in ("start_escape_radius_m", "start_escape_restore_radius_m", "start_escape_turn_min_radial_m"):
+            if not (0.15 <= getattr(self, _name) <= 0.40):
+                raise ValueError(f"{_name} must be within 0.15-0.40")
+        if not (0.2 <= self.start_escape_depart_m <= 3.0):
+            raise ValueError("start_escape_depart_m must be within 0.2-3.0")
+        # Logging only: a decision tick longer than 1 s writes `tick_profile` (total length + the measured
+        # planner stages that ran inside it), so the next field run attributes every executor_stall.
+        self.stall_attribution = bool(self.declare_parameter("stall_attribution", False).value)
         self.recovery_position_only_retrace = bool(self.declare_parameter("recovery_position_only_retrace", False).value)
         self.progress_strict_recede_m = max(0.0, float(self.declare_parameter("progress_strict_recede_m", 0.0).value))
         self.transit_allow_checked = bool(self.declare_parameter("transit_allow_checked", False).value)
@@ -5485,6 +5503,7 @@ class DemoAutopilot(Autopilot):
                 self._last_aborted_goal = (float(self.goal_xy[0]), float(self.goal_xy[1]), str(kind), float(self.now()))
             self.event("instant_abort", n=self.instant_aborts, x=self.goal_xy[0] if self.goal_xy else None,
                        y=self.goal_xy[1] if self.goal_xy else None)
+            self._start_escape_on_block("instant_abort")
         elif status == 4 or moved_now >= 0.1 or open_spot_plan_fail:
             self.instant_aborts = 0
             if status == 4 and self.goal_xy is not None and kind in ("explore", "coverage"):
@@ -5858,6 +5877,7 @@ class DemoAutopilot(Autopilot):
                 pass
         if kind == "scan" and status == 6 and not self.finished:
             self._save_scan_abort()
+            self._start_escape_on_block("scan_abort")
         if kind == "scan" and status == 6 and not cancelled and not ending_scan and not self.finished and self.rec is None:
             try:
                 here = np.asarray(self._pose()[:2], dtype=float)
@@ -8597,11 +8617,30 @@ class DemoAutopilot(Autopilot):
         self._tick_beat0 = getattr(self, "exec_beat", -1.0)
         self._tick_stall_logged = False
         self._in_tick = True
+        prof = bool(getattr(self, "stall_attribution", False))
+        if prof:
+            t_prof = time.perf_counter()
+            counts = {k: len(v) for k, v in getattr(self, "timings", {}).items()}
         try:
             self._tick_once()
         finally:
             self._in_tick = False
             self._tick_beat0 = None
+            if prof:
+                self._log_tick_profile(t_prof, counts)
+
+    def _log_tick_profile(self, t_start, counts_before):
+        total = time.perf_counter() - t_start
+        if total < 1.0 or getattr(self, "started", None) is None or getattr(self, "finished", False):
+            return
+        stages = {}
+        for name, vals in getattr(self, "timings", {}).items():
+            new = vals[counts_before.get(name, 0):]
+            if new:
+                stages[name] = round(sum(new), 1)
+        self.event("tick_profile", total_s=round(total, 3), stages_ms=stages,
+                   unmeasured_ms=round(total * 1000.0 - sum(stages.values()), 1),
+                   action=getattr(self, "action_kind", None))
 
     def _tick_once(self):
         if getattr(self, "_scan_abort_pose", None) is not None:
@@ -9173,6 +9212,76 @@ class DemoAutopilot(Autopilot):
         except (TypeError, ValueError):
             pass
 
+    # --- v2 start escape: the run always begins and always leaves its start ----------------------
+    def _start_escape_active(self):
+        """True while start_escape is on, the mission runs and the robot has not yet departed."""
+        return (bool(getattr(self, "start_escape_enabled", False))
+                and getattr(self, "started", None) is not None and not getattr(self, "finished", False)
+                and not getattr(self, "_start_departed", False))
+
+    def _start_escape_update(self, pose):
+        """Remember the start pose; mark departure once start_escape_depart_m away and restore the footprint."""
+        if not bool(getattr(self, "start_escape_enabled", False)) or getattr(self, "_start_departed", False):
+            return
+        start = getattr(self, "_start_escape_xy", None)
+        if start is None:
+            self._start_escape_xy = (float(pose[0]), float(pose[1]))
+            return
+        moved = math.dist(pose[:2], start)
+        if moved >= float(getattr(self, "start_escape_depart_m", 0.6)):
+            self._start_departed = True
+            if getattr(self, "_start_escape_footprint", False):
+                self._start_escape_footprint = False
+                self._set_costmap_radius(float(getattr(self, "start_escape_restore_radius_m", 0.245)))
+            self.event("start_departed", moved_m=round(moved, 2),
+                       footprint_restored=bool(getattr(self, "_start_escape_shrunk_once", False)))
+
+    def _start_escape_on_block(self, cause):
+        """A start block before departure: shrink the Nav2 footprint once (never wait, never refuse)."""
+        if not self._start_escape_active():
+            return False
+        if not getattr(self, "_start_escape_footprint", False):
+            self._start_escape_footprint = True
+            self._start_escape_shrunk_once = True
+            self._set_costmap_radius(float(getattr(self, "start_escape_radius_m", 0.175)))
+            self.event("start_escape_footprint", cause=cause,
+                       radius_m=float(getattr(self, "start_escape_radius_m", 0.175)),
+                       radial=getattr(self, "guard_radial", None))
+        return True
+
+    def _escape_min_radial(self, default):
+        """Radial clearance needed for the in-place turn / short back-out of a recovery."""
+        if self._start_escape_active():
+            return min(float(default), float(getattr(self, "start_escape_turn_min_radial_m", 0.20)))
+        return float(default)
+
+    def _set_costmap_radius(self, radius):
+        """Fire-and-forget robot_radius change on both Nav2 costmaps (dynamic parameter, Jazzy)."""
+        try:
+            from rcl_interfaces.msg import Parameter as RclParameter, ParameterType, ParameterValue
+            from rcl_interfaces.srv import SetParameters
+        except ImportError:
+            return
+        clients = getattr(self, "_costmap_param_clients", None)
+        if clients is None:
+            make = getattr(self, "create_client", None)
+            if not callable(make):
+                return
+            clients = self._costmap_param_clients = [
+                make(SetParameters, f"/{n}/{n}/set_parameters") for n in ("global_costmap", "local_costmap")]
+        req = SetParameters.Request()
+        req.parameters = [RclParameter(name="robot_radius", value=ParameterValue(
+            type=ParameterType.PARAMETER_DOUBLE, double_value=float(radius)))]
+        sent = 0
+        for c in clients:
+            try:
+                if c.service_is_ready():
+                    c.call_async(req)
+                    sent += 1
+            except Exception:  # noqa: BLE001 - never let a parameter call stop the mission
+                pass
+        self.event("costmap_radius_request", radius_m=float(radius), sent=sent)
+
     def _watch_dead_end(self):
         """Record breadcrumbs, detect a dead end; True while a recovery is running."""
         now = self.now()
@@ -9182,6 +9291,7 @@ class DemoAutopilot(Autopilot):
             self._reset_idle_evidence()
             return now < self.started + self.limit and (self.rec is not None or
                 getattr(self, '_unlocated_bump', None) is not None or getattr(self, '_bumper_cancel_hold', False))
+        self._start_escape_update(pose)
         escape = getattr(self, 'bumper_escape', None)
         if escape:
             escape.update(pose)
@@ -9216,10 +9326,14 @@ class DemoAutopilot(Autopilot):
                 self._watch_idle(pose, now)
         if self.rec is None and self.retrace_enabled:
             cooldown_ok = (now - getattr(self, "_last_start_blocked_time", -1e9)) >= 20.0
-            if ((self.unblocks < 6 and self.instant_aborts >= 2)
+            pre_depart = self._start_escape_active()
+            if ((pre_depart and self.instant_aborts >= 1)
+                    or (self.unblocks < 6 and self.instant_aborts >= 2)
                     or (self.unblocks >= 6 and self.instant_aborts >= 3 and cooldown_ok)):
                 self.instant_aborts = 0
-                if getattr(self, "recovery_escape_v3", False):
+                if pre_depart:
+                    self._start_escape_on_block("start_blocked")
+                if getattr(self, "recovery_escape_v3", False) and not pre_depart:
                     spot_fails = self._recent_spot_fails(pose, now)
                     if len(spot_fails) >= 3 and (now - max(s[2] for s in spot_fails)) < 90.0:
                         self._add_recovery_block(pose[:2], "start_blocked_exhausted", 1.8)
@@ -9361,7 +9475,7 @@ class DemoAutopilot(Autopilot):
         guard_rear = getattr(self, "guard_rear", None)
         rear_ok = (guard_fresh and isinstance(guard_rear, (int, float))
                    and math.isfinite(guard_rear) and guard_rear >= 0.30)
-        radial_ok = self.guard_radial is None or self.guard_radial >= 0.26
+        radial_ok = self.guard_radial is None or self.guard_radial >= self._escape_min_radial(0.26)
         if not (rear_ok and radial_ok):
             return False
         r["escalated_rev_tried"] = True
@@ -9643,7 +9757,7 @@ class DemoAutopilot(Autopilot):
                 return
             if sub == "turn":
                 err = math.remainder(r["escape_yaw"] - pose[2], 2.0 * math.pi)
-                if self.guard_radial is not None and self.guard_radial < 0.25:
+                if self.guard_radial is not None and self.guard_radial < self._escape_min_radial(0.25):
                     self._send_recovery()
                     self._end_recovery("open_sector_tight", pose, now)
                     return
