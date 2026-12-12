@@ -264,7 +264,7 @@
     "approach_reseed_retarget_m": 1.0,
     "instant_abort_tight_radial_m": 0.0,
     "nflb_tiny_hop_skip_m": 1.2,
-    "marker_hints": true,
+    "marker_hints": false,
     "marker_hint_min_px": 12.0,
     "marker_hint_deny_ids": [
       0,
@@ -342,7 +342,7 @@
     "approach_reseed_retarget_m": 1.0,
     "instant_abort_tight_radial_m": 0.0,
     "nflb_tiny_hop_skip_m": 1.2,
-    "marker_hints": true,
+    "marker_hints": false,
     "marker_hint_min_px": 12.0,
     "marker_hint_deny_ids": [
       0,
