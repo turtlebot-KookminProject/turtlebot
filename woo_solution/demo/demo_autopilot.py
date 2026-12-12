@@ -1226,6 +1226,14 @@ class DemoAutopilot(Autopilot):
         self.instant_abort_tight_radial_m = float(self.declare_parameter("instant_abort_tight_radial_m", 0.0).value)
         if not math.isfinite(self.instant_abort_tight_radial_m) or not (0.0 <= self.instant_abort_tight_radial_m <= 0.60):
             raise ValueError("instant_abort_tight_radial_m must be finite and within 0.0-0.60")
+        # 2026-12-12 v4 (field runs 125233 / 142404 / 143343), 0 = off (identical decisions):
+        # nflb_tiny_hop_skip_m: an NFLB look-back stop that covers a single patch and lies closer than this to the
+        #   robot is marked done without driving there (nflb_tiny_hop_skip event) and the next tour stop is used,
+        #   unless it is the last stop of the tour or a weak-seen verify stop. Five such 0.4-1.0 m hops today
+        #   cost 4.8-11.3 s each and none revealed a marker.
+        self.nflb_tiny_hop_skip_m = float(self.declare_parameter("nflb_tiny_hop_skip_m", 0.0).value)
+        if not math.isfinite(self.nflb_tiny_hop_skip_m) or not (0.0 <= self.nflb_tiny_hop_skip_m <= 2.0):
+            raise ValueError("nflb_tiny_hop_skip_m must be finite and within 0.0-2.0")
         # 2026-12-12 v2: the mission start / first departure is never held. Before the robot has moved
         # start_escape_depart_m from its start pose: escape on the FIRST start block (no 2nd-abort wait,
         # no start_blocked_suppressed / 6-unblock cooldown), allow the in-place turn and short back-out down
@@ -2394,6 +2402,10 @@ class DemoAutopilot(Autopilot):
                     except TypeError:
                         nflb_pose = consume_fn(robot, self.now())
             if nflb_pose is None:
+                nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
+            tiny_skips = 0
+            while nflb_pose is not None and tiny_skips < 3 and self._nflb_skip_tiny_hop(nflb_pose, robot):
+                tiny_skips += 1
                 nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
             if nflb_pose is not None:
                 self._nflb_choice = nflb_pose
@@ -7559,6 +7571,35 @@ class DemoAutopilot(Autopilot):
                 still_window_s=round(still_s, 3),
             )
             self._finish_nflb_direct_turn(observed=False, timed_out=bool(st.get("timed_out", False)), still_s=still_s)
+
+    def _nflb_skip_tiny_hop(self, pose, robot) -> bool:
+        """v4: True when `pose` (the NFLB tour head) is a single-patch stop closer than nflb_tiny_hop_skip_m.
+
+        The stop is marked done in the planner (the same `mark_pose_completed` a finished stop gets, so its
+        patch stays in the unseen universe for later re-plans) and the caller picks the next stop. Never the
+        last stop of the tour, never a weak-seen verify stop; 0 = off."""
+        lim = float(getattr(self, "nflb_tiny_hop_skip_m", 0.0) or 0.0)
+        mgr = getattr(self, "_nflb", None)
+        if not lim > 0.0 or pose is None or mgr is None:
+            return False
+        if int(getattr(pose, "patch_count", 0)) > 1 or bool(getattr(pose, "is_verify", False)):
+            return False
+        tour = list(getattr(mgr, "tour", None) or ())
+        if len(tour) < 2 or math.hypot(tour[0].xy[0] - pose.xy[0], tour[0].xy[1] - pose.xy[1]) > 0.15:
+            return False
+        try:
+            hop = math.hypot(float(pose.xy[0]) - float(robot[0]), float(pose.xy[1]) - float(robot[1]))
+        except (TypeError, ValueError, IndexError):
+            return False
+        if not hop < lim:
+            return False
+        mgr.mark_pose_completed(pose)
+        if len(getattr(mgr, "tour", None) or ()) >= len(tour):
+            return False
+        self.event("nflb_tiny_hop_skip", x=round(float(pose.xy[0]), 2), y=round(float(pose.xy[1]), 2),
+                   patches=int(getattr(pose, "patch_count", 0)), tier=int(getattr(pose, "tier", 0)),
+                   hop_m=round(hop, 2), limit_m=round(lim, 2), tour_left=len(mgr.tour))
+        return True
 
     def _nflb_should_trigger(self, has_frontiers: bool) -> bool:
         """Trigger NFLB tail sweep when frontiers are exhausted, (confirmed >= 2 & elapsed >= nflb_after_s), or optional A300 backstop."""
