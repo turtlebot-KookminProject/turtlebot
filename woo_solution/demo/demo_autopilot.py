@@ -8423,14 +8423,32 @@ class DemoAutopilot(Autopilot):
         self.track_reseeds += 1
         self.event("track_reseeded", id=int(mid), moved_m=round(float(np.linalg.norm(new - old)), 2),
                    x=float(new[0]), y=float(new[1]), views=len(cluster))
+        self._maybe_retarget_approach(mid, float(np.linalg.norm(new - old)))
+        return True
+
+    def _maybe_retarget_approach(self, mid, moved):
+        """v3: the marker being approached was reseeded far away -> cancel that approach once per ID and clear
+        its retry lock so the next tick can approach the new estimate. Off when approach_reseed_retarget_m is 0.
+        The active approach ID is _inspection_id (set for every native approach; targeting is only set when
+        marker_reacquire is on)."""
         thr = float(getattr(self, "approach_reseed_retarget_m", 0.0) or 0.0)
-        moved = float(np.linalg.norm(new - old))
-        if (thr > 0.0 and moved >= thr and getattr(self, "action_kind", None) == "approach"
-                and getattr(self, "targeting", None) == mid
-                and (getattr(self, "goal", None) or getattr(self, "pending", None))):
-            self.attempts.pop(mid, None)
-            self.event("approach_retarget", id=int(mid), moved_m=round(moved, 2), threshold_m=thr)
-            self.cancel()
+        if thr <= 0.0 or moved < thr or getattr(self, "action_kind", None) != "approach":
+            return False
+        active = getattr(self, "_inspection_id", None)
+        if active is None:
+            active = getattr(self, "targeting", None)
+        if active is None or int(active) != int(mid):
+            return False
+        if not (getattr(self, "goal", None) or getattr(self, "pending", None)):
+            return False
+        done = self.__dict__.setdefault("_retargeted_ids", set())
+        if int(mid) in done:
+            self.event("approach_retarget_skipped", id=int(mid), moved_m=round(moved, 2), reason="already_retargeted")
+            return False
+        done.add(int(mid))
+        self.attempts.pop(mid, None)
+        self.event("approach_retarget", id=int(mid), moved_m=round(moved, 2), threshold_m=thr)
+        self.cancel()
         return True
 
     def _exposure_observation(self, marker, tf_msg, fallback, odom_xyz):

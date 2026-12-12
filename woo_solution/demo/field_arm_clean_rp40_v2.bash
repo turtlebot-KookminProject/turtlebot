@@ -16,9 +16,9 @@ if [[ ${TB4_ROBOT_RADIUS-} != 0.245 ]]; then
   echo "field arm clean_rp40_v2: start_escape_restore_radius_m 0.245 must equal TB4_ROBOT_RADIUS (got ${TB4_ROBOT_RADIUS-})" >&2
   return 2
 fi
-TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.245,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.35}'
+TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.245,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.0}'
 TB4_AUTOPILOT_PARAMS="$(OVR="$TB4_FIELD_ARM_V2_OVERRIDES" python3 -c 'import json,os; p=json.loads(os.environ["TB4_AUTOPILOT_PARAMS"]); p.update(json.loads(os.environ["OVR"])); print(json.dumps(p))')" || return 2
 export TB4_AUTOPILOT_PARAMS
 unset TB4_FIELD_ARM_V2_OVERRIDES
 export TB4_FIELD_ARM_NAME=cand_hc_combo_v113_clean_rp40_v2
-printf 'field arm: %s (clean_rp40 + stall attribution + v3 reseed retarget + tight instant-abort retrace; start escape off)\n' "$TB4_FIELD_ARM_NAME" >&2
+printf 'field arm: %s (clean_rp40 + stall attribution + v3 reseed retarget ; tight instant-abort retrace and start escape off)\n' "$TB4_FIELD_ARM_NAME" >&2

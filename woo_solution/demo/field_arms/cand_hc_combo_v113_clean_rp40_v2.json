@@ -262,7 +262,7 @@
     "start_escape_turn_min_radial_m": 0.2,
     "stall_attribution": true,
     "approach_reseed_retarget_m": 1.0,
-    "instant_abort_tight_radial_m": 0.35
+    "instant_abort_tight_radial_m": 0.0
   },
   "extra_env": {
     "TB4_NAV2_STACK": "smac_rpp",
@@ -319,6 +319,6 @@
     "start_escape_turn_min_radial_m": 0.2,
     "stall_attribution": true,
     "approach_reseed_retarget_m": 1.0,
-    "instant_abort_tight_radial_m": 0.35
+    "instant_abort_tight_radial_m": 0.0
   }
 }
