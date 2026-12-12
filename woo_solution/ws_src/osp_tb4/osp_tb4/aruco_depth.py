@@ -98,6 +98,11 @@ class ArucoDepth(Node):
             self.weak_cue_message = Vector3Stamped
             self.weak_cue_pub = self.create_publisher(Vector3Stamped, '/aruco/weak_visual_cue', 1)
             self.last_cue_probe = -float('inf')
+        # v3.2 (default off): gate-rejected decodes go out as hints on their own topic, never as observations.
+        self.hint_pub = None
+        if self.declare_parameter('marker_hints', False).value:
+            self.hint_pub = self.create_publisher(MarkerArray, '/aruco/marker_hints', 10)
+            self.hint_min_px = float(self.declare_parameter('marker_hint_min_px', 8.0).value)
         self.debug = self.create_publisher(Image, '/aruco/debug_image', 2)
         self.monitoring_start = time.monotonic()
         self.create_subscription(CameraInfo, '/oakd/rgb/camera_info', self.info, qos_profile_sensor_data)
@@ -203,6 +208,32 @@ class ArucoDepth(Node):
                 msg.header = header
                 msg.vector.x, msg.vector.y, msg.vector.z = map(float, ray)
                 self.weak_cue_pub.publish(msg)
+
+    @staticmethod
+    def hint_marker(c, mid, k, t, q, header_stamp, reason, point_optical=None):
+        """A gate-rejected decode as a hint: odom camera origin + odom ray (+ depth point if valid).
+
+        Published only on /aruco/marker_hints (ns 'aruco_hint'); it never reaches /aruco/observations."""
+        quad = np.asarray(c, float).reshape(4, 2)
+        edges = np.linalg.norm(quad - np.roll(quad, -1, axis=0), axis=1)
+        u, v = quad.mean(axis=0)
+        ray = np.array([(u - k[0, 2]) / k[0, 0], (v - k[1, 2]) / k[1, 1], 1.])
+        ray /= np.linalg.norm(ray)
+        quat = [q.x, q.y, q.z, q.w]
+        ray_odom = transform_point(ray, [0., 0., 0.], quat)
+        meta = dict(size_px=float(edges.max()), min_edge_px=float(edges.min()), ray_odom=ray_odom.tolist(),
+                    camera_odom=[float(t.x), float(t.y), float(t.z)], reason=reason, point_odom=None)
+        if point_optical is not None and .2 < float(point_optical[2]) < 10.:
+            meta['point_odom'] = transform_point(point_optical, [t.x, t.y, t.z], quat).tolist()
+        m = Marker()
+        m.header.frame_id, m.header.stamp = 'odom', header_stamp
+        m.ns, m.id, m.type, m.action = 'aruco_hint', int(mid), Marker.ARROW, Marker.ADD
+        m.pose.position.x, m.pose.position.y, m.pose.position.z = float(t.x), float(t.y), float(t.z)
+        m.pose.orientation.w = 1.
+        m.scale.x, m.scale.y, m.scale.z = .5, .03, .03
+        m.color.b, m.color.a = 1., .6
+        m.text = json.dumps(meta)
+        return m, meta['size_px']
 
     def _clock_now_seconds(self):
         try:
@@ -316,6 +347,19 @@ class ArucoDepth(Node):
                 self._metric_inc('tf_failed')
                 return
         optical_up=transform_point([0.,0.,1.],[0.,0.,0.],[-q.x,-q.y,-q.z,q.w])
+        hint_pub = getattr(self, 'hint_pub', None)
+
+        def hint(c, mid, reason):
+            # Every rejected decode (not only the first per ID); filtering/consistency live in the autopilot.
+            try:
+                pt = project_depth(c * scale, depth, dk)
+                m, px = self.hint_marker(c, mid, self.k, t, q, header.stamp, reason, pt)
+            except (ValueError, IndexError, cv2.error):
+                return
+            if px >= self.hint_min_px:
+                hint_pub.publish(MarkerArray(markers=[m]))
+                self._metric_inc('hints_published')
+
         def validate(corners, ids, gray, rejected_ids, reject_prefix):
             out = MarkerArray()
             qualified_quads = [] if self.weak_cue_pub is not None else None
@@ -325,6 +369,8 @@ class ArucoDepth(Node):
                 geometry = marker_geometry(c,depth,dk,scale)
                 quiet_sides=quiet_zone_sides(c,gray)
                 if not (geometry is not None and square_marker_candidate(c, depth, dk, optical_up, geometry) and quiet_sides>=2):
+                    if hint_pub is not None:
+                        hint(c, mid, 'gate')
                     if int(mid) not in rejected_ids:
                         rejected_ids.add(int(mid))
                         name=self.output_dir/f'{reject_prefix}_{mid}'
@@ -348,6 +394,8 @@ class ArucoDepth(Node):
                     c * scale, depth, dk, surface_normal=surface_normal if ippe_used else None
                 )
                 if p is None:
+                    if hint_pub is not None:
+                        hint(c, mid, 'depth_lift')
                     continue
                 xyz = transform_point(p, [t.x, t.y, t.z], [q.x, q.y, q.z, q.w])
                 phone = bool(self.phone_gate and quiet_sides==2 and 0<geometry['size_m']<=.08 and phone_bezel(c,gray))

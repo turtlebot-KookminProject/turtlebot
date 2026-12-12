@@ -485,6 +485,24 @@ class DemoAutopilot(Autopilot):
             self.weak_holder = WeakCueHolder(self)
             self._transit_stamp = None
             self._transit_still = False
+        # v3.2 (default off): gate-rejected decodes as one 'go look there' goal per ID; never a confirmation.
+        self.marker_hints = None
+        if self.declare_parameter('marker_hints', False).value:
+            from marker_hints import MarkerHintHolder, ROW_UNIFORM_IDS
+            p = lambda name, default: self.declare_parameter(name, default).value
+            self.marker_hints = MarkerHintHolder(
+                self, min_px=float(p('marker_hint_min_px', 12.0)),
+                deny_ids=[int(i) for i in p('marker_hint_deny_ids', list(ROW_UNIFORM_IDS))],
+                min_sightings=int(p('marker_hint_min_sightings', 2)),
+                window_s=float(p('marker_hint_window_s', 30.0)),
+                bearing_tol_deg=float(p('marker_hint_bearing_tol_deg', 6.0)),
+                ttl_s=float(p('marker_hint_ttl_s', 20.0)),
+                standoff_m=float(p('marker_hint_standoff_m', 1.8)),
+                max_range_m=float(p('marker_hint_max_range_m', 8.0)),
+                goal_cap_s=float(p('marker_hint_goal_cap_s', 45.0)),
+                max_goals=int(p('marker_hint_max_goals', 4)),
+                cooldown_s=float(p('marker_hint_cooldown_s', 15.0)),
+                min_remaining_s=float(p('marker_hint_min_remaining_s', 40.0)))
         self.abeam_glance = bool(self.declare_parameter('abeam_glance', False).value)
         self.face_coverage = bool(self.declare_parameter('face_coverage', False).value)
         self.surface_route = None
@@ -5640,6 +5658,8 @@ class DemoAutopilot(Autopilot):
             transit.result(self, kind, status, cancelled)
         if getattr(self, 'weak_holder', None) is not None:
             self.weak_holder.result(kind, status, cancelled)
+        if getattr(self, 'marker_hints', None) is not None:
+            self.marker_hints.result(kind, status, cancelled)
         memory = getattr(self, 'visits', None)
         if memory is not None and kind in ('scan', 'arrival_face') and status == 4 and not cancelled:
             try:
@@ -8851,6 +8871,9 @@ class DemoAutopilot(Autopilot):
         holder = getattr(self, 'weak_holder', None)
         if holder is not None and holder.active and holder.tick(self.now()):
             return
+        hints = getattr(self, 'marker_hints', None)
+        if hints is not None and self.started is not None and not self.finished and hints.tick(self.now()):
+            return
         if transit is not None and transit.look and transit.tick(self, self.now()):
             return
         if self.abeam_glance and self.started is not None and not self.finished:
@@ -9597,6 +9620,8 @@ class DemoAutopilot(Autopilot):
             self.transit.finish(self, self.now(), 'recovery')
         if getattr(self, 'weak_holder', None) is not None:
             self.weak_holder.finish(self.now(), 'recovery')
+        if getattr(self, 'marker_hints', None) is not None:
+            self.marker_hints.finish(self.now(), 'recovery')
         self._end_furniture_dwell("recovery")
         self._end_perimeter_dwell(now, "recovery")
         self.sweep_queue.clear()
@@ -10101,6 +10126,8 @@ class DemoAutopilot(Autopilot):
             self.transit.finish(self, self.now(), 'mission_end')
         if getattr(self, 'weak_holder', None) is not None:
             self.weak_holder.finish(self.now(), 'mission_end')
+        if getattr(self, 'marker_hints', None) is not None:
+            self.marker_hints.finish(self.now(), 'mission_end')
         if not self.finished:
             if self.perimeter is not None:
                 self._start_perimeter()

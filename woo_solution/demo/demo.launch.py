@@ -68,6 +68,7 @@ def setup(context):
     handoff = bool_param("recovery_swept_handoff")
     clutter_navigation = bool_param("clutter_navigation", pop=True)
     weak_visual_cue = bool_param("weak_visual_cue")
+    marker_hints = bool_param("marker_hints")
     corner = bool_param("box_corner_probe")
     outline = bool_param("outline_inspection")
     # Studio goals still pass the registered room mask, and Nav2 uses the glass-wall scan.
@@ -165,6 +166,7 @@ def setup(context):
     detector_params = {"use_sim_time": False, "output_dir": out,
                        "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
                        "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
+                       "marker_hints": marker_hints,
                        "rgb_compressed": transport == "rgbjpeg"}
     if aruco_tf_timeout is not None:
         detector_params["tf_lookup_timeout_s"] = float(aruco_tf_timeout)
