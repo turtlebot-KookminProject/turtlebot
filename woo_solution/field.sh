@@ -32,6 +32,16 @@ case "${1:-}" in
   start|start-real)
     export TB4_RESEARCH_PROFILE="${TB4_RESEARCH_PROFILE-R720ShortLocalNearPublishedGuard}"
     source ./improved_profile.bash
+    # 2026-12-12 field arm. Default: hill-climb arm cand_hc_combo_v113_clean_rp40 (demo/field_arm_clean_rp40.bash, same
+    # mapping as the sim runner). TB4_FIELD_ARM=field7: the 11/28 run-7 parameter values on this code
+    # (demo/field_arm_field7.bash); the field-proven 11/28 code itself is commit 8365d91 (FIELD_TEST_20261212_ko.md).
+    # TB4_FIELD_ARM=profile: improved_profile.bash alone (offline tests).
+    case "${TB4_FIELD_ARM:-clean_rp40}" in
+      clean_rp40) source ./field_arm_clean_rp40.bash || exit 2 ;;
+      field7) source ./field_arm_field7.bash || exit 2 ;;
+      profile) export TB4_FIELD_ARM_NAME=improved_profile_only ;;
+      *) echo "TB4_FIELD_ARM must be clean_rp40, field7 or profile" >&2; exit 2 ;;
+    esac
     if [[ $1 == start && ( ${TB4_RESEARCH_PROFILE:-} == R720Outline || ${TB4_RESEARCH_PROFILE:-} == R720OutlineBounded || ${TB4_RESEARCH_PROFILE:-} == R720OpticalAlignment || ${TB4_RESEARCH_PROFILE:-} == R720OpticalShortLocal || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNear || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedRetry ) ]]; then
       echo "$TB4_RESEARCH_PROFILE requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
       exit 2

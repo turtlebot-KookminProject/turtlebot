@@ -54,6 +54,78 @@ class Trail:
         pts = list(self.points)
         return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
 
+    def prune_back(self, count):
+        """Drop up to `count` newest breadcrumbs (e.g., dead-end tip already reversed out of)."""
+        n = max(0, int(count))
+        removed = 0
+        while removed < n and len(self.points) > 1:
+            self.points.pop()
+            removed += 1
+        return removed
+
+
+def open_sector_escape_yaw(ranges, angle_min, angle_increment, range_min, range_max,
+                           tx=0.0, ty=0.0, sensor_yaw=0.0,
+                           corridor_half_w=0.28, min_clear_m=0.50, bins=36,
+                           extra_pts=(), avoid_yaws=(), avoid_rad=0.55,
+                           center_corridor=False):
+    """Find the clearest escape heading (rad, base_link frame) using raw LiDAR (+ optional raised points).
+
+    Returns (best_yaw_rad, swept_clearance_m) or None if no direction clears `min_clear_m`.
+    """
+    pts = []
+    valid_rays = 0
+    for i, r in enumerate(ranges):
+        if math.isfinite(r) and range_min <= r <= range_max:
+            a = angle_min + i * angle_increment + sensor_yaw
+            pts.append((tx + r * math.cos(a), ty + r * math.sin(a)))
+            valid_rays += 1
+        elif math.isinf(r) and r > 0:
+            valid_rays += 1
+    if valid_rays < 12:
+        return None
+    for ep in extra_pts:
+        px, py = float(ep[0]), float(ep[1])
+        if math.isfinite(px) and math.isfinite(py):
+            pts.append((px, py))
+    avoid = [wrap(float(a)) for a in avoid_yaws]
+    best = None
+    best_score = -math.inf
+    cap = min(float(range_max), 3.0)
+    for k in range(bins):
+        theta = wrap(-math.pi + (2.0 * math.pi * k) / bins)
+        if avoid and any(abs(wrap(theta - ay)) < avoid_rad for ay in avoid):
+            continue
+        c, s = math.cos(theta), math.sin(theta)
+        clear = cap
+        for px, py in pts:
+            u = px * c + py * s
+            if u < -0.05:
+                continue
+            v = -px * s + py * c
+            if abs(v) <= corridor_half_w:
+                d = max(0.0, u)
+                if d < clear:
+                    clear = d
+        if clear < min_clear_m:
+            continue
+        if center_corridor:
+            side_clear = 0.50
+            look_u = min(clear, 0.80)
+            for px, py in pts:
+                u = px * c + py * s
+                if 0.0 <= u <= look_u:
+                    av = abs(-px * s + py * c)
+                    if av < side_clear:
+                        side_clear = av
+            score = min(clear, 1.25) + 0.12 * min(clear, 2.5) + 0.85 * side_clear - 0.28 * abs(theta)
+        else:
+            score = min(clear, 2.0) - 0.12 * abs(theta)
+        if score > best_score:
+            best_score = score
+            best = (theta, clear)
+    return best
+
 
 def reverse_command(pose, target, v_max=0.06, w_max=0.3, k=1.5, align=0.5):
     """(v, w) that moves the robot's rear towards `target`.

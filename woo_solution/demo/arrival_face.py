@@ -5,14 +5,18 @@ from osp_tb4.core import VisibilityPlanner, cells_to_world
 from view_incidence import ViewIncidence
 
 
-def choose(points, normals, pose, cell, radius, speed, budget, edge, fx_size):
+def choose(points, normals, pose, cell, radius, speed, budget, edge, fx_size, min_cos=0.5, overhead_s=0.0):
     """Connected unique unseen cells with similar normals; rank by count then turn."""
+    eff_budget = max(0.0, float(budget) - max(0.0, float(overhead_s)))
+    max_turn = max(0.0, float(speed)) * eff_budget
+    if max_turn < math.radians(20):
+        return None
     groups = {}
     for p, n in zip(points, normals):
         v = p - pose[:2]; d = np.linalg.norm(v)
         if not 0 < d <= radius: continue
         cosine = abs(v @ n) / d
-        if cosine < .5 or fx_size*cosine < edge*d: continue
+        if cosine < min_cos or fx_size*cosine < edge*d: continue
         groups.setdefault(tuple(np.floor(p/cell).astype(int)), (p,n))
     best = None
     while groups:
@@ -26,7 +30,7 @@ def choose(points, normals, pose, cell, radius, speed, budget, edge, fx_size):
                         patch.append(groups.pop(k)[0]); stack.append(k)
         target = np.mean(patch,axis=0); v = target-pose[:2]
         a = math.atan2(v[1],v[0])-pose[2]; turn = math.atan2(math.sin(a),math.cos(a))
-        if math.radians(20) <= abs(turn) <= speed*budget:
+        if math.radians(20) <= abs(turn) <= max_turn:
             rank = (len(patch),-abs(turn))
             if best is None or rank > best[0]: best = (rank,turn,target.tolist())
     return None if best is None else (best[1],best[2],best[0][0])
@@ -46,8 +50,10 @@ def select(n,pose):
     if not len(hits): return None
     from demo_autopilot import _cells
     r,c=np.unique(np.array(_cells(hits,res,o)),axis=1); pts=cells_to_world(r,c,res,o)
-    pts=pts[vis.novel_mask(pts)]
+    pts = pts[n._face_novel(pts, pose[:2]) if getattr(n, "face_bins", 0) > 0 and hasattr(n, "_face_novel") else vis.novel_mask(pts)]
     if not len(pts): return None
-    inc=ViewIncidence(); inc.update(scene,res,o); normals,known=inc.normals(pts)
+    inc=ViewIncidence(hybrid_normal=getattr(n, "seen_hybrid_normal", False)); inc.update(scene,res,o); normals,known=inc.normals(pts)
     wide=n.tiers and n.tiers.tier==1; rule=n.tiers.inc if wide else n.incidence
-    return choose(pts[known],normals[known],pose,vis.cell_size,far,n.scan_w,n.arrival_budget,rule.min_edge_px,fx*rule.size)
+    min_cos = max(0.5, float(getattr(rule, "cos_min", 0.0)))
+    overhead_s = max(0.0, float(getattr(n, "arrival_turn_overhead_s", 0.0) or 0.0))
+    return choose(pts[known],normals[known],pose,vis.cell_size,far,n.scan_w,n.arrival_budget,rule.min_edge_px,fx*rule.size,min_cos=min_cos,overhead_s=overhead_s)

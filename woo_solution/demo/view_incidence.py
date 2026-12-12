@@ -26,15 +26,26 @@ import numpy as np
 
 
 class ViewIncidence:
-    def __init__(self, min_edge_px=24.0, marker_size=0.19, fx=None, min_coherence=0.5):
+    def __init__(self, min_edge_px=24.0, marker_size=0.19, fx=None, min_coherence=0.5,
+                 max_incidence_deg=90.0, unknown_normal_cos=0.0, hybrid_normal=False):
         self.min_edge_px = float(min_edge_px)
         self.size = float(marker_size)
         self.fx = float(fx) if fx is not None else 0.
         self.min_coherence = float(min_coherence)
+        self.max_incidence_deg = float(max_incidence_deg)
+        self.unknown_normal_cos = float(unknown_normal_cos)
+        self.hybrid_normal = bool(hybrid_normal)
         self._key = None
         self._field = None
         self.dropped = 0
         self.kept = 0
+
+    @property
+    def cos_min(self):
+        deg = float(getattr(self, "max_incidence_deg", 90.0))
+        if not math.isfinite(deg) or deg >= 89.99:
+            return 0.0
+        return math.cos(math.radians(max(0.0, deg)))
 
     def set_fx(self, fx):
         if fx and math.isfinite(fx) and fx > 0:
@@ -56,7 +67,41 @@ class ViewIncidence:
         coherence = np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / np.maximum(trace, 1e-9)
         theta = 0.5 * np.arctan2(2 * jxy, jxx - jyy) + float(origin[2])   # normal, mod pi, map frame
         valid = (trace > 0.05 * peak) & (coherence >= self.min_coherence) if peak > 0 else np.zeros(grid.shape, bool)
-        self._field = (np.cos(theta).astype(np.float32), np.sin(theta).astype(np.float32), valid,
+        nx = np.cos(theta).astype(np.float32)
+        ny = np.sin(theta).astype(np.float32)
+        if self.hybrid_normal:
+            # Hybrid normal (W3 120-world audit): where structure tensor coherence < min_coherence
+            # (compact boxes, underdesk hosts, stands, corners), fall back to 5x5 Gaussian
+            # free-vs-occupied centroid outward normal rotated into map frame.
+            g_arr = np.asarray(grid)
+            h, w = g_arr.shape[:2]
+            occ_f = (g_arr >= 65).astype(np.float32)
+            free_f = ((g_arr >= 0) & (g_arr < 25)).astype(np.float32)
+            col_g = np.broadcast_to(np.arange(w, dtype=np.float32)[None, :], (h, w))
+            row_g = np.broadcast_to(np.arange(h, dtype=np.float32)[:, None], (h, w))
+            w_sum = cv2.GaussianBlur(occ_f, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            c_sum = cv2.GaussianBlur(occ_f * col_g, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            r_sum = cv2.GaussianBlur(occ_f * row_g, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            fw_sum = cv2.GaussianBlur(free_f, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            fc_sum = cv2.GaussianBlur(free_f * col_g, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            fr_sum = cv2.GaussianBlur(free_f * row_g, (5, 5), 1.0, borderType=cv2.BORDER_CONSTANT)
+            c_ok = (w_sum > 1e-3) & (fw_sum > 1e-3)
+            dx = np.zeros((h, w), dtype=np.float32)
+            dy = np.zeros((h, w), dtype=np.float32)
+            dx[c_ok] = (fc_sum[c_ok] / fw_sum[c_ok]) - (c_sum[c_ok] / w_sum[c_ok])
+            dy[c_ok] = (fr_sum[c_ok] / fw_sum[c_ok]) - (r_sum[c_ok] / w_sum[c_ok])
+            gn = np.hypot(dx, dy)
+            c_valid = c_ok & (gn > 0.15)
+            use_c = (~valid) & c_valid
+            if np.any(use_c):
+                udx = dx[use_c] / gn[use_c]
+                udy = dy[use_c] / gn[use_c]
+                ca = math.cos(float(origin[2]))
+                sa = math.sin(float(origin[2]))
+                nx[use_c] = (ca * udx - sa * udy).astype(np.float32)
+                ny[use_c] = (sa * udx + ca * udy).astype(np.float32)
+                valid = valid | use_c
+        self._field = (nx, ny, valid,
                        float(resolution), np.asarray(origin, float)[:3].copy())
         self._key = ck
 
@@ -79,20 +124,51 @@ class ViewIncidence:
         return n, known
 
     def edge_px(self, xy, viewer):
-        """Marker edge width in px seen from `viewer` (inf where the wall direction is unknown)."""
+        """Marker edge width in px seen from `viewer`.
+
+        Where wall direction is unknown (`~known`):
+          - `require_normal=True` -> 0.0 (reject)
+          - `unknown_normal_cos > 0` -> conservative foreshortened `fx * size * unknown_normal_cos / r`
+          - otherwise -> inf (legacy v13 rule)
+        """
         xy = np.atleast_2d(np.asarray(xy, float))[:, :2]
         d = xy - np.asarray(viewer, float)[:2]
         r = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)
         n, known = self.normals(xy)
         cos = np.abs(d[:, 0] * n[:, 0] + d[:, 1] * n[:, 1]) / r
         e = self.fx * self.size * cos / r
-        e[~known] = 0. if getattr(self, "require_normal", False) else np.inf
+        if getattr(self, "require_normal", False) or getattr(self, "hybrid_normal", False):
+            e[~known] = 0.
+        elif float(getattr(self, "unknown_normal_cos", 0.0)) > 0.0:
+            unk_cos = min(1.0, float(self.unknown_normal_cos))
+            e[~known] = self.fx * self.size * unk_cos / r[~known]
+        else:
+            e[~known] = np.inf
         return e
 
     def keep(self, xy, viewer):
-        if self.min_edge_px <= 0 or self._field is None or not len(np.atleast_2d(xy)):
-            return np.full(len(np.atleast_2d(xy)), not (self._field is None and getattr(self,"require_normal",False)), bool)
-        k = self.edge_px(xy, viewer) >= self.min_edge_px
+        pts = np.atleast_2d(np.asarray(xy, float))[:, :2]
+        if self.min_edge_px <= 0 or not len(pts):
+            return np.ones(len(pts), bool)
+        if self._field is None:
+            fail_closed = bool(getattr(self, "require_normal", False) or getattr(self, "hybrid_normal", False))
+            return np.full(len(pts), not fail_closed, bool)
+        d = pts - np.asarray(viewer, float)[:2]
+        r = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)
+        n, known = self.normals(pts)
+        cos = np.abs(d[:, 0] * n[:, 0] + d[:, 1] * n[:, 1]) / r
+        e = self.fx * self.size * cos / r
+        if getattr(self, "require_normal", False) or getattr(self, "hybrid_normal", False):
+            e[~known] = 0.
+        elif float(getattr(self, "unknown_normal_cos", 0.0)) > 0.0:
+            unk_cos = min(1.0, float(self.unknown_normal_cos))
+            e[~known] = self.fx * self.size * unk_cos / r[~known]
+        else:
+            e[~known] = np.inf
+        k = e >= self.min_edge_px
+        cmin = self.cos_min
+        if cmin > 0.0:
+            k &= (~known) | (cos >= cmin)
         self.kept += int(k.sum())
         self.dropped += int((~k).sum())
         return k

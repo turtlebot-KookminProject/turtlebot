@@ -133,6 +133,8 @@ def setup(context):
         transit_args = (float(transit_xy_raw),) if transit_xy_raw else ()
         nav_params, extra_ap['transit_tree'] = transit['prepare_transit'](
             run, nav_params, bt_xml, prefer_unvisited, replan, *transit_args)
+        if (run / 'navigate_nflb.xml').is_file():
+            extra_ap['nflb_tree'] = str(run / 'navigate_nflb.xml')
         extra_ap['reposition_turn_radius'] = float(params_meta()['robot_radius'])
 
     for pkg, name, remaps in SERVERS:
@@ -149,6 +151,12 @@ def setup(context):
                                      "node_names": [s[1] for s in SERVERS]}]))
     out = str(run)
     mac_nano = bool_param("mac_aruco_nano", pop=True)
+    eagle_eye = bool_param("eagle_eye", pop=True)
+    aruco_tf_timeout = extra_ap.pop("aruco_tf_lookup_timeout_s", None)
+    if aruco_tf_timeout is None:
+        env_tf_to = os.environ.get("TB4_ARUCO_TF_TIMEOUT_S", "").strip()
+        if env_tf_to:
+            aruco_tf_timeout = float(env_tf_to)
     if mac_nano:
         detector_exec = dict(executable=os.environ.get("TB4_DEMO_PYTHON", "python3"),
                              arguments=[str(HERE / "mac_aruco/mac_aruco_depth.py")])
@@ -158,6 +166,10 @@ def setup(context):
                        "phone_gate": extra_ap.get("phone_gate", False), "motion_published_retry": motion_published_retry,
                        "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
                        "rgb_compressed": transport == "rgbjpeg"}
+    if aruco_tf_timeout is not None:
+        detector_params["tf_lookup_timeout_s"] = float(aruco_tf_timeout)
+    if eagle_eye:
+        detector_params["eagle_eye"] = True
     depth_local_relay = os.environ.get("TB4_WIRED") == "1" and transport != "compressed"
     if depth_local_relay:
         detector_params["depth_local_relay"] = True

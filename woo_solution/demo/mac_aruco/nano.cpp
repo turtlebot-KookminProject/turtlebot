@@ -33,10 +33,10 @@ extern "C" int detect_gray(const unsigned char *gray, int width, int height,
             for (int i = 0; i < 4; ++i) {
                 float x = m[i].x;
                 float y = m[i].y;
-                if (std::isfinite(x) && x >= -1.0f && x <= static_cast<float>(width) + 1.5f) {
+                if (std::isfinite(x) && x >= -6.5f && x <= static_cast<float>(width) + 6.5f) {
                     x = std::max(0.0f, std::min(x, max_x));
                 }
-                if (std::isfinite(y) && y >= -1.0f && y <= static_cast<float>(height) + 1.5f) {
+                if (std::isfinite(y) && y >= -6.5f && y <= static_cast<float>(height) + 6.5f) {
                     y = std::max(0.0f, std::min(y, max_y));
                 }
                 corners[8*n + 2*i] = x;

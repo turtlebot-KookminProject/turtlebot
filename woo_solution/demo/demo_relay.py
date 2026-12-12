@@ -44,6 +44,7 @@ RECOVERY_HOLD_S = 0.3
 GLASS_WALL_FRESH_S = 0.5
 SCAN_FRESH_S = 1.0
 FRONT_HALF_WIDTH = 0.20
+REAR_HALF_WIDTH = 0.22
 
 
 def scan_clearance(ranges, angle_min, angle_increment, range_min, range_max, tx=0.0, ty=0.0, yaw=0.0,
@@ -63,6 +64,20 @@ def scan_clearance(ranges, angle_min, angle_increment, range_min, range_max, tx=
         if x > 0 and abs(y) < half_width:
             front = min(front, x)
     return front, radial
+
+
+def scan_rear_clearance(ranges, angle_min, angle_increment, range_min, range_max, tx=0.0, ty=0.0, yaw=0.0,
+                        half_width=REAR_HALF_WIDTH):
+    """Nearest valid return behind base_link inside +-half_width (metres), or inf when none."""
+    rear = math.inf
+    for i, r in enumerate(ranges):
+        if not (math.isfinite(r) and range_min <= r <= range_max):
+            continue
+        a = angle_min + i * angle_increment + yaw
+        x, y = tx + r * math.cos(a), ty + r * math.sin(a)
+        if x < 0 and abs(y) < half_width:
+            rear = min(rear, -x)
+    return rear
 
 
 def _metres(v):
@@ -95,7 +110,8 @@ class Relay(Node):
                                  lambda m: setattr(self, "glass_wall", (m.data, time.monotonic())), qos_profile_sensor_data)
         self.tf = Buffer()
         self.tf_listener = TransformListener(self.tf, self)
-        self.clearance = (None, None, -math.inf)   # front, radial, monotonic time
+        self.clearance = (None, None, None, -math.inf)   # front, radial, rear, monotonic time
+        self._last_state_pub = -math.inf
         scan_topic = str(self.declare_parameter("scan_topic", "/scan").value)
         self.create_subscription(LaserScan, scan_topic, self.on_scan, qos_profile_sensor_data)
         self.estop = False
@@ -164,7 +180,12 @@ class Relay(Node):
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         front, radial = scan_clearance(msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min,
                                        msg.range_max, tr.translation.x, tr.translation.y, yaw)
-        self.clearance = (front, radial, time.monotonic())
+        rear = scan_rear_clearance(msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min,
+                                   msg.range_max, tr.translation.x, tr.translation.y, yaw)
+        now_mono = time.monotonic()
+        self.clearance = (front, radial, rear, now_mono)
+        if ((self.command[0] < 0 and rear < 0.30) or (self.command[0] > 0 and front < 0.35)) and now_mono - self._last_state_pub >= 0.1:
+            self.publish_state()
 
     def reverse_reason(self, msg, now):
         v, w = msg.twist.linear, msg.twist.angular
@@ -218,9 +239,11 @@ class Relay(Node):
 
     def publish_state(self):
         active, received = self.glass_wall
-        front, radial, at = self.clearance
-        if time.monotonic() - at > SCAN_FRESH_S:
-            front = radial = None
+        front, radial, rear, at = self.clearance
+        now_mono = time.monotonic()
+        if now_mono - at > SCAN_FRESH_S:
+            front = radial = rear = None
+        self._last_state_pub = now_mono
         self.state_pub.publish(String(data=json.dumps({
             "utc": time.time(), "active": not self.estop,
             "blocked": "estop" if self.estop else (self.reverse_blocked if self.reverse_scan_guard or
@@ -228,8 +251,8 @@ class Relay(Node):
             "estop": self.estop, "command": self.command, "source": self.source,
             "published_nonzero": self.forwarded, "guard": "reverse_scan" if self.reverse_scan_guard else (
                 "recovery_swept_handoff" if self.recovery_swept_handoff else "none (relay only)"),
-            "glass_wall": bool(active and time.monotonic() - received <= GLASS_WALL_FRESH_S),
-            "front": _metres(front), "radial": _metres(radial)})))
+            "glass_wall": bool(active and now_mono - received <= GLASS_WALL_FRESH_S),
+            "front": _metres(front), "radial": _metres(radial), "rear": _metres(rear)})))
 
 
 def main():

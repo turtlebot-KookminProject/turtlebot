@@ -73,6 +73,17 @@ class RoomEndFilter:
         proj = (pts - mean) @ u_long
         return (proj >= lo) & (proj <= hi)
 
+    def weights(self, points, grid, res, origin, map_version=None, end_weight=0.5):
+        """Soft prior weight per point: 1.0 inside the main room body, end_weight in end strips."""
+        pts = np.atleast_2d(np.asarray(points, float))[:, :2]
+        if not len(pts):
+            return np.ones(0, dtype=float)
+        ew = float(end_weight)
+        if ew >= 1.0:
+            return np.ones(len(pts), dtype=float)
+        mask = self.allowed(pts, grid, res, origin, map_version)
+        return np.where(mask, 1.0, max(0.0, ew)).astype(float)
+
     def filter_soft(self, candidates, grid, res, origin, map_version=None, key=lambda item: item):
         items = list(candidates)
         if not items:

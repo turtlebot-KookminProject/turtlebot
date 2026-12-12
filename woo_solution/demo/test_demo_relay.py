@@ -18,12 +18,15 @@ os.environ.update(ROS_DOMAIN_ID="97", ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST")
 for k in ("ROS_STATIC_PEERS", "FASTRTPS_DEFAULT_PROFILES_FILE"):
     os.environ.pop(k, None)
 
+from types import SimpleNamespace  # noqa: E402
+from unittest.mock import Mock  # noqa: E402
+
 import rclpy  # noqa: E402
 from geometry_msgs.msg import TwistStamped  # noqa: E402
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data  # noqa: E402
 from std_msgs.msg import Bool, String  # noqa: E402
 
-from demo_relay import scan_clearance  # noqa: E402
+from demo_relay import Relay, scan_clearance, scan_rear_clearance  # noqa: E402
 
 
 class ClearanceTest(unittest.TestCase):
@@ -42,6 +45,53 @@ class ClearanceTest(unittest.TestCase):
 
     def test_nothing_valid(self):
         self.assertEqual(scan_clearance([float("nan"), 0.01], 0.0, 0.1, 0.1, 12.0), (math.inf, math.inf))
+
+    def test_rear_clearance_band_and_offset(self):
+        # Returns at 0 deg (0.20 m ahead -> ignored), 90 deg (0.40 m left -> outside +-0.22 m),
+        # 180 deg (0.24 m behind -> matched), and offset-rotated 0 deg (0.50 m -> 0.60 m behind).
+        inc = math.pi / 2
+        self.assertAlmostEqual(scan_rear_clearance([0.20, 0.40, 0.24, 0.50], 0.0, inc, 0.1, 12.0), 0.24)
+        self.assertAlmostEqual(scan_rear_clearance([0.5], 0.0, 0.1, 0.1, 12.0, tx=-0.1, yaw=math.pi), 0.6)
+        self.assertTrue(math.isinf(scan_rear_clearance([0.3, float("nan"), 0.01], 0.0, inc, 0.1, 12.0)))
+
+    def test_forward_tight_front_triggers_fast_guard_state_publish(self):
+        r = Relay.__new__(Relay)
+        r.tf = SimpleNamespace(
+            lookup_transform=lambda target, src, t: SimpleNamespace(
+                transform=SimpleNamespace(
+                    translation=SimpleNamespace(x=0.0, y=0.0),
+                    rotation=SimpleNamespace(x=0.0, y=0.0, z=0.0, w=1.0),
+                )
+            )
+        )
+        r.reverse_scan_guard = False
+        r.recovery_swept_handoff = False
+        r.clearance = (None, None, None, -math.inf)
+        r._last_state_pub = -math.inf
+        r.publish_state = Mock()
+
+        def scan(front_m):
+            return SimpleNamespace(
+                header=SimpleNamespace(frame_id="laser"),
+                angle_min=0.0,
+                angle_increment=math.pi / 2,
+                range_min=0.05,
+                range_max=12.0,
+                ranges=[front_m, 1.0, 1.0, 1.0],
+            )
+
+        # Forward command with tight front (< 0.35 m) publishes guard state at once, throttled at 0.1 s.
+        r.command = [0.06, 0.0]
+        r.on_scan(scan(0.28))
+        r.publish_state.assert_called_once()
+        r._last_state_pub = time.monotonic()
+        r.on_scan(scan(0.28))
+        r.publish_state.assert_called_once()
+
+        # Clear front (>= 0.35 m) does not trigger immediate publish even past throttle window.
+        r._last_state_pub = time.monotonic() - 1.0
+        r.on_scan(scan(0.40))
+        r.publish_state.assert_called_once()
 
 
 class RelayTest(unittest.TestCase):
@@ -128,6 +178,8 @@ class RelayTest(unittest.TestCase):
         self.assertTrue(states)
         self.assertIn("radial", states[-1])
         self.assertIsNone(states[-1]["radial"])
+        self.assertIn("rear", states[-1])
+        self.assertIsNone(states[-1]["rear"])
 
     def test_does_not_wait_for_the_glass_wall(self):
         # Practice mode starts at once; the wall only applies once the registration locks.

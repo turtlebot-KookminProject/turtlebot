@@ -30,7 +30,7 @@ class PlannerProbe:
         req.goal.pose.position.x, req.goal.pose.position.y = goal
         yaw = math.atan2(goal[1]-start[1], goal[0]-start[0])
         req.goal.pose.orientation.z, req.goal.pose.orientation.w = math.sin(yaw/2), math.cos(yaw/2)
-        deadline = time.monotonic() + .35
+        deadline = time.monotonic() + .12
         def wait(future):
             self.executor.spin_until_future_complete(future, timeout_sec=max(0., deadline-time.monotonic()))
             return future.result() if future.done() else None

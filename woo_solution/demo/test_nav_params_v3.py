@@ -86,6 +86,30 @@ class NavParamsV3Tests(unittest.TestCase):
             self.assertTrue(lscan["inf_is_valid"])
             self.assertEqual(lscan["topic"], "/demo/scan_walled")
 
+    def test_env_overrides_for_clutter_rpp_preserve_default_when_unset(self):
+        with patch.dict(os.environ, {}, clear=False):
+            for k in ("TB4_FAILURE_TOLERANCE", "TB4_MIN_LOOKAHEAD_DIST", "TB4_MIN_LOOKAHEAD", "TB4_MIN_APPROACH_SPEED"):
+                os.environ.pop(k, None)
+            base = nav_params(0.28, 0.50, adaptive_velocity=True, rotate_min_angle=0.35)
+        ctrl = base["controller_server"]["ros__parameters"]
+        self.assertEqual(ctrl["failure_tolerance"], 0.5)
+        self.assertEqual(ctrl["FollowPath"]["min_lookahead_dist"], 0.42)
+        self.assertEqual(ctrl["FollowPath"]["min_approach_linear_velocity"], 0.14)
+        self.assertEqual(ctrl["FollowPath"]["regulated_linear_scaling_min_speed"], 0.14)
+
+        with patch.dict(os.environ, {
+            "TB4_FAILURE_TOLERANCE": "1.0",
+            "TB4_MIN_LOOKAHEAD_DIST": "0.35",
+            "TB4_MIN_APPROACH_SPEED": "0.16",
+        }, clear=False):
+            cfg = nav_params(0.28, 0.50, adaptive_velocity=True, rotate_min_angle=0.65)
+        c2 = cfg["controller_server"]["ros__parameters"]
+        self.assertEqual(c2["failure_tolerance"], 1.0)
+        self.assertEqual(c2["FollowPath"]["min_lookahead_dist"], 0.35)
+        self.assertEqual(c2["FollowPath"]["min_approach_linear_velocity"], 0.16)
+        self.assertEqual(c2["FollowPath"]["regulated_linear_scaling_min_speed"], 0.16)
+        self.assertEqual(c2["FollowPath"]["rotate_to_heading_min_angle"], 0.65)
+
 
 if __name__ == "__main__":
     unittest.main()

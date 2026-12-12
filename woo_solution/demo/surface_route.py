@@ -349,7 +349,8 @@ class InterleavedRoute(SurfaceRoute):
             ranges = np.linalg.norm(hits - centre, axis=1)
             fresh = set()
             for band, _, near, far in bands:
-                good = np.flatnonzero((ranges >= near) & (ranges <= far * incidence) & (incidence >= .55))
+                min_cos = max(.55, float(getattr(getattr(node, 'incidence', None), 'cos_min', 0.0)))
+                good = np.flatnonzero((ranges >= near) & (ranges <= far * incidence) & (incidence >= min_cos))
                 for i in good:
                     if not self._evidence(hits[i], angles[i] + math.pi, band, far):
                         fresh.add((*bins(hits[i], PATCH), band))

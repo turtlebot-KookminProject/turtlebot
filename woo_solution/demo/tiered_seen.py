@@ -6,7 +6,7 @@ from view_incidence import ViewIncidence
 
 
 class Tiers:
-    def __init__(self, node, switch_s, clearance=0., all_tiers=False, path_check=False, starve_s=0., max_z=0., soft=False):
+    def __init__(self, node, switch_s, clearance=0., all_tiers=False, path_check=False, starve_s=0., max_z=0., soft=False, probe_limit=2):
         if not math.isfinite(clearance) or clearance < 0:
             raise ValueError("tier1_raised_clearance_m must be finite and nonnegative")
         if not math.isfinite(starve_s) or starve_s < 0:
@@ -16,6 +16,7 @@ class Tiers:
         # rejected every remaining wide candidate from where the robot stood, and the code switched tiers for good.
         # soft: in that case take one close-range goal and keep the wide phase alive.
         self.soft, self._blocked = bool(soft), False
+        self.probe_limit = max(1, int(probe_limit))
         if not math.isfinite(max_z) or max_z < 0:
             raise ValueError('raised_clearance_max_z must be finite and nonnegative')
         # >0: only depth voxels at robot-body height count (desk tops ~0.75 m starved tier 2 in P10)
@@ -35,7 +36,13 @@ class Tiers:
         self.tier, self.switch_at, self.report_at = 1, None, -math.inf
         self.count = [0, 0]  # eligible poses returned on actual planning calls, not unique cells
         self.big = VisibilityPlanner(node.visibility.cell_size, node.visibility.max_range)
-        self.inc = ViewIncidence(node.seen_edge, node.size_min)
+        self.inc = ViewIncidence(
+            node.seen_edge,
+            node.size_min,
+            max_incidence_deg=getattr(node, 'seen_max_incidence_deg', 90.0),
+            unknown_normal_cos=getattr(node, 'seen_unknown_normal_cos', 0.0),
+            hybrid_normal=getattr(node, 'seen_hybrid_normal', False),
+        )
         self.inc.require_normal = node.size_agnostic or node.face_views
         surfaces = self.big.surfaces
         observe = self.big.observe_points
@@ -50,11 +57,31 @@ class Tiers:
             return angles[keep], pts[keep]
 
         def wide_observe(pts):
+            pts = np.asarray(pts)
+            if getattr(node, 'seen_height_gate_enabled', False) and len(pts) and pts.ndim == 2 and pts.shape[1] >= 3:
+                z_lo, z_hi = getattr(node, 'seen_heights', (0.15, 0.77))
+                pts = pts[(pts[:, 2] >= max(0.05, float(z_lo) - 0.08)) & (pts[:, 2] <= float(z_hi) + 0.03)]
+            t1_match = bool(getattr(node, 'tier1_match_camera_range', False))
+            if t1_match and len(pts) and getattr(node, '_seen_cam_xy', None) is not None:
+                pts = pts[np.linalg.norm(pts[:, :2] - node._seen_cam_xy, axis=1) <= float(self.big.max_range)]
             if len(pts) and self.inc.min_edge_px > 0:
                 origin = node._seen_cam_xy
                 if origin is None:
                     return
+                if getattr(self.inc, 'hybrid_normal', False) and getattr(node, 'map_msg', None) is not None:
+                    g_map, res_map, orig_map = node.grid_info()
+                    scene_map = node.raised.augment(g_map, res_map, orig_map, key=node.map_version) if node.raised is not None else g_map
+                    self.inc.update(scene_map, res_map, orig_map, key=(node.map_version, getattr(node.raised, 'version', 0)))
                 pts = pts[self.inc.keep(pts[:, :2], origin) & (np.linalg.norm(pts[:, :2]-origin, axis=1) >= node.seen_min_distance())]
+            if (t1_match and getattr(node, 'face_bins', 0) > 0 and len(pts)
+                    and callable(getattr(node, '_face_observe', None))
+                    and getattr(node, 'seen_face_t1', None) is not None):
+                node._face_observe(
+                    pts,
+                    node._seen_cam_xy if self.inc.min_edge_px > 0 else None,
+                    seen_face=node.seen_face_t1,
+                    inc=self.inc,
+                )
             observe(pts)
 
         self.big.surfaces, self.big.observe_points = wide_surfaces, wide_observe
@@ -119,7 +146,7 @@ class Tiers:
         if self.probe and now >= self.next_probe:
             from clearance_path import validate
             self.next_probe = now + 3.
-            for pose in poses[:2]:  # lists already ranked by their own planners
+            for pose in poses[:self.probe_limit]:  # lists already ranked by their own planners
                 goal = tuple(map(float, key(pose)[:2]))
                 path = self.probe(start, goal)
                 ok, dist, reason = validate(path, start, goal, node.grid_info(), self._centres,
@@ -135,6 +162,28 @@ class Tiers:
             self.blocked_since = None
             return poses[:1]
         return kept
+
+    def hop_clear(self, node, robot, xy):
+        """Side-effect-free twin of the `safe_hops` chord test for one goal (v11a.13 F1r ranking).
+
+        True iff the filter does not apply or the straight chord robot -> xy keeps the clearance from every
+        confirmed raised cell. No events, no `_blocked` / `blocked_since` / probe state, and never the probe
+        or starvation fallbacks, so it can only be stricter than `safe_hops`. `_obstacles` may refresh its
+        geometry memo, which depends only on the layer version."""
+        if (self.tier != 1 and not self.all_tiers) or not self.clearance or node.raised is None:
+            return True
+        layer = node.raised
+        centres = self._obstacles(layer)
+        if not len(centres):
+            return True
+        start = np.asarray(robot, float)[:2]
+        delta = centres - start
+        r2 = (self.clearance + layer.cell / math.sqrt(2)) ** 2
+        v = np.asarray(xy, float)[:2] - start
+        vv = v @ v
+        t = np.clip((delta[:,0]*v[0]+delta[:,1]*v[1])/vv, 0, 1) if vv else np.zeros(len(delta))
+        diff = delta - t[:,None]*v
+        return not np.any(np.einsum('ij,ij->i', diff, diff) <= r2)
 
     def _obstacles(self, layer):
         if self.max_z > 0 and getattr(layer, '_voxels', None) is not None:

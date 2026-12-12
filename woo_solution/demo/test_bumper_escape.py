@@ -528,3 +528,125 @@ class BumperTests(unittest.TestCase):
         n.cancel.assert_called_once()
         self.assertEqual(len(n.blocked.zones), 1)
         self.assertEqual(n.blocked.zones[-1][2], 'no_progress')
+
+    def test_watch_dead_end_cooldown_gates_extra_start_blocked_recoveries(self):
+        from retrace import StuckMonitor
+        n = self.n
+        n.retrace_enabled = True
+        n.bumper_escape = None
+        n.force_recovery_at = 0.0
+        n.forced = False
+        n.recoveries = 0
+        n.max_recoveries = 10
+        n.unblocks = 6
+        n.instant_aborts = 2
+        n.started = 0.0
+        n.limit = 600.0
+        n.trail = SimpleNamespace(add=Mock(), length=Mock(return_value=1.0))
+        n.stuck = StuckMonitor(0.30, 2, 20.0)
+        n.stuck.update = Mock()
+        n.stuck.stuck = Mock(return_value=None)
+        n._watch_progress = Mock()
+        n._watch_idle = Mock()
+        n._trim_virtual_near_robot = Mock()
+        n._start_recovery = Mock()
+        n._last_start_blocked_time = 100.0
+
+        # Before 3 aborts or within 20s cooldown: no extra recovery loop.
+        n.now.return_value = 110.0
+        n._watch_dead_end()
+        n._start_recovery.assert_not_called()
+        n.instant_aborts = 3
+        n._watch_dead_end()
+        n._start_recovery.assert_not_called()
+        self.assertEqual(n.instant_aborts, 3)
+
+        # After 20s cooldown with >= 3 instant aborts: fires once and resets counter.
+        n.now.return_value = 120.5
+        n._watch_dead_end()
+        n._start_recovery.assert_called_once_with('start_blocked', (0.0, 0.0, 0.0), 120.5)
+        self.assertEqual(n.instant_aborts, 0)
+
+    def test_tight_reverse_blocks_on_fresh_rear_lidar_clearance(self):
+        n = self.n
+        n.guard_radial = 0.22
+        n.guard_rear = 0.24
+        n._guard_at = time.monotonic()
+        r = self.recovery('reverse')
+        r['why'] = 'start_blocked'
+        r['wps'] = [(-1.0, 0.0)]
+        n._recovery_tick()
+        n._send_recovery.assert_called_with()
+        self.assertEqual(r['phase'], 'retrace')
+        rear_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_rear_blocked']
+        self.assertEqual(len(rear_events), 1)
+        self.assertEqual(rear_events[0].kwargs['rear'], 0.24)
+
+    def test_tight_reverse_caps_distance_before_retrace(self):
+        n = self.n
+        n.guard_radial = 0.22
+        n.guard_rear = 0.80
+        n._guard_at = time.monotonic()
+        n._pose.return_value = (-0.36, 0.0, 0.0)
+        r = self.recovery('reverse')
+        r['why'] = 'start_blocked'
+        r['wps'] = [(-1.0, 0.0)]
+        n._recovery_tick()
+        n._send_recovery.assert_called_with()
+        self.assertEqual(r['phase'], 'retrace')
+        rev_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_reversed']
+        self.assertEqual(len(rev_events), 1)
+
+    def test_rear_blocked_nudges_forward_when_front_clear_and_retraces_on_second_block(self):
+        n = self.n
+        n.guard_radial = 0.22
+        n.guard_rear = 0.24
+        n.guard_front = 0.50
+        n._guard_at = time.monotonic()
+        r = self.recovery('reverse')
+        r['why'] = 'start_blocked'
+        r['wps'] = [(-1.0, 0.0)]
+
+        # First rear block with clear front (>= 0.35 m) transitions to nudge_forward once.
+        n._recovery_tick()
+        self.assertEqual(r['phase'], 'nudge_forward')
+        self.assertTrue(r['nudged_forward'])
+        rear_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_rear_blocked']
+        self.assertEqual(rear_events[-1].kwargs['action'], 'nudge_forward')
+
+        # Drives forward slowly at 0.06 m/s while distance < 0.22 m and front >= 0.30 m,
+        # then stops and moves to retrace once moved >= 0.22 m.
+        n._recovery_tick()
+        n._send_recovery.assert_called_with(0.06, 0.0)
+        n._pose.return_value = (0.23, 0.0, 0.0)
+        n.now.return_value = 101.0
+        n._recovery_tick()
+        n._send_recovery.assert_called_with()
+        self.assertEqual(r['phase'], 'retrace')
+        nudge_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_forward_nudge']
+        self.assertEqual(len(nudge_events), 1)
+        self.assertEqual(nudge_events[0].kwargs['moved_m'], 0.23)
+
+        # Stopping early when front clearance drops below 0.30 m, and skipping second nudge when already nudged.
+        r2 = self.recovery('reverse')
+        r2['t0'] = r2['phase_t'] = r2['last_move'] = 109.5
+        r2['why'] = 'start_blocked'
+        r2['wps'] = [(-1.0, 0.0)]
+        n._pose.return_value = (0.0, 0.0, 0.0)
+        n.guard_front = 0.40
+        n.now.return_value = 110.0
+        n._recovery_tick()
+        self.assertEqual(r2['phase'], 'nudge_forward')
+
+        n.guard_front = 0.25
+        n.now.return_value = 110.5
+        n._recovery_tick()
+        self.assertEqual(r2['phase'], 'retrace')
+
+        r2['phase'], r2['phase_t'], r2['last_move'] = 'reverse', 111.0, 111.0
+        n.guard_front = 0.50
+        n.now.return_value = 111.5
+        n._recovery_tick()
+        self.assertEqual(r2['phase'], 'retrace')
+        rear_events = [c for c in n.event.call_args_list if c.args and c.args[0] == 'recovery_rear_blocked']
+        self.assertEqual(rear_events[-1].kwargs['action'], 'retrace')

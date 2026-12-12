@@ -37,7 +37,7 @@ class NearSector:
         gain = 0
         calibrated = self._calibrated(node)
         minimum = node.seen_min_distance() if calibrated else math.inf
-        cutoff = minimum if node.face_views else max(1.71, minimum)
+        cutoff = (node._novel_min_distance() if (calibrated and hasattr(node, '_novel_min_distance')) else (minimum if node.face_views else max(1.71, minimum)))
         reason = 'priority'
         if (node.started is not None and not node.finished and node.rec is None
                 and not node.perimeter_scan and not node.force_scan
@@ -116,7 +116,8 @@ class NearSector:
         values = np.full(rows.shape,-1,dtype=np.int16)
         values[within] = scene[rows[within],cols[within]]
         clear = np.all((values >= 0)&(values < 65),axis=1)
-        keep = supported & clear & novel & known & (cosine >= MIN_COS) & (edge >= inc.min_edge_px)
+        min_cos = max(MIN_COS, float(getattr(inc, 'cos_min', 0.0)))
+        keep = supported & clear & novel & known & (cosine >= min_cos) & (edge >= inc.min_edge_px)
         return angles[keep], distances[keep]
 
     @staticmethod

@@ -693,6 +693,83 @@ class OutlineTests(unittest.TestCase):
         self.assertEqual(views2, [])
         self.assertGreater(r2.stats['corner_diag']['counts'].get('confirmed_box_low_score', 0), 0)
 
+    def test_end_strip_keeps_boxes_and_confirmed_mode_skips_only_confirmed_structures(self):
+        from room_end_filter import RoomEndFilter
+
+        # 18 m x 8 m room with Box A in west end strip (x=1.2) and interior Box B (x=9.0).
+        g = np.zeros((200, 400), np.int8)
+        g[:, :] = -1
+        g[20:180, 20:380] = 0
+        g[96:104, 40:48] = 100   # Box near x = 1.2 m (inside west 2.2 m strip)
+        g[96:104, 196:204] = 100 # Box near x = 9.0 m (interior)
+        n = setup(g, robot=(2.4, 5.0), origin=(-1.0, 0.0, 0.0), res=.05)
+        n.end_filter = RoomEndFilter(margin_m=2.2)
+        n.outline_skip_inspected_structures = 'confirmed'
+        # Unconfirmed structure_view sighting near Box A (1.2, 5.0) must NOT skip Box A.
+        n.inspected_structures = [np.array([1.2, 5.0])]
+        n.tracks = {}
+        r = OutlineInspection(.175, max_goals=16, cooldown_s=6.0, max_path=4.5, sense_radius=6.0)
+        inputs(n, r, 100.)
+        views = rank(n, r)
+        self.assertTrue(any(math.dist(v.region, (1.2, 5.0)) < 0.35 for v in views))
+
+        # Once a confirmed marker sits near (1.2, 5.0), inspected_structures skips Box A.
+        r.next_plan = -math.inf
+        r.choice = None
+        n.tracks = {11: {'confirmed': True, 'points': [np.array([1.2, 4.825, 0.2])]}}
+        views_after = rank(n, r)
+        self.assertGreater(r.stats['corner_diag']['counts'].get('inspected_structure_skipped', 0), 0)
+        self.assertFalse(any(math.dist(v.region, (1.2, 5.0)) < 0.35 for v in views_after))
+
+    def test_frontier_caps_throttle_outline_only_while_frontiers_remain(self):
+        # Box A near (3.0, 3.8) (standoff < 2.0 m from robot at (3.0, 5.0)); Box B near (7.4, 5.0) (standoff > 2.0 m).
+        g = np.zeros((160, 200), np.int8)
+        g[72:80, 56:64] = 100    # Box A
+        g[96:104, 144:152] = 100 # Box B
+        n = setup(g, robot=(3.0, 5.0), origin=(0., 0., 0.), res=.05)
+        r = OutlineInspection(
+            .175,
+            max_goals=16,
+            cooldown_s=6.0,
+            max_path=4.5,
+            sense_radius=6.0,
+            frontier_cooldown_s=30.0,
+            frontier_max_path=2.0,
+            frontier_max_goals=2,
+        )
+        inputs(n, r, 100.)
+
+        # Without frontiers, full max_path=4.5 allows reaching Box B views.
+        self.assertTrue(r.due(100., 500., 1, False))
+        views_nf = rank(n, r, yaw=0.0)
+        self.assertTrue(any(math.dist(v.region, (7.4, 5.0)) < 0.35 for v in views_nf))
+
+        # With frontiers present, frontier_max_path=2.0 keeps near Box A views and excludes far Box B views.
+        r.next_plan = -math.inf
+        r.choice = None
+        self.assertTrue(r.due(100., 500., 1, True))
+        views_f = rank(n, r, yaw=-math.pi / 2)
+        self.assertTrue(any(math.dist(v.region, (3.0, 3.8)) < 0.35 for v in views_f))
+        self.assertFalse(any(math.dist(v.region, (7.4, 5.0)) < 0.35 for v in views_f))
+
+        # Dispatch once at t=100; after base cooldown_s=6 passes (but <30s frontier_cooldown), only non-frontier is due.
+        v1 = views_f[0]
+        r.dispatch(v1, 100.)
+        r.active = None
+        t_mid = 100. + v1.seconds + 7.
+        self.assertLess(t_mid, 130.)
+        self.assertFalse(r.due(t_mid, 500., 1, True))
+        self.assertTrue(r.due(t_mid, 500., 1, False))
+        self.assertTrue(r.due(131., 500., 1, True))
+
+        # After 2 dispatches, frontier_max_goals=2 blocks frontier OutlineInspection even past cooldown,
+        # while non-frontier OutlineInspection still has budget up to max_goals=16.
+        v2 = views_f[1] if len(views_f) > 1 else v1
+        r.dispatch(v2, 131.)
+        r.active = None
+        self.assertFalse(r.due(200., 500., 1, True))
+        self.assertTrue(r.due(200., 500., 1, False))
+
 def extract(file,name,env):
     tree=ast.parse((HERE/file).read_text())
     fn=next(f for f in ast.walk(tree) if isinstance(f,ast.FunctionDef) and f.name==name)

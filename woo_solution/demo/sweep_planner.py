@@ -1,4 +1,5 @@
 """Camera sweep geometry. Angles are absolute map yaw (radians)."""
+from itertools import permutations
 import math
 import numpy as np
 
@@ -24,6 +25,30 @@ def headings(angles, yaw, half):
         result.append(yaw)
         left = left[~covers[idx]]
     return result
+
+
+def order_headings(hs, yaw):
+    """Order 2..5 target headings from current `yaw` to minimize total angular travel.
+
+    Tie-breaks by preserving the input (greedy gain) order.
+    """
+    items = [float(a) for a in hs]
+    n = len(items)
+    if n <= 1 or n > 5:
+        return items
+    best_cost = math.inf
+    best_perm = None
+    for idxs in permutations(range(n)):
+        cost = 0.0
+        cur = float(yaw)
+        for i in idxs:
+            nxt = items[i]
+            cost += abs(wrap(nxt - cur))
+            cur = nxt
+        if cost < best_cost - 1e-6:
+            best_cost = cost
+            best_perm = idxs
+    return [items[i] for i in best_perm]
 
 
 def weave(start, end, degrees, safe, gain):

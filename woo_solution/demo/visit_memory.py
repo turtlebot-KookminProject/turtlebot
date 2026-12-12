@@ -32,6 +32,21 @@ class VisitMemory:
             self.cells[key] = tuple(xy)
             self.tree = None
 
+    def min_distances(self, points):
+        pts = np.asarray(points, dtype=float)
+        if pts.size == 0:
+            return np.empty(0, dtype=float)
+        if pts.ndim == 2 and pts.shape[1] >= 2:
+            pts = pts[:, :2]
+        else:
+            pts = pts.reshape(-1, 2)
+        if not self.cells:
+            return np.full(len(pts), np.inf, dtype=float)
+        if self.tree is None:
+            self.tree = cKDTree(list(self.cells.values()))
+        dist, _ = self.tree.query(pts)
+        return np.asarray(dist, dtype=float)
+
     def weights(self, points):
         pts = np.atleast_2d(np.asarray(points, dtype=float))[:, :2]
         n = len(pts)
@@ -80,9 +95,9 @@ class VisitMemory:
         self.views = [(previous, stamp) for previous, stamp in self.views if 0 <= now - stamp <= 60.]
         self.views.append((tuple(pose), now))
 
-    def fresh_headings(self, xy, headings, half_fov, now):
+    def fresh_headings(self, xy, headings, half_fov, now, *, ttl=60.):
         """A different direction at a familiar position can still reveal new surfaces."""
         recent = [pose[2] for pose, stamp in self.views
-                  if 0 <= now - stamp <= 60. and math.dist(xy, pose[:2]) <= self.radius]
+                  if 0 <= now - stamp <= ttl and math.dist(xy, pose[:2]) <= self.radius]
         return [angle for angle in headings if all(
             abs(math.remainder(angle - previous, 2 * math.pi)) > half_fov / 2 for previous in recent)]

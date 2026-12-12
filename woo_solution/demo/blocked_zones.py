@@ -36,6 +36,7 @@ class BlockedZones:
         self.trail_margin = float(trail_margin)
         self.min_radius = float(min_radius)
         self.zones = []          # [(x, y, reason, radius)]
+        self.zone_times = {}     # {(x, y, reason, radius): ros_time_s}
         self.skipped = 0
         self.contacts = []       # confirmed by bumper while forward LiDAR reads clear
         self.failed_regions = [] # stable centres, not a drifting chain of failures
@@ -86,7 +87,7 @@ class BlockedZones:
             return min(self.timeout_radius, self.radius)
         return self.radius if (kind == "explore" and reason == "nav2_aborted") else self.timeout_radius
 
-    def add(self, xy, reason, kind="explore", trail=(), progressed=True):
+    def add(self, xy, reason, kind="explore", trail=(), progressed=True, now=None):
         """Add a zone; returns its radius, or None when clipping leaves nothing."""
         if reason == "stuck":
             if any(z_why == "stuck" and math.hypot(xy[0] - zx, xy[1] - zy) < 0.50
@@ -100,7 +101,10 @@ class BlockedZones:
                 r = min(r, min(math.hypot(xy[0] - p[0], xy[1] - p[1]) for p in trail) - self.trail_margin)
             if r < self.min_radius:
                 return None
-        self.zones.append((float(xy[0]), float(xy[1]), reason, r))
+        zone = (float(xy[0]), float(xy[1]), reason, r)
+        self.zones.append(zone)
+        if now is not None:
+            self.zone_times[zone] = float(now)
         return r
 
     def blocks(self, xy):

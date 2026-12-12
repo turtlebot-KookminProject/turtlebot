@@ -220,6 +220,24 @@ class ContinuousMotionTests(unittest.TestCase):
             n.send(n.spin, g_later, "scan")
             self.assertAlmostEqual(g_later.target_yaw, -math.pi / 2)
 
+    def test_drive_by_explore_scan_scans_only_with_novel_rays(self):
+        na = self._make_stub_autopilot("adaptive")
+        na.drive_by_explore_scan = True
+        na.drive_by_scan_min_rays = 12
+        na.map_msg = object()
+        na.grid_info = lambda: (None, 0.05, (0.0, 0.0, 0.0))
+
+        na._novel.return_value = np.full(11, math.pi)
+        na._handle_drive_by_arrival("explore")
+        self.assertFalse(na.need_scan)
+        na._arrival_turn.assert_not_called()
+
+        na.need_scan = True
+        na._novel.return_value = np.full(12, math.pi)
+        na._handle_drive_by_arrival("explore")
+        self.assertTrue(na.need_scan)
+        na._arrival_turn.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

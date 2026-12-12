@@ -218,6 +218,71 @@ class ArucoTfFallbackTests(unittest.TestCase):
         self.assertEqual(node_fb.metrics['tf_failed'], 0)
         self.assertEqual(node_fb.metrics['observations'], 1)
 
+    def test_processing_and_tf_wait_latency_uses_pair_arrival_time(self):
+        # Clock arrives at +0.12s (<= 0.15s) and ticks +0.06s to +0.18s during lookup wait.
+        node = self._make_node(clock_sec=1_800_000_000.62)
+
+        def lookup(target, source, stamp, timeout=None):
+            if stamp.nanoseconds != 0:
+                node._clock_ns = int(1_800_000_000.68 * 1_000_000_000)
+                raise TransformException('late TF')
+            return _tf_msg(1_800_000_000, 560_000_000)
+
+        node.tf.lookup_transform.side_effect = lookup
+        hdr = _header(1_800_000_000, 500_000_000)
+        self._run_pair(node, hdr)
+
+        self.assertEqual(node.metrics['tf_fallback_ok'], 1)
+        self.assertEqual(node.metrics['tf_failed'], 0)
+        self.assertEqual(node.metrics['observations'], 1)
+
+    def test_explicit_arrival_now_s_survives_queue_delay(self):
+        # Clock is at +0.22s by worker start, but callback captured arrival_now_s at +0.12s.
+        node = self._make_node(clock_sec=1_800_000_000.72)
+
+        def lookup(target, source, stamp, timeout=None):
+            if stamp.nanoseconds != 0:
+                raise TransformException('late TF')
+            return _tf_msg(1_800_000_000, 560_000_000)
+
+        node.tf.lookup_transform.side_effect = lookup
+        hdr = _header(1_800_000_000, 500_000_000)
+        bgr = _marker_image()
+        depth_arr = np.full((200, 320), 1000, dtype=np.uint16)
+        node.bridge.imgmsg_to_cv2.side_effect = lambda msg, desired_encoding=None: (
+            bgr if desired_encoding == 'bgr8' else depth_arr
+        )
+        rgb_msg = SimpleNamespace(header=hdr, height=200, width=320)
+        depth_msg = SimpleNamespace(header=hdr, height=200, width=320, encoding='16UC1')
+        node.process_pair((hdr, rgb_msg), depth_msg, arrival_now_s=1_800_000_000.62)
+
+        self.assertEqual(node.metrics['tf_fallback_ok'], 1)
+        self.assertEqual(node.metrics['tf_failed'], 0)
+        self.assertEqual(node.metrics['observations'], 1)
+
+    def test_v11a12_3_env_150ms_tf_timeout_and_odom_z_drift_immunity(self):
+        """TB4_ARUCO_TF_TIMEOUT_S=0.15 raises primary TF timeout to 0.15 s (real 110 ms TF lag),
+        and optical-frame validation accepts markers even under +0.503 m raw odom z-drift."""
+        import os
+        with patch.dict(os.environ, {'TB4_ARUCO_TF_TIMEOUT_S': '0.15'}):
+            node = self._make_node(clock_sec=1_800_000_000.55)
+        self.assertAlmostEqual(node.tf_lookup_timeout_s, 0.15, places=4)
+        tf_drifted = _tf_msg(1_800_000_000, 500_000_000)
+        tf_drifted.transform.translation.z = 0.656  # +0.503 m raw odom z-drift (R1)
+        node.tf.lookup_transform.return_value = tf_drifted
+        hdr = _header(1_800_000_000, 500_000_000)
+
+        self._run_pair(node, hdr)
+
+        node.tf.lookup_transform.assert_called_once_with(
+            'odom',
+            hdr.frame_id,
+            rclpy.time.Time.from_msg(hdr.stamp),
+            timeout=rclpy.duration.Duration(seconds=0.15),
+        )
+        self.assertEqual(node.metrics['tf_failed'], 0)
+        self.assertEqual(node.metrics['observations'], 1)
+
 
 if __name__ == '__main__':
     unittest.main()

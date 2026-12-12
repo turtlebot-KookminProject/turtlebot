@@ -173,6 +173,86 @@ class LocalNanoTests(unittest.TestCase):
             self.assertEqual(node.metrics['detector'], 'mac_aruco_nano')
             self.assertIsNone(node.detector.local_nano)
 
+    def test_queued_pair_preserves_callback_arrival_time_across_worker_delay(self):
+        from builtin_interfaces.msg import Time as RosTime
+        import cv2
+        import rclpy.duration
+        import rclpy.time
+        from tf2_ros import TransformException
+        from osp_tb4.core import aruco_components
+
+        node = MacArucoDepth.__new__(MacArucoDepth)
+        node._metrics_lock = threading.Lock()
+        node.metrics = dict(tf_failed=0, tf_fallback_ok=0, candidates=0, observations=0,
+                            provisional=0, pairs_processed=0, pair_errors=0, superseded_pairs=0)
+        node.condition = threading.Condition()
+        node.pending_pair = None
+        node.closing = False
+        node.k = np.array([[250.0, 0.0, 160.0], [0.0, 250.0, 100.0], [0.0, 0.0, 1.0]])
+        node.rgb_compressed = False
+        node.restore = None
+        node.weak_cue_pub = None
+        node.corner_pair_pub = None
+        node.output_dir = Path('/tmp')
+        node.seen = set()
+        node.rejected = set()
+        node.phone_gate = False
+        node.phone_history = {}
+        node.best_depth = {}
+        node.last_sample = {}
+        node.get_logger = Mock()
+        node.pub = Mock()
+        node.debug = Mock()
+        dictionary, params, _ = aruco_components()
+        node.dictionary, node.params = dictionary, params
+        gray = np.full((200, 320), 244, dtype=np.uint8)
+        make = getattr(cv2.aruco, 'generateImageMarker', None) or cv2.aruco.drawMarker
+        gray[60:130, 120:190] = make(dictionary, 113, 70)
+        bgr = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        depth_arr = np.full((200, 320), 1000, dtype=np.uint16)
+        node.bridge = Mock()
+        node.bridge.imgmsg_to_cv2.side_effect = lambda msg, desired_encoding=None: (
+            bgr if desired_encoding == 'bgr8' else depth_arr
+        )
+        node.bridge.cv2_to_imgmsg.return_value = NS(header=None)
+        node.detector = MacNano(node, None, local_nano=NS(markers=lambda p, w, h: [[113, [120., 60., 190., 60., 190., 130., 120., 130.]]]))
+        node._clock_ns = int(1_800_000_000.62 * 1_000_000_000)
+        node.get_clock = lambda: NS(now=lambda: NS(nanoseconds=node._clock_ns))
+
+        def lookup(target, source, stamp, timeout=None):
+            if stamp.nanoseconds != 0:
+                raise TransformException('late TF')
+            return NS(
+                header=NS(stamp=RosTime(sec=1_800_000_000, nanosec=560_000_000)),
+                transform=NS(
+                    translation=NS(x=0.0, y=0.0, z=0.0),
+                    rotation=NS(x=-0.5, y=0.5, z=-0.5, w=0.5),
+                ),
+            )
+
+        node.tf = NS(lookup_transform=Mock(side_effect=lookup))
+        hdr = NS(stamp=RosTime(sec=1_800_000_000, nanosec=500_000_000), frame_id='oakd_rgb_camera_optical_frame')
+        rgb_msg = NS(header=hdr, height=200, width=320)
+        dep_msg = NS(header=hdr, height=200, width=320, encoding='16UC1')
+
+        # Capture pair at +0.12s (<= 0.15s), then advance clock past +0.20s before worker executes.
+        node.process_pair((hdr, rgb_msg), dep_msg)
+        node._clock_ns = int(1_800_000_000.70 * 1_000_000_000)
+        worker = threading.Thread(target=node._run_detector)
+        worker.start()
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and node.metrics['pairs_processed'] < 1:
+            time.sleep(0.01)
+        with node.condition:
+            node.closing = True
+            node.condition.notify()
+        worker.join(timeout=2.0)
+
+        self.assertEqual(node.metrics['pairs_processed'], 1)
+        self.assertEqual(node.metrics['tf_fallback_ok'], 1)
+        self.assertEqual(node.metrics['tf_failed'], 0)
+        self.assertEqual(node.metrics['observations'], 1)
+
 
 if __name__ == '__main__':
     unittest.main()

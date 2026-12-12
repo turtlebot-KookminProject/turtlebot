@@ -35,8 +35,8 @@ class DictionaryTests(unittest.TestCase):
         family = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_ARUCO_ORIGINAL)
         marker = _draw_marker(family, 42, 100)
         detected = False
-        for pad in (2, 4, 6):
-            for ksize in (3, 5):
+        for pad in (1, 2, 4, 6):
+            for ksize in (3, 5, 7):
                 padded = np.pad(marker, pad, constant_values=255)
                 blurred = cv2.GaussianBlur(padded, (ksize, ksize), 0.8)
                 h, w = blurred.shape

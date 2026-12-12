@@ -34,13 +34,13 @@ def load(name=None, res=None):
     if res is not None:
         env['TB4_RGB_RES'] = res
     return subprocess.run(['/bin/bash', '-eu', '-c',
-        'source "$1"; printf "%s\n" "$TB4_AUTOPILOT_PARAMS" "${TB4_RGB_RES-unset}" "$TB4_INFLATION_RADIUS" "${TB4_ADAPTIVE_VELOCITY-unset}" "${TB4_TRANSIT_XY_TOL-unset}" "${TB4_ROTATE_MIN_ANGLE-unset}"',
+        'source "$1"; printf "%s\n" "$TB4_AUTOPILOT_PARAMS" "${TB4_RGB_RES-unset}" "$TB4_INFLATION_RADIUS" "${TB4_ADAPTIVE_VELOCITY-unset}" "${TB4_TRANSIT_XY_TOL-unset}" "${TB4_ROTATE_MIN_ANGLE-unset}" "${TB4_FAILURE_TOLERANCE-unset}" "${TB4_MIN_LOOKAHEAD_DIST-unset}" "${TB4_MIN_APPROACH_SPEED-unset}"',
         'test-profile', profile], env=env, capture_output=True, text=True)
 for name, changes in [(None, {}), *arms.items()]:
     for res in (('720',) if name else (None, '360', '720', '1080')):
         r = load(name, res)
         assert r.returncode == 0, r.stderr
-        params, camera, radius, adaptive, transit_tol, rot_min = r.stdout.splitlines()
+        params, camera, radius, adaptive, transit_tol, rot_min, fail_tol, min_la, min_app = r.stdout.splitlines()
         expected = dict(base)
         if name:
             expected.update(tiered_switch_s=300., **changes)
@@ -49,6 +49,7 @@ for name, changes in [(None, {}), *arms.items()]:
         assert json.dumps(json.loads(params),sort_keys=True) == json.dumps(expected,sort_keys=True), name
         assert camera == (res or 'unset') and radius == '0.175'
         assert adaptive == 'unset' and transit_tol == 'unset' and rot_min == 'unset'
+        assert fail_tol == 'unset' and min_la == 'unset' and min_app == 'unset'
 for name, res in [('typo','720'), ('R720FaceRaised',None), ('R720FaceRaised','360'), ('R720','1080'), ('R720Outline',None), ('R720Outline','360'),
                   ('R720OutlineBounded',None), ('R720OutlineBounded','360'), ('R720OutlineBounded','1080')]:
     r = load(name, res)
@@ -56,24 +57,30 @@ for name, res in [('typo','720'), ('R720FaceRaised',None), ('R720FaceRaised','36
 
 r = load('R720ShortLocalNearPublishedGuard', '720')
 assert r.returncode == 0, r.stderr
-params, camera, radius, adaptive, transit_tol, rot_min = r.stdout.splitlines()
+params, camera, radius, adaptive, transit_tol, rot_min, fail_tol, min_la, min_app = r.stdout.splitlines()
 gp = json.loads(params)
 assert camera == '720' and radius == '0.21', (camera, radius)
 assert adaptive == '1' and transit_tol == '0.25' and rot_min == 'unset', (adaptive, transit_tol, rot_min)
+assert fail_tol == 'unset' and min_la == 'unset' and min_app == 'unset', (fail_tol, min_la, min_app)
 assert gp['tier1_raised_clearance_m'] == 0.23 and gp['raised_clearance_max_z'] == 0.45, gp
 assert gp['raised_clearance_path_check'] is True and gp['tiered_soft_fallback'] is True and gp['raised_clearance_starve_s'] == 30.0, gp
 assert gp['tsp_exploration'] is True and gp['tsp_frontier_only'] is False and gp['irls_marker_fusion'] is True, gp
 assert gp['tsp_coverage'] is True and gp['tsp_local_radius'] == 5.0 and gp['tsp_local_max_streak'] == 3 and gp['global_view_every'] == 3, gp
 assert gp['frontier_split_span'] == 2.5 and gp['scan_dwell'] == 0.75, gp
 assert gp['scan_goal_clearance'] == 0.40 and gp['goal_prefilter'] == 'all', gp
+assert gp['drive_by_mode'] == 'adaptive' and gp['drive_by_scan_min_rays'] == 12 and gp['drive_by_skip_confirm_scan'] is True, gp
+assert gp['drive_by_explore_scan'] is True and gp['outline_frontier_cooldown_s'] == 24.0, gp
+assert gp['outline_frontier_max_path_m'] == 3.5 and gp['outline_frontier_max_goals'] == 6, gp
+assert gp['revisit_gaussian_radius'] == 2.0 and gp['confirmed_repel_radius'] == 2.0, gp
 for removed in ('recovery_swept_handoff', 'optical_structure_alignment'):
     assert removed not in gp, removed
 
 r_db = load('R720DriveByAdaptive', '720')
 assert r_db.returncode == 0, r_db.stderr
-p_db, c_db, rad_db, ad_db, tol_db, rot_db = r_db.stdout.splitlines()
+p_db, c_db, rad_db, ad_db, tol_db, rot_db, fail_db, la_db, app_db = r_db.stdout.splitlines()
 gp_db = json.loads(p_db)
 assert c_db == '720' and rad_db == '0.21' and ad_db == '1' and tol_db == '0.25' and rot_db == '0.90'
+assert fail_db == 'unset' and la_db == 'unset' and app_db == 'unset'
 assert gp_db['drive_by_mode'] == 'adaptive' and gp_db['drive_by_scan_min_rays'] == 14 and gp_db['drive_by_skip_confirm_scan'] is True
 assert gp_db['revisit_gaussian_radius'] == 2.5 and gp_db['confirmed_repel_radius'] == 2.5
 PY
@@ -102,6 +109,7 @@ wrapper_start() (
   local expected=(start "${start_args[@]}" --record)
   [[ $mode != start ]] || expected+=(--dev-glass-guard)
   export TB4_NO_CLEANUP=1 TB4_NO_DASH=1 TB4_SKIP_PRE=1
+  export TB4_FIELD_ARM=profile  # 2026-12-12: these assertions cover improved_profile.bash alone; demo/test_field_arm.bash checks the field arms
   # Only shell builtins and the interceptors below are available to the wrapper.
   PATH="$scratch"
   uname() { printf 'Linux\n'; }
@@ -152,6 +160,7 @@ field_dispatch() (
   local mode=$1
   export TB4_RESEARCH_PROFILE=$2
   unset TB4_RGB_RES TB4_SKIP_PRE TB4_NO_CLEANUP TB4_NO_DASH
+  export TB4_FIELD_ARM=profile
   if [[ -n $3 ]]; then export TB4_RGB_RES=$3; fi
   PATH=$scratch
   uname() { printf 'Linux\n'; }

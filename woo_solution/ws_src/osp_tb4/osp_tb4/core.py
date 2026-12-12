@@ -11,12 +11,13 @@ from scipy.sparse.csgraph import dijkstra
 MIN_CONFIRM_EDGE_PX = 21.
 
 
-def observation_standoff(height, measured_size, focal_px):
+def observation_standoff(height, measured_size, focal_px, max_standoff=1.3):
     """Fit the unobstructed upper FOV, allowing goal tolerance and turning creep."""
     margin=.10  # 0.06 m goal tolerance plus bounded physical turning drift.
-    preferred=1.3
+    max_st = float(np.clip(float(max_standoff), .8, 1.75))
+    preferred = max_st
     if measured_size>0:
-        preferred=float(np.clip(focal_px*measured_size/(MIN_CONFIRM_EDGE_PX+3)-.0596-margin,.8,1.3))
+        preferred=float(np.clip(focal_px*measured_size/(MIN_CONFIRM_EDGE_PX+3)-.0596-margin,.8,max_st))
     # The official mesh's upper platform occludes the top of the nominal FOV.
     framing=(abs(height-.24353)+.7*measured_size)/math.tan(math.radians(30.))-.0596+margin
     return float(np.clip(max(preferred,framing),.8,1.75))
@@ -374,24 +375,121 @@ def world_to_cell(xy, resolution, origin):
             int(math.floor((math.cos(a)*dx + math.sin(a)*dy) / resolution)))
 
 
-def safe_grid(grid, resolution, robot_xy, origin, clearance=.30):
+def effective_goal_clearance(clearance, resolution, quantization_pad=True):
+    """Add half-cell quantization pad so discrete 5 cm grid EDT guarantees real clearance."""
+    c = float(clearance)
+    if quantization_pad and resolution > 0:
+        c += 0.5 * float(resolution)
+    return c
+
+
+def _clearance_tiers(goal_clearance, fallback_clearance, resolution, quantization_pad,
+                     include_mid=True):
+    """Descending effective clearance thresholds ending at fallback_clearance."""
+    fb = float(fallback_clearance)
+    if goal_clearance is None or float(goal_clearance) <= 0.0:
+        if not quantization_pad:
+            return [fb]
+        hi = effective_goal_clearance(fb, resolution, True)
+        return [hi, fb] if hi > fb + 1e-6 else [fb]
+    hi = effective_goal_clearance(float(goal_clearance), resolution, quantization_pad)
+    if hi <= fb + 1e-6:
+        return [fb]
+    tiers = [hi]
+    if include_mid:
+        mid = round(0.5 * (hi + fb), 4)
+        if hi - fb >= 0.05 and mid > fb + 0.015:
+            tiers.append(mid)
+    tiers.append(fb)
+    return tiers
+
+
+_SAFE_GRID_MAIN_COMPONENT_GUARD = False
+
+
+def set_safe_grid_main_component_guard(enabled):
+    """Enable/disable main-component snap guard in `safe_grid` (flag-gated)."""
+    global _SAFE_GRID_MAIN_COMPONENT_GUARD
+    _SAFE_GRID_MAIN_COMPONENT_GUARD = bool(enabled)
+
+
+def safe_grid(grid, resolution, robot_xy, origin, clearance=.30, *, main_component_guard=None):
     # Unknown cells are not traversable. Obstacles alone define robot clearance.
     free = (grid >= 0) & (grid < 65)
     safe = free & (ndimage.distance_transform_edt(grid < 65) * resolution > clearance)
     r, c = world_to_cell(robot_xy, resolution, origin)
     if not (0 <= r < grid.shape[0] and 0 <= c < grid.shape[1]):
         return np.zeros_like(safe)
-    labels, _ = ndimage.label(safe)
-    lab = labels[r, c]
+    labels, n_comp = ndimage.label(safe)
+    lab = int(labels[r, c])
+    use_guard = _SAFE_GRID_MAIN_COMPONENT_GUARD if main_component_guard is None else bool(main_component_guard)
+    need_local = (not lab) or (use_guard and n_comp > 1)
+    robot_in_free = bool(free[r, c])
+    local_free_labels = None
+    robot_free_lab = 0
+    r0 = r1 = c0 = c1 = lr = lc = 0
+    if need_local:
+        h, w = grid.shape
+        pad = max(2, int(math.ceil(0.75 / resolution)) + 1)
+        r0, r1 = max(0, r - pad), min(h, r + pad + 1)
+        c0, c1 = max(0, c - pad), min(w, c + pad + 1)
+        lr, lc = r - r0, c - c0
+        local_free = free[r0:r1, c0:c1]
+        local_free_labels, _ = ndimage.label(local_free)
+        robot_free_lab = int(local_free_labels[lr, lc])
     if not lab:
-        # A scan originates at the lidar, so a few cells under the base can
-        # remain unknown. Seed a nearby safe cell within the robot footprint.
-        cells = np.argwhere(safe)
-        if len(cells):
-            distances = np.linalg.norm(cells-np.array([r, c]), axis=1)*resolution
-            nearest = int(np.argmin(distances))
-            if distances[nearest] <= .35:
-                lab = labels[tuple(cells[nearest])]
+        if robot_in_free:
+            # Robot cell is observed free (just too close to an obstacle for `clearance`):
+            # only seed a safe cell connected to (r, c) through observed free space,
+            # never jumping across an unknown (-1) band or occupied (>= 65) barrier.
+            if robot_free_lab:
+                local_labels = labels[r0:r1, c0:c1]
+                conn_safe = (local_labels > 0) & (local_free_labels == robot_free_lab)
+                scells = np.argwhere(conn_safe)
+                if len(scells):
+                    sdist = np.linalg.norm(scells - np.array([lr, lc]), axis=1) * resolution
+                    snear = int(np.argmin(sdist))
+                    if sdist[snear] <= .35:
+                        lab = int(local_labels[tuple(scells[snear])])
+        else:
+            # A scan originates at the lidar, so a few cells directly under the base
+            # can remain unknown. Seed a nearby safe cell within the robot footprint.
+            cells = np.argwhere(safe)
+            if len(cells):
+                distances = np.linalg.norm(cells-np.array([r, c]), axis=1)*resolution
+                nearest = int(np.argmin(distances))
+                if distances[nearest] <= .35:
+                    lab = int(labels[tuple(cells[nearest])])
+    if use_guard and n_comp > 1:
+        counts = np.bincount(labels.ravel())
+        counts[0] = 0
+        max_comp = int(counts.max())
+        min_cells = min(max_comp, max(25, int(0.18 * max_comp)))
+        if lab == 0 or int(counts[lab]) < min_cells:
+            # Only snap to a larger safe component if it is connected to the robot
+            # through a local observed-free (0 <= grid < 65) corridor. Never jump
+            # across unknown (-1) bands or occupied (>= 65) barriers.
+            if not robot_free_lab and lab:
+                local_seed = np.argwhere(labels[r0:r1, c0:c1] == lab)
+                if len(local_seed):
+                    sdist = np.linalg.norm(local_seed - np.array([lr, lc]), axis=1)
+                    robot_free_lab = int(local_free_labels[tuple(local_seed[int(np.argmin(sdist))])])
+            elif not robot_free_lab:
+                local_fcells = np.argwhere(free[r0:r1, c0:c1])
+                if len(local_fcells):
+                    fdist = np.linalg.norm(local_fcells - np.array([lr, lc]), axis=1) * resolution
+                    fn = int(np.argmin(fdist))
+                    if fdist[fn] <= 0.15:
+                        robot_free_lab = int(local_free_labels[tuple(local_fcells[fn])])
+            if robot_free_lab:
+                local_labels = labels[r0:r1, c0:c1]
+                valid_local = (counts[local_labels] >= min_cells) & (local_free_labels == robot_free_lab)
+                valid_cells = np.argwhere(valid_local)
+                if len(valid_cells):
+                    vdist = np.linalg.norm(valid_cells - np.array([lr, lc]), axis=1) * resolution
+                    vnear = int(np.argmin(vdist))
+                    if vdist[vnear] <= 0.45:
+                        lab = int(local_labels[tuple(valid_cells[vnear])])
     if not lab:
         return np.zeros_like(safe)
     return labels == lab
@@ -427,34 +525,47 @@ def geodesic_field(reachable, resolution, origin, robot):
     return distance
 
 
-def frontier_goals(grid, resolution, origin, robot_xy, visited=()):
+def frontier_goals(grid, resolution, origin, robot_xy, visited=(), *,
+                   goal_clearance=None, fallback_clearance=.30, quantization_pad=False):
     """Reachable, inflated free cells near unknown boundaries, scored by information gain."""
-    reachable = safe_grid(grid, resolution, robot_xy, origin)
+    fb = float(fallback_clearance)
+    reachable = safe_grid(grid, resolution, robot_xy, origin, clearance=fb)
     path_distance = geodesic_field(reachable, resolution, origin, robot_xy)
     unknown = grid < 0
     near_unknown = ndimage.maximum_filter(unknown.astype(np.uint8), size=5) > 0
-    front = reachable & near_unknown
-    labels, n = ndimage.label(front, structure=np.ones((3, 3)))
     gain = ndimage.uniform_filter(unknown.astype(float), size=21)
-    candidates = []
-    for label in range(1, n + 1):
-        cells = np.argwhere(labels == label)
-        if len(cells) < 3:
-            continue
-        # A frontier can surround the robot. Its centroid then lies under the
-        # robot and is not a useful representative. Score actual frontier cells.
-        points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
-        distances = path_distance[cells[:, 0], cells[:, 1]]
-        eligible = np.isfinite(distances)&(distances >= .55)
-        for v in visited:
-            eligible &= np.linalg.norm(points-np.asarray(v), axis=1) >= .55
-        if not np.any(eligible):
-            continue
-        scores = (1 + 5*gain[cells[:,0], cells[:,1]] + min(len(cells),150)/100.) / (1+.45*distances)
-        scores[~eligible] = -np.inf
-        best = int(np.argmax(scores))
-        candidates.append((float(scores[best]), points[best]))
-    return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)]
+    req = float(goal_clearance) if (goal_clearance is not None and float(goal_clearance) > 0.0) else fb
+    eff_clr = effective_goal_clearance(req, resolution, quantization_pad) if (
+        (goal_clearance is not None and float(goal_clearance) > 0.0) or quantization_pad
+    ) else fb
+    if eff_clr > fb + 1e-6:
+        occ_dist = ndimage.distance_transform_edt(grid < 65) * resolution
+        masks = [reachable & (occ_dist > eff_clr) & near_unknown, reachable & near_unknown]
+    else:
+        masks = [reachable & near_unknown]
+    for front in masks:
+        labels, n = ndimage.label(front, structure=np.ones((3, 3)))
+        candidates = []
+        for label in range(1, n + 1):
+            cells = np.argwhere(labels == label)
+            if len(cells) < 3:
+                continue
+            # A frontier can surround the robot. Its centroid then lies under the
+            # robot and is not a useful representative. Score actual frontier cells.
+            points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
+            distances = path_distance[cells[:, 0], cells[:, 1]]
+            eligible = np.isfinite(distances)&(distances >= .55)
+            for v in visited:
+                eligible &= np.linalg.norm(points-np.asarray(v), axis=1) >= .55
+            if not np.any(eligible):
+                continue
+            scores = (1 + 5*gain[cells[:,0], cells[:,1]] + min(len(cells),150)/100.) / (1+.45*distances)
+            scores[~eligible] = -np.inf
+            best = int(np.argmax(scores))
+            candidates.append((float(scores[best]), points[best]))
+        if candidates:
+            return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)]
+    return []
 
 
 def line_of_sight(grid, resolution, origin, start, target, endpoint_margin=.20):
@@ -516,28 +627,241 @@ def snap_target_to_surface(grid, resolution, origin, target_xy, robot_xy=None, m
     return pts[int(np.argmin(score))]
 
 
+def _ordered_bearings(primary, offsets):
+    p = float(primary)
+    if not offsets:
+        return (p,)
+    seq = [float(b) for b in offsets]
+    match = next((i for i, b in enumerate(seq) if abs(b - p) <= 1e-3), None)
+    if match is not None:
+        rotated = seq[match:] + seq[:match]
+    else:
+        rotated = [p] + [b for b in seq if abs(b - p) > 1e-3]
+    out = []
+    for b in rotated:
+        if not any(abs(b - prev) <= 1e-3 for prev in out):
+            out.append(b)
+    return tuple(out)
+
+
+def corners_in_frame_mask(points_xy, target_xy, target_z, size_m, surface_normal,
+                          intrinsics, width_px=None, height_px=None, *,
+                          aim_xy=None, xy_tol=0.125, yaw_tol=0.155, margin_px=4.0,
+                          cam_back_m=0.0596, cam_z_m=0.24353):
+    """Exact worst-case 4-corner pinhole framing mask over continuous XY disk & yaw tolerance.
+
+    For each candidate base pose `(gx, gy)` aiming at `aim_xy` (defaults to `target_xy`),
+    verifies that ALL 4 corners of the vertical square marker `(target_xy, target_z, size_m)`
+    stay strictly inside `[margin_px, W - margin_px] x [margin_px, H - margin_px]` across
+    EVERY base stopping perturbation `||(dx, dy)|| <= xy_tol` (exact closed-form Cauchy-Schwarz
+    bound over the continuous 360-deg disk) and `|dyaw| <= yaw_tol`.
+    """
+    pts = np.atleast_2d(np.asarray(points_xy, dtype=float))
+    n_pts = len(pts)
+    if n_pts == 0:
+        return np.zeros(0, dtype=bool)
+    if intrinsics is None or not (size_m and float(size_m) > 0.0) or not math.isfinite(float(target_z)):
+        return np.ones(n_pts, dtype=bool)
+    fx = float(intrinsics[0, 0])
+    fy = float(intrinsics[1, 1])
+    cx = float(intrinsics[0, 2])
+    cy = float(intrinsics[1, 2])
+    w_px = float(width_px) if width_px else 2.0 * cx
+    h_px = float(height_px) if height_px else 2.0 * cy
+    m = float(margin_px)
+    if not (fx > 0.0 and fy > 0.0 and w_px > 2.0 * m and h_px > 2.0 * m and m < cx < w_px - m and m < cy < h_px - m):
+        return np.ones(n_pts, dtype=bool)
+
+    tgt = np.asarray(target_xy, dtype=float)[:2]
+    aim = tgt if aim_xy is None else np.asarray(aim_xy, dtype=float)[:2]
+    yaw0 = np.arctan2(aim[1] - pts[:, 1], aim[0] - pts[:, 0])
+    half = 0.5 * float(size_m)
+
+    if surface_normal is not None:
+        nv = np.asarray(surface_normal, dtype=float)[:2]
+        nlen = float(np.linalg.norm(nv))
+        if nlen > 1e-6:
+            nv = nv / nlen
+            tangents = [(-nv[1], nv[0])]
+        else:
+            tangents = None
+    else:
+        tangents = None
+
+    if tangents is not None:
+        corners = []
+        tx, ty = tangents[0]
+        for s in (-half, half):
+            for v in (-half, half):
+                corners.append((tgt[0] + s * tx, tgt[1] + s * ty, float(target_z) + v))
+    else:
+        # Unknown normal: bound every possible vertical marker orientation via 8 points around radius `half`.
+        corners = []
+        for k in range(8):
+            ang = k * (math.pi / 4.0)
+            cx_off, cy_off = half * math.cos(ang), half * math.sin(ang)
+            corners.append((tgt[0] + cx_off, tgt[1] + cy_off, float(target_z) + half))
+            corners.append((tgt[0] + cx_off, tgt[1] + cy_off, float(target_z) - half))
+
+    r_xy = max(0.0, float(xy_tol))
+    y_t = max(0.0, float(yaw_tol))
+    dyaws = (0.0,) if y_t <= 1e-6 else (-y_t, -0.5 * y_t, 0.0, 0.5 * y_t, y_t)
+    left_slack = r_xy * math.hypot(cx - m, fx)
+    right_slack = r_xy * math.hypot(w_px - m - cx, fx)
+    ok = np.ones(n_pts, dtype=bool)
+
+    for dyaw in dyaws:
+        psi = yaw0 + dyaw
+        fx_v = np.cos(psi)
+        fy_v = np.sin(psi)
+        rx_v = fy_v
+        ry_v = -fx_v
+        cam_x = pts[:, 0] - cam_back_m * fx_v
+        cam_y = pts[:, 1] - cam_back_m * fy_v
+        for qx, qy, qz in corners:
+            vx0 = qx - cam_x
+            vy0 = qy - cam_y
+            y0 = -(qz - cam_z_m)
+            z0 = vx0 * fx_v + vy0 * fy_v
+            x0 = vx0 * rx_v + vy0 * ry_v
+            z_min = z0 - r_xy
+            ok &= (z_min > 0.15)
+            ok &= ((cy - m) * z_min + fy * y0 >= 0.0)
+            ok &= ((h_px - m - cy) * z_min - fy * y0 >= 0.0)
+            ok &= ((cx - m) * z0 + fx * x0 >= left_slack)
+            ok &= ((w_px - m - cx) * z0 - fx * x0 >= right_slack)
+            if not np.any(ok):
+                return ok
+    return ok
+
+
 def approach_goal(grid, resolution, origin, robot_xy, target_xy, standoff=1.1,
-                  require_visibility=False, surface_normal=None, view_bearing=0.):
-    reachable = safe_grid(grid, resolution, robot_xy, origin)
+                  require_visibility=False, surface_normal=None, view_bearing=0., *,
+                  goal_clearance=None, fallback_clearance=.30, quantization_pad=False,
+                  min_distance=0.65, max_distance=1.8, bearing_offsets=None,
+                  use_view_bearing_cone=False, avoid_points=None, avoid_radius=0.50,
+                  framing_spec=None, strict_view_angle_rad=0.0, view_angle_points=None):
+    fb = float(fallback_clearance)
+    reachable = safe_grid(grid, resolution, robot_xy, origin, clearance=fb)
     cells = np.argwhere(reachable)
     if len(cells) == 0:
         return None
     # Snap a target behind a wall / outside the map onto the nearest mapped surface.
     robot = np.asarray(robot_xy)
-    target = snap_target_to_surface(grid, resolution, origin, target_xy, robot_xy=robot, max_snap=1.0)
+    raw_target = np.asarray(target_xy, dtype=float)[:2]
+    target = snap_target_to_surface(grid, resolution, origin, raw_target, robot_xy=robot, max_snap=1.0)
     points = cells_to_world(cells[:, 0], cells[:, 1], resolution, origin)
     distances = np.linalg.norm(points-target, axis=1)
-    good_base = (distances > .65) & (distances < 1.8)
+    max_dist = max(0.75, float(max_distance))
+    min_dist = max(0.65, float(min_distance)) if min_distance is not None else 0.65
+    if framing_spec is not None:
+        # Full 3D 4-corner pinhole projection (joint XY + yaw tolerances) handles framing
+        # exactly at every viewing angle (head-on and oblique); keep distance cap exact.
+        raw_distances = np.linalg.norm(points - raw_target, axis=1)
+        far_distances = np.maximum(distances, raw_distances)
+        good_base = (distances > .65) & (far_distances < max_dist)
+        if np.any(good_base):
+            fz, fsize, fk, fw, fh, fxy_tol, fyaw_tol, fmargin_px = framing_spec
+            idx_cand = np.flatnonzero(good_base)
+            cpts = points[idx_cand]
+            f_ok = corners_in_frame_mask(
+                cpts, raw_target, fz, fsize, surface_normal, fk, fw, fh,
+                aim_xy=raw_target, xy_tol=fxy_tol, yaw_tol=fyaw_tol, margin_px=fmargin_px,
+            )
+            if np.any(f_ok) and float(np.linalg.norm(target - raw_target)) > 1e-4:
+                f_ok[f_ok] &= corners_in_frame_mask(
+                    cpts[f_ok], target, fz, fsize, surface_normal, fk, fw, fh,
+                    aim_xy=raw_target, xy_tol=fxy_tol, yaw_tol=fyaw_tol, margin_px=fmargin_px,
+                )
+            good_base = np.zeros_like(good_base)
+            good_base[idx_cand[f_ok]] = True
+    elif max_dist < 1.8 or min_dist > 0.65:
+        if min_dist >= max_dist:
+            return None
+        # Enforce the confirm-range cap against BOTH the snapped surface and the raw
+        # track estimate so snapping forward onto a wall never yields a goal whose
+        # optical distance to the original estimate exceeds confirm_max_range_m.
+        raw_distances = np.linalg.norm(points - raw_target, axis=1)
+        far_distances = np.maximum(distances, raw_distances)
+        if min_dist > 0.65:
+            # Enforce the worst-case inward framing floor against BOTH the snapped
+            # surface and the raw estimate so stopping inward within Nav2 tolerance
+            # never clips the marker top/bottom edge out of the camera image.
+            near_distances = np.minimum(distances, raw_distances)
+            good_base = (near_distances >= min_dist) & (far_distances < max_dist)
+        else:
+            good_base = (distances > .65) & (far_distances < max_dist)
+    else:
+        good_base = (distances > .65) & (distances < 1.8)
     if not np.any(good_base):
         return None
+    unit_dirs = (points - target) / np.maximum(distances, 1e-6)[:, None]
+    if strict_view_angle_rad and float(strict_view_angle_rad) > 0.0 and view_angle_points:
+        vp = np.asarray(view_angle_points, dtype=float).reshape(-1, 2)
+        if len(vp):
+            v_prev = vp - target[None, :]
+            v_norm = np.linalg.norm(v_prev, axis=1, keepdims=True)
+            valid_vp = v_norm[:, 0] > 1e-6
+            if np.any(valid_vp):
+                u_prev = v_prev[valid_vp] / v_norm[valid_vp]
+                # Strict PullLedger-consistent angular separation: candidate viewing direction
+                # about `target` must differ by >= strict_view_angle_rad from ALL prior poses.
+                cos_lim = math.cos(float(strict_view_angle_rad)) + 1e-9
+                cos_mat = unit_dirs @ u_prev.T
+                good_base = good_base & np.all(cos_mat <= cos_lim, axis=1)
+                if not np.any(good_base):
+                    return None
+    tiers = _clearance_tiers(goal_clearance, fb, resolution, quantization_pad, include_mid=True)
+    if len(tiers) > 1:
+        occ_dist = ndimage.distance_transform_edt(grid < 65) * resolution
+        cell_occ = occ_dist[cells[:, 0], cells[:, 1]]
+        tier_masks = [good_base & (cell_occ > t) if t > fb + 1e-6 else good_base for t in tiers]
+    else:
+        tier_masks = [good_base]
+    avoid_mask = None
+    if avoid_points:
+        ap = np.asarray(avoid_points, dtype=float).reshape(-1, 2)
+        if len(ap):
+            d_avoid = np.min(np.linalg.norm(points[:, None, :] - ap[None, :, :], axis=2), axis=1)
+            avoid_mask = d_avoid >= max(0.0, float(avoid_radius))
+    is_retry = bool(avoid_points) or (abs(float(view_bearing)) > 1e-3)
+    bearings = (
+        _ordered_bearings(view_bearing, bearing_offsets)
+        if (surface_normal is not None and bearing_offsets)
+        else (float(view_bearing),)
+    )
+    if framing_spec is not None:
+        lo_pref = 0.70
+        hi_pref = max(0.75, max_dist - 0.05)
+        eff_standoff = float(np.clip(float(standoff), lo_pref, hi_pref))
+    elif max_dist < 1.8 or min_dist > 0.65:
+        lo_pref = max(0.70, min_dist + 0.02)
+        hi_pref = max_dist - 0.05
+        eff_standoff = (
+            float(np.clip(float(standoff), lo_pref, hi_pref))
+            if lo_pref < hi_pref
+            else 0.5 * (min_dist + max_dist)
+        )
+    else:
+        eff_standoff = float(standoff)
 
-    def pick(norm, brg):
+    def pick(norm, brg, base_mask, rotated_cone=False):
+        if not np.any(base_mask):
+            return None
         direction = robot-target if norm is None else np.asarray(norm, float).copy()
         direction /= max(np.linalg.norm(direction), 1e-6)
         cs, sn = math.cos(brg), math.sin(brg)
         view_direction = np.array([[cs, -sn], [sn, cs]])@direction
-        desired = target + standoff*view_direction
-        good = good_base if norm is None else good_base & (((points-target)@direction)/np.maximum(distances, 1e-6) > .7)
+        desired = target + eff_standoff*view_direction
+        if norm is None:
+            good = base_mask
+        elif rotated_cone:
+            # Stay within the readable frontal cone of the surface normal (<= ~47 deg)
+            # AND within +-21.5 deg of the rotated `view_direction`, so retry bearings
+            # (+-22 deg, +-38 deg) do not collapse back onto the failed 0 deg ray.
+            good = base_mask & ((unit_dirs @ direction) >= 0.68) & ((unit_dirs @ view_direction) >= 0.93)
+        else:
+            good = base_mask & ((unit_dirs @ direction) > .7)
         if not np.any(good):
             return None
         cand = points[good]
@@ -557,10 +881,37 @@ def approach_goal(grid, resolution, origin, robot_xy, target_xy, standoff=1.1,
                     return pt
         return None
 
-    chosen = pick(surface_normal, view_bearing)
-    if chosen is None and surface_normal is not None:
-        chosen = pick(None, 0.)
-    return chosen
+    passes = (avoid_mask, None) if avoid_mask is not None else (None,)
+    if surface_normal is not None and not is_retry:
+        # Attempt 0: stay strictly 0 deg head-on first (cascading clearance 0.36 -> 0.30 m)
+        # before considering off-axis bearings, avoiding premature oblique approaches.
+        for mask in tier_masks:
+            chosen = pick(surface_normal, 0., mask, rotated_cone=bool(use_view_bearing_cone))
+            if chosen is not None:
+                return chosen
+        if len(bearings) > 1:
+            off_axis = tuple(b for b in bearings if abs(b) > 1e-3)
+            for mask in tier_masks:
+                for brg in off_axis:
+                    chosen = pick(surface_normal, brg, mask, rotated_cone=bool(use_view_bearing_cone))
+                    if chosen is not None:
+                        return chosen
+    else:
+        for extra_mask in passes:
+            for mask in tier_masks:
+                m = mask if extra_mask is None else (mask & extra_mask)
+                for brg in bearings:
+                    chosen = pick(surface_normal, brg, m, rotated_cone=bool(use_view_bearing_cone))
+                    if chosen is not None:
+                        return chosen
+    if surface_normal is not None:
+        for extra_mask in passes:
+            for mask in tier_masks:
+                m = mask if extra_mask is None else (mask & extra_mask)
+                chosen = pick(None, 0., m, rotated_cone=False)
+                if chosen is not None:
+                    return chosen
+    return None
 
 
 def occupancy_to_pgm(grid):

@@ -6,7 +6,8 @@ import unittest
 
 import numpy as np
 
-from tsp_planner import geodesic_matrix, plan_tsp_order, solve_open_tsp
+from tsp_planner import geodesic_matrix, plan_tsp_order, segment_clear_of_obstacles, solve_open_tsp
+from visit_memory import VisitMemory
 
 
 class TspPlannerTests(unittest.TestCase):
@@ -130,6 +131,66 @@ class TspPlannerTests(unittest.TestCase):
         dm = dijkstra(dense, directed=False, indices=d_ids)[:, d_ids]
         cm = dijkstra(compact, directed=False, indices=c_ids)[:, c_ids]
         np.testing.assert_allclose(cm, dm, rtol=1e-9, atol=1e-9)
+
+    def test_segment_hits_obstacle_on_exact_cell_boundary(self):
+        grid = np.zeros((16, 12), dtype=np.int8)
+        grid[10, 7] = 100
+        self.assertFalse(segment_clear_of_obstacles(
+            grid, 1.0, (0.0, 0.0, 0.0), (2.0, 2.0), (9.0, 14.0)
+        ))
+
+    def test_segment_clear_of_obstacles_parity_rotated_origins(self):
+        from osp_tb4.core import world_to_cell
+
+        def ref_segment_clear(grid, res, origin, p1, p2, occ_threshold=50):
+            a = np.asarray(p1, dtype=np.float64)[:2]
+            b = np.asarray(p2, dtype=np.float64)[:2]
+            dist = float(math.hypot(b[0] - a[0], b[1] - a[1]))
+            if dist <= 1e-9:
+                return True
+            steps = max(2, int(math.ceil(dist / (0.5 * res))))
+            h, w = grid.shape[:2]
+            for i in range(1, steps):
+                t = i / steps
+                pt = np.array([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], dtype=np.float64)
+                ri, ci = world_to_cell(pt, res, origin)
+                if 0 <= ri < h and 0 <= ci < w and int(grid[ri, ci]) >= occ_threshold:
+                    return False
+            return True
+
+        rng = np.random.default_rng(16)
+        grid = np.zeros((80, 100), dtype=np.int16)
+        grid[30:50, 48:52] = 100
+        grid[10:15, 20:40] = 65
+        grid[60:64, 70:74] = 40  # below occ_threshold=50
+        res = 0.05
+        for origin in ((0.0, 0.0, 0.0), (-2.0, 1.5, 0.37), (1.2, -3.4, -1.15), (3.0, 2.5, math.pi)):
+            self.assertTrue(segment_clear_of_obstacles(grid, res, origin, (1.0, 1.0), (1.0, 1.0)))
+            for _ in range(40):
+                p1 = rng.uniform(-3.0, 6.0, size=2)
+                p2 = rng.uniform(-3.0, 6.0, size=2)
+                self.assertEqual(
+                    segment_clear_of_obstacles(grid, res, origin, p1, p2),
+                    ref_segment_clear(grid, res, origin, p1, p2),
+                    msg=f"Mismatch for origin={origin} p1={p1} p2={p2}",
+                )
+
+    def test_visit_memory_min_distances(self):
+        vm = VisitMemory()
+        self.assertEqual(len(vm.min_distances([])), 0)
+        d_empty = vm.min_distances([(1.0, 2.0), (3.0, 4.0)])
+        self.assertEqual(d_empty.shape, (2,))
+        self.assertTrue(np.all(np.isinf(d_empty)))
+
+        vm.add((2.0, 2.0))
+        d1 = vm.min_distances([(2.8, 2.0), (6.1, 2.0)])
+        np.testing.assert_allclose(d1, [0.8, 4.1], atol=1e-9)
+        self.assertIsNotNone(vm.tree)
+
+        vm.add((6.0, 2.0))
+        self.assertIsNone(vm.tree)  # invalidated by add()
+        d2 = vm.min_distances([(2.8, 2.0), (6.1, 2.0)])
+        np.testing.assert_allclose(d2, [0.8, 0.1], atol=1e-9)
 
 
 class FrontierViewsTspTests(unittest.TestCase):

@@ -25,8 +25,10 @@ class RaisedLayer:
         self.min_hits, self.max_range, self.dilate = min_hits, max_range, dilate
         self.hits = {}
         self.cells = set()
+        self.cell_z_min = {}
         self.version = 0
         self._cache = None
+        self._z_min_cache = None
         self.geometry_version = 0
         self._voxels = {} if track_geometry else None
         self._viewers = {}
@@ -39,11 +41,26 @@ class RaisedLayer:
             keep &= np.hypot(p[:, 0] - camera_xy[0], p[:, 1] - camera_xy[1]) <= self.max_range
         if not keep.any():
             return 0
-        keys = np.unique(np.floor(p[keep, :2] / self.cell).astype(int), axis=0)
+        pts_k = p[keep]
+        ij = np.floor(pts_k[:, :2] / self.cell).astype(int)
+        order_z = np.lexsort((pts_k[:, 2], ij[:, 1], ij[:, 0]))
+        ij_s = ij[order_z]
+        z_s = pts_k[order_z, 2]
+        first_mask = np.ones(len(ij_s), dtype=bool)
+        if len(ij_s) > 1:
+            first_mask[1:] = (ij_s[1:, 0] != ij_s[:-1, 0]) | (ij_s[1:, 1] != ij_s[:-1, 1])
+        keys = ij_s[first_mask]
+        zmins = z_s[first_mask]
         if self._voxels is not None:
-            self._add_geometry(p[keep], camera_xy)
+            self._add_geometry(pts_k, camera_xy)
         new = 0
-        for k in map(tuple, keys):
+        z_lowered = False
+        for k, zm in zip(map(tuple, keys), zmins.tolist()):
+            prev_z = self.cell_z_min.get(k)
+            if prev_z is None or zm < prev_z:
+                self.cell_z_min[k] = float(zm)
+                if k in self.cells and (prev_z is None or zm < prev_z - 1e-4):
+                    z_lowered = True
             n = self.hits.get(k, 0) + 1
             self.hits[k] = n
             if n == self.min_hits:
@@ -51,6 +68,9 @@ class RaisedLayer:
                 new += 1
         if new:
             self.version += 1
+            self._z_min_cache = None
+        elif z_lowered:
+            self._z_min_cache = None
         return new
 
     def _add_geometry(self, points, camera_xy):
@@ -104,6 +124,30 @@ class RaisedLayer:
                     sel = out[r, c] < 65
                     out[r[sel], c[sel]] = 100
         self._cache = (ck, out)
+        return out
+
+    def z_min_grid(self, shape, resolution, origin, key=None):
+        """Per-cell minimum z [m] of confirmed raised points on the map grid (`inf` where none)."""
+        h, w = int(shape[0]), int(shape[1])
+        ck = (key, self.version, len(self.cells), (h, w), round(float(resolution), 4), tuple(np.round(origin, 4)))
+        if self._z_min_cache is not None and self._z_min_cache[0] == ck:
+            return self._z_min_cache[1]
+        out = np.full((h, w), np.inf, dtype=np.float32)
+        if self.cells:
+            cell_keys = sorted(self.cells)
+            xy = (np.asarray(cell_keys, dtype=np.float64) + 0.5) * self.cell
+            zvals = np.asarray(
+                [float(self.cell_z_min.get(k, self.z_min)) for k in cell_keys],
+                dtype=np.float32,
+            )
+            dx, dy = xy[:, 0] - origin[0], xy[:, 1] - origin[1]
+            a = float(origin[2]) if len(origin) >= 3 else 0.0
+            rows = np.floor((-math.sin(a) * dx + math.cos(a) * dy) / resolution).astype(int)
+            cols = np.floor((math.cos(a) * dx + math.sin(a) * dy) / resolution).astype(int)
+            ok = (rows >= 0) & (rows < h) & (cols >= 0) & (cols < w)
+            if np.any(ok):
+                np.minimum.at(out, (rows[ok], cols[ok]), zvals[ok])
+        self._z_min_cache = (ck, out)
         return out
 
     def near(self, xy, radius=0.25):

@@ -185,6 +185,10 @@ args.update(exploration_params(over))
 args["rear_cable_filter"] = (os.environ.get("TB4_WIRED") == "1" and os.environ.get("TB4_REAR_CABLE_FILTER", "1") != "0")
 args["backup_safety_lease"] = (os.environ.get("TB4_WIRED") == "1" and os.environ.get("TB4_BACKUP_OVERRIDE", "1") != "0")
 print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
+    # 2026-12-12: keep the complete explorer parameter set and the TB4_* launch environment of every run
+    # (run_args.json above lists only a subset) so field runs can be replayed and compared with the sim arm.
+    printf '%s\n' "$TB4_AUTOPILOT_PARAMS" > "$RUN/autopilot_params.json"
+    env | grep -E '^TB4_' | sort > "$RUN/tb4_env.txt" || true
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."
     # The Python glob includes perimeter.py and furniture_ends.py on every run.
     ( cd "$DEMO" && sha256sum sil/render.py ../ws/osp_tb4/*.py ../ws/autopilot_package/*.py *.py *.bash *.sh *.xml *.rviz base/* wireless/* 2>/dev/null > "$RUN/source_sha256.txt" ) || true

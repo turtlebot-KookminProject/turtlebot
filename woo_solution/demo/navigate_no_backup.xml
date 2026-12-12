@@ -14,7 +14,7 @@
       <Sequence>
         <ClearEntireCostmap service_name="local_costmap/clear_entirely_local_costmap"/>
         <ClearEntireCostmap service_name="global_costmap/clear_entirely_global_costmap"/>
-        <Wait wait_duration="1.0"/>
+        <Wait wait_duration="0.4"/>
       </Sequence>
     </RecoveryNode>
   </BehaviorTree>

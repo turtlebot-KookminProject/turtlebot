@@ -249,14 +249,46 @@ def _snap_cell(mask, origin_rc, res, max_m):
 
 
 class OutlineInspection(CornerRoute):
-    def __init__(self, radius, *, max_goals=3, cooldown_s=30., max_path=MAX_PATH, sense_radius=SENSE_RADIUS):
+    def __init__(self, radius, *, max_goals=3, cooldown_s=30., max_path=MAX_PATH, sense_radius=SENSE_RADIUS,
+                 frontier_cooldown_s=0.0, frontier_max_path=0.0, frontier_max_goals=0,
+                 defer_while_frontiers=False, dwell_cap_s=DWELL_CAP, phase2_cooldown_s=0.0,
+                 tail_interleave=False):
         super().__init__(radius, max_goals=max_goals, cooldown_s=cooldown_s)
         self.max_path = float(max_path)
         self.sense_radius = float(sense_radius)
+        self.frontier_cooldown_s = max(0.0, float(frontier_cooldown_s))
+        self.frontier_max_path = max(0.0, float(frontier_max_path))
+        self.frontier_max_goals = max(0, int(frontier_max_goals))
+        self.defer_while_frontiers = bool(defer_while_frontiers)
+        self.phase2_cooldown_s = max(0.0, float(phase2_cooldown_s))
+        self.tail_interleave = bool(tail_interleave)
+        self.dwell_cap_s = float(dwell_cap_s)
+        if not math.isfinite(self.dwell_cap_s) or self.dwell_cap_s < 0.0:
+            raise ValueError("dwell_cap_s must be finite and nonnegative")
+        self._has_frontier = False
+        self._last_dispatch_t = -math.inf
         self.queue = []
         self.directions = []
         self.frame_model = None
         self.until = self.prior_hold = -math.inf
+
+    def due(self, now, remaining, missing, has_frontier):
+        self._has_frontier = bool(has_frontier)
+        if has_frontier:
+            if self.defer_while_frontiers and not (self.tail_interleave and missing == 1):
+                return False
+            if self.frontier_max_goals > 0 and len(self.attempted) >= self.frontier_max_goals:
+                return False
+            if self.frontier_cooldown_s > 0 and (now - self._last_dispatch_t) < self.frontier_cooldown_s:
+                return False
+        elif self.phase2_cooldown_s > 0 and (now - self._last_dispatch_t) < self.phase2_cooldown_s:
+            return False
+        elif self.defer_while_frontiers:
+            if self.active or missing <= 0 or remaining <= RESERVE + 8. or now < self.next_plan:
+                return False
+            self.next_plan = now + 5.
+            return True
+        return super().due(now, remaining, missing, has_frontier)
 
     def _refresh(self, faces, now):
         # Persist sides (each represents 12 candidate placements), never cached paths.
@@ -354,34 +386,6 @@ class OutlineInspection(CornerRoute):
             if label in centers and np.all(ids==label) and math.dist(centers[label],face.center)<.26:
                 live.append((face,label))
                 counts['retained_sides_revalidated'] += 1
-        end_filter = getattr(node, 'end_filter', None)
-        if end_filter is not None and live:
-            keep_ends = end_filter.allowed([f.center for f, _ in live], grid, res, origin, getattr(node, 'map_version', None))
-            dropped_ends = int((~keep_ends).sum())
-            if dropped_ends:
-                counts['end_strip_filtered'] += dropped_ends
-                live = [pair for pair, ok in zip(live, keep_ends) if ok]
-        counts.update(current_sides=len(live), queued_sides=len(self.queue))
-        if not live:
-            return []
-        walk, wlo, ws = crop_at(grid,start, math.ceil((self.max_path+.6)/res))
-        walk_free = (walk>=0)&(walk<25)
-        dist_walk = cv2.distanceTransform(np.pad(walk_free.astype('uint8'), 1),
-                                          cv2.DIST_L2, cv2.DIST_MASK_PRECISE)[1:-1, 1:-1] * res
-        transit_clearance = self._transit_clearance()
-        transit_foot = dist_walk >= transit_clearance + 1.5 * res
-        strict_foot = dist_walk >= self.clearance + 1.5 * res if transit_clearance < self.clearance else transit_foot
-        traversable = transit_safe[ws] & transit_foot
-        strict_end = safe[ws] & strict_foot
-        steps = int(self.max_path/res)
-        start_local = tuple(start-wlo)
-        start_local, snapped = self._snap_start(traversable, safe[ws], walk_free, start_local, res)
-        if snapped:
-            counts['start_snapped'] += 1
-        d = _distances(traversable,start_local,steps)
-        if d.max() < 1:
-            counts['no_safe_travel'] += 1
-            return []
         box_labels = {}
         for _, label in live:
             if label not in box_labels:
@@ -391,16 +395,65 @@ class OutlineInspection(CornerRoute):
                     box_labels[label] = min(bw, bh) >= .20 and max(bw, bh) >= .25
                 else:
                     box_labels[label] = False
-        leg_limit = MAX_LEG if self.max_path <= MAX_PATH else max(MAX_LEG, 1.2 * self.max_path / max(.05, node.travel_speed) + 12.)
+        ef_fn = getattr(node, '_active_end_filter', None)
+        end_filter = ef_fn() if callable(ef_fn) else getattr(node, 'end_filter', None)
+        end_soft_w = float(getattr(node, 'end_strip_soft_weight', 0.0))
+        end_in_bounds = {}
+        if end_filter is not None and live:
+            keep_ends = end_filter.allowed([f.center for f, _ in live], grid, res, origin, getattr(node, 'map_version', None))
+            if end_soft_w > 0.0:
+                for (face, _), ok in zip(live, keep_ends):
+                    end_in_bounds[id(face)] = bool(ok)
+            else:
+                keep_mask = np.asarray(
+                    [box_labels.get(lbl, False) or bool(ok) for (_, lbl), ok in zip(live, keep_ends)],
+                    dtype=bool,
+                )
+                if np.any(keep_mask):
+                    dropped_ends = int((~keep_mask).sum())
+                    if dropped_ends:
+                        counts['end_strip_filtered'] += dropped_ends
+                        live = [pair for pair, ok in zip(live, keep_mask) if ok]
+        counts.update(current_sides=len(live), queued_sides=len(self.queue))
+        if not live:
+            return []
+        eff_max_path = (
+            min(self.max_path, self.frontier_max_path)
+            if (self._has_frontier and self.frontier_max_path > 0)
+            else self.max_path
+        )
+        walk, wlo, ws = crop_at(grid,start, math.ceil((eff_max_path+.6)/res))
+        walk_free = (walk>=0)&(walk<25)
+        dist_walk = cv2.distanceTransform(np.pad(walk_free.astype('uint8'), 1),
+                                          cv2.DIST_L2, cv2.DIST_MASK_PRECISE)[1:-1, 1:-1] * res
+        transit_clearance = self._transit_clearance()
+        transit_foot = dist_walk >= transit_clearance + 1.5 * res
+        strict_foot = dist_walk >= self.clearance + 1.5 * res if transit_clearance < self.clearance else transit_foot
+        traversable = transit_safe[ws] & transit_foot
+        strict_end = safe[ws] & strict_foot
+        steps = int(eff_max_path/res)
+        start_local = tuple(start-wlo)
+        start_local, snapped = self._snap_start(traversable, safe[ws], walk_free, start_local, res)
+        if snapped:
+            counts['start_snapped'] += 1
+        d = _distances(traversable,start_local,steps)
+        if d.max() < 1:
+            counts['no_safe_travel'] += 1
+            return []
+        leg_limit = MAX_LEG if eff_max_path <= MAX_PATH else max(MAX_LEG, 1.2 * eff_max_path / max(.05, node.travel_speed) + 12.)
         confirmed_pts = _confirmed_map_points(node)
+        skip_mode = getattr(node, 'outline_skip_inspected_structures', 'all')
         inspected_centres = []
-        for c in (getattr(node, 'inspected_structures', None) or ()):
-            try:
-                xy_c = np.asarray(c, float)
-                if xy_c.ndim == 1 and xy_c.size >= 2 and np.isfinite(xy_c[:2]).all():
-                    inspected_centres.append(xy_c[:2])
-            except (TypeError, ValueError):
-                continue
+        if skip_mode != 'none':
+            for c in (getattr(node, 'inspected_structures', None) or ()):
+                try:
+                    xy_c = np.asarray(c, float)
+                    if xy_c.ndim == 1 and xy_c.size >= 2 and np.isfinite(xy_c[:2]).all():
+                        if skip_mode == 'confirmed' and not any(math.dist(xy_c[:2], cp) < 0.85 for cp in confirmed_pts):
+                            continue
+                        inspected_centres.append(xy_c[:2])
+                except (TypeError, ValueError):
+                    continue
         options = []
         for face,label in live:
             if inspected_centres and any(math.dist(face.center, ic) < .70 for ic in inspected_centres):
@@ -454,10 +507,16 @@ class OutlineInspection(CornerRoute):
                     if any(math.dist(actual, cp) < .35 for cp in confirmed_pts):
                         counts['confirmed_marker_face'] += 1
                         continue
+                    if getattr(node, 'outline_skip_seen_visibility', False):
+                        face_novel = getattr(node, '_face_novel', None)
+                        if callable(face_novel) and getattr(node, 'face_bins', 0) > 0:
+                            if not bool(face_novel(np.asarray([actual], float), (float(xy[0]), float(xy[1])))[0]):
+                                counts['visibility_already_seen'] += 1
+                                continue
                     intended_yaw = math.remainder(normal+math.pi, 2*math.pi)
                     path_m = float(d[tuple(go)]*res)
                     seconds_needed = (1.2*path_m/max(.03,node.travel_speed) +
-                                      abs(math.remainder(intended_yaw-yaw,2*math.pi))/max(.1,node.max_w)+2.+DWELL_CAP)
+                                      abs(math.remainder(intended_yaw-yaw,2*math.pi))/max(.1,node.max_w)+2.+self.dwell_cap_s)
                     if seconds_needed > leg_limit or seconds_needed+6.+RESERVE > remaining:
                         counts['time'] += 1
                         continue
@@ -466,9 +525,11 @@ class OutlineInspection(CornerRoute):
                     recalled = face.first < now-2.
                     box_bonus = 2.5 if box_labels.get(label, False) else 0.
                     confirmed_box_pen = 2.5 if any(math.dist(face.center, cp) < .75 for cp in confirmed_pts) else 0.
+                    end_strip_pen = (0.0 if (box_labels.get(label, False) or end_in_bounds.get(id(face), True))
+                                     else max(0.0, 1.0 - end_soft_w) * 1.2)
                     # Reward a new physical side and repeat availability after ordinary travel.
                     from_side = math.atan2(robot[1]-actual[1],robot[0]-actual[0])
-                    score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus - confirmed_box_pen
+                    score = (1.-math.cos(normal-from_side) + .85*recalled + box_bonus - confirmed_box_pen - end_strip_pen
                              - .16*path_m - .25*abs(gap-.79) - 1.5*((*tile,side) in self.seen))
                     if confirmed_box_pen > 0. and score <= 0.:
                         counts['confirmed_box_low_score'] += 1
@@ -573,6 +634,7 @@ class OutlineInspection(CornerRoute):
 
     def dispatch(self,view,now):
         super().dispatch(view,now)
+        self._last_dispatch_t = float(now)
         self.directions.append((view.target,view.yaw+math.pi))
 
     def result(self,node,view,status,cancelled):
@@ -580,7 +642,7 @@ class OutlineInspection(CornerRoute):
         self.arrived = node.now()
         self.hits.clear()
         if self.waiting:
-            self.until = min(self.arrived+DWELL_CAP, node.started+node.limit)
+            self.until = min(self.arrived+self.dwell_cap_s, node.started+node.limit)
             self.prior_hold = max(node.observe_until,self.arrived+1.4)
             node.observe_until = max(node.observe_until,self.until)
             node.event('outline_dwell_start',goal=view.xy,target=view.target,until=self.until)

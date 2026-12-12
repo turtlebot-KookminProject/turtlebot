@@ -679,6 +679,81 @@ class DirectApproachPreemptTests(unittest.TestCase):
         self.assertEqual(node.pull_choice[0], 42)
         node.navigate.assert_called_once()
 
+    def test_direct_inspection_ready_guards_attempts_distance_and_framing(self):
+        # (1) Prior attempt_count >= 1 falls back to marker_pull.
+        node1, _ = self._make_prioritize_node(attempt_count=1)
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.0, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node1))
+        node1.approach.assert_not_called()
+        self.assertEqual(node1.pull_choice[0], 42)
+
+        # (2) Provisional far sighting (> 3.0 m) without quality_points falls back to marker_pull.
+        node2, _ = self._make_prioritize_node()
+        node2.tracks[42] = _make_track((5.6, 2.0), confirmed=False, closest=3.6, obs=6, q_obs=0, stamps=(99.0, 99.5, 100.0))
+        node2.target_view = Mock(return_value=(np.array([5.6, 2.0, 0.15]), np.array([-1.0, 0.0]), 1.3, 0.0))
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([4.6, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node2))
+        node2.approach.assert_not_called()
+
+        # (3) Elevated marker whose standoff fails framing_distance falls back to marker_pull.
+        node3, _ = self._make_prioritize_node()
+        node3.real_framing = True
+        node3.camera_k = np.array([[923.0, 0.0, 640.0], [0.0, 923.0, 360.0], [0.0, 0.0, 1.0]])
+        node3.camera_height_px = 720
+        node3.tracks[42] = _make_track((4.2, 2.0), confirmed=False, closest=2.2, obs=6, q_obs=2, stamps=(99.0, 100.0))
+        node3.target_view = Mock(return_value=(np.array([4.2, 2.0, 0.72]), np.array([-1.0, 0.0]), 1.3, 0.0))
+        with patch("demo_autopilot.marker_pull_goal", return_value=(np.array([3.6, 2.0]), 1.0)):
+            self.assertTrue(DemoAutopilot._prioritize_marker(node3))
+        node3.approach.assert_not_called()
+
+    def test_result_confirmed_marker_pull_clears_need_scan_when_not_forced(self):
+        n = _make_autopilot()
+        n.__class__ = DemoAutopilot
+        n.follow_path_handoff = None
+        n.perimeter_goal = None
+        n.perimeter = SimpleNamespace(active=False)
+        n.perimeter_scan = False
+        n.cancel_requested = False
+        n.prog_cancelled = False
+        n.action_kind = "explore"
+        n.action_start = 95.0
+        n.action_timeout = 45.0
+        n.goal_start_xy = (2.0, 2.0)
+        n.goal_xy = (4.0, 2.0)
+        n.fast_escape = False
+        n.rec = None
+        n.blocked = SimpleNamespace(zones=[], add=Mock(), filter=lambda x: x)
+        n.instant_aborts = 0
+        n.stuck = SimpleNamespace(failed=Mock())
+        n.pulls = SimpleNamespace(active=(42, np.array([4.0, 2.0])), finished=Mock(return_value="arrived"))
+        n.tracks[42] = _make_track((5.0, 2.0), confirmed=True)
+        n.force_scan = False
+        n.need_scan = True
+        n.visits = None
+        n.transit = None
+        n.weak_holder = None
+        n.furniture_goal = None
+        n.face_goal = False
+        n.sweep_queue = []
+        n.scan_policy = "full"
+        n.strike_limit = 0
+        n.scan_repositions = 0
+        n.repos_max = 0
+        n._robot_offline = lambda: False
+        n._robot_spot_blocked = lambda *a, **kw: False
+        n._surface_route_result = lambda s, c: False
+        n._pose = lambda: (4.0, 2.0, 0.0)
+        n.now = lambda: 100.0
+        future = SimpleNamespace(result=lambda: SimpleNamespace(status=4, result=SimpleNamespace(error_code=0)))
+
+        def _super_result(self_arg, fut):
+            self_arg.need_scan = True
+
+        with patch.object(Autopilot, "result", _super_result):
+            DemoAutopilot.result(n, future)
+        self.assertFalse(n.need_scan)
+        self.assertFalse(any(name == "marker_priority_dwell" for name, _ in n.events))
+
 
 if __name__ == "__main__":
     unittest.main()

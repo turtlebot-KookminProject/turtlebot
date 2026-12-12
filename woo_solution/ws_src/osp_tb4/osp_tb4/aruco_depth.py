@@ -4,6 +4,8 @@ from pathlib import Path
 from threading import Lock
 import importlib
 import json
+import math
+import os
 import time
 import cv2
 import numpy as np
@@ -34,12 +36,26 @@ class ArucoDepth(Node):
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.phone_gate = self.declare_parameter('phone_gate', False).value
         self.rgb_compressed = self.declare_parameter('rgb_compressed', False).value
+        self.exposure_trace = os.getenv('TB4_EXPOSURE_TIMING') in ('observe', 'correct')
         self.restore = None
         self._metrics_lock = Lock()
         self._odom_rates = deque(maxlen=64)
         self._odom_lock = Lock()
         self._last_motion_retry = -float('inf')
         self.motion_retry_min_interval = float(self.declare_parameter('motion_retry_min_interval_s', 0.20).value)
+        self.motion_exposure_sec = float(self.declare_parameter('motion_exposure_sec', 0.025).value)
+        tf_timeout_default = 0.05
+        env_tf_to = os.environ.get('TB4_ARUCO_TF_TIMEOUT_S', '').strip()
+        if env_tf_to:
+            try:
+                val_tf_to = float(env_tf_to)
+                if math.isfinite(val_tf_to) and 0.0 < val_tf_to <= 1.0:
+                    tf_timeout_default = val_tf_to
+            except ValueError:
+                pass
+        self.tf_lookup_timeout_s = float(self.declare_parameter('tf_lookup_timeout_s', tf_timeout_default).value)
+        if not math.isfinite(self.tf_lookup_timeout_s) or not (0.0 < self.tf_lookup_timeout_s <= 1.0):
+            self.tf_lookup_timeout_s = 0.05
         if self.declare_parameter('motion_published_retry', False).value:
             from .motion_rgb import restore_bgr
             self.restore = restore_bgr
@@ -188,7 +204,17 @@ class ArucoDepth(Node):
                 msg.vector.x, msg.vector.y, msg.vector.z = map(float, ray)
                 self.weak_cue_pub.publish(msg)
 
-    def _lookup_camera_tf(self, header, timestamp):
+    def _clock_now_seconds(self):
+        try:
+            now_ns = self.get_clock().now().nanoseconds
+        except Exception:
+            return None
+        if isinstance(now_ns, bool) or not isinstance(now_ns, (int, float)):
+            return None
+        return float(now_ns) * 1e-9
+
+    def _lookup_camera_tf(self, header, timestamp, arrival_now_s=None):
+        self._camera_used_fallback = False
         stamp = rclpy.time.Time.from_msg(header.stamp)
         if not hasattr(rclpy, 'duration'):
             try:
@@ -196,7 +222,10 @@ class ArucoDepth(Node):
             except ImportError:
                 pass
         duration_cls = getattr(getattr(rclpy, 'duration', None), 'Duration', None)
-        kwargs = {'timeout': duration_cls(seconds=0.05)} if duration_cls is not None else {}
+        timeout_s = float(getattr(self, 'tf_lookup_timeout_s', 0.05))
+        if not math.isfinite(timeout_s) or not (0.0 < timeout_s <= 1.0):
+            timeout_s = 0.05
+        kwargs = {'timeout': duration_cls(seconds=timeout_s)} if duration_cls is not None else {}
         try:
             try:
                 return self.tf.lookup_transform('odom', header.frame_id, stamp, **kwargs)
@@ -205,14 +234,8 @@ class ArucoDepth(Node):
                     raise
                 return self.tf.lookup_transform('odom', header.frame_id, stamp)
         except TransformException as exc:
-            try:
-                now_ns = self.get_clock().now().nanoseconds
-            except Exception:
-                now_ns = None
-            if isinstance(now_ns, bool) or not isinstance(now_ns, (int, float)):
-                raise exc
-            now_s = float(now_ns) * 1e-9
-            if not (0.0 <= now_s - timestamp <= 0.15):
+            now_s = self._clock_now_seconds() if arrival_now_s is None else arrival_now_s
+            if now_s is None or not (0.0 <= now_s - timestamp <= 0.15):
                 raise exc
             tf = self.tf.lookup_transform('odom', header.frame_id, rclpy.time.Time())
             tf_stamp = getattr(getattr(tf, 'header', None), 'stamp', None)
@@ -225,14 +248,17 @@ class ArucoDepth(Node):
             if isinstance(tf_stamp_s, bool) or not isinstance(tf_stamp_s, (int, float)):
                 raise exc
             if tf_stamp_s > 0.0 and abs(tf_stamp_s - timestamp) <= 0.08:
+                self._camera_used_fallback = True
                 self._metric_inc('tf_fallback_ok')
                 return tf
             raise exc
 
-    def process_pair(self,rgb,dep):
+    def process_pair(self,rgb,dep,arrival_now_s=None):
         if self.k is None:return
         header, image = rgb
         timestamp = stamp_seconds(header.stamp)
+        if arrival_now_s is None:
+            arrival_now_s = self._clock_now_seconds()
         # This pipeline requires depth registered to the RGB optical frame.
         if dep.header.frame_id != header.frame_id:
             return
@@ -277,7 +303,7 @@ class ArucoDepth(Node):
         if ids is not None:
             self._metric_inc('candidates', len(ids))
         try:
-            tf = self._lookup_camera_tf(header, timestamp)
+            tf = self._lookup_camera_tf(header, timestamp, arrival_now_s=arrival_now_s)
         except TransformException:
             self._metric_inc('tf_failed')
             if self.weak_cue_pub is not None:
@@ -350,10 +376,21 @@ class ArucoDepth(Node):
                 m.pose.orientation.w = 1.
                 m.scale.x = m.scale.y = m.scale.z = .1
                 m.color.r, m.color.a = 1., 1.
-                m.text = json.dumps(dict(minimum_edge_px=geometry['minimum_edge_px'],
+                metadata = dict(minimum_edge_px=geometry['minimum_edge_px'],
                     size_m=geometry['size_m'], normal_odom=normal.tolist(),
                     reproj_err_px=reproj_err_px, ippe_used=ippe_used, depth_z_m=float(p[2]),
-                    phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides))
+                    phone_candidate=phone, phone_multiview=bool(qualified), quiet_zone_passed=bool(quiet_sides>=3 or qualified),quiet_sides=quiet_sides)
+                if getattr(self, 'exposure_trace', False):
+                    def nanos(stamp):
+                        return stamp.sec*1_000_000_000 + stamp.nanosec
+                    metadata["exposure"] = dict(
+                        frame=header.frame_id, rgb_ns=nanos(header.stamp), depth_ns=nanos(dep.header.stamp),
+                        arrival_s=arrival_now_s, camera_tf_ns=nanos(tf.header.stamp),
+                        camera_tf_exact=not self._camera_used_fallback and tf.header.frame_id == 'odom'
+                                        and tf.child_frame_id == header.frame_id,
+                        odom_camera=[[t.x, t.y, t.z], [q.x, q.y, q.z, q.w]],
+                        xyz=p.tolist(), normal=surface_normal.tolist())
+                m.text = json.dumps(metadata)
                 out.markers.append(m)
                 self._metric_inc('observations')
                 if quiet_sides<3 or geometry['minimum_edge_px']<21.:
@@ -376,7 +413,7 @@ class ArucoDepth(Node):
                 yaw_rate_z = self._yaw_rate_at(header.stamp)
                 now_mono = time.monotonic()
                 gyro_skip = (yaw_rate_z is not None
-                             and not (4. <= abs(yaw_rate_z) * float(self.k[0, 0]) * 0.025 <= 32.))
+                             and not (4. <= abs(yaw_rate_z) * float(self.k[0, 0]) * self.motion_exposure_sec <= 32.))
                 if (not gyro_skip and self.motion_retry_min_interval > 0
                         and now_mono - self._last_motion_retry < self.motion_retry_min_interval):
                     self._metric_inc('motion_rgb_throttled')
