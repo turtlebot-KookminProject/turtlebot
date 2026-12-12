@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Offline: bash demo/test_field_arm.bash
 # Runs the real field.sh start-real (cleanup, dashboard and preflight off; demo.sh replaced by a capture stub) and checks:
-#   0. default arm (v2 tree) == clean_rp40_v2: the clean_rp40 values below plus exactly the six v2_overrides keys of
-#      field_arms/cand_hc_combo_v113_clean_rp40_v2.json; Nav2/SLAM env and run arguments identical to clean_rp40;
+#   0. default arm (v2 tree) == clean_rp40_v2: the clean_rp40 values below plus exactly the v2_overrides keys of
+#      field_arms/cand_hc_combo_v113_clean_rp40_v2.json; Nav2/SLAM env identical to clean_rp40 except exactly the
+#      "v2_extra_env" keys (v3.2 obstacle margin); run arguments identical;
 #   1. TB4_FIELD_ARM=clean_rp40 == the sim runner's mapping (run_isaac_1128.py:300-332) of field_arms/cand_hc_combo_v113_clean_rp40.json:
 #      TB4_AUTOPILOT_PARAMS = improved_profile.bash params + {"mac_aruco_nano": true} + arm overrides,
 #      every arm extra_env value exported, --speed 0.306 --max-w 0.40 --scan-w 0.40;
@@ -83,16 +84,23 @@ if v2["params"] != expected_v2:
 v2_diff = sorted(k for k in set(v2["params"]) | set(cap["params"]) if v2["params"].get(k) != cap["params"].get(k))
 if v2_diff != sorted(arm2["v2_overrides"]):
     errors.append(("v2 vs clean_rp40 params differ outside v2_overrides", v2_diff))
-if arm2["overrides"] != dict(arm["overrides"], **arm2["v2_overrides"]) or arm2["extra_env"] != arm["extra_env"]:
-    errors.append(("v2 json", "is not clean_rp40 + v2_overrides"))
+v2_env = arm2.get("v2_extra_env", {})
+if arm2["overrides"] != dict(arm["overrides"], **arm2["v2_overrides"]) or arm2["extra_env"] != dict(arm["extra_env"], **v2_env):
+    errors.append(("v2 json", "is not clean_rp40 + v2_overrides + v2_extra_env"))
+bad_v2_env = {k: (v2["env"].get(k), v) for k, v in arm2["extra_env"].items() if v2["env"].get(k) != str(v)}
+if bad_v2_env:
+    errors.append(("v2 extra_env", bad_v2_env))
+if arm2["v2_overrides"].get("start_escape_restore_radius_m") != float(v2["env"].get("TB4_ROBOT_RADIUS", "nan")):
+    errors.append(("v2 start_escape_restore_radius_m != TB4_ROBOT_RADIUS", arm2["v2_overrides"].get("start_escape_restore_radius_m"), v2["env"].get("TB4_ROBOT_RADIUS")))
 env_diff = sorted(k for k in set(v2["env"]) | set(cap["env"]) if v2["env"].get(k) != cap["env"].get(k))
-if env_diff != ["TB4_AUTOPILOT_PARAMS", "TB4_FIELD_ARM", "TB4_FIELD_ARM_NAME", "TB4_TEST_CAPTURE"]:  # params checked above
+if env_diff != sorted(["TB4_AUTOPILOT_PARAMS", "TB4_FIELD_ARM", "TB4_FIELD_ARM_NAME", "TB4_TEST_CAPTURE", *v2_env]):  # params checked above
     errors.append(("v2 vs clean_rp40 env", env_diff))
 if v2["args"] != cap["args"]:
     errors.append(("v2 vs clean_rp40 args", v2["args"], cap["args"]))
 if v2["env"].get("TB4_FIELD_ARM_NAME") != arm2["arm"] or "TB4_FIELD_ARM" in v2["env"]:
     errors.append(("v2 default", v2["env"].get("TB4_FIELD_ARM_NAME")))
-print(json.dumps({"v2_arm": v2["env"].get("TB4_FIELD_ARM_NAME"), "v2_minus_clean_rp40": {k: v2["params"].get(k) for k in v2_diff}}, indent=1))
+print(json.dumps({"v2_arm": v2["env"].get("TB4_FIELD_ARM_NAME"), "v2_minus_clean_rp40": {k: v2["params"].get(k) for k in v2_diff},
+                  "v2_env_minus_clean_rp40": {k: v2["env"].get(k) for k in v2_env}}, indent=1))
 print(json.dumps({"default_arm": cap["env"].get("TB4_FIELD_ARM_NAME"), "params_keys": len(cap["params"]),
                   "override_keys": len(over), "extra_env_keys": len(arm["extra_env"]),
                   "args_default": cap["args"], "args_field7": f7["args"], "errors": errors}, indent=1))

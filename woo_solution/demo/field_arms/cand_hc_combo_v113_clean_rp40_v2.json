@@ -257,7 +257,7 @@
     "frontier_arrival_component": "off",
     "start_escape_enabled": false,
     "start_escape_radius_m": 0.175,
-    "start_escape_restore_radius_m": 0.245,
+    "start_escape_restore_radius_m": 0.22,
     "start_escape_depart_m": 0.6,
     "start_escape_turn_min_radial_m": 0.2,
     "stall_attribution": true,
@@ -278,12 +278,14 @@
     "marker_hint_max_goals": 4,
     "marker_hint_goal_cap_s": 45.0,
     "marker_hint_cooldown_s": 15.0,
-    "marker_hint_min_remaining_s": 40.0
+    "marker_hint_min_remaining_s": 40.0,
+    "full_scan_closed_loop": true,
+    "full_scan_trim_deg": 0.0
   },
   "extra_env": {
     "TB4_NAV2_STACK": "smac_rpp",
-    "TB4_ROBOT_RADIUS": "0.245",
-    "TB4_INFLATION_RADIUS": "0.45",
+    "TB4_ROBOT_RADIUS": "0.22",
+    "TB4_INFLATION_RADIUS": "0.40",
     "TB4_COST_SCALING": "3.1",
     "TB4_SMAC_COST_MULT": "3.5",
     "TB4_ADAPTIVE_VELOCITY": "1",
@@ -330,7 +332,7 @@
   "v2_overrides": {
     "start_escape_enabled": false,
     "start_escape_radius_m": 0.175,
-    "start_escape_restore_radius_m": 0.245,
+    "start_escape_restore_radius_m": 0.22,
     "start_escape_depart_m": 0.6,
     "start_escape_turn_min_radial_m": 0.2,
     "stall_attribution": true,
@@ -351,6 +353,12 @@
     "marker_hint_max_goals": 4,
     "marker_hint_goal_cap_s": 45.0,
     "marker_hint_cooldown_s": 15.0,
-    "marker_hint_min_remaining_s": 40.0
+    "marker_hint_min_remaining_s": 40.0,
+    "full_scan_closed_loop": true,
+    "full_scan_trim_deg": 0.0
+  },
+  "v2_extra_env": {
+    "TB4_ROBOT_RADIUS": "0.22",
+    "TB4_INFLATION_RADIUS": "0.40"
   }
 }
