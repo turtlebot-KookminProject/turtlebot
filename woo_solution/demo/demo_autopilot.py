@@ -1252,6 +1252,15 @@ class DemoAutopilot(Autopilot):
         self.nflb_tiny_hop_skip_m = float(self.declare_parameter("nflb_tiny_hop_skip_m", 0.0).value)
         if not math.isfinite(self.nflb_tiny_hop_skip_m) or not (0.0 <= self.nflb_tiny_hop_skip_m <= 2.0):
             raise ValueError("nflb_tiny_hop_skip_m must be finite and within 0.0-2.0")
+        # 2026-12-12 v3.2 (field runs 134003-143343): the stepped FULL scan (initial 360) turned 393-396 deg in the
+        # field: every relative 1.05 rad Spin step overshoots ~5 deg and the 6th step re-sweeps ~35 deg past the
+        # start heading. full_scan_closed_loop sizes each next step from the measured map yaw turned so far, so the
+        # scan ends at start + 360 deg - full_scan_trim_deg (+ the last step's own overshoot). Off / 0 = identical.
+        self.full_scan_closed_loop = bool(self.declare_parameter("full_scan_closed_loop", False).value)
+        self.full_scan_trim_deg = float(self.declare_parameter("full_scan_trim_deg", 0.0).value)
+        if not math.isfinite(self.full_scan_trim_deg) or not (0.0 <= self.full_scan_trim_deg <= 50.0):
+            raise ValueError("full_scan_trim_deg must be finite and within 0.0-50.0")
+        self._full_scan_cl = None
         # 2026-12-12 v2: the mission start / first departure is never held. Before the robot has moved
         # start_escape_depart_m from its start pose: escape on the FIRST start block (no 2nd-abort wait,
         # no start_blocked_suppressed / 6-unblock cooldown), allow the in-place turn and short back-out down
@@ -5375,7 +5384,10 @@ class DemoAutopilot(Autopilot):
             self.step_timer.cancel()
             self.destroy_timer(self.step_timer)
             self.step_timer = None
+        if not self.finished and self.rec is None and self.step_left > 0.05:
+            self._full_scan_closed_loop_step()       # no-op unless a closed-loop full scan is running
         if self.finished or self.rec is not None or self.step_left <= 0.05:
+            self._full_scan_cl = None
             self.step_left, self.pending = 0.0, False
             if self.rec is not None and getattr(self, "_gv_active", None) is not None and self._gv_active.get("phase") == "scan":
                 self._finish_gv_episode()
@@ -5391,6 +5403,45 @@ class DemoAutopilot(Autopilot):
         self._active_goal_handle = None
         self._active_res_future = None
         super().send(self.spin, goal, "scan")      # Autopilot.send (no re-splitting)
+
+    def _full_scan_closed_loop_begin(self, total_rad):
+        """A stepped scan starts: arm the closed loop only for a FULL scan (>= 2 pi) with the parameter on."""
+        self._full_scan_cl = None
+        if not bool(getattr(self, "full_scan_closed_loop", False)) or abs(float(total_rad)) < 2 * math.pi - 0.05:
+            return
+        try:
+            yaw = float(self._pose()[2])
+        except TransformException:
+            return                                   # no pose: the open-loop steps stay exactly as before
+        if not math.isfinite(yaw):
+            return
+        trim = math.radians(float(getattr(self, "full_scan_trim_deg", 0.0) or 0.0))
+        self._full_scan_cl = dict(target=abs(float(total_rad)) - trim, prev_yaw=yaw, turned=0.0, steps=1)
+
+    def _full_scan_closed_loop_step(self):
+        """Before the next full-scan step: set step_left from the measured yaw turned so far (not the sum of the
+        commanded steps), so the per-step Spin overshoot does not accumulate into a re-sweep past the start."""
+        st = getattr(self, "_full_scan_cl", None)
+        if st is None:
+            return
+        try:
+            yaw = float(self._pose()[2])
+        except TransformException:
+            self._full_scan_cl = None                # lost pose: finish open loop
+            return
+        if not math.isfinite(yaw):
+            self._full_scan_cl = None
+            return
+        st["turned"] += float(self.step_sign) * math.remainder(yaw - st["prev_yaw"], 2 * math.pi)
+        st["prev_yaw"] = yaw
+        open_left = float(self.step_left)
+        remaining = min(st["target"] - st["turned"], open_left + 0.35)   # a yaw glitch adds <= 20 deg
+        left = remaining if remaining >= 0.12 else 0.0                    # < 7 deg: inside the last dwell's FOV
+        self.event("full_scan_closed_loop", step=int(st["steps"]), turned_deg=round(math.degrees(st["turned"]), 1),
+                   open_left_deg=round(math.degrees(open_left), 1), left_deg=round(math.degrees(left), 1),
+                   trim_deg=float(getattr(self, "full_scan_trim_deg", 0.0) or 0.0))
+        st["steps"] += 1
+        self.step_left = left
 
     def result(self, future):
         component = getattr(self, 'arrival_component', None)
@@ -10639,6 +10690,7 @@ class DemoAutopilot(Autopilot):
                 and abs(goal.target_yaw) > 1.2 * self.scan_step:
             self.step_sign = 1.0 if goal.target_yaw > 0 else -1.0
             self.step_left = abs(goal.target_yaw) - self.scan_step
+            self._full_scan_closed_loop_begin(abs(goal.target_yaw))
             goal.target_yaw = float(self.step_sign * self.scan_step)
         if client is self.spin and kind not in ('transit_surface_glance', 'weak_visual_cue', 'frontier_arrival_component'):
             need = abs(goal.target_yaw) / max(self.scan_w, 0.1) * 1.6 + 6.0
