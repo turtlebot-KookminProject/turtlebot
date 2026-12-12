@@ -263,7 +263,22 @@
     "stall_attribution": true,
     "approach_reseed_retarget_m": 1.0,
     "instant_abort_tight_radial_m": 0.0,
-    "nflb_tiny_hop_skip_m": 1.2
+    "nflb_tiny_hop_skip_m": 1.2,
+    "marker_hints": true,
+    "marker_hint_min_px": 12.0,
+    "marker_hint_deny_ids": [
+      0,
+      341,
+      682,
+      1023
+    ],
+    "marker_hint_min_sightings": 2,
+    "marker_hint_bearing_tol_deg": 6.0,
+    "marker_hint_standoff_m": 1.8,
+    "marker_hint_max_goals": 4,
+    "marker_hint_goal_cap_s": 45.0,
+    "marker_hint_cooldown_s": 15.0,
+    "marker_hint_min_remaining_s": 40.0
   },
   "extra_env": {
     "TB4_NAV2_STACK": "smac_rpp",
@@ -321,6 +336,21 @@
     "stall_attribution": true,
     "approach_reseed_retarget_m": 1.0,
     "instant_abort_tight_radial_m": 0.0,
-    "nflb_tiny_hop_skip_m": 1.2
+    "nflb_tiny_hop_skip_m": 1.2,
+    "marker_hints": true,
+    "marker_hint_min_px": 12.0,
+    "marker_hint_deny_ids": [
+      0,
+      341,
+      682,
+      1023
+    ],
+    "marker_hint_min_sightings": 2,
+    "marker_hint_bearing_tol_deg": 6.0,
+    "marker_hint_standoff_m": 1.8,
+    "marker_hint_max_goals": 4,
+    "marker_hint_goal_cap_s": 45.0,
+    "marker_hint_cooldown_s": 15.0,
+    "marker_hint_min_remaining_s": 40.0
   }
 }

@@ -16,7 +16,7 @@ if [[ ${TB4_ROBOT_RADIUS-} != 0.245 ]]; then
   echo "field arm clean_rp40_v2: start_escape_restore_radius_m 0.245 must equal TB4_ROBOT_RADIUS (got ${TB4_ROBOT_RADIUS-})" >&2
   return 2
 fi
-TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.245,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.0,"nflb_tiny_hop_skip_m":1.2}'
+TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.245,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.0,"nflb_tiny_hop_skip_m":1.2,"marker_hints":true,"marker_hint_min_px":12.0,"marker_hint_deny_ids":[0,341,682,1023],"marker_hint_min_sightings":2,"marker_hint_bearing_tol_deg":6.0,"marker_hint_standoff_m":1.8,"marker_hint_max_goals":4,"marker_hint_goal_cap_s":45.0,"marker_hint_cooldown_s":15.0,"marker_hint_min_remaining_s":40.0}'
 TB4_AUTOPILOT_PARAMS="$(OVR="$TB4_FIELD_ARM_V2_OVERRIDES" python3 -c 'import json,os; p=json.loads(os.environ["TB4_AUTOPILOT_PARAMS"]); p.update(json.loads(os.environ["OVR"])); print(json.dumps(p))')" || return 2
 export TB4_AUTOPILOT_PARAMS
 unset TB4_FIELD_ARM_V2_OVERRIDES
