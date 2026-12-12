@@ -5397,11 +5397,20 @@ class DemoAutopilot(Autopilot):
             self.step_timer.cancel()
             self.destroy_timer(self.step_timer)
             self.step_timer = None
+        cl_done = False
         if not self.finished and self.rec is None and self.step_left > 0.05:
-            self._full_scan_closed_loop_step()       # no-op unless a closed-loop full scan is running
+            cl_done = self._full_scan_closed_loop_step()   # no-op unless a closed-loop full scan is running
         if self.finished or self.rec is not None or self.step_left <= 0.05:
             self._full_scan_cl = None
             self.step_left, self.pending = 0.0, False
+            last = getattr(self, "_scan_step_future", None)
+            self._scan_step_future = None
+            if cl_done and last is not None:
+                # v3.3b (Astra P2-6): the closed loop ended the scan one step early. Complete it exactly like the
+                # normal last step: replay result() on the last step's (succeeded) Spin future with step_left 0,
+                # so need_scan, observed, gv and strike bookkeeping are those of a normal scan end.
+                self.result(last)
+                return
             if self.rec is not None and getattr(self, "_gv_active", None) is not None and self._gv_active.get("phase") == "scan":
                 self._finish_gv_episode()
             else:
@@ -5429,32 +5438,60 @@ class DemoAutopilot(Autopilot):
         if not math.isfinite(yaw):
             return
         trim = math.radians(float(getattr(self, "full_scan_trim_deg", 0.0) or 0.0))
-        self._full_scan_cl = dict(target=abs(float(total_rad)) - trim, prev_yaw=yaw, turned=0.0, steps=1)
+        first = min(float(getattr(self, "scan_step", 1.05)), abs(float(total_rad)))
+        self._full_scan_cl = dict(target=abs(float(total_rad)) - trim, total=abs(float(total_rad)), prev_yaw=yaw,
+                                  turned=0.0, steps=1, commanded=first, last_cmd=first)
+
+    # v3.3b (Astra P2-6): a measured step farther than this from the commanded step is a frozen / jumping yaw
+    # (field overshoot ~5 deg = 0.09 rad), and the whole scan never commands more than 2 pi + this.
+    FULL_SCAN_CL_TOL = 0.35
 
     def _full_scan_closed_loop_step(self):
         """Before the next full-scan step: set step_left from the measured yaw turned so far (not the sum of the
-        commanded steps), so the per-step Spin overshoot does not accumulate into a re-sweep past the start."""
+        commanded steps), so the per-step Spin overshoot does not accumulate into a re-sweep past the start.
+
+        Returns True only when the closed loop itself ends the scan early (caller completes it like a normal end).
+        An abnormal measured step (frozen, reversed or jumping yaw: |measured - commanded| > FULL_SCAN_CL_TOL)
+        falls back to the old open-loop remainder for the rest of the scan; the total commanded turn is capped
+        at the open-loop total + FULL_SCAN_CL_TOL."""
         st = getattr(self, "_full_scan_cl", None)
         if st is None:
-            return
+            return False
         try:
             yaw = float(self._pose()[2])
         except TransformException:
-            self._full_scan_cl = None                # lost pose: finish open loop
-            return
-        if not math.isfinite(yaw):
+            yaw = math.nan
+        total = float(st.get("total", st["target"]))
+        open_left = max(0.0, total - float(st.get("commanded", 0.0)))
+        measured = (float(self.step_sign) * math.remainder(yaw - st["prev_yaw"], 2 * math.pi)
+                    if math.isfinite(yaw) else math.nan)
+        expected = float(st.get("last_cmd", self.scan_step))
+        if not (math.isfinite(measured) and abs(measured - expected) <= self.FULL_SCAN_CL_TOL):
+            # Lost pose or abnormal yaw: finish open loop, exactly the remaining commanded steps of the old path.
+            self.event("full_scan_closed_loop_fallback", step=int(st["steps"]),
+                       reason="no_pose" if not math.isfinite(yaw) else "abnormal_yaw",
+                       measured_deg=round(math.degrees(measured), 1) if math.isfinite(measured) else None,
+                       expected_deg=round(math.degrees(expected), 1), open_left_deg=round(math.degrees(open_left), 1))
             self._full_scan_cl = None
-            return
-        st["turned"] += float(self.step_sign) * math.remainder(yaw - st["prev_yaw"], 2 * math.pi)
+            self.step_left = open_left
+            # v3.3c (Astra P2-6 2nd review): the open-loop remainder can already be <= 0.05 rad (closed-loop steps
+            # commanded the whole 2 pi, e.g. 5 steps each 0.03 rad short + 1.05). The scan is then over: complete
+            # it like a normal last step (caller replays result()), not as a silent stop with need_scan True.
+            return open_left <= 0.05
+        st["turned"] += measured
         st["prev_yaw"] = yaw
-        open_left = float(self.step_left)
-        remaining = min(st["target"] - st["turned"], open_left + 0.35)   # a yaw glitch adds <= 20 deg
+        cap = total + self.FULL_SCAN_CL_TOL - float(st.get("commanded", 0.0))   # cumulative, not per step
+        remaining = min(st["target"] - st["turned"], cap)
         left = remaining if remaining >= 0.12 else 0.0                    # < 7 deg: inside the last dwell's FOV
         self.event("full_scan_closed_loop", step=int(st["steps"]), turned_deg=round(math.degrees(st["turned"]), 1),
                    open_left_deg=round(math.degrees(open_left), 1), left_deg=round(math.degrees(left), 1),
                    trim_deg=float(getattr(self, "full_scan_trim_deg", 0.0) or 0.0))
         st["steps"] += 1
+        nxt = min(float(self.scan_step), left)
+        st["commanded"] = float(st.get("commanded", 0.0)) + nxt
+        st["last_cmd"] = nxt
         self.step_left = left
+        return left <= 0.05
 
     def result(self, future):
         component = getattr(self, 'arrival_component', None)
@@ -5495,6 +5532,7 @@ class DemoAutopilot(Autopilot):
             if status == 4 and not step_cancelled:
                 # Hold still for scan_dwell s (sharp frames), then the next step.
                 self.goal, self.pending = None, True
+                self._scan_step_future = future       # replayed by _next_step if the closed loop ends early
                 self.step_timer = self.create_timer(self.scan_dwell, self._next_step,
                                                     clock=Clock(clock_type=ClockType.STEADY_TIME))
                 return
