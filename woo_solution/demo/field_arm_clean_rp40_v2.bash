@@ -23,7 +23,7 @@ if [[ ${TB4_ROBOT_RADIUS-} != 0.245 || ${TB4_INFLATION_RADIUS-} != 0.45 ]]; then
 fi
 export TB4_ROBOT_RADIUS=0.22
 export TB4_INFLATION_RADIUS=0.40
-TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.22,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.0,"nflb_tiny_hop_skip_m":1.2,"marker_hints":false,"marker_hint_min_px":12.0,"marker_hint_deny_ids":[0,341,682,1023],"marker_hint_min_sightings":2,"marker_hint_bearing_tol_deg":6.0,"marker_hint_standoff_m":1.8,"marker_hint_max_goals":4,"marker_hint_goal_cap_s":45.0,"marker_hint_cooldown_s":15.0,"marker_hint_min_remaining_s":40.0,"full_scan_closed_loop":true,"full_scan_trim_deg":0.0,"bump_quick_escape":true,"bump_quick_drive_m":0.35,"bump_quick_speed":0.12}'
+TB4_FIELD_ARM_V2_OVERRIDES='{"start_escape_enabled":false,"start_escape_radius_m":0.175,"start_escape_restore_radius_m":0.22,"start_escape_depart_m":0.6,"start_escape_turn_min_radial_m":0.2,"stall_attribution":true,"approach_reseed_retarget_m":1.0,"instant_abort_tight_radial_m":0.0,"nflb_tiny_hop_skip_m":1.2,"marker_hints":false,"marker_hint_min_px":12.0,"marker_hint_deny_ids":[0,341,682,1023],"marker_hint_min_sightings":2,"marker_hint_bearing_tol_deg":6.0,"marker_hint_standoff_m":1.8,"marker_hint_max_goals":4,"marker_hint_goal_cap_s":45.0,"marker_hint_cooldown_s":15.0,"marker_hint_min_remaining_s":40.0,"full_scan_closed_loop":false,"full_scan_trim_deg":0.0,"bump_quick_escape":false,"bump_quick_drive_m":0.35,"bump_quick_speed":0.12}'
 if [[ $TB4_FIELD_ARM_V2_OVERRIDES != *"\"start_escape_restore_radius_m\":$TB4_ROBOT_RADIUS,"* ]]; then
   echo "field arm clean_rp40_v2: start_escape_restore_radius_m must equal TB4_ROBOT_RADIUS ($TB4_ROBOT_RADIUS)" >&2
   return 2
@@ -32,4 +32,4 @@ TB4_AUTOPILOT_PARAMS="$(OVR="$TB4_FIELD_ARM_V2_OVERRIDES" python3 -c 'import jso
 export TB4_AUTOPILOT_PARAMS
 unset TB4_FIELD_ARM_V2_OVERRIDES
 export TB4_FIELD_ARM_NAME=cand_hc_combo_v113_clean_rp40_v2
-printf 'field arm: %s (clean_rp40 + robot_radius 0.22 / inflation 0.40 + stall attribution + v3 reseed retarget + v3.2 tiny-hop skip, (marker hints off), closed-loop 360, bump quick escape ; tight instant-abort retrace and start escape off)\n' "$TB4_FIELD_ARM_NAME" >&2
+printf 'field arm: %s (clean_rp40 + robot_radius 0.22 / inflation 0.40 + stall attribution + v3 reseed retarget + v3.2 tiny-hop skip, (hints, closed-loop 360 and bump quick escape OFF) ; tight instant-abort retrace and start escape off)\n' "$TB4_FIELD_ARM_NAME" >&2

@@ -279,9 +279,9 @@
     "marker_hint_goal_cap_s": 45.0,
     "marker_hint_cooldown_s": 15.0,
     "marker_hint_min_remaining_s": 40.0,
-    "full_scan_closed_loop": true,
+    "full_scan_closed_loop": false,
     "full_scan_trim_deg": 0.0,
-    "bump_quick_escape": true,
+    "bump_quick_escape": false,
     "bump_quick_drive_m": 0.35,
     "bump_quick_speed": 0.12
   },
@@ -357,9 +357,9 @@
     "marker_hint_goal_cap_s": 45.0,
     "marker_hint_cooldown_s": 15.0,
     "marker_hint_min_remaining_s": 40.0,
-    "full_scan_closed_loop": true,
+    "full_scan_closed_loop": false,
     "full_scan_trim_deg": 0.0,
-    "bump_quick_escape": true,
+    "bump_quick_escape": false,
     "bump_quick_drive_m": 0.35,
     "bump_quick_speed": 0.12
   },
