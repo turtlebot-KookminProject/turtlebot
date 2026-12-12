@@ -1215,6 +1215,17 @@ class DemoAutopilot(Autopilot):
         self.recovery_start_blocked_min_m = float(self.declare_parameter("recovery_start_blocked_min_m", 0.30).value)
         if not math.isfinite(self.recovery_start_blocked_min_m) or not (0.20 <= self.recovery_start_blocked_min_m <= 1.20):
             raise ValueError("recovery_start_blocked_min_m must be finite and within 0.20-1.20")
+        # 2026-12-12 v3 (field telemetry 140012), both 0 = off (identical decisions):
+        # approach_reseed_retarget_m: when the track of the marker being approached is reseeded by at least this
+        #   distance, cancel that approach and clear its retry lock so the next tick re-approaches the new estimate.
+        # instant_abort_tight_radial_m: when the LiDAR radial clearance is below this value, start the existing
+        #   start_blocked retrace recovery on the FIRST instant abort instead of the second.
+        self.approach_reseed_retarget_m = float(self.declare_parameter("approach_reseed_retarget_m", 0.0).value)
+        if not math.isfinite(self.approach_reseed_retarget_m) or not (0.0 <= self.approach_reseed_retarget_m <= 5.0):
+            raise ValueError("approach_reseed_retarget_m must be finite and within 0.0-5.0")
+        self.instant_abort_tight_radial_m = float(self.declare_parameter("instant_abort_tight_radial_m", 0.0).value)
+        if not math.isfinite(self.instant_abort_tight_radial_m) or not (0.0 <= self.instant_abort_tight_radial_m <= 0.60):
+            raise ValueError("instant_abort_tight_radial_m must be finite and within 0.0-0.60")
         # 2026-12-12 v2: the mission start / first departure is never held. Before the robot has moved
         # start_escape_depart_m from its start pose: escape on the FIRST start block (no 2nd-abort wait,
         # no start_blocked_suppressed / 6-unblock cooldown), allow the in-place turn and short back-out down
@@ -8412,6 +8423,14 @@ class DemoAutopilot(Autopilot):
         self.track_reseeds += 1
         self.event("track_reseeded", id=int(mid), moved_m=round(float(np.linalg.norm(new - old)), 2),
                    x=float(new[0]), y=float(new[1]), views=len(cluster))
+        thr = float(getattr(self, "approach_reseed_retarget_m", 0.0) or 0.0)
+        moved = float(np.linalg.norm(new - old))
+        if (thr > 0.0 and moved >= thr and getattr(self, "action_kind", None) == "approach"
+                and getattr(self, "targeting", None) == mid
+                and (getattr(self, "goal", None) or getattr(self, "pending", None))):
+            self.attempts.pop(mid, None)
+            self.event("approach_retarget", id=int(mid), moved_m=round(moved, 2), threshold_m=thr)
+            self.cancel()
         return True
 
     def _exposure_observation(self, marker, tf_msg, fallback, odom_xyz):
@@ -9327,7 +9346,14 @@ class DemoAutopilot(Autopilot):
         if self.rec is None and self.retrace_enabled:
             cooldown_ok = (now - getattr(self, "_last_start_blocked_time", -1e9)) >= 20.0
             pre_depart = self._start_escape_active()
+            tight_thr = float(getattr(self, "instant_abort_tight_radial_m", 0.0) or 0.0)
+            radial_now = getattr(self, "guard_radial", None)
+            tight = (tight_thr > 0.0 and self.instant_aborts == 1 and self.unblocks < 6
+                     and radial_now is not None and float(radial_now) < tight_thr)
+            if tight:
+                self.event("instant_abort_tight", radial=round(float(radial_now), 3), threshold_m=tight_thr)
             if ((pre_depart and self.instant_aborts >= 1)
+                    or tight
                     or (self.unblocks < 6 and self.instant_aborts >= 2)
                     or (self.unblocks >= 6 and self.instant_aborts >= 3 and cooldown_ok)):
                 self.instant_aborts = 0
