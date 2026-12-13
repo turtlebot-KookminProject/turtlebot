@@ -69,7 +69,7 @@ class Off(ast.NodeTransformer):
 
     def visit_FunctionDef(self, n):
         if n.name in ("_far_track", "first_occupied_along", "_retrace_result", "_l1_idle", "_l1_live", "_l1_evidence",
-                      "_l1_relax", "_l1_pull_eta"):
+                      "_l1_relax", "_l1_pull_eta", "_retrace_target", "_retrace_approach", "_height_pending"):
             return None
         option = {"finished": ("preempted", False), "_reseed_track": ("text", None),
                   "_marker_pull": ("_l1_retry", None), "reseed_views": ("far", None)}.get(n.name)

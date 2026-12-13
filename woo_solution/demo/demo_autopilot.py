@@ -3515,13 +3515,56 @@ class DemoAutopilot(Autopilot):
                            max_extra=self.furniture_detour_sec, remaining=remaining, census=census)
         return result("chosen" if look else "none_chosen", look)
 
+    def _height_pending(self, mid, track):
+        # A reseed preloads points, but clears all sizes and ranges. Sizes have
+        # their own shorter deque. Only point ranges must align 1:1 for L1.
+        held = (mid in getattr(self, "too_high_skip", ())
+                or (mid, "skip") in getattr(self, "_l1_relaxed", ()))
+        widened = track.get("_p1_widened", False)
+        sizes, ranges = track.get("sizes"), track.get("point_ranges")
+        if not (held or widened or getattr(self, "real_framing", False)):
+            return False
+        if sizes and ranges:
+            # Even an unseeded high marker must not frame with zero/NaN size.
+            if any(not (isinstance(v, (int, float)) and not isinstance(v, bool)
+                        and math.isfinite(v) and v > 0.) for v in sizes):
+                return True
+            if not (held or widened):
+                return False
+            if any(not (isinstance(v, (int, float)) and not isinstance(v, bool)
+                        and math.isfinite(v) and v > 0.) for v in ranges):
+                return True
+            if len(ranges) == len(track["points"]):
+                return False
+            if held:
+                return True
+            # Fresh paired data can immediately clear an ordinary low marker.
+            # A high estimate must wait for complete L1 evidence, not a permanent skip.
+            size = float(np.median(sizes))
+        elif widened or held:
+            return True
+        else:
+            # Preserve ordinary C reseeds when even the configured upper bound
+            # fits. Never put this bound into a track or use it as an observation.
+            size = getattr(self, "size_max", None)
+            if size is None:
+                return True
+        need = framing_distance(float(self.point_estimate(track)[2]), size,
+                                self.camera_k, self.camera_height_px)
+        return need is None or not math.isfinite(need) or need > MAX_STANDOFF
+
     def _l1_idle(self):
         return (self.goal is None and not self.pending and getattr(self, "_priority_marker", None) is None
                 and self.pulls.active is None)
 
     def _l1_live(self, eta=0.):
         # Reuse the existing motion trail. Never arm anything at START or before departure.
-        return (self.started is not None and self.trail.length() >= .6 and math.isfinite(eta)
+        if self.started is None or not math.isfinite(eta):
+            return False
+        if not all(math.isfinite(v) for point in self.trail.points for v in point):
+            return False
+        trail_len = self.trail.length()
+        return (math.isfinite(trail_len) and trail_len >= .6
                 and self.started <= self.now() < self.started + self.limit - max(45., eta))
 
     def _l1_evidence(self, mid, track, need, z):
@@ -3556,15 +3599,18 @@ class DemoAutopilot(Autopilot):
 
     def _l1_pull_eta(self, grid, res, origin, robot, xy):
         # Same safe-path field, planning allowance and speed as v13 navigation.
+        speeds = (self.travel_speed, self.nav_timeout_speed_mps)
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                   and math.isfinite(v) and v > 0. for v in speeds):
+            return math.inf
         row, col = world_to_cell(xy, res, origin)
         if not (0 <= row < grid.shape[0] and 0 <= col < grid.shape[1]):
             return math.inf
         field = geodesic_field(safe_grid(grid, res, robot, origin), res, origin, robot)
         path = float(field[row, col])
-        speed = min(self.travel_speed, self.nav_timeout_speed_mps)
-        if not (math.isfinite(path) and path >= 0. and math.isfinite(speed) and speed > 0.):
+        if not (math.isfinite(path) and path >= 0.):
             return math.inf
-        return 14. + path / speed
+        return 14. + path / min(speeds)
 
     def _marker_pull(self, grid, res, origin, robot, *, ids=None, _l1_retry=None):
         if not self.marker_pull:
@@ -3579,6 +3625,9 @@ class DemoAutopilot(Autopilot):
             if (track["confirmed"] or not self.pulls.can_pull(mid) or mid in self.too_high_skip
                     or v13._check_confirmed_alias(self, mid)):
                 continue
+            if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
+                if self._height_pending(mid, track):
+                    continue
             try:
                 position = np.asarray(self.tf_point(self.point_estimate(track)))
                 target = snap_target_to_surface(grid, res, origin, position[:2], robot_xy=robot, max_snap=1.0)
@@ -3678,6 +3727,8 @@ class DemoAutopilot(Autopilot):
         self._priority_marker = None
         eligible = {mid: t for mid, t in self.tracks.items()
                     if not t["confirmed"] and mid != self.excluded_marker_id and mid not in self.too_high_skip}
+        if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
+            eligible = {mid: t for mid, t in eligible.items() if not self._height_pending(mid, t)}
         if getattr(self, "toohigh_near_only", False):
             eligible = {mid: t for mid, t in eligible.items() if (mid, "skip") not in self._l1_relaxed}
         if queued is not None and now <= queued[1]:
@@ -3934,6 +3985,13 @@ class DemoAutopilot(Autopilot):
         if (event == 'scan' and getattr(self, 'scan_policy', None) == 'sector'
                 and (getattr(self, 'perimeter_initial', False) or not self.sweep_initial)):
             return  # actual commands logged by send(), not the legacy request
+        if getattr(self, "toohigh_near_only", False) and event == "navigate":
+            # v13 emits this before sending. Preserve marker_pull -> navigate
+            # order, and emit neither for a withdrawn proposal.
+            dispatch = getattr(self, "_l1_dispatch", None)
+            if dispatch is not None:
+                dispatch["navigate"] = kwargs
+                return
         if getattr(self, "stale_far_retrace", False) and event in ("inspection", "marker_pull"):
             # Count dispatched pursuits at the current accepted timestamp.
             mid = kwargs["id"]
@@ -4083,32 +4141,17 @@ class DemoAutopilot(Autopilot):
         required distance exceeds the 1.75 m cap cannot be confirmed (needs a view <= 1.9 m); they
         are logged once as marker_too_high.
         """
-        position, normal, standoff, bearing = super().target_view(track)
         if getattr(self, "stale_far_retrace", False):
-            # Arrival and priority probes also run while idle. Bind this proposal
-            # to the actual normal and goal objects passed along by v13, not just an ID.
             self._retrace_view = self._retrace_goal = None
+        if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
             mid = next((k for k, v in self.tracks.items() if v is track), None)
-            if (mid is not None and not track.get("confirmed") and mid not in self._retraced
-                    and self._stale.get(mid, 0) >= self.stale_far_attempts
-                    and not (getattr(self, "goal", None) or getattr(self, "pending", False))
-                    and self._far_track(track, self.track_far_m)
-                    and track.get("last_obs_robot_xy") is not None and getattr(self, "map_msg", None) is not None
-                    and track.get("stamps") and track["stamps"][-1] != track.get("_seed_stamp")):
-                cam = np.asarray(track["last_obs_robot_xy"], dtype=float)
-                u = position[:2] - cam
-                r = float(np.linalg.norm(u))
-                if math.isfinite(r) and r > 1e-9:
-                    u = u / r
-                    info = self.grid_info()
-                    hit = first_occupied_along(*info, cam, u, .5, r) if info is not None else None
-                    if hit is not None:
-                        position = np.array([*(cam + hit * u), position[2]])
-                        normal = np.array([-u[0], -u[1], 0.])
-                        standoff = max(standoff, self.stale_far_standoff_m)
-                        self._retrace_view = (normal, mid)
-                        self.event("p3_retrace", id=mid, state="hit", standoff_m=float(standoff))
+            if self._height_pending(mid, track):
+                # v13 continues to the next ID on both busy and idle probes.
+                raise TransformException("waiting for marker size and range evidence")
+        position, normal, standoff, bearing = super().target_view(track)
         if not self.real_framing and not self.size_agnostic:
+            if getattr(self, "stale_far_retrace", False):
+                return self._retrace_target(track, position, normal, standoff, bearing)
             return position, normal, standoff, bearing
         size = float(np.median(track["sizes"])) if track["sizes"] else (self.size_max if self.size_agnostic else 0.0)
         new, too_high = framed_standoff(standoff, float(position[2]), size, self.camera_k, self.camera_height_px)
@@ -4137,9 +4180,9 @@ class DemoAutopilot(Autopilot):
                         raise TransformException("marker above the confirmable height")
                     if cap_on:
                         self._record_target_framing(position[:2], new, min_d, float(position[2]), size)
+                    if getattr(self, "stale_far_retrace", False):
+                        return self._retrace_target(track, position, normal, new, bearing)
                     return position, normal, new, bearing
-            if getattr(self, "stale_far_retrace", False) and self._retrace_view is not None:
-                self.event("p3_retrace", id=mid, state="rejected_or_blocked")
             # Clearly too high (centre ~>0.9 m for 0.19 m): v13 catches TransformException and
             # moves on to the next candidate, so this skips the inspection.
             if mid not in self.too_high_skip:
@@ -4149,7 +4192,78 @@ class DemoAutopilot(Autopilot):
             raise TransformException("marker above the confirmable height")
         if cap_on:
             self._record_target_framing(position[:2], new, min_d, float(position[2]), size)
+        if getattr(self, "stale_far_retrace", False):
+            return self._retrace_target(track, position, normal, new, bearing)
         return position, normal, new, bearing
+
+    def _retrace_target(self, track, position, normal, standoff, bearing):
+        # Keep the original framing and bearing intact for fallback. v13 uses
+        # the returned target for yaw as well as for planning the approach.
+        ordinary = position, normal, standoff, bearing
+        mid = next((k for k, v in self.tracks.items() if v is track), None)
+        if (mid is None or track.get("confirmed") or mid in self._retraced
+                or self._stale.get(mid, 0) < self.stale_far_attempts
+                or not self._far_track(track, self.track_far_m)
+                or track.get("last_obs_robot_xy") is None or getattr(self, "map_msg", None) is None
+                or not track.get("stamps") or track["stamps"][-1] == track.get("_seed_stamp")):
+            return ordinary
+        cam = np.asarray(track["last_obs_robot_xy"], dtype=float)
+        u = position[:2] - cam
+        r = float(np.linalg.norm(u))
+        if not math.isfinite(r) or r <= 1e-9:
+            return ordinary
+        u = u / r
+        info = self.grid_info()
+        hit = first_occupied_along(*info, cam, u, .5, r) if info is not None else None
+        if hit is None:
+            return ordinary
+        # Keep the preflight cache local to this one target_view -> approach
+        # pair, and never reuse LiDAR-only entries on an augmented grid.
+        cache = {}
+        if self.goal is None and not self.pending:
+            wall = np.array([*(cam + hit * u), position[2]])
+            direction = np.array([-u[0], -u[1], 0.])
+            distance = max(standoff, self.stale_far_standoff_m)
+            self.event("p3_retrace", id=mid, state="hit", standoff_m=float(distance))
+            # Mirror v13's retry constraints before choosing which target to return.
+            opts = {}
+            if getattr(self, "approach_bearing_cycle", False) and track.get("approach_views"):
+                opts["avoid_points"] = track["approach_views"]
+            if (getattr(self, "approach_retry_cap_enabled", False)
+                    and self._approach_candidate_state(mid, track, self.now(), mutate=False)[1]):
+                opts["strict_view_angle_rad"] = math.radians(float(getattr(self, "approach_retry_min_angle_deg", 30.)))
+                opts["view_angle_points"] = track.get("hyp_approach_views") or track["approach_views"]
+            if getattr(self, "approach_confirm_range_cap", False):
+                size = self._approach_track_size(track)
+                if size > 0.:
+                    opts.update(target_z=float(position[2]), target_size=size)
+                self._record_target_framing(wall[:2], distance, *self._lookup_target_framing(position[:2], standoff))
+            robot = self.robot()
+            xy = self._retrace_approach(cache, *info, robot, wall[:2], direction[:2], distance, bearing, **opts)
+            if xy is not None:
+                self._retrace_view = (wall, direction, mid, ordinary, cache)
+                return wall, direction, distance, bearing
+            self.event("p3_retrace", id=mid, state="rejected_or_blocked")
+            # Evaluate the fallback now. v13 consumes the checked cache entry
+            # with its actual retry arguments and rechecks the live zones.
+            self._retrace_approach(cache, *info, robot, position[:2], normal, standoff, bearing, **opts)
+        # Busy reachability and idle fallback apply identical obstacle checks.
+        self._retrace_view = (position, normal, None, ordinary, cache)
+        return ordinary
+
+    def _retrace_approach(self, cache, grid, res, origin, *args, **kwargs):
+        if self.raised is not None:
+            grid = self.raised.augment(grid, res, origin, key=self.map_version)
+            cache = {}  # raised obstacles may change independently of map_version
+        previous, version = self.approach_cache, self._approach_cache_version
+        self.approach_cache = cache
+        try:
+            xy = super().approach(grid, res, origin, *args, **kwargs)
+        finally:
+            self.approach_cache, self._approach_cache_version = previous, version
+        if xy is None or self.blocked.blocks(xy) or not self._allowed(xy)[0]:
+            return None
+        return xy
 
     def approach(self, *args, **kwargs):
         """v13 marker viewpoint, rejected only when it lies behind a glass/mirror or bump wall line
@@ -4159,49 +4273,63 @@ class DemoAutopilot(Autopilot):
         single best viewpoint, so rejecting it cancels the inspection. Demo-condition SIL start A:
         a bump zone (r 1.96 m) centred 0.48 m from ID 42 hid every viewpoint; 42 was seen 60
         times and never inspected."""
-        if getattr(self, "stale_far_retrace", False) and len(args) > 5 and np.shape(args[5]) == (3,):
-            # Only the retrace returns a 3-D normal. core.approach_goal rotates
-            # a 2-D vector. Keep its safety checks and include raised obstacles.
-            grid, res, origin, robot, target, normal, *rest = args
-            if self.raised is not None:
-                grid = self.raised.augment(grid, res, origin, key=self.map_version)
-            # Never reuse a LiDAR-only cache entry on an augmented grid or vice versa.
-            cache, version = self.approach_cache, self._approach_cache_version
-            self.approach_cache = {}
-            try:
-                xy = super().approach(grid, res, origin, robot, target, normal[:2], *rest, **kwargs)
-            finally:
-                self.approach_cache, self._approach_cache_version = cache, version
-            if xy is None or self.blocked.blocks(xy) or not self._allowed(xy)[0]:
-                xy = None
+        if getattr(self, "stale_far_retrace", False):
             view = getattr(self, "_retrace_view", None)
-            if view is not None and normal is view[0]:
-                self._retrace_goal = None if xy is None else (xy, view[1])
-                if xy is None:
-                    self.event("p3_retrace", id=view[1], state="rejected_or_blocked")
-            return xy
-        else:
-            xy = super().approach(*args, **kwargs)
+            self._retrace_view = self._retrace_goal = None
+            matched = (view is not None and len(args) > 5 and args[5] is view[1]
+                       and np.shares_memory(args[4], view[0]))
+            # Only a P3 wall has a 3-D normal. A copy still gets safety checks,
+            # but only the exact target and normal can authorize attribution.
+            wall = len(args) > 5 and np.shape(args[5]) == (3,)
+            if matched or wall:
+                grid, res, origin, robot, target, normal, *rest = args
+                cache = view[4] if matched else {}
+                xy = self._retrace_approach(cache, grid, res, origin, robot, target,
+                                            normal[:2] if wall else normal, *rest, **kwargs)
+                if matched and wall:
+                    if xy is None:
+                        # A zone can change after target_view. Restore v13's yaw
+                        # target too, using only our own temporary wall array.
+                        self.event("p3_retrace", id=view[2], state="rejected_or_blocked")
+                        p, n, s, b = view[3]
+                        view[0][:2] = p[:2]
+                        return self._retrace_approach(cache, grid, res, origin, robot, p[:2], n, s, b, **kwargs)
+                    self._retrace_goal = (xy, view[2])
+                return xy
+        xy = super().approach(*args, **kwargs)
         if xy is not None and not self._allowed(xy)[0]:
             return None
         return xy
 
-    def _retrace_result(self, xy, sent):
-        proposal = getattr(self, "_retrace_goal", None)
+    def _retrace_result(self, xy, sent, proposal=None):
         if (proposal is not None and xy is proposal[0]
                 and getattr(self, "_inspection_id", None) == proposal[1]):
-            self._retrace_goal = None
             if sent:
                 self._retraced.add(proposal[1])
             self.event("p3_retrace", id=proposal[1], state="sent" if sent else "rejected_or_blocked")
 
     def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False, position_only=False):
+        if getattr(self, "stale_far_retrace", False):
+            # Take the proposal once, before any early return or synchronous error.
+            proposal = getattr(self, "_retrace_goal", None)
+            self._retrace_view = self._retrace_goal = None
+        if getattr(self, "toohigh_near_only", False):
+            relaxed = getattr(self, "_l1_proposal", None)
+            if (kind != "explore" or relaxed is None or self.pull_choice is None
+                    or self.pull_choice[1] is not relaxed[0] or not np.allclose(xy, relaxed[0])):
+                relaxed = None
+            elif not self._l1_idle() or not self._l1_live(relaxed[1]):
+                self.pull_choice = None
+                if getattr(self, "visited", None) and self.visited[-1] is xy:
+                    self.visited.pop()
+                return
+            previous_xy = getattr(self, "goal_xy", None)
         escape = getattr(self, 'bumper_escape', None)
         if escape and escape.hits:
             if not escape.allowed(xy)[0]:
                 self.event('bumper_reentry_skipped', kind=kind, xy=list(map(float, xy)))
                 if getattr(self, "stale_far_retrace", False) and kind == "approach":
-                    self._retrace_result(xy, sent=False)
+                    self._retrace_result(xy, sent=False, proposal=proposal)
                 return
             # Keep the validated departure point; resume view detours once away.
             preserve_viewpoint = True
@@ -4218,7 +4346,7 @@ class DemoAutopilot(Autopilot):
             # SIL start A drove into the mirror for a structure view behind it.
             self.event("goal_skipped", kind=kind, x=float(xy[0]), y=float(xy[1]))
             if getattr(self, "stale_far_retrace", False) and kind == "approach":
-                self._retrace_result(xy, sent=False)
+                self._retrace_result(xy, sent=False, proposal=proposal)
             return
         self.goal_xy = (float(xy[0]), float(xy[1]))
         if getattr(self, "_gv_active", None) is not None:
@@ -4315,6 +4443,38 @@ class DemoAutopilot(Autopilot):
             track = self.tracks[mid]
             target = self.point_estimate(track)  # Demo tracks are already in map coordinates.
             yaw = math.atan2(target[1] - xy[1], target[0] - xy[0])
+            if getattr(self, "toohigh_near_only", False) and relaxed is not None:
+                # Publishing and v13's timeout planning can both cross the cutoff.
+                # Stage the display only. The existing send path checks live time
+                # after both operations, before any pull accounting or Nav2 call.
+                if not self._l1_idle() or not self._l1_live(relaxed[1]):
+                    self._undo_visited()
+                    self.goal_xy = previous_xy
+                    return
+                previous_plan = self.plan.copy()
+                dispatch = self._l1_dispatch = dict(eta=relaxed[1], sent=False)
+                try:
+                    self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=yaw, kind="marker_priority", id=mid),
+                                     waypoints=[(*self.goal_xy, yaw)], scan_sectors=[], scan_skipped=False)
+                    self._publish_plan()
+                    if not self._l1_idle() or not self._l1_live(relaxed[1]):
+                        return
+                    super().navigate(xy, yaw, "coverage")
+                finally:
+                    self._l1_dispatch = None
+                    if not dispatch["sent"]:
+                        self._undo_visited()
+                        self.goal_xy = previous_xy
+                        self.plan.clear()
+                        self.plan.update(previous_plan)
+                        self._publish_plan()
+                if dispatch["sent"]:
+                    n = self.pulls.dispatched(mid, xy)
+                    self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1],
+                               marker_dist_before=round(before, 2), marker_dist_after=round(left, 2), pull=n)
+                    if "navigate" in dispatch:
+                        self.event("navigate", **dispatch["navigate"])
+                return
             n = self.pulls.dispatched(mid, xy)
             self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1], marker_dist_before=round(before, 2),
                        marker_dist_after=round(left, 2), pull=n)
@@ -4534,7 +4694,7 @@ class DemoAutopilot(Autopilot):
         if getattr(self, "stale_far_retrace", False) and kind == "approach":
             # Autopilot.navigate has now returned from send_goal_async. This is
             # dispatch, not Nav2 acceptance. Early returns and previews cost nothing.
-            self._retrace_result(xy, sent=True)
+            self._retrace_result(xy, sent=True, proposal=proposal)
         if gv_dispatched:
             req_fut = getattr(self, "_req_future", None)
             cur_goal = getattr(self, "goal", None)
@@ -8862,6 +9022,9 @@ class DemoAutopilot(Autopilot):
         # _approach_hypothesis bound to the OLD generation so a late abort is ignored).
         Autopilot._reset_r1_fallback_state(self, track, clear_close_obs=True, new_anchor=new)
         if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
+            if self.track_dead_far_reseed:
+                # Distinguish the widened P1 branch from C's ordinary compact clusters.
+                track["_p1_widened"] = bool(np.linalg.norm(cluster - new, axis=1).max() > RESEED_SPREAD_M)
             retained = list(samples)[:len(history)]
             track["_range_min"] = min(z for _, z in retained) if self.track_dead_far_reseed else min(retained)
             # A preloaded stamp may consume this frame. Do not use the old
@@ -8870,6 +9033,7 @@ class DemoAutopilot(Autopilot):
             samples.clear()
             if self.stale_far_retrace:
                 self._stale[mid] = 0
+                self._retrace_view = self._retrace_goal = None
         alt.clear()
         alt_odom_dq.clear()
         self.track_reseeds += 1
@@ -9046,6 +9210,7 @@ class DemoAutopilot(Autopilot):
                             track["_range_min"] = min(track.get("_range_min", math.inf), minimum)
                             if self.stale_far_retrace:
                                 self._stale[m.id] = 0
+                                self._retrace_view = self._retrace_goal = None
             if watching and (component.unconfirmed_stamps(self) != before or any(
                     tr['confirmed'] and mid not in before_confirmed for mid, tr in self.tracks.items())):
                 component.stop(self, 'native_observation')
@@ -11155,10 +11320,16 @@ class DemoAutopilot(Autopilot):
                     self.event('optical_alignment_goal', goal=[target.x,target.y], pose=list(pose),
                                speed_rad_s=.16, estimated_extra_s=extra, charged_s=alignment.reserved,
                                kind=kind, ordinal=alignment.legs, timeout_s=timeout)
+        if getattr(self, "toohigh_near_only", False):
+            dispatch = getattr(self, "_l1_dispatch", None)
+            if dispatch is not None and (not self._l1_idle() or not self._l1_live(dispatch["eta"])):
+                return
         self._goal_seq = int(getattr(self, "_goal_seq", 0)) + 1
         self._active_goal_handle = None
         self._active_res_future = None
         super().send(client, goal, kind, timeout)
+        if getattr(self, "toohigh_near_only", False) and dispatch is not None:
+            dispatch["sent"] = True
 
 
 def main():

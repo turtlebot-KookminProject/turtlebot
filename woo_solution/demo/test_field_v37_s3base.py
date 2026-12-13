@@ -146,17 +146,40 @@ class Retrace(unittest.TestCase):
         with patch.object(demo.Autopilot, "navigate") as dispatch:
             n.navigate(xy.copy(), 0., "approach")  # unrelated goal at identical coordinates
             self.assertFalse(n._retraced)
+            self.assertIsNone(n._retrace_goal)
+            xy = self.proposal()
             dispatch.side_effect = RuntimeError("no request")
             with self.assertRaises(RuntimeError):
                 n.navigate(xy, 0., "approach")
             self.assertFalse(n._retraced)
+            self.assertIsNone(n._retrace_goal)
             dispatch.side_effect = None
             n.navigate(xy, 0., "approach")
+            self.assertFalse(n._retraced)
+            n.navigate(self.proposal(), 0., "approach")
         self.assertEqual(n._retraced, {256})
         self.assertEqual([c.kwargs["state"] for c in n.event.call_args_list if c.args[0] == "p3_retrace"],
-                         ["hit", "hit", "rejected_or_blocked", "hit", "sent"])
+                         ["hit", "hit", "rejected_or_blocked", "hit", "hit", "hit", "sent"])
         for actual, baseline in zip(n.target_view(n.tracks[256]), demo.Autopilot.target_view(n, n.tracks[256])):
             np.testing.assert_equal(actual, baseline)
+
+    def test_wrong_id_normal_copy_and_failed_view_invalidate(self):
+        n = self.n
+        old = self.proposal()
+        n._inspection_id = 99
+        n.bumper_escape = NS(hits=True, allowed=lambda pt: [False])
+        n.navigate(old, 0., "approach")
+        self.assertIsNone(n._retrace_goal)
+        p, normal, s, b = n.target_view(n.tracks[256])
+        self.assertIsNotNone(n.approach(*n.grid_info(), n.robot(), p[:2], normal.copy(), s, b))
+        self.assertIsNone(n._retrace_goal)
+        self.proposal()
+        with patch.object(demo.Autopilot, "target_view", side_effect=demo.TransformException("TF")):
+            with self.assertRaises(demo.TransformException):
+                n.target_view(n.tracks[256])
+        self.assertIsNone(n._retrace_view)
+        self.assertIsNone(n._retrace_goal)
+        self.assertFalse(n._retraced)
 
     def test_bumper_rejects_before_request(self):
         n = self.n
@@ -275,6 +298,283 @@ class NonPreempt(unittest.TestCase):
         self.assertEqual(choice[0], 565)
         eta = n._l1_pull_eta(*n.grid_info(), n.robot(), choice[1])
         self.assertGreater((eta-14.) * n.nav_timeout_speed_mps / n.travel_speed, 45.1)
+
+
+def nav_scene(l1=True):
+    """Exercise native reachability, approach and send, replacing only ROS endpoints."""
+    n = scenario(42, t=100., z=.4)
+    n.toohigh_near_only = l1
+    del n.navigate
+    n._reset_idle_evidence, n._strike_at, n.fast_escape = Mock(), None, False
+    n.perimeter_choice = n.surface_route = n.furniture_choice = n.furniture_goal = None
+    n.face_coverage = n.face_views = n.transit_tree = n.weave = False
+    n.spin, n.nav, n.get_clock = Mock(), Mock(), Mock()
+    n.nav.send_goal_async.side_effect = lambda goal: Mock()
+    n.goal_xy = n.near_sector = n.pull_choice = None
+    n.attempts, n.visited, n.observed = {}, [], []
+    n.last_status, n.last_clock, n.finished = n.t, n.t - .1, False
+    n.action_start, n.action_timeout = n.t, 45.
+    n.approach_confirm_range_cap = True
+    n.camera_width_px = 1280
+    return n
+
+
+class NativeInspection(unittest.TestCase):
+    def stale_scene(self, l1):
+        n = nav_scene(l1)
+        tr = n.tracks[42] = sample(.4, 15., x=8.)
+        tr.update(last_obs_robot_xy=n.robot(), attempt_count=1, quality_points=list(tr["points"]))
+        n.attempts[42], n._stale[42] = 35., 3
+        n.grid_info()[0][56:65, 50] = 100
+        return n
+
+    def test_wall_fallback_and_dispatch_attribution(self):
+        for l1 in (False, True):
+            for reject in ("blocked", "outside", "unreachable", None):
+                with self.subTest(l1=l1, reject=reject):
+                    n = self.stale_scene(l1)
+                    if reject == "blocked":
+                        n.blocked.blocks = lambda xy: xy[0] < 5.
+                    if reject == "outside":
+                        n._allowed = lambda xy: [xy[0] > 5.]
+                    if reject == "unreachable":
+                        original = demo.Autopilot.approach
+                        def plan(node, grid, res, origin, robot, target, *a, **kw):
+                            if target[0] < 6.:
+                                return None
+                            return original(node, grid, res, origin, robot, target, *a, **kw)
+                    def send(goal):
+                        self.assertFalse(n._retraced)
+                        return Mock()
+                    n.nav.send_goal_async.side_effect = send
+                    if reject == "unreachable":
+                        with patch.object(demo.Autopilot, "approach", plan):
+                            demo.Autopilot.tick(n)
+                    else:
+                        demo.Autopilot.tick(n)
+                    self.assertEqual(n.action_kind, "approach")
+                    self.assertEqual(n.tracks[42]["attempt_count"], 2)
+                    self.assertEqual(n._retraced, set() if reject else {42})
+                    self.assertEqual(n.goal_xy[0] > 5., bool(reject))
+                    self.assertIsNone(n._retrace_goal)
+                    n.nav.send_goal_async.assert_called_once()
+                    n.cancel.assert_not_called()
+
+    def test_zone_changes_after_wall_selection(self):
+        n = self.stale_scene(True)
+        tr = n.tracks[42]
+        target, direction, s, b = n.target_view(tr)
+        self.assertAlmostEqual(target[0], 5.)
+        n.blocked.blocks = lambda xy: xy[0] < 5.
+        xy = n.approach(*n.grid_info(), n.robot(), target[:2], direction, s, b)
+        self.assertGreater(xy[0], 5.)
+        np.testing.assert_allclose(target, [8., 6., .4])
+        self.assertIsNone(n._retrace_goal)
+        self.assertFalse(n._retraced)
+
+    def test_both_blocked_no_active_or_pending_cancel(self):
+        for l1 in (False, True):
+            for pending in (False, True):
+                for raised in (False, True):
+                    n = self.stale_scene(l1)
+                    if raised:
+                        mask = np.full_like(n.grid_info()[0], 100)
+                        n.raised = NS(augment=Mock(return_value=mask))
+                    else:
+                        n.blocked.blocks = lambda xy: True
+                    tr = n.tracks[42]
+                    p, normal, s, b = n.target_view(tr)
+                    self.assertIsNone(n.approach(*n.grid_info(), n.robot(), p[:2], normal, s, b))
+                    n.goal, n.pending = (None, True) if pending else (Mock(), False)
+                    demo.Autopilot.tick(n)
+                    n.cancel.assert_not_called()
+                    n.nav.send_goal_async.assert_not_called()
+                    self.assertEqual(tr["attempt_count"], 1)
+                    self.assertFalse(n._retraced)
+                    if raised:
+                        self.assertGreaterEqual(n.raised.augment.call_count, 3)
+
+    def reseeded(self, mode, mid=687):
+        n = nav_scene(mode == "S3")
+        if mode == "P1":
+            n.stale_far_retrace = n.pull_preempt_refund = False
+        n.tracks.clear()
+        tr = n.tracks[mid] = sample(.9, 100., x=5.)
+        tr["points"], tr["point_ranges"], tr["stamps"] = (
+            deque(tr[k], maxlen=60) for k in ("points", "point_ranges", "stamps"))
+        tr["sizes"], tr["size_ranges"] = deque([.19], maxlen=30), deque([8.], maxlen=30)
+        if n.toohigh_near_only:
+            n.target_view(tr)
+            self.assertIn((mid, "skip"), n._l1_relaxed)
+        else:
+            with self.assertRaises(demo.TransformException):
+                n.target_view(tr)
+        for i, dx in enumerate((-.5, 0., .5, 0., 0.)):
+            n._reseed_track(mid, [8.+dx, 6., .9], 503.533+i, text='{"depth_z_m":6,"size_m":0.19}')
+        self.assertEqual(n.track_reseeds, 1)
+        self.assertEqual([len(tr[k]) for k in ("points", "point_ranges", "sizes")], [5, 0, 0])
+        n.t = n.last_status = 507.550
+        n.action_start = 491.633
+        return n, tr
+
+    def test_687_no_cancel_or_reservation_until_ready(self):
+        for mode in ("P1", "P37", "S3"):
+            for kind in ("explore", "coverage", "pull"):
+                for pending in (False, True):
+                    with self.subTest(mode=mode, kind=kind, pending=pending):
+                        n, tr = self.reseeded(mode)
+                        n.action_kind = "coverage" if kind == "pull" else kind
+                        n.goal, n.pending = (None, True) if pending else (Mock(), False)
+                        if kind == "pull":
+                            n.pulls.dispatched(55, [4., 6.])
+                        self.assertTrue(n._approach_candidate_state(687, tr, n.t, mutate=False)[0])
+                        self.assertIsNone(pull(n))
+                        self.assertIsNone(pull(n, [687]))
+                        self.assertFalse(n._prioritize_marker())
+                        demo.Autopilot.tick(n)
+                        self.assertIsNone(n._priority_marker)
+                        n.cancel.assert_not_called()
+                        n.nav.send_goal_async.assert_not_called()
+
+    def test_950_beats_reseeded_42(self):
+        for mode in ("P1", "P37", "S3"):
+            n, tr = self.reseeded(mode, 42)
+            n.tracks[950] = sample(.4, 490., x=8.)
+            self.assertEqual(pull(n)[0], 950)
+            demo.Autopilot.tick(n)
+            self.assertEqual(n._inspection_id, 950)
+            self.assertEqual(tr["attempt_count"], 0)
+            n.nav.send_goal_async.assert_called_once()
+
+    def test_widened_without_previous_skip_and_ordinary_control(self):
+        n = nav_scene(False)
+        n.size_max = .25
+        tr = n.tracks[42]
+        tr.update(sizes=[], point_ranges=[])
+        self.assertFalse(n._height_pending(42, tr))  # ordinary low C track
+        tr["_p1_widened"] = True
+        self.assertTrue(n._height_pending(42, tr))
+        tr.update(sizes=[.19], point_ranges=[6.])
+        self.assertFalse(n._height_pending(42, tr))  # one fresh, low pair
+        tr["points"] = [np.array([8., 6., .9])] * 6
+        self.assertTrue(n._height_pending(42, tr))
+        tr["point_ranges"] = [6.] * 6
+        for key in ("sizes", "point_ranges"):
+            valid = tr[key][0]
+            for bad in (0., -1., math.nan, math.inf, False, None):
+                tr[key][0] = bad
+                self.assertTrue(n._height_pending(42, tr))
+            tr[key][0] = valid
+        self.assertFalse(n._height_pending(42, tr))
+        tr.update(sizes=[], point_ranges=[], _p1_widened=False)
+        self.assertTrue(n._height_pending(42, tr))  # high even without P1 history
+
+    def test_fresh_range_and_size_recovery(self):
+        for mode in ("P1", "P37", "S3"):
+            n, tr = self.reseeded(mode)
+            for j in range(60):
+                n.t = n.last_status = 508.+.1*j
+                tr["points"].append(np.array([8., 6., .9]))
+                tr["stamps"].append(n.t)
+                tr["point_ranges"].append(6.)
+                tr["sizes"].append(.19)
+                tr["size_ranges"].append(6.)
+                if j == 0:
+                    n.goal = Mock()
+                    demo.Autopilot.tick(n)
+                    n.cancel.assert_not_called()
+                    n.goal = None
+                    if mode == "S3":
+                        self.assertNotIn(687, n.too_high_skip)
+            if mode == "S3":
+                self.assertEqual(pull(n)[0], 687)
+                n.target_view(tr)
+            else:
+                n.goal = Mock()
+                demo.Autopilot.tick(n)
+                n.cancel.assert_not_called()
+                self.assertIn(687, n.too_high_skip)
+                n.goal = None
+            tr["points"] = [np.array([8., 6., .4])] * 60
+            self.assertAlmostEqual(n.target_view(tr)[0][2], .4)
+
+
+class Dispatch(unittest.TestCase):
+    def test_speed_and_trail_validation(self):
+        for key in ("travel_speed", "nav_timeout_speed_mps"):
+            for bad in (math.nan, math.inf, -math.inf, 0., -.1, None, True, False, "0.2"):
+                n = scenario()
+                setattr(n, key, bad)
+                self.assertIsNone(pull(n), (key, bad))
+        for bad in (math.nan, math.inf, -math.inf):
+            for axis in (0, 1):
+                n = scenario()
+                point = [2., 4.]
+                point[axis] = bad
+                n.trail.points.appendleft(tuple(point))
+                self.assertIsNone(pull(n))
+            n = scenario()
+            n.trail.length = lambda: bad
+            self.assertIsNone(pull(n))
+
+    def test_eta_cutoff_and_real_event_order(self):
+        for delta in (0., .01):
+            n = nav_scene()
+            del n.event
+            n.tracks[42] = sample(.9, n.t, x=10.)
+            n.nav_timeout_speed_mps = .1
+            with patch.object(demo.Autopilot, "event") as events:
+                n.pull_choice = pull(n)
+                xy, eta = n._l1_proposal
+                self.assertGreater(eta, 45.)
+                n.t = n.limit - eta - .001
+                n.visited.append(xy)
+                n._publish_plan.side_effect = lambda: setattr(n, "t", n.t + delta)
+                n.navigate(xy, 0., "explore")
+            sent = [c.args[0] for c in events.call_args_list if c.args[0] in ("marker_pull", "navigate")]
+            self.assertEqual(sent, [] if delta else ["marker_pull", "navigate"])
+            self.assertEqual(n.nav.send_goal_async.call_count, int(not delta))
+            self.assertEqual(n.pulls.count, {} if delta else {42: 1})
+            self.assertEqual(n._stale, {} if delta else {42: 1})
+
+    def test_recheck_before_and_after_publish_and_after_planning(self):
+        for stage in ("before", "publish", "planning", "reserve", "pending", "active", "valid"):
+            with self.subTest(stage=stage):
+                n = nav_scene()
+                n.tracks[42] = sample(.9, n.t, x=5.)
+                n.t = 554.999
+                n.pull_choice = pull(n)
+                xy = n.pull_choice[1]
+                n.visited.append(xy)
+                n.plan = {"goal": {"kind": "explore"}}
+                def change():
+                    if stage == "publish":
+                        n.t += .01
+                    if stage == "reserve":
+                        n._priority_marker = (55, 560.)
+                    if stage == "pending":
+                        n.pending = True
+                    if stage == "active":
+                        n.goal = Mock()
+                n._publish_plan.side_effect = change
+                if stage == "before":
+                    n.t += .01
+                if stage == "planning":
+                    def advance_clock():
+                        n.t += .01
+                        return Mock()
+                    n.get_clock.side_effect = advance_clock
+                n.navigate(xy, 0., "explore")
+                if stage == "valid":
+                    n.nav.send_goal_async.assert_called_once()
+                    self.assertEqual(n.pulls.count, {42: 1})
+                else:
+                    n.nav.send_goal_async.assert_not_called()
+                    self.assertEqual(vars(n.pulls), vars(PullLedger()))
+                    self.assertFalse(n.visited)
+                    self.assertEqual(n.plan, {"goal": {"kind": "explore"}})
+                    self.assertIsNone(n.pull_choice)
+                    self.assertIsNone(getattr(n, "_l1_dispatch", None))
 
 
 if __name__ == "__main__":
