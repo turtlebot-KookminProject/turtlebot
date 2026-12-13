@@ -3515,7 +3515,7 @@ class DemoAutopilot(Autopilot):
                            max_extra=self.furniture_detour_sec, remaining=remaining, census=census)
         return result("chosen" if look else "none_chosen", look)
 
-    def _height_pending(self, mid, track):
+    def _height_pending(self, mid, track, *, inspection=False):
         # A reseed preloads points, but clears all sizes and ranges. Sizes have
         # their own shorter deque. Only point ranges must align 1:1 for L1.
         held = (mid in getattr(self, "too_high_skip", ())
@@ -3536,12 +3536,15 @@ class DemoAutopilot(Autopilot):
                 return True
             if len(ranges) == len(track["points"]):
                 return False
-            if held:
-                return True
+        # A skip from an older hypothesis still restricts pulls and preemption.
+        # Only an idle inspection of a compact replacement may use the size bound.
+        if held and not (inspection and track.get("_reseed_after_skip") and not widened and self._l1_idle()):
+            return True
+        if sizes and ranges and not held:
             # Fresh paired data can immediately clear an ordinary low marker.
             # A high estimate must wait for complete L1 evidence, not a permanent skip.
             size = float(np.median(sizes))
-        elif widened or held:
+        elif widened:
             return True
         else:
             # Preserve ordinary C reseeds when even the configured upper bound
@@ -4145,7 +4148,7 @@ class DemoAutopilot(Autopilot):
             self._retrace_view = self._retrace_goal = None
         if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
             mid = next((k for k, v in self.tracks.items() if v is track), None)
-            if self._height_pending(mid, track):
+            if self._height_pending(mid, track, inspection=True):
                 # v13 continues to the next ID on both busy and idle probes.
                 raise TransformException("waiting for marker size and range evidence")
         position, normal, standoff, bearing = super().target_view(track)
@@ -4318,16 +4321,32 @@ class DemoAutopilot(Autopilot):
             if (kind != "explore" or relaxed is None or self.pull_choice is None
                     or self.pull_choice[1] is not relaxed[0] or not np.allclose(xy, relaxed[0])):
                 relaxed = None
-            elif not self._l1_idle() or not self._l1_live(relaxed[1]):
-                self.pull_choice = None
-                if getattr(self, "visited", None) and self.visited[-1] is xy:
-                    self.visited.pop()
-                return
-            previous_xy = getattr(self, "goal_xy", None)
+            else:
+                # v13 appended this proposal to visited before calling navigate.
+                # A withdrawn L1 choice must not restart the idle recovery clock.
+                previous = {k: getattr(self, k, None) for k in (
+                    "goal_xy", "goal_start_xy", "last_nav", "_idle_zero_scan_at")}
+                pairs = tuple(getattr(self, "_idle_pairs", ()))
+
+                def withdraw():
+                    self.pull_choice = None
+                    if getattr(self, "visited", None) and (self.visited[-1] is xy or self.visited[-1] is relaxed[0]):
+                        self.visited.pop()
+                    for key, value in previous.items():
+                        setattr(self, key, value)
+                    if hasattr(self, "_idle_pairs"):
+                        self._idle_pairs.clear()
+                        self._idle_pairs.extend(pairs)
+
+                if not self._l1_idle() or not self._l1_live(relaxed[1]):
+                    withdraw()
+                    return
         escape = getattr(self, 'bumper_escape', None)
         if escape and escape.hits:
             if not escape.allowed(xy)[0]:
                 self.event('bumper_reentry_skipped', kind=kind, xy=list(map(float, xy)))
+                if getattr(self, "toohigh_near_only", False) and relaxed is not None:
+                    withdraw()
                 if getattr(self, "stale_far_retrace", False) and kind == "approach":
                     self._retrace_result(xy, sent=False, proposal=proposal)
                 return
@@ -4345,6 +4364,8 @@ class DemoAutopilot(Autopilot):
             # v13 queues structure views / marker approach points without the candidate filters;
             # SIL start A drove into the mirror for a structure view behind it.
             self.event("goal_skipped", kind=kind, x=float(xy[0]), y=float(xy[1]))
+            if getattr(self, "toohigh_near_only", False) and relaxed is not None:
+                withdraw()
             if getattr(self, "stale_far_retrace", False) and kind == "approach":
                 self._retrace_result(xy, sent=False, proposal=proposal)
             return
@@ -4444,36 +4465,41 @@ class DemoAutopilot(Autopilot):
             target = self.point_estimate(track)  # Demo tracks are already in map coordinates.
             yaw = math.atan2(target[1] - xy[1], target[0] - xy[0])
             if getattr(self, "toohigh_near_only", False) and relaxed is not None:
-                # Publishing and v13's timeout planning can both cross the cutoff.
-                # Stage the display only. The existing send path checks live time
-                # after both operations, before any pull accounting or Nav2 call.
+                # Stage the display until the Nav2 request clears the final check.
                 if not self._l1_idle() or not self._l1_live(relaxed[1]):
-                    self._undo_visited()
-                    self.goal_xy = previous_xy
+                    withdraw()
                     return
                 previous_plan = self.plan.copy()
-                dispatch = self._l1_dispatch = dict(eta=relaxed[1], sent=False)
+                dispatch = self._l1_dispatch = dict(eta=relaxed[1], sent=False, previous=previous)
                 try:
                     self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=yaw, kind="marker_priority", id=mid),
                                      waypoints=[(*self.goal_xy, yaw)], scan_sectors=[], scan_skipped=False)
                     self._publish_plan()
                     if not self._l1_idle() or not self._l1_live(relaxed[1]):
                         return
+                    # v13 clears the previous approach bindings before planning.
+                    previous.update({k: getattr(self, k, None) for k in (
+                        "_approach_hypothesis", "_approach_goal_xy", "_approach_confirm_cancelled_handle",
+                        "_approach_confirm_cancelled_pending", "_approach_confirm_cancelled_req",
+                        "_approach_confirm_cancelled_seq", "_approach_confirm_cancelled_id")})
                     super().navigate(xy, yaw, "coverage")
+                except TimeoutError as exc:
+                    # Only consume this proposal's withdrawal, never a client error.
+                    if exc is not dispatch.get("expired"):
+                        raise
                 finally:
                     self._l1_dispatch = None
                     if not dispatch["sent"]:
-                        self._undo_visited()
-                        self.goal_xy = previous_xy
+                        withdraw()
                         self.plan.clear()
                         self.plan.update(previous_plan)
                         self._publish_plan()
-                if dispatch["sent"]:
-                    n = self.pulls.dispatched(mid, xy)
-                    self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1],
-                               marker_dist_before=round(before, 2), marker_dist_after=round(left, 2), pull=n)
-                    if "navigate" in dispatch:
-                        self.event("navigate", **dispatch["navigate"])
+                    else:
+                        n = self.pulls.dispatched(mid, xy)
+                        self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1],
+                                   marker_dist_before=round(before, 2), marker_dist_after=round(left, 2), pull=n)
+                        if "navigate" in dispatch:
+                            self.event("navigate", **dispatch["navigate"])
                 return
             n = self.pulls.dispatched(mid, xy)
             self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1], marker_dist_before=round(before, 2),
@@ -9021,6 +9047,9 @@ class DemoAutopilot(Autopilot):
         # close_approach_failed, close-obs counters, and bump generation (keeping any in-flight
         # _approach_hypothesis bound to the OLD generation so a late abort is ignored).
         Autopilot._reset_r1_fallback_state(self, track, clear_close_obs=True, new_anchor=new)
+        if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
+            track["_reseed_after_skip"] = (mid in getattr(self, "too_high_skip", ())
+                                           or (mid, "skip") in getattr(self, "_l1_relaxed", ()))
         if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
             if self.track_dead_far_reseed:
                 # Distinguish the widened P1 branch from C's ordinary compact clusters.
@@ -10864,7 +10893,16 @@ class DemoAutopilot(Autopilot):
 
         def send_goal_async(goal, *args, **kwargs):
             self._reset_idle_evidence()
+            if getattr(self, "toohigh_near_only", False) and client is self.nav:
+                dispatch = getattr(self, "_l1_dispatch", None)
+                # The parent already set pending and read action_start. Unwind
+                # before it can register a callback for a nonexistent request.
+                if dispatch is not None and not self._l1_live(dispatch["eta"]):
+                    dispatch["expired"] = TimeoutError("L1 pull deadline")
+                    raise dispatch["expired"]
             fut = send_before(goal, *args, **kwargs)
+            if getattr(self, "toohigh_near_only", False) and client is self.nav and dispatch is not None:
+                dispatch["sent"] = True  # a subsequent callback error cannot undo a real request
             self._req_future, self._req_wall, self._req_kind = fut, time.monotonic(), self.action_kind
             if client is not None and client is getattr(self, "spin", None):
                 gv = getattr(self, "_gv_active", None)
@@ -11322,8 +11360,16 @@ class DemoAutopilot(Autopilot):
                                kind=kind, ordinal=alignment.legs, timeout_s=timeout)
         if getattr(self, "toohigh_near_only", False):
             dispatch = getattr(self, "_l1_dispatch", None)
-            if dispatch is not None and (not self._l1_idle() or not self._l1_live(dispatch["eta"])):
-                return
+            if dispatch is not None:
+                if not self._l1_idle() or not self._l1_live(dispatch["eta"]):
+                    return
+                # Save only the state this send and the parent write before the
+                # request. A goal or reservation acquired during planning stays intact.
+                dispatch["previous"].update(
+                    _goal_seq=getattr(self, "_goal_seq", 0), _active_goal_handle=getattr(self, "_active_goal_handle", None),
+                    _active_res_future=getattr(self, "_active_res_future", None), pending=self.pending,
+                    action_kind=self.action_kind, action_start=self.action_start, cancel_requested=self.cancel_requested,
+                    action_timeout=self.action_timeout)
         self._goal_seq = int(getattr(self, "_goal_seq", 0)) + 1
         self._active_goal_handle = None
         self._active_res_future = None

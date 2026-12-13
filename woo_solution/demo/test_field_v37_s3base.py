@@ -498,6 +498,60 @@ class NativeInspection(unittest.TestCase):
             tr["points"] = [np.array([8., 6., .4])] * 60
             self.assertAlmostEqual(n.target_view(tr)[0][2], .4)
 
+    def test_skipped_id_compact_reseed_inspects_immediately(self):
+        for l1 in (False, True):
+            for reacquire in (False, True):
+                for mid, z, cycles in ((695, .628758, 1), (431, .640317, 1), (42, .4, 2)):
+                    with self.subTest(l1=l1, reacquire=reacquire, mid=mid):
+                        n = nav_scene(l1)
+                        n.tracks.clear()
+                        n.size_max, n.marker_reacquire, n.capture_ranges = .25, reacquire, {}
+                        n.targeting = n.approach_endpoint = None
+                        n.tf = Mock()
+                        n.tf.lookup_transform.return_value.transform = NS(
+                            translation=NS(x=0., y=0., z=0.), rotation=NS(x=0., y=0., z=0., w=1.))
+                        n.tf_point = lambda p, source="odom", target="map": (
+                            np.r_[n.robot(), 0.] if source == "base_link" else np.asarray(p))
+
+                        def observe(x, height, start):
+                            for i in range(5):
+                                m = demo.Marker()
+                                m.id, m.header.frame_id = mid, "odom"
+                                m.header.stamp.sec, m.header.stamp.nanosec = start + i, 0
+                                m.pose.position.x, m.pose.position.y, m.pose.position.z = x, 6., height
+                                m.text = json.dumps(dict(size_m=.19, depth_z_m=x - 2.))
+                                n.t = float(start + i)
+                                n.observations(NS(markers=[m]))
+
+                        observe(6., .9, 10)
+                        tr = n.tracks[mid]
+                        if l1:
+                            n.target_view(tr)
+                            self.assertIn((mid, "skip"), n._l1_relaxed)
+                        else:
+                            with self.assertRaises(demo.TransformException):
+                                n.target_view(tr)
+                            self.assertIn(mid, n.too_high_skip)
+                        for i in range(cycles):
+                            observe(8. + 2*i, z, 100 + 80*i)
+                            self.assertEqual(n.track_reseeds, i + 1)
+                            self.assertFalse(tr["_p1_widened"])
+                            self.assertEqual([len(tr[k]) for k in ("points", "point_ranges", "sizes")],
+                                             [5, int(reacquire), int(reacquire)])
+                            self.assertLess(demo.framing_distance(z, n.size_max, K, 720), demo.MAX_STANDOFF)
+                            self.assertIsNone(pull(n))
+                            self.assertIsNone(pull(n, [mid]))
+                            n.pending = True
+                            with self.assertRaises(demo.TransformException):
+                                n.target_view(tr)
+                            n.pending = False
+                            self.assertAlmostEqual(n.target_view(tr)[0][2], z)
+                        n.last_status, n.last_clock = n.t, n.t - .1
+                        demo.Autopilot.tick(n)
+                        self.assertEqual((n.action_kind, n._inspection_id, tr["attempt_count"]), ("approach", mid, 1))
+                        n.nav.send_goal_async.assert_called_once()
+                        n.cancel.assert_not_called()
+
 
 class Dispatch(unittest.TestCase):
     def test_speed_and_trail_validation(self):
@@ -575,6 +629,132 @@ class Dispatch(unittest.TestCase):
                     self.assertEqual(n.plan, {"goal": {"kind": "explore"}})
                     self.assertIsNone(n.pull_choice)
                     self.assertIsNone(getattr(n, "_l1_dispatch", None))
+
+    def test_withdrawn_pull_restores_dispatch_and_idle_recovery(self):
+        for stage in ("publish", "path", "action_start", "wrapped"):
+            for slow in (False, True):
+                with self.subTest(stage=stage, slow=slow):
+                    n = nav_scene()
+                    n.tracks[42] = sample(.9, n.t, x=10. if slow else 5.)
+                    if slow:
+                        n.nav_timeout_speed_mps = .1
+                    n.pull_choice = pull(n)
+                    xy, eta = n._l1_proposal
+                    self.assertEqual(eta > 45., slow)
+                    cutoff = n.limit - max(45., eta)
+                    n.t = cutoff - .001
+                    n.last_nav, n.idle_sec, n.idle_max, n.idle_escapes = cutoff - 10., 10., 2, 0
+                    n._idle_pairs = deque([(cutoff - 3., n._pose())], maxlen=3)
+                    n._idle_zero_scan_at = cutoff - 1.
+                    n._idle_evidence_live = Mock(return_value=True)
+                    n._publish_blocked, n.blocked.zones = Mock(), []
+                    n.visited = [(1., 2.), xy]
+                    n.goal_xy, n.goal_start_xy = (9., 8.), (3., 6.)
+                    n._goal_seq, n._active_goal_handle, n._active_res_future = 7, Mock(), Mock()
+                    n._req_future, n._req_kind, n._req_wall = Mock(), "explore", 20.
+                    n._approach_hypothesis, n._approach_goal_xy = (17, 1, None), (17, 1, [1., 2.])
+                    n._approach_confirm_cancelled_req = Mock()
+                    prior = {"goal": {"kind": "explore"}, "waypoints": [(9., 8., .1)]}
+                    plan = n.plan = prior.copy()
+                    fields = ("goal", "pending", "action_kind", "action_start", "action_timeout", "cancel_requested",
+                              "_goal_seq", "_active_goal_handle", "_active_res_future", "_req_future", "_req_kind",
+                              "_req_wall", "goal_xy", "goal_start_xy", "last_nav", "_idle_zero_scan_at",
+                              "_approach_hypothesis", "_approach_goal_xy", "_approach_confirm_cancelled_req")
+                    saved = {key: getattr(n, key) for key in fields}
+                    published, delays = [], []
+
+                    def delay(at):
+                        if stage == at and not delays:
+                            delays.append(at)
+                            n.t += .010
+
+                    def publish():
+                        published.append(n.plan.copy())
+                        delay("publish")
+
+                    def now():
+                        if n.pending:
+                            delay("action_start")
+                        return n.t
+
+                    def reset():
+                        demo.DemoAutopilot._reset_idle_evidence(n)
+                        if n.pending:
+                            delay("wrapped")
+
+                    original = demo.v13.geodesic_field
+
+                    def path(*args, **kwargs):
+                        result = original(*args, **kwargs)
+                        delay("path")
+                        return result
+
+                    n.now, n._reset_idle_evidence, n._publish_plan = now, reset, publish
+                    endpoint = n.nav.send_goal_async
+                    n._wrap_send(n.nav)
+                    with patch.object(demo.v13, "geodesic_field", path):
+                        n.navigate(xy, 0., "explore")
+                    self.assertEqual(delays, [stage])
+                    endpoint.assert_not_called()
+                    n.cancel.assert_not_called()
+                    saved["_active_goal_handle"].cancel_goal_async.assert_not_called()
+                    self.assertEqual(vars(n.pulls), vars(PullLedger()))
+                    self.assertEqual({key: getattr(n, key) for key in fields}, saved)
+                    self.assertEqual(list(n._idle_pairs), [(cutoff - 3., n._pose())])
+                    self.assertEqual(n.visited, [(1., 2.)])
+                    self.assertIs(n.plan, plan)
+                    self.assertEqual(n.plan, prior)
+                    self.assertEqual(len(published), 2)
+                    self.assertEqual(published[0]["goal"]["kind"], "marker_priority")
+                    self.assertEqual(published[1], prior)
+                    self.assertIsNone(n._l1_dispatch)
+                    n._watch_idle(n._pose(), n.t)
+                    self.assertEqual(n.idle_escapes, 1)
+
+    def test_client_and_callback_timeouts_propagate_without_losing_a_real_request(self):
+        for sent in (False, True):
+            with self.subTest(sent=sent):
+                n = nav_scene()
+                n.tracks[42] = sample(.9, n.t, x=5.)
+                n.pull_choice = pull(n)
+                xy = n.pull_choice[1]
+                n.visited.append(xy)
+                n._goal_seq, n._req_future = 7, None
+                endpoint = n.nav.send_goal_async
+                request = Mock()
+                if sent:
+                    request.add_done_callback.side_effect = TimeoutError("callback")
+                    endpoint.side_effect = lambda goal: request
+                else:
+                    endpoint.side_effect = TimeoutError("client")
+                n._wrap_send(n.nav)
+                with self.assertRaisesRegex(TimeoutError, "callback" if sent else "client"):
+                    n.navigate(xy, 0., "explore")
+                endpoint.assert_called_once()
+                self.assertIsNone(n._l1_dispatch)
+                self.assertIs(n._req_future, request if sent else None)
+                self.assertEqual((n.pending, n._goal_seq, len(n.visited)), (sent, 7 + sent, int(sent)))
+                self.assertEqual(n.pulls.count, {42: 1} if sent else {})
+
+    def test_wrapped_normal_pull_still_sends_after_cutoff(self):
+        n = nav_scene()
+        n.t = 554.999
+        n.pull_choice = pull(n)
+        xy = n.pull_choice[1]
+        n.visited.append(xy)
+        endpoint = n.nav.send_goal_async
+        n._wrap_send(n.nav)
+
+        def reset():
+            if n.pending:
+                n.t += .010
+
+        n._reset_idle_evidence = reset
+        n.navigate(xy, 0., "explore")
+        self.assertAlmostEqual(n.t, 555.009)
+        endpoint.assert_called_once()
+        self.assertTrue(n.pending)
+        self.assertEqual(n.pulls.count, {42: 1})
 
 
 if __name__ == "__main__":
