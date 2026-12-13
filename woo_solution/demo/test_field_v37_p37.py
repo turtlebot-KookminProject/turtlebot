@@ -56,22 +56,23 @@ def track(x=5., depth=5., stamp=0.):
 def disabled(test):
     if isinstance(test, ast.BoolOp):
         return (any if isinstance(test.op, ast.And) else all)(map(disabled, test.values))
-    return ast.unparse(test) in ({"far is not None"} | {"self." + k for k in SWITCHES}
-                                 | {f"getattr(self, '{k}', False)" for k in SWITCHES})
+    return ast.unparse(test) in ({"far is not None"} | {"self." + k for k in SWITCHES | {"toohigh_near_only"}}
+                                 | {f"getattr(self, '{k}', False)" for k in SWITCHES | {"toohigh_near_only"}})
 
 
 class Off(ast.NodeTransformer):
-    """Only erase proven unreachable branches, the ten declarations and their unreferenced helpers."""
+    """Only erase proven unreachable branches, the P37 and L1 declarations and their unreferenced helpers."""
     def visit_If(self, n):
         if disabled(n.test):
             return [self.visit(child) for child in n.orelse]
         return self.generic_visit(n)
 
     def visit_FunctionDef(self, n):
-        if n.name in ("_far_track", "first_occupied_along"):
+        if n.name in ("_far_track", "first_occupied_along", "_retrace_result", "_l1_idle", "_l1_live", "_l1_evidence",
+                      "_l1_relax", "_l1_pull_eta"):
             return None
         option = {"finished": ("preempted", False), "_reseed_track": ("text", None),
-                  "reseed_views": ("far", None)}.get(n.name)
+                  "_marker_pull": ("_l1_retry", None), "reseed_views": ("far", None)}.get(n.name)
         if option:
             assert n.args.kwonlyargs[-1].arg == option[0]
             assert ast.literal_eval(n.args.kw_defaults[-1]) is option[1]
@@ -80,7 +81,7 @@ class Off(ast.NodeTransformer):
         return self.generic_visit(n)
 
     def visit_Assign(self, n):
-        if ast.unparse(n.targets[0]) in {"self." + k for k in DEFAULTS}:
+        if ast.unparse(n.targets[0]) in {"self." + k for k in (*DEFAULTS, "toohigh_near_only")}:
             return None
         return self.generic_visit(n)
 
@@ -205,8 +206,9 @@ class Equivalence(unittest.TestCase):
                     n.map_msg = True
                     n.grid_info = lambda: (grid, .05, [0., 0., 0.])
                     original = n.point_estimate(tr)
-                    p3, normal, standoff, bearing = n.target_view(tr)
-                    self.assertEqual(n._retraced, {256})
+                    with patch.object(Autopilot, "event"):
+                        p3, normal, standoff, bearing = n.target_view(tr)
+                    self.assertFalse(n._retraced)
                     self.assertEqual(p3[2], original[2])
                     self.assertLess(p3[0], original[0])
                     xy = n.approach(*n.grid_info(), cam, p3[:2], normal, standoff, bearing)
@@ -313,6 +315,7 @@ class Refund(unittest.TestCase):
 class Retrace(unittest.TestCase):
     def setUp(self):
         n = self.n = node()
+        n.event = Mock()
         self.tr = n.tracks[256] = track()
         n._stale[256] = 3
         self.grid = np.zeros((100, 160), dtype=np.int16)
@@ -364,7 +367,8 @@ class Retrace(unittest.TestCase):
         np.testing.assert_allclose(p, [4., 0., .4])
         np.testing.assert_allclose(normal, [-1., 0., 0.])
         self.assertGreaterEqual(s, 1.3)
-        self.assertEqual(n._retraced, {256})
+        self.assertFalse(n._retraced)
+        n._retraced.add(256)  # After dispatch (exercised end-to-end in the S3 suite).
         unchanged()
 
     def test_real_approach_safety(self):
