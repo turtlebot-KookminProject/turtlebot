@@ -2490,9 +2490,15 @@ class DemoAutopilot(Autopilot):
         points = self._prefer_interior(points)
         if getattr(self, "toohigh_near_only", False) and pull is not None:
             proposal = getattr(self, "_l1_proposal", None)
-            if proposal is not None and pull[1] is proposal[0] and (
-                    not self._l1_idle() or not self._l1_live(proposal[1])):
-                pull = None
+            if proposal is not None and pull[1] is proposal[0]:
+                if not self._l1_idle() or not self._l1_live(proposal[1]):
+                    pull = None
+                else:
+                    # v13's append can evict the oldest visit before navigate runs.
+                    limit = getattr(visited, "maxlen", None)
+                    self._l1_eviction = None
+                    if limit is not None and len(visited) > 0 and len(visited) >= limit:
+                        self._l1_eviction = (proposal, visited, visited[0])
         if pull is not None:
             self.pull_choice = pull
             return [pull[1]] + list(points)
@@ -4324,14 +4330,24 @@ class DemoAutopilot(Autopilot):
             else:
                 # v13 appended this proposal to visited before calling navigate.
                 # A withdrawn L1 choice must not restart the idle recovery clock.
+                eviction = getattr(self, "_l1_eviction", None)
+                self._l1_eviction = None
+                if eviction is not None and eviction[0] is not relaxed:
+                    eviction = None
+                visited = eviction[1] if eviction is not None else getattr(self, "visited", None)
                 previous = {k: getattr(self, k, None) for k in (
                     "goal_xy", "goal_start_xy", "last_nav", "_idle_zero_scan_at")}
                 pairs = tuple(getattr(self, "_idle_pairs", ()))
 
                 def withdraw():
                     self.pull_choice = None
-                    if getattr(self, "visited", None) and (self.visited[-1] is xy or self.visited[-1] is relaxed[0]):
-                        self.visited.pop()
+                    if visited and self.visited is visited and (visited[-1] is xy or visited[-1] is relaxed[0]):
+                        visited.pop()
+                        if eviction is not None:
+                            if callable(getattr(visited, "appendleft", None)):
+                                visited.appendleft(eviction[2])
+                            else:
+                                visited.insert(0, eviction[2])
                     for key, value in previous.items():
                         setattr(self, key, value)
                     if hasattr(self, "_idle_pairs"):
@@ -4471,6 +4487,7 @@ class DemoAutopilot(Autopilot):
                     return
                 previous_plan = self.plan.copy()
                 dispatch = self._l1_dispatch = dict(eta=relaxed[1], sent=False, previous=previous)
+                propagating = False
                 try:
                     self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=yaw, kind="marker_priority", id=mid),
                                      waypoints=[(*self.goal_xy, yaw)], scan_sectors=[], scan_skipped=False)
@@ -4483,9 +4500,10 @@ class DemoAutopilot(Autopilot):
                         "_approach_confirm_cancelled_pending", "_approach_confirm_cancelled_req",
                         "_approach_confirm_cancelled_seq", "_approach_confirm_cancelled_id")})
                     super().navigate(xy, yaw, "coverage")
-                except TimeoutError as exc:
+                except BaseException as exc:
                     # Only consume this proposal's withdrawal, never a client error.
                     if exc is not dispatch.get("expired"):
+                        propagating = True
                         raise
                 finally:
                     self._l1_dispatch = None
@@ -4493,7 +4511,15 @@ class DemoAutopilot(Autopilot):
                         withdraw()
                         self.plan.clear()
                         self.plan.update(previous_plan)
-                        self._publish_plan()
+                        try:
+                            self._publish_plan()
+                        except Exception as exc:
+                            if not propagating:
+                                raise
+                            try:
+                                self.get_logger().warning(f"L1 plan restoration failed: {type(exc).__name__}")
+                            except Exception:
+                                pass  # A logging failure must not mask the original error either.
                     else:
                         n = self.pulls.dispatched(mid, xy)
                         self.event("marker_pull", id=mid, x=self.goal_xy[0], y=self.goal_xy[1],

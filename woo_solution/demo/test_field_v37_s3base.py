@@ -736,6 +736,143 @@ class Dispatch(unittest.TestCase):
                 self.assertEqual((n.pending, n._goal_seq, len(n.visited)), (sent, 7 + sent, int(sent)))
                 self.assertEqual(n.pulls.count, {42: 1} if sent else {})
 
+    def test_bounded_visits_and_next_frontier_after_l1_withdrawal(self):
+        def scene(length, two, enabled):
+            n = nav_scene(enabled)
+            for switch in SWITCHES:
+                setattr(n, switch, enabled)
+            n.tracks[42] = sample(.9, n.t, x=5.)
+            n.t, n.attempts = 554.999, {17: 35.}
+            n.perimeter = n.batch = n.furniture_ends = None
+            n.blocked.zones, n._restricting = [], lambda: False
+            n.visibility, n.local_radius, n.frontier_streak, n.scan_policy = NS(), 0., 0, "none"
+            grid = n.grid_info()[0]
+            if two:
+                grid[18:20, 18:22] = grid[15:20, 102:107] = -1
+                first = np.array([2., 2.05])
+            else:
+                grid[:15, :] = -1
+                first = np.array([2.05, 1.55])
+            points = [first] + [np.array([5. + i % 9, 3. + i // 9]) for i in range(length - 1)]
+            n.visited = deque(points, maxlen=35)
+            endpoint = n.nav.send_goal_async
+            n._wrap_send(n.nav)
+            return n, endpoint
+
+        def choose(n):
+            xy = n._frontier_then_local(*n.grid_info(), n.robot(), n.visited)[0]
+            n.visited.append(xy)  # v13 appends before navigate, evicting the oldest if full.
+            return xy
+
+        def explore(n, endpoint):
+            n.t = 555.099
+            n.navigate(choose(n), 0., "explore")
+            endpoint.assert_called_once()
+            self.assertEqual(n.action_kind, "explore")
+            pos = endpoint.call_args.args[0].pose.pose.position
+            return pos.x, pos.y
+
+        def trial(stage, length, two, control):
+            n, endpoint = scene(length, two, True)
+            queue, original = n.visited, list(n.visited)
+            xy = choose(n)
+            self.assertIs(xy, n._l1_proposal[0])
+            fired = []
+
+            def advance(at):
+                if at == stage and not fired:
+                    fired.append(at)
+                    n.t = 555.009
+                return n.t
+
+            field = demo.v13.geodesic_field
+
+            def path(*args, **kwargs):
+                result = field(*args, **kwargs)
+                advance("path")
+                return result
+
+            n._publish_plan.side_effect = lambda: advance("publish")
+            n.now = lambda: advance("action_start") if n.pending else n.t
+            n._reset_idle_evidence.side_effect = lambda: n.pending and advance("wrapper")
+            with patch.object(demo.v13, "geodesic_field", path):
+                n.navigate(xy, 0., "explore")
+            self.assertIs(n.visited, queue)
+            self.assertIsNone(n._l1_dispatch)
+            self.assertIsNone(getattr(n, "_l1_eviction", None))
+            if stage == "sent":
+                endpoint.assert_called_once()
+                self.assertEqual(n.pulls.active[0], 42)
+                self.assertEqual(list(map(id, queue)), list(map(id, original[-34:] + [xy])))
+                n._abandoned, n.perimeter_goal, n.perimeter_scan, n.goals_rejected = set(), None, False, 0
+                req = n._req_future
+                req.result.return_value.accepted = False
+                req.add_done_callback.call_args.args[0](req)
+                self.assertEqual((n.pending, n.goals_rejected, n.pulls.active), (False, 1, None))
+                self.assertEqual(n.pulls.count, {42: 1})
+                self.assertEqual(list(map(id, queue)), list(map(id, original[-34:])))
+                return
+            self.assertEqual(fired, [stage])
+            endpoint.assert_not_called()
+            self.assertFalse(n.pending)
+            self.assertEqual(vars(n.pulls), vars(PullLedger()))
+            self.assertEqual((n.attempts, n.tracks[42]["attempt_count"]), ({17: 35.}, 0))
+            self.assertEqual(len(queue), length)
+            self.assertEqual(list(map(id, queue)), list(map(id, original)))
+            self.assertEqual(explore(n, endpoint), control)
+
+        for length in (34, 35):
+            for two, target in ((False, (1.45, 1.55)), (True, (10.05, 2.15))):
+                control = explore(*scene(length, two, False))
+                self.assertEqual(tuple(round(v, 2) for v in control), target)
+                for stage in ("publish", "path", "action_start", "wrapper", "sent"):
+                    with self.subTest(length=length, two=two, stage=stage):
+                        trial(stage, length, two, control)
+
+    def test_restore_publish_preserves_primary_error_and_single_faults(self):
+        for primary, restore in ((TimeoutError("client"), RuntimeError("display")),
+                                 (ValueError("client"), RuntimeError("display")),
+                                 (TimeoutError("client"), None), (None, RuntimeError("display")), (None, None)):
+            with self.subTest(primary=primary, restore=restore):
+                n = nav_scene()
+                n.tracks[42] = sample(.9, n.t, x=5.)
+                n.pull_choice = pull(n)
+                xy = n.pull_choice[1]
+                n.visited = deque([(1., 2.), xy], maxlen=35)
+                n._goal_seq, n._req_future, n._active_goal_handle = 7, Mock(), Mock()
+                n.last_nav, n._idle_zero_scan_at, n._idle_pairs = 545., 554., deque([(552., n._pose())])
+                n.plan, n.get_logger = {"goal": {"kind": "explore"}}, Mock()
+                prior = n.plan.copy()
+                fields = ("pending", "action_kind", "action_start", "action_timeout", "cancel_requested",
+                          "_goal_seq", "_req_future", "_active_goal_handle", "goal_xy", "last_nav", "_idle_zero_scan_at")
+                saved = {key: getattr(n, key) for key in fields}
+                n._publish_plan.side_effect = [None, restore]
+                endpoint = n.nav.send_goal_async
+                if primary is not None:
+                    endpoint.side_effect = primary
+                else:
+                    # Expiry in the wrapper is consumed even if restoration itself fails.
+                    n.now = lambda: 555.009 if n.pending else n.t
+                del n._reset_idle_evidence
+                n._wrap_send(n.nav)
+                expected = primary or restore
+                if expected is None:
+                    n.navigate(xy, 0., "explore")
+                else:
+                    with self.assertRaises(type(expected)) as error:
+                        n.navigate(xy, 0., "explore")
+                    self.assertIs(error.exception, expected)
+                self.assertEqual(endpoint.call_count, int(primary is not None))
+                self.assertEqual(n._publish_plan.call_count, 2)
+                self.assertEqual(n.get_logger.return_value.warning.call_count, int(bool(primary and restore)))
+                self.assertEqual({key: getattr(n, key) for key in fields}, saved)
+                self.assertEqual(n.plan, prior)
+                self.assertEqual(list(n.visited), [(1., 2.)])
+                self.assertEqual(list(n._idle_pairs), [(552., n._pose())])
+                self.assertEqual(vars(n.pulls), vars(PullLedger()))
+                self.assertIsNone(n._l1_dispatch)
+                self.assertIsNone(n.pull_choice)
+
     def test_wrapped_normal_pull_still_sends_after_cutoff(self):
         n = nav_scene()
         n.t = 554.999
