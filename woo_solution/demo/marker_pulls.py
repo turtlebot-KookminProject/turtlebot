@@ -39,13 +39,13 @@ class PullLedger:
         self.active = (mid, (float(xy[0]), float(xy[1])))
         return self.count[mid]
 
-    def finished(self, status, instant, arrived_at=None):
+    def finished(self, status, instant, arrived_at=None, *, preempted=False):
         """Result of the goal sent by the last dispatched(). Returns what was recorded, or None."""
         if self.active is None:
             return None
         mid, xy = self.active
         self.active = None
-        if instant and self.refunds.get(mid, 0) < self.max_refunds:
+        if (instant or (preempted and status == 5)) and self.refunds.get(mid, 0) < self.max_refunds:
             self.refunds[mid] = self.refunds.get(mid, 0) + 1
             self.count[mid] = max(0, self.count.get(mid, 0) - 1)
             return "refunded"

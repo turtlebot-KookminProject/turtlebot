@@ -162,8 +162,36 @@ RESEED_SPREAD_M = 0.30  # ... when each lies within this distance of their media
 RESEED_WINDOW_S = 10.0  # ... and the oldest is no older than this
 
 
+def first_occupied_along(grid, res, origin, cam, u, start, end):
+    """First known obstacle on the ray. Unknown space invalidates the sightline."""
+    if grid is None or origin is None or res is None or res <= 0 or not np.isfinite(res) or start < 0:
+        return None
+    if not (math.isfinite(end) and end > start and np.isfinite(cam).all() and np.isfinite(u).all()):
+        return None
+    # As in core.line_of_sight, sample at half-cell spacing in the rotated map frame.
+    cs, sn = math.cos(origin[2]), math.sin(origin[2])
+    rotation = np.array([[cs, sn], [-sn, cs]])
+    base = rotation @ (np.asarray(cam) - origin[:2])
+    direction = rotation @ u
+    h, w = grid.shape
+    for xy in (base, base + direction * end):
+        if not (0 <= xy[0] < w * res and 0 <= xy[1] < h * res):
+            return None
+    if np.linalg.norm(direction) < 1e-9:
+        return None
+    distances = np.arange(start, end, res * .5)
+    cols, rows = np.floor((base + distances[:, None] * direction) / res).astype(int).T
+    if np.any((cols < 0) | (cols >= w) | (rows < 0) | (rows >= h)):
+        return None
+    cells = grid[rows, cols]
+    blocked = np.flatnonzero((cells < 0) | (cells >= 65))
+    if len(blocked) and cells[blocked[0]] >= 65:
+        return float(distances[blocked[0]])
+    return None
+
+
 def reseed_views(points, alt, xyz, stamp, views=RESEED_VIEWS, spread=RESEED_SPREAD_M, window=RESEED_WINDOW_S,
-                 gate=TRACK_GATE_M):
+                 gate=TRACK_GATE_M, *, far=None):
     """True when the dropped views in `alt` (this one is appended) should replace a track's `points`.
 
     A track started from far away or during a turn can sit more than the gate from the marker. The parent
@@ -175,13 +203,32 @@ def reseed_views(points, alt, xyz, stamp, views=RESEED_VIEWS, spread=RESEED_SPRE
     xyz = np.asarray(xyz, dtype=float)
     if not len(points) or np.linalg.norm(xyz - np.median(np.asarray(points), axis=0)) <= gate:
         alt.clear()
+        if far is not None:
+            far[0].clear()
         return False
     if alt and stamp <= alt[-1][0]:
         return False
     alt.append((stamp, xyz))
+    if far is not None:
+        # Same maxlen, append point and reset points as alt, even before the dead-time threshold.
+        cams, sample, far_m, k = far
+        cams.append(sample())
     if len(alt) < views or stamp - alt[0][0] > window:
         return False
     cluster = np.asarray([p for _, p in alt])
+    if far is not None and far_m is not None and len(cams) == len(alt):
+        # point_ranges uses optical depth when available. Use that same range
+        # for the spread allowance. Map XY determines direction only.
+        if all(cam is not None for cam, _ in cams):
+            r = float(np.median([depth for _, depth in cams]))
+            med = np.median(cluster, axis=0)
+            ray = med[:2] - np.mean([cam for cam, _ in cams], axis=0)
+            length = np.linalg.norm(ray)
+            if r >= far_m and length > 1e-9:
+                delta = cluster - med
+                along = np.abs(delta[:, :2] @ (ray / length))
+                cross = np.sqrt(np.maximum(0., (delta ** 2).sum(axis=1) - along ** 2))
+                return bool(cross.max() <= spread and along.max() <= spread + k * r * r)
     return bool(np.linalg.norm(cluster - np.median(cluster, axis=0), axis=1).max() <= spread)
 
 
@@ -1550,6 +1597,18 @@ class DemoAutopilot(Autopilot):
         self.pulls, self.pull_choice = PullLedger(), None
         self.track_reseed = bool(self.declare_parameter("track_reseed", True).value)
         self.track_alt, self.track_reseeds = {}, 0
+        self.track_dead_far_reseed = bool(self.declare_parameter("track_dead_far_reseed", False).value)
+        self.track_dead_far_s = float(self.declare_parameter("track_dead_far_s", 30.0).value)
+        self.track_far_m = float(self.declare_parameter("track_far_m", 3.0).value)
+        self.track_range_k = float(self.declare_parameter("track_range_k", 0.025).value)
+        self.pull_preempt_refund = bool(self.declare_parameter("pull_preempt_refund", False).value)
+        self.pull_preempt_s = float(self.declare_parameter("pull_preempt_s", 5.0).value)
+        self.pull_preempt_m = float(self.declare_parameter("pull_preempt_m", 0.5).value)
+        self.stale_far_retrace = bool(self.declare_parameter("stale_far_retrace", False).value)
+        self.stale_far_attempts = int(self.declare_parameter("stale_far_attempts", 3).value)
+        self.stale_far_standoff_m = float(self.declare_parameter("stale_far_standoff_m", 1.3).value)
+        if self.stale_far_retrace:
+            self._stale, self._retraced = {}, set()
         self.robot_offline_since = None
         self.exec_beat = self.exec_resume = -1.0
         self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -3783,6 +3842,10 @@ class DemoAutopilot(Autopilot):
         if (event == 'scan' and getattr(self, 'scan_policy', None) == 'sector'
                 and (getattr(self, 'perimeter_initial', False) or not self.sweep_initial)):
             return  # actual commands logged by send(), not the legacy request
+        if getattr(self, "stale_far_retrace", False) and event in ("inspection", "marker_pull"):
+            # Count dispatched pursuits at the current accepted timestamp.
+            mid = kwargs["id"]
+            self._stale[mid] = self._stale.get(mid, 0) + 1
         if event == 'inspection':
             # The native planner emits this immediately before sending its approach.
             self._inspection_id = kwargs['id']
@@ -3929,6 +3992,28 @@ class DemoAutopilot(Autopilot):
         are logged once as marker_too_high.
         """
         position, normal, standoff, bearing = super().target_view(track)
+        if getattr(self, "stale_far_retrace", False):
+            # v13 also probes target_view while busy to decide whether to
+            # cancel. Do not spend the one-shot on that non-dispatch probe.
+            mid = next((k for k, v in self.tracks.items() if v is track), None)
+            if (mid is not None and not track.get("confirmed") and mid not in self._retraced
+                    and self._stale.get(mid, 0) >= self.stale_far_attempts
+                    and not (getattr(self, "goal", None) or getattr(self, "pending", False))
+                    and self._far_track(track, self.track_far_m)
+                    and track.get("last_obs_robot_xy") is not None and getattr(self, "map_msg", None) is not None
+                    and track.get("stamps") and track["stamps"][-1] != track.get("_seed_stamp")):
+                cam = np.asarray(track["last_obs_robot_xy"], dtype=float)
+                u = position[:2] - cam
+                r = float(np.linalg.norm(u))
+                if r > 1e-9:
+                    u = u / r
+                    info = self.grid_info()
+                    hit = first_occupied_along(*info, cam, u, .5, r) if info is not None else None
+                    if hit is not None:
+                        self._retraced.add(mid)
+                        position = np.array([*(cam + hit * u), position[2]])
+                        normal = np.array([-u[0], -u[1], 0.])
+                        standoff = max(standoff, self.stale_far_standoff_m)
         if not self.real_framing and not self.size_agnostic:
             return position, normal, standoff, bearing
         size = float(np.median(track["sizes"])) if track["sizes"] else (self.size_max if self.size_agnostic else 0.0)
@@ -3969,7 +4054,23 @@ class DemoAutopilot(Autopilot):
         single best viewpoint, so rejecting it cancels the inspection. Demo-condition SIL start A:
         a bump zone (r 1.96 m) centred 0.48 m from ID 42 hid every viewpoint; 42 was seen 60
         times and never inspected."""
-        xy = super().approach(*args, **kwargs)
+        if getattr(self, "stale_far_retrace", False) and len(args) > 5 and np.shape(args[5]) == (3,):
+            # Only the retrace returns a 3-D normal. core.approach_goal rotates
+            # a 2-D vector. Keep its safety checks and include raised obstacles.
+            grid, res, origin, robot, target, normal, *rest = args
+            if self.raised is not None:
+                grid = self.raised.augment(grid, res, origin, key=self.map_version)
+            # Never reuse a LiDAR-only cache entry on an augmented grid or vice versa.
+            cache, version = self.approach_cache, self._approach_cache_version
+            self.approach_cache = {}
+            try:
+                xy = super().approach(grid, res, origin, robot, target, normal[:2], *rest, **kwargs)
+            finally:
+                self.approach_cache, self._approach_cache_version = cache, version
+            if xy is not None and self.blocked.blocks(xy):
+                return None
+        else:
+            xy = super().approach(*args, **kwargs)
         if xy is not None and not self._allowed(xy)[0]:
             return None
         return xy
@@ -5634,7 +5735,12 @@ class DemoAutopilot(Autopilot):
             open_spot_plan_fail = fast_abort and not spot_blocked
             instant = fast_abort and not open_spot_plan_fail
         marker_view = self.pulls.active
-        pull = self.pulls.finished(status, instant or offline, arrived_at=self.now())
+        if getattr(self, "pull_preempt_refund", False):
+            preempted = (status == 5 and moved_measured and 0. <= elapsed < self.pull_preempt_s
+                         and moved_now < self.pull_preempt_m)
+            pull = self.pulls.finished(status, instant or offline, arrived_at=self.now(), preempted=preempted)
+        else:
+            pull = self.pulls.finished(status, instant or offline, arrived_at=self.now())
         if pull:
             self.event("marker_pull_result", outcome=pull, status=status, instant=instant, robot_offline=offline)
         if instant:
@@ -8527,7 +8633,16 @@ class DemoAutopilot(Autopilot):
             return np.asarray(xyz, dtype=float)
         return super().tf_point(xyz, source, target)
 
-    def _reseed_track(self, mid, xyz, stamp, odom_xyz=None):
+    @staticmethod
+    def _far_track(track, far_m):
+        # C clears point_ranges on reseed and caps it at 60. Remember the
+        # minimum over this hypothesis without populating C's fusion inputs.
+        ranges = track.get("point_ranges") or ()
+        return (bool(ranges or "_range_min" in track)
+                and track.get("_range_min", math.inf) >= far_m
+                and all(r >= far_m for r in ranges))
+
+    def _reseed_track(self, mid, xyz, stamp, odom_xyz=None, *, text=None):
         """Restart an unconfirmed track from recent views the parent's gate keeps dropping (reseed_views)."""
         track = self.tracks.get(mid)
         if not getattr(self, "track_reseed", False) or track is None or track["confirmed"]:
@@ -8540,7 +8655,37 @@ class DemoAutopilot(Autopilot):
         alt_odom_dq = alt_odom.setdefault(mid, deque(maxlen=max(64, RESEED_VIEWS * 4)))
         if odom_xyz is not None:
             alt_odom_dq.append((float(stamp), np.asarray(odom_xyz, dtype=float)))
-        if not reseed_views(track["points"], alt, xyz, stamp):
+        if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
+            # P3 alone stores ranges only. Never populate P1 camera state while it is off.
+            key = "_alt_samples" if self.track_dead_far_reseed else "_alt_depths"
+            samples = track.setdefault(key, deque(maxlen=alt.maxlen))
+
+            def sample():
+                # Only called for a new dropped view. Match Autopilot.observations.
+                try:
+                    meta = json.loads(text)
+                except (TypeError, ValueError):
+                    meta = None
+                z = meta.get("depth_z_m") if isinstance(meta, dict) else None
+                valid = isinstance(z, (int, float)) and math.isfinite(z) and z > .15
+                if not self.track_dead_far_reseed and valid:
+                    return z
+                try:
+                    cam = np.asarray(self.robot(), dtype=float)[:2].copy()
+                except TransformException:
+                    cam = None
+                if not valid:
+                    z = float(np.linalg.norm(np.asarray(xyz)[:2] - cam)) if cam is not None else 0.
+                return (cam, z) if self.track_dead_far_reseed else z
+
+            far_m = None
+            if (self.track_dead_far_reseed and track["stamps"]
+                    and stamp - track["stamps"][-1] >= self.track_dead_far_s
+                    and self._far_track(track, self.track_far_m)):
+                far_m = self.track_far_m
+            if not reseed_views(track["points"], alt, xyz, stamp, far=(samples, sample, far_m, self.track_range_k)):
+                return False
+        elif not reseed_views(track["points"], alt, xyz, stamp):
             return False
         old = np.median(np.asarray(track["points"]), axis=0)
         track.pop("priority_hold_used", None)
@@ -8581,6 +8726,15 @@ class DemoAutopilot(Autopilot):
         # close_approach_failed, close-obs counters, and bump generation (keeping any in-flight
         # _approach_hypothesis bound to the OLD generation so a late abort is ignored).
         Autopilot._reset_r1_fallback_state(self, track, clear_close_obs=True, new_anchor=new)
+        if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
+            retained = list(samples)[:len(history)]
+            track["_range_min"] = min(z for _, z in retained) if self.track_dead_far_reseed else min(retained)
+            # A preloaded stamp may consume this frame. Do not use the old
+            # hypothesis' last_obs_robot_xy for a new inspection ray.
+            track["_seed_stamp"] = history[-1][0]
+            samples.clear()
+            if self.stale_far_retrace:
+                self._stale[mid] = 0
         alt.clear()
         alt_odom_dq.clear()
         self.track_reseeds += 1
@@ -8696,8 +8850,12 @@ class DemoAutopilot(Autopilot):
             )
             xyz = (correction[0] if correction is not None else
                    transform_point(raw, [t.x, t.y, t.z], [q.x, q.y, q.z, q.w]))
-            self._reseed_track(m.id, xyz, m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
-                               odom_xyz=(odom_for_reanchor if reanchor_on else None))
+            if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
+                self._reseed_track(m.id, xyz, m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
+                                   odom_xyz=(odom_for_reanchor if reanchor_on else None), text=m.text)
+            else:
+                self._reseed_track(m.id, xyz, m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
+                                   odom_xyz=(odom_for_reanchor if reanchor_on else None))
             out = copy.deepcopy(m)
             out.pose.position.x, out.pose.position.y, out.pose.position.z = map(float, xyz)
             meta = None
@@ -8728,6 +8886,16 @@ class DemoAutopilot(Autopilot):
             if watching:
                 before = component.unconfirmed_stamps(self)
             super().observations(converted)
+            if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
+                for m in converted.markers:
+                    track = self.tracks.get(m.id)
+                    if track and track["stamps"] and track["point_ranges"]:
+                        stamp = track["stamps"][-1]
+                        if stamp != track.get("_accepted_stamp"):
+                            track["_accepted_stamp"] = stamp
+                            track["_range_min"] = min(track.get("_range_min", math.inf), min(track["point_ranges"]))
+                            if self.stale_far_retrace:
+                                self._stale[m.id] = 0
             if watching and (component.unconfirmed_stamps(self) != before or any(
                     tr['confirmed'] and mid not in before_confirmed for mid, tr in self.tracks.items())):
                 component.stop(self, 'native_observation')
