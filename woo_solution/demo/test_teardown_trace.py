@@ -1,0 +1,153 @@
+"""Offline trace and lease teardown tests with fake ROS, clocks and children."""
+import io
+import json
+import os
+import runpy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, Mock, patch
+
+import backup_safety_lease as lease
+import pi_motion_trace as pi
+import wired_motion_trace as wired
+
+
+class TeardownTrace(unittest.TestCase):
+    session = 'a' * 32
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.run = Path(tmp.name)
+        self.seconds = 0
+        self.clock = SimpleNamespace(monotonic=lambda: self.seconds,
+                                     time_ns=lambda: int(self.seconds * 1e9))
+        self.path = self.run / 'tb4_demo_wireless' / 'sessions' / ('motion_' + self.session + '.jsonl')
+        self.path.parent.mkdir(parents=True)
+        self.env = patch.dict(os.environ, {'TB4_TEARDOWN_SESSION': self.session})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def capture(self, out, *, spins=(1, 1, 1), pulse=True, limit=65536, seconds=1800):
+        steps = iter(spins)
+        ros = MagicMock()
+        ros.create_node.return_value.get_subscriptions_info_by_topic.return_value = []
+        ros.create_node.return_value.count_publishers.return_value = 0
+
+        def advance(*args, **kwargs):
+            self.seconds += next(steps)
+
+        ros.spin_once.side_effect = advance
+        ros.ok.side_effect = [True] * len(spins) + [False]
+        modules = {'rclpy': ros, 'rclpy.qos': MagicMock()}
+        modules.update({s + '.msg': MagicMock() for s in ('geometry_msgs', 'nav_msgs', 'irobot_create_msgs')})
+        stdin = Mock()
+        stdin.buffer.read1.return_value = b'.' if pulse else b''
+        argv = ['pi', self.session, '--observe-only', '--leased', '--seconds', str(seconds),
+                '--max-bytes', str(limit)]
+        with patch.dict(sys.modules, modules), patch.object(pi, 'time', self.clock), \
+                patch.object(sys, 'argv', argv), patch.object(Path, 'home', return_value=self.run), \
+                patch.object(sys, 'stdout', out), patch.object(sys, 'stdin', stdin), \
+                patch.object(pi.select, 'select', return_value=([stdin], [], [])):
+            return pi.main()
+
+    def test_full_stdout_does_not_extend_deadline(self):
+        read, write = os.pipe()
+        self.addCleanup(os.close, read)
+        with os.fdopen(write, 'wb', buffering=0) as out:
+            os.set_blocking(write, False)
+            with self.assertRaises(BlockingIOError):
+                while True:
+                    os.write(write, b'x' * 4096)
+            self.assertEqual(self.capture(out, seconds=2), pi.LIMIT_REACHED)
+            self.assertEqual(self.seconds, 2)
+            self.assertEqual(len(self.path.read_bytes().splitlines()), 2)
+
+    def test_next_encoded_record_must_fit_existing_bytes(self):
+        self.path.write_bytes(b'old\n')
+        with open(os.devnull, 'wb') as out:
+            self.assertEqual(self.capture(out, limit=5), pi.LIMIT_REACHED)
+        self.assertEqual(self.path.read_bytes(), b'old\n')
+
+    def test_expired_session_reconnect_does_not_append(self):
+        with open(os.devnull, 'wb') as out:
+            self.capture(out, spins=(1,), seconds=4)
+            data = self.path.read_bytes()
+            self.seconds = 5
+            self.assertEqual(self.capture(out, seconds=100), pi.LIMIT_REACHED)
+            self.assertEqual(self.path.read_bytes(), data)
+
+    def test_late_heartbeat_does_not_revive_session(self):
+        with open(os.devnull, 'wb') as out:
+            self.capture(out, spins=(1, 11, 1))
+        self.assertEqual(self.seconds, 12)
+        self.assertEqual(len(self.path.read_bytes().splitlines()), 1)
+
+    def test_completion_prevents_trace_fetch_and_lease_reconnect(self):
+        pi.completion_marker(self.run).touch()
+        with patch.object(wired.subprocess, 'Popen') as spawn, patch('signal.signal'):
+            wired.main(self.run, self.session)
+            self.assertEqual(lease.main(self.run), 1)
+            spawn.assert_not_called()
+        event = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
+        self.assertFalse(event['restored_verified'])
+
+    def test_active_trace_stop_during_retry_skips_final_connection(self):
+        probe, fetch = MagicMock(), MagicMock()
+        probe.poll.return_value = 255
+        probe.returncode = 255
+        fetch.poll.return_value = 0
+        fetch.wait.return_value = 0
+        fetch.returncode = 0
+        marker = pi.completion_marker(self.run)
+        with patch.object(wired.subprocess, 'Popen', side_effect=[probe, fetch]) as spawn, \
+                patch('signal.signal'), patch.object(wired.time, 'sleep', side_effect=lambda _: marker.touch()):
+            wired.main(self.run, self.session)
+        self.assertEqual(spawn.call_count, 2)
+        probe.stdin.close.assert_called_once()
+
+    def test_normal_lease_exit_requires_matching_fragmented_readback(self):
+        read_os = os.read
+        for restored, flag, expected in [('none', True, 0), ('full', True, 1), ('none', 'false', 1)]:
+            with self.subTest(restored=restored, flag=flag):
+                read, write = os.pipe()
+                child = MagicMock()
+                child.stdout = os.fdopen(read, 'rb', buffering=0)
+                child.stdin = io.BytesIO()
+                child.poll.return_value = 0
+                records = [{'event': 'lease_acquired', 'old': 'none'},
+                           {'event': 'lease_restored', 'restored': restored, 'verified': flag}]
+                payload = ''.join(json.dumps(r) + '\n' for r in records).encode()
+                os.write(write, payload)
+                os.close(write)
+                with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', return_value=child), \
+                        patch.object(lease.os, 'read', side_effect=lambda fd, n: read_os(fd, min(n, 5))):
+                    self.assertEqual(lease.main(self.run), expected)
+                result = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
+                self.assertEqual(result['restored_verified'], expected == 0)
+
+    def test_unchanged_remote_lease_requires_final_readback(self):
+        ros = MagicMock()
+        ros.ok.return_value = False
+        modules = {'rclpy': ros, 'rclpy.signals': MagicMock(),
+                   'rcl_interfaces.srv': MagicMock(), 'rcl_interfaces.msg': MagicMock()}
+        script = self.run / 'pi_lease.py'
+        script.write_text(lease.PI_LEASE_SCRIPT)
+        with patch.dict(sys.modules, modules):
+            remote_main = runpy.run_path(str(script))['main']
+        emit = Mock()
+        with patch.dict(remote_main.__globals__, emit=emit,
+                        discover_motion_control=Mock(return_value=('motion', Mock(), Mock())),
+                        get_override=Mock(side_effect=['backup_only', 'none'])), \
+                patch('signal.signal'), patch('sys.argv', ['lease']), patch('sys.stdin', Mock()), \
+                patch('select.select', return_value=([], [], [])):
+            self.assertEqual(remote_main(), 3)
+        emit.assert_called_with('lease_restored', node='motion', restored='backup_only',
+                                verified=False, unchanged=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

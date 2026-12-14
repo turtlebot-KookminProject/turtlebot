@@ -2,14 +2,13 @@
 import argparse
 import json
 import os
-from pathlib import Path
-import selectors
 import shlex
 import signal
 import subprocess
-import sys
 import time
+from pathlib import Path
 
+from pi_motion_trace import completion_marker
 
 SSH = [
     "ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
@@ -30,16 +29,20 @@ import time
 import rclpy
 from rcl_interfaces.msg import Parameter, ParameterType, ParameterValue
 from rcl_interfaces.srv import GetParameters, SetParameters
+from rclpy.signals import SignalHandlerOptions
 
 CANDIDATE_NODES = ("/_do_not_use/motion_control", "/motion_control")
 VALID_VALUES = ("none", "backup_only", "full")
 
 
 def emit(event, **fields):
-    print(json.dumps(dict(time=time.time(), event=event, **fields)), flush=True)
+    try:
+        print(json.dumps(dict(time=time.time(), event=event, **fields)), flush=True)
+    except BrokenPipeError:
+        pass  # A disconnected observer must not interrupt restoration.
 
 
-def discover_motion_control(node, timeout_s=25.0):
+def discover_motion_control(node, lease_alive, timeout_s=25.0):
     candidates = [
         (
             prefix,
@@ -50,7 +53,7 @@ def discover_motion_control(node, timeout_s=25.0):
     ]
     deadline = time.monotonic() + timeout_s
     try:
-        while rclpy.ok() and time.monotonic() < deadline:
+        while rclpy.ok() and time.monotonic() < deadline and lease_alive():
             rclpy.spin_once(node, timeout_sec=0.1)
             for idx, (prefix, gcli, scli) in enumerate(candidates):
                 if gcli.service_is_ready() and scli.service_is_ready():
@@ -86,10 +89,12 @@ def get_override(node, gcli):
     return val.string_value
 
 
-def set_override(node, gcli, scli, value):
+def set_override(node, gcli, scli, value, lease_alive=None):
     pval = ParameterValue(type=ParameterType.PARAMETER_STRING, string_value=value)
     req = SetParameters.Request(parameters=[Parameter(name="safety_override", value=pval)])
     for _ in range(3):
+        if lease_alive is not None and not lease_alive():
+            return False
         fut = scli.call_async(req)
         rclpy.spin_until_future_complete(node, fut, timeout_sec=3.0)
         res = fut.result() if fut.done() else None
@@ -113,7 +118,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
 
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = rclpy.create_node(
         f"woo_backup_lease_{os.getpid()}",
         enable_rosout=False,
@@ -123,8 +128,22 @@ def main():
     gcli = scli = None
     old = None
     changed = False
+    stdin_fd = sys.stdin.fileno()
+    last_ping = time.monotonic()
+
+    def lease_alive():
+        nonlocal last_ping
+        now = time.monotonic()
+        if stopping or now - last_ping > 10.0:
+            return False
+        while select.select([stdin_fd], [], [], 0)[0]:
+            if not os.read(stdin_fd, 256):
+                return False
+            last_ping = now
+        return True
+
     try:
-        prefix, gcli, scli = discover_motion_control(node, timeout_s=25.0)
+        prefix, gcli, scli = discover_motion_control(node, lease_alive, timeout_s=25.0)
         if prefix is None:
             emit("lease_error", error="motion_control parameter service not found")
             return 1
@@ -132,34 +151,32 @@ def main():
         if old not in VALID_VALUES:
             emit("lease_error", node=prefix, error=f"unexpected safety_override value: {old!r}")
             return 1
+        if not lease_alive():
+            return 1
         if old != target_mode:
-            if not set_override(node, gcli, scli, target_mode):
+            # A failed readback may follow a successful mutation.
+            changed = True
+            if not set_override(node, gcli, scli, target_mode, lease_alive):
                 emit("lease_error", node=prefix, error=f"failed to set safety_override={target_mode}")
                 return 1
-            changed = True
         emit("lease_acquired", node=prefix, old=old, active=target_mode, changed=changed)
 
-        stdin_fd = sys.stdin.fileno()
-        last_ping = time.monotonic()
         while rclpy.ok() and not stopping:
             rclpy.spin_once(node, timeout_sec=0.05)
-            rlist, _, _ = select.select([stdin_fd], [], [], 0.25)
-            now = time.monotonic()
-            if rlist:
-                chunk = os.read(stdin_fd, 256)
-                if not chunk:
-                    break
-                last_ping = now
-            if now - last_ping > 10.0:
-                emit("lease_timeout", node=prefix)
+            select.select([stdin_fd], [], [], 0.25)
+            if not lease_alive():
+                if time.monotonic() - last_ping > 10.0:
+                    emit("lease_timeout", node=prefix)
                 break
     finally:
-        restored_ok = True
-        if changed and old is not None and gcli is not None and scli is not None:
-            restored_ok = set_override(node, gcli, scli, old)
-            emit("lease_restored", node=prefix, restored=old, verified=restored_ok)
-        elif prefix is not None:
-            emit("lease_restored", node=prefix, restored=old, verified=True, unchanged=True)
+        restored_ok = False
+        if old in VALID_VALUES:
+            try:
+                restored_ok = (set_override(node, gcli, scli, old) if changed
+                               else get_override(node, gcli) == old)
+            except Exception as exc:
+                emit("lease_error", node=prefix, error=f"restore failed: {exc}")
+            emit("lease_restored", node=prefix, restored=old, verified=restored_ok, unchanged=not changed)
         try:
             node.destroy_node()
         except Exception:
@@ -178,7 +195,30 @@ def _write_event(log_file, event, **fields):
     log_file.flush()
 
 
-def _drain_fd(fd, log_file, acquired_flag):
+class LeaseEvidence:
+    def __init__(self):
+        self.pending = b""
+        self.acquired = False
+        self.original = None
+        self.verified = False
+
+    def record(self, line):
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return
+        if not isinstance(event, dict):
+            return
+        if event.get("event") == "lease_acquired":
+            self.acquired = True
+            self.original = event.get("old")
+            self.verified = False
+        elif event.get("event") == "lease_restored":
+            self.verified = (self.acquired and self.original in ("none", *VALID_MODES)
+                             and event.get("restored") == self.original and event.get("verified") is True)
+
+
+def _drain_fd(fd, log_file, evidence):
     while True:
         try:
             data = os.read(fd, 4096)
@@ -188,20 +228,14 @@ def _drain_fd(fd, log_file, acquired_flag):
             return False
         if not data:
             return False
-        for raw_line in data.decode("utf-8", errors="replace").splitlines():
-            line = raw_line.strip()
+        *lines, evidence.pending = (evidence.pending + data).split(b"\n")
+        for raw_line in lines:
+            line = raw_line.decode("utf-8", errors="replace").strip()
             if not line:
                 continue
             log_file.write(line + "\n")
             log_file.flush()
-            try:
-                parsed = json.loads(line)
-                if parsed.get("event") == "lease_acquired":
-                    acquired_flag[0] = True
-                elif parsed.get("event") == "lease_restored":
-                    acquired_flag[1] = bool(parsed.get("verified", False))
-            except ValueError:
-                pass
+            evidence.record(line)
     return True
 
 
@@ -214,6 +248,10 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
         "exec python3 -u -c " + shlex.quote(PI_LEASE_SCRIPT) + " " + shlex.quote(mode)
     )
     stopping = False
+    marker = completion_marker(run_dir)
+
+    def ending():
+        return stopping or (marker is not None and marker.exists())
 
     def stop(*_):
         nonlocal stopping
@@ -225,29 +263,32 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
     proc = None
     next_connect = 0.0
     next_ping = 0.0
-    acquired_state = [False, False]  # [acquired, restored_verified]
+    evidence = LeaseEvidence()
     check_deadline = None
 
     with (run_dir / "backup_safety_lease.log").open("a", buffering=1) as log_file:
         _write_event(log_file, "lease_runner_start", mode=mode, check_seconds=check_seconds)
         try:
-            while not stopping:
+            while not ending():
                 now = time.monotonic()
-                if proc is None and now >= next_connect:
+                if proc is None and now >= next_connect and not ending():
+                    evidence = LeaseEvidence()
                     proc = subprocess.Popen(
                         [*SSH, remote_cmd],
                         stdin=subprocess.PIPE,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.STDOUT,
                         bufsize=0,
+                        # Keep the SSH readback channel alive during launch group signals.
+                        start_new_session=True,
                     )
                     os.set_blocking(proc.stdout.fileno(), False)
                     next_ping = now
                     _write_event(log_file, "lease_ssh_connected", mode=mode)
 
                 if proc is not None:
-                    _drain_fd(proc.stdout.fileno(), log_file, acquired_state)
-                    if check_seconds is not None and acquired_state[0] and check_deadline is None:
+                    _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                    if check_seconds is not None and evidence.acquired and check_deadline is None:
                         check_deadline = time.monotonic() + max(0.0, float(check_seconds))
                     if check_deadline is not None and time.monotonic() >= check_deadline:
                         _write_event(log_file, "lease_check_complete", check_seconds=check_seconds)
@@ -255,17 +296,18 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
 
                     rc = proc.poll()
                     if rc is not None:
-                        _drain_fd(proc.stdout.fileno(), log_file, acquired_state)
+                        _drain_fd(proc.stdout.fileno(), log_file, evidence)
                         _write_event(log_file, "lease_exit", code=rc)
                         try:
                             proc.stdin.close()
                         except OSError:
                             pass
+                        proc.stdout.close()
                         proc = None
-                        if check_seconds is not None:
+                        if check_seconds is not None or evidence.acquired or evidence.restore_seen or rc == 0:
                             break
                         next_connect = now + 5.0
-                    elif now >= next_ping:
+                    elif now >= next_ping and not ending():
                         try:
                             proc.stdin.write(b".")
                             proc.stdin.flush()
@@ -279,9 +321,9 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                     proc.stdin.close()
                 except OSError:
                     pass
-                deadline = time.monotonic() + 8.0
+                deadline = time.monotonic() + 26.0
                 while proc.poll() is None and time.monotonic() < deadline:
-                    _drain_fd(proc.stdout.fileno(), log_file, acquired_state)
+                    _drain_fd(proc.stdout.fileno(), log_file, evidence)
                     time.sleep(0.05)
                 if proc.poll() is None:
                     proc.terminate()
@@ -290,12 +332,12 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
-                _drain_fd(proc.stdout.fileno(), log_file, acquired_state)
-            _write_event(log_file, "lease_runner_stop")
+                _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                proc.stdout.close()
+            _write_event(log_file, "lease_runner_stop", acquired=evidence.acquired,
+                         restored_verified=evidence.verified)
 
-    if check_seconds is not None:
-        return 0 if (acquired_state[0] and acquired_state[1]) else 1
-    return 0
+    return 0 if evidence.verified else 1
 
 
 def _cli():

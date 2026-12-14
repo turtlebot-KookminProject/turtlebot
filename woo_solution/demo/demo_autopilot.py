@@ -8339,6 +8339,8 @@ class DemoAutopilot(Autopilot):
         try:
             self.event("nflb_last_call_audit", **summary)
         except Exception as exc:  # noqa: BLE001
+            if getattr(self, "_auto_stop_delay", 0):
+                self._auto_stop_failure = f"final audit write failed: {exc}"
             try:
                 self.get_logger().error(f"nflb_last_call_audit {summary} not written: {type(exc).__name__}: {exc}")
             except Exception:  # noqa: BLE001
@@ -10819,6 +10821,11 @@ class DemoAutopilot(Autopilot):
                    **({"quick": True} if r.get("quick") else {}))
 
     def finish(self, reason):
+        if getattr(self, "_auto_stop_delay", 0):
+            if self.finished or getattr(self, "_auto_stop_attempted", False):
+                return
+            self._auto_stop_attempted = True
+            self._auto_stop_before = self._auto_stop_result_stamps()
         self._nflb_arrival_pending = None
         self._nflb_precomp = None
         if callable(getattr(self, "_cancel_nflb_dwell_timer", None)):
@@ -10843,7 +10850,8 @@ class DemoAutopilot(Autopilot):
             try:
                 (self.out / "trail.json").write_text(json.dumps([list(p) for p in self.trail.points]))
             except OSError:
-                pass
+                if getattr(self, "_auto_stop_delay", 0):
+                    self._auto_stop_failure = "trail.json write failed"
             self.event("demo_metrics", depth_frames_skipped_blur=self.depth_skipped_blur,
                        depth_frames_skipped_stale=getattr(self, "depth_skipped_stale", 0),
                        local_views=sum(1 for e in self.events if e.get("event") == "local_view"),
@@ -10885,6 +10893,68 @@ class DemoAutopilot(Autopilot):
             # v11a.13 F1r: audit records are written only after the base stop / zero / cancel, and a failed
             # write can never block shutdown (`_finish_nflb_f1_audit` never raises).
             self._finish_nflb_f1_audit()
+        if getattr(self, "_auto_stop_delay", 0) and reason in ("all_targets_found", "timeout", "aborted", "clock_stalled"):
+            self._arm_auto_stop(reason)
+
+    def _auto_stop_result_stamps(self):
+        names = ["mission.json", "markers.csv", "markers.json", "planner_metrics.json", "visibility_memory.npz",
+                 "trail.json"]
+        if self.map_msg is not None:
+            names.extend(("map.yaml", "map.pgm", "map_with_markers.png"))
+        stamps = {}
+        for name in names:
+            try:
+                st = (self.out / name).stat()
+                stamps[name] = (st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+            except FileNotFoundError:
+                stamps[name] = None
+            except OSError as exc:
+                self._auto_stop_failure = f"{name}: {exc}"
+        return stamps
+
+    def _arm_auto_stop(self, reason):
+        for name, stamp in self._auto_stop_result_stamps().items():
+            if not stamp or not stamp[1] or stamp == self._auto_stop_before.get(name):
+                self._auto_stop_failure = f"{name} was not saved"
+        try:
+            mission = json.loads((self.out / "mission.json").read_text())
+            if not isinstance(mission, dict) or mission.get("state") != "finished" or mission.get("reason") != reason:
+                self._auto_stop_failure = "mission.json does not report this finish"
+            if self.map_msg is not None:
+                for name in ("map.pgm", "map_with_markers.png"):
+                    if cv2.imread(str(self.out / name), cv2.IMREAD_UNCHANGED) is None:
+                        self._auto_stop_failure = f"{name} is unreadable"
+        except (OSError, ValueError, cv2.error) as exc:
+            self._auto_stop_failure = str(exc)
+        if getattr(self, "_nflb_f1_dropped_t", None):
+            self._auto_stop_failure = "audit records were dropped"
+        if getattr(self, "_auto_stop_failure", None):
+            self.get_logger().error(f"Auto-stop withheld: {self._auto_stop_failure}")
+            return
+        try:
+            self.event("results_saved", reason=reason, run_id=self.out.name, grace_sec=self._auto_stop_delay)
+        except OSError as exc:
+            self.get_logger().error(f"Auto-stop withheld: results_saved write failed: {exc}")
+            return
+        self._auto_stop_timer = self.create_timer(
+            self._auto_stop_delay, self._complete_auto_stop, clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def _complete_auto_stop(self):
+        if self._auto_stop_done.done():
+            return
+        self._auto_stop_timer.cancel()
+        if self._auto_stop_marker is not None:
+            try:
+                self._auto_stop_marker.touch(exist_ok=False)
+            except OSError as exc:
+                self.get_logger().error(f"Cannot mark auxiliary shutdown: {exc}")
+        if os.environ.get("FIELD_OWN_DASH_PID"):
+            try:
+                from run_guard import close_auto_dashboard
+                close_auto_dashboard(self.out)
+            except Exception as exc:  # noqa: BLE001 - UI cleanup must not block stack shutdown
+                self.get_logger().warning(f"Dashboard left in place: {type(exc).__name__}")
+        self._auto_stop_done.set_result(True)
 
     def destroy_node(self):
         faulthandler.cancel_dump_traceback_later()
@@ -11410,7 +11480,20 @@ def main():
     rclpy.init()
     node = DemoAutopilot()
     try:
-        rclpy.spin(node)
+        if delay := float(os.environ.get("TB4_AUTO_STOP_AFTER_DONE_S") or 0):
+            from uuid import UUID
+
+            from rclpy.task import Future
+
+            if not 1e-9 <= delay < 2**63 / 1e9:
+                raise ValueError("TB4_AUTO_STOP_AFTER_DONE_S must fit a positive steady-clock timer")
+            node._auto_stop_delay = delay
+            token = os.environ.get("TB4_TEARDOWN_SESSION")
+            node._auto_stop_marker = node.out / f".auto_stop_{UUID(token).hex}.done" if token else None
+            node._auto_stop_done = Future()
+            rclpy.spin_until_future_complete(node, node._auto_stop_done)
+        else:
+            rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         if rclpy.ok() and node.started is not None:
             node.finish("interrupted")

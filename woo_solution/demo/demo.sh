@@ -32,7 +32,7 @@ fi
 PY="$TB4_DEMO_PYTHON"
 cmd="${1:-help}"; shift || true
 
-running() { [ -f "$RUNS/current.pid" ] && kill -0 "$(cat "$RUNS/current.pid")" 2>/dev/null; }
+guard() { "$PY" "$DEMO/run_guard.py" "$1" "$RUNS" "${@:2}"; }
 
 default_camera() {
   if [[ "$ROS_AUTOMATIC_DISCOVERY_RANGE" == LOCALHOST ]]; then
@@ -55,7 +55,7 @@ case "$cmd" in
     CAMERA="$(default_camera)" || exit 2
     "$PY" "$DEMO/preflight.py" --camera "$CAMERA" "$@" ;;
   start)
-    if running; then echo "A demo stack is already running ($(readlink "$RUNS/current")). Use demo.sh stop first." >&2; exit 2; fi
+    if [[ -e "$RUNS/current.pid" || -f "$RUNS/current/launch_identity.json" ]]; then guard idle; fi
     SPEED=0.30; FULL=false; ACCEPT=false; MAXW=0.5; LIMIT=600; CAMERA=""; RVIZ=true; RECORD=false; MANUAL=false; RESET=true
     CMD_TOPIC=/cmd_vel; TARGETS=3; SCANW=""; PRIOR=false; SCOPE=glass; SCANWALL=true; MPEXTRA=(); VIEWRULES=auto
     STRATEGY_OPTS=()
@@ -127,9 +127,9 @@ enabled = json.loads(os.environ.get("TB4_AUTOPILOT_PARAMS") or "{}").get("furnit
 if type(enabled) is not bool:
     raise SystemExit("furniture_end_looks must be a boolean")
 print(json.dumps(enabled))') || exit 2
+    RUNS="$(cd "$RUNS" && pwd -P)"
     RUN="$RUNS/$(date +%Y%m%d_%H%M%S)"
-    mkdir -p "$RUN"
-    ln -sfn "$RUN" "$RUNS/current"
+    mkdir "$RUN"
     SCANW="${SCANW:-$MAXW}"
     CABLE_FILTER=false
     if [[ "${TB4_WIRED:-0}" == 1 && "${TB4_REAR_CABLE_FILTER:-1}" != 0 ]]; then
@@ -192,16 +192,13 @@ print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     $PRIOR && echo "DEVELOPMENT MODE: mirror/glass treated as walls via the 11-06 map (scan wall: $SCANWALL, scope: $SCOPE). Not for the final demo."
     # The Python glob includes perimeter.py and furniture_ends.py on every run.
     ( cd "$DEMO" && sha256sum sil/render.py ../ws/osp_tb4/*.py ../ws/autopilot_package/*.py *.py *.bash *.sh *.xml *.rviz base/* wireless/* 2>/dev/null > "$RUN/source_sha256.txt" ) || true
-    setsid ros2 launch "$DEMO/demo.launch.py" run_dir:="$RUN" full_speed:="$FULL" accept_no_cliff:="$ACCEPT" speed:="$SPEED" max_angular:="$MAXW" \
+    guard launch "$RUN" ros2 launch "$DEMO/demo.launch.py" run_dir:="$RUN" full_speed:="$FULL" accept_no_cliff:="$ACCEPT" speed:="$SPEED" max_angular:="$MAXW" \
       time_limit:="$LIMIT" camera_transport:="$CAMERA" rgb_topic:="$RGB" depth_topic:="$DEPTH" \
       camera_info_topic:="$INFO" rviz:="$RVIZ" record:="$RECORD" manual_arm:="$MANUAL" \
-      cmd_topic:="$CMD_TOPIC" target_count:="$TARGETS" scan_angular:="$SCANW" prior_room:="$PRIOR" room_scope:="$SCOPE" scan_wall:="$SCANWALL" view_rules:="$VIEWRULES" \
-      > "$RUN/launch.log" 2>&1 < /dev/null &
-    echo $! > "$RUNS/current.pid"
+      cmd_topic:="$CMD_TOPIC" target_count:="$TARGETS" scan_angular:="$SCANW" prior_room:="$PRIOR" room_scope:="$SCOPE" scan_wall:="$SCANWALL" view_rules:="$VIEWRULES"
     echo "Started: $RUN (log: $RUN/launch.log). Waiting for SLAM map and Nav2..."
     if "$PY" "$DEMO/wait_ready.py" "${TB4_READY_TIMEOUT:-90}"; then
-      # Refresh an existing dashboard after the new ROS graph is ready.
-      systemctl --user try-restart tb4-field-dashboard.service 2>/dev/null || true
+      # The dashboard follows runs/current. Its original PID remains the ownership proof.
       echo "READY. Give the start signal with:  demo.sh go"
     else
       echo "Not ready after ${TB4_READY_TIMEOUT:-90} s; check $RUN/launch.log (stack left running; demo.sh stop to end)." >&2; exit 2
@@ -214,17 +211,11 @@ print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     "$PY" "$DEMO/demo_console.py" ;;
   status)
     RUN="$(readlink -f "$RUNS/current" 2>/dev/null || true)"
-    running && echo "stack: running ($RUN)" || echo "stack: not running (last: $RUN)"
+    STACK="$(guard status)" || exit 2
+    echo "stack: $STACK ($RUN)"
     [ -f "$RUN/mission.json" ] && "$PY" -c 'import json,sys; d=json.load(open(sys.argv[1])); print("mission:", d["state"], d.get("reason"), round(d["elapsed_sec"],1), "s"); [print("  ID", t["id"], "confirmed" if t["confirmed"] else "seen", round(t["x"],2), round(t["y"],2)) for t in d["targets"]]' "$RUN/mission.json" || true ;;
   stop)
-    if running; then
-      PID="$(cat "$RUNS/current.pid")"
-      kill -INT -- "-$PID" 2>/dev/null || kill -INT "$PID"
-      for _ in $(seq 1 80); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
-      kill -0 "$PID" 2>/dev/null && kill -TERM -- "-$PID" 2>/dev/null || true
-      sleep 1
-    fi
-    rm -f "$RUNS/current.pid"
+    guard stop "$@"
     "$0" last ;;
   last)
     RUN="$(readlink -f "$RUNS/current" 2>/dev/null || true)"

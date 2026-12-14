@@ -5,7 +5,7 @@
 # Camera: the default guarded profile uses 720p MJPEG and aligned 640x360 depth.
 # Order for a run: net -> link -> topics -> cam -> undock -> start (연습모드) or start-real (실기모드) -> go -> stop.
 # (The 5-minute standing receive check `check` was dropped from the order and from this helper on 2026-11-20.)
-# start/start-real also start the dashboard (http://127.0.0.1:8770/, user unit tb4-field-dashboard); `stop` ends it.
+# stop closes a dashboard started by this run. TB4_KEEP_DASH=1 preserves it.
 # start/start-real first run `clean`: leftover ROS CLI calls, ros2 daemons, check tools and RViz on this VM
 # (demo/cleanup.bash) and the unused joystick/diagnostics bringup nodes on the robot (robot_demo.bash trim).
 # TB4_NO_CLEANUP=1 skips it.
@@ -85,14 +85,24 @@ pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, 
   [ "$rc" = 0 ] || echo "로봇 쪽 정리 실패(rc=$rc). 정리 없이 계속합니다." >&2
 }
 dash_up() {  # dashboard as a user unit so it outlives this shell; plain background process without a user bus
+  unset FIELD_OWN_DASH_PID FIELD_OWN_DASH_TOKEN
   [ "${TB4_NO_DASH:-0}" = 1 ] && return 0
   local unit=tb4-field-dashboard
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   local cmd="export TB4_WIRED=1 TB4_STATIC_PEERS='$TB4_STATIC_PEERS' TB4_FASTDDS_PROFILE='$TB4_FASTDDS_PROFILE'; source ~/tb4_demo/demo/demo_env.bash; exec python3 ~/tb4_demo/demo/demo_dashboard.py"
   mkdir -p ~/tb4_demo/runs
   if systemctl --user is-active --quiet "$unit" 2>/dev/null; then :
-  elif systemd-run --user --unit="$unit" --collect bash -c "$cmd > \$HOME/tb4_demo/runs/dashboard.log 2>&1" >/dev/null 2>&1; then :
-  else setsid nohup bash -c "$cmd" > ~/tb4_demo/runs/dashboard.log 2>&1 < /dev/null & fi
+  else
+    FIELD_OWN_DASH_TOKEN=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
+    export FIELD_OWN_DASH_TOKEN
+    if systemd-run --user --unit="$unit" --service-type=exec --collect \
+        --setenv="TB4_LAUNCH_INSTANCE=$FIELD_OWN_DASH_TOKEN" bash -c "$cmd > \$HOME/tb4_demo/runs/dashboard.log 2>&1" >/dev/null 2>&1; then
+      FIELD_OWN_DASH_PID=$(systemctl --user show "$unit" -p MainPID --value)
+    else
+      FIELD_OWN_DASH_PID=$(source ./demo_env.bash; "$TB4_DEMO_PYTHON" ./run_guard.py dash-start "$HOME/tb4_demo/runs")
+    fi
+    export FIELD_OWN_DASH_PID
+  fi
   if $MAC; then
     echo "대시보드: http://127.0.0.1:8770/ (Mac 브라우저)"
     [ "${TB4_NO_BROWSER:-0}" = 1 ] || { sleep 2; open "http://127.0.0.1:8770/"; }
@@ -101,7 +111,9 @@ dash_up() {  # dashboard as a user unit so it outlives this shell; plain backgro
 dash_down() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   systemctl --user stop tb4-field-dashboard 2>/dev/null || true
-  pkill -u "$(id -u)" -f "[d]emo/demo_dashboard.py" 2>/dev/null || true
+  if [[ -f "$HOME/tb4_demo/runs/dashboard_identity.json" ]]; then
+    (source ./demo_env.bash; "$TB4_DEMO_PYTHON" ./run_guard.py dash-stop "$HOME/tb4_demo/runs")
+  fi
 }
 gate() {  # read-only preflight, report only: skipped by default at start; TB4_SKIP_PRE=0 or `field.sh pre` runs it.
   [ "${TB4_SKIP_PRE:-1}" = 1 ] && return 0
@@ -161,7 +173,7 @@ case "${1:-help}" in
   go)     ./demo.sh go ;;
   status) ./demo.sh status ;;
   abort)  ./demo.sh abort ;;   # end the mission early and save the map and markers; then `stop`
-  stop)   ./demo.sh stop; [ "${TB4_KEEP_DASH:-0}" = 1 ] || dash_down ;;
+  stop)   TB4_STOP_OWN_DASH=1 ./demo.sh stop "${@:2}" ;;
   estop)  source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: true}" ;;
   release) source ./demo_env.bash; ros2 topic pub --once -w 0 --qos-durability transient_local --qos-reliability reliable /demo/estop std_msgs/msg/Bool "{data: false}" ;;
   console) ./demo.sh console ;;

@@ -95,9 +95,11 @@ class Equivalence(unittest.TestCase):
     def test_whole_files_off(self):
         if subprocess.run(["git", "cat-file", "-e", C], cwd=HERE, capture_output=True).returncode:
             self.skipTest("baseline git object unavailable")
+        from test_teardown_auto import AutoStopOff
+
         for f in ("demo_autopilot.py", "marker_pulls.py"):
             base = subprocess.check_output(["git", "show", f"{C}:woo_solution/demo/{f}"], cwd=HERE)
-            tree = Off().visit(ast.parse((HERE / f).read_text()))
+            tree = Off().visit(AutoStopOff().visit(ast.parse((HERE / f).read_text())))
             self.assertEqual(ast.dump(ast.parse(base)), ast.dump(tree), f)
 
     def test_declarations_and_arm(self):

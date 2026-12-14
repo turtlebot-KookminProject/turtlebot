@@ -1,13 +1,59 @@
 """Read the Pi's command relay and Create 3 feedback during a wired field run."""
 import argparse
-from collections import defaultdict
+import fcntl
 import json
-from pathlib import Path
+import math
+import os
 import re
 import select
-from statistics import median
 import sys
 import time
+from collections import defaultdict
+from contextlib import ExitStack
+from pathlib import Path
+from statistics import median
+
+LIMIT_REACHED = 42
+DEFAULT_MAX_BYTES = 256 * 1024 * 1024
+
+
+def trace_limits(seconds=None, max_bytes=None):
+    seconds = float(os.environ.get('TB4_TRACE_MAX_SECONDS', '1800') if seconds is None else seconds)
+    max_bytes = int(os.environ.get('TB4_TRACE_MAX_BYTES', DEFAULT_MAX_BYTES) if max_bytes is None else max_bytes)
+    if not math.isfinite(seconds) or seconds <= 0 or max_bytes <= 0:
+        raise ValueError('trace limits must be finite and positive')
+    return seconds, max_bytes
+
+
+def session_deadline(marker, seconds):
+    """Persist both clocks so reconnecting cannot grant another full interval."""
+    now = time.monotonic()
+    wall = time.time_ns()
+    try:
+        start_file = marker.open('x')
+    except FileExistsError:
+        deadline, wall_ns = marker.read_text().split()
+        return min(float(deadline), now + (int(wall_ns) - wall) / 1e9, now + seconds)
+    with start_file:
+        start_file.write(f'{now + seconds} {wall + int(seconds * 1e9)}\n')
+    return now + seconds
+
+
+def completion_marker(run):
+    token = os.environ.get('TB4_TEARDOWN_SESSION', '')
+    if re.fullmatch('[a-f0-9]{32}', token):
+        return run / ('.auto_stop_' + token + '.done')
+    return None
+
+
+def flush_stdout(fd, pending):
+    """A stalled SSH pipe must never stall the lease or prevent local capture."""
+    if pending:
+        try:
+            return pending[os.write(fd, pending):]
+        except BlockingIOError:
+            pass
+    return pending
 
 
 TOPICS = {
@@ -72,9 +118,11 @@ def main():
     args.add_argument('--observe-only', action='store_true')
     args.add_argument('--leased', action='store_true')
     args.add_argument('--seconds', type=float)
+    args.add_argument('--max-bytes', type=int)
     opts = args.parse_args()
     if not re.fullmatch('[a-f0-9]{32}', opts.session):
         args.error('invalid session')
+    seconds, max_bytes = trace_limits(opts.seconds, opts.max_bytes)
     folder = Path.home() / 'tb4_demo_wireless' / 'sessions'
     folder.mkdir(parents=True, exist_ok=True)
     rclpy.init()
@@ -82,8 +130,8 @@ def main():
     hazard_pub = None
     if not opts.observe_only:
         hazard_pub = node.create_publisher(HazardDetectionVector, '/woo/trace_' + opts.session + '/hazards', qos)
-    types = dict(input=TwistStamped, forwarded=TwistStamped, unstamped=Twist, wheels=WheelStatus,
-                 odom=Odometry, hazards=HazardDetectionVector, stop=StopStatus)
+    types = {'input': TwistStamped, 'forwarded': TwistStamped, 'unstamped': Twist, 'wheels': WheelStatus,
+             'odom': Odometry, 'hazards': HazardDetectionVector, 'stop': StopStatus}
     rows = defaultdict(list)
     def receive(key, msg):
         rx = time.time_ns()
@@ -97,7 +145,28 @@ def main():
 
     path = folder / ('motion_' + opts.session + '.jsonl')
     try:
-        with path.open('a', buffering=1) as local:
+        with ExitStack() as stack:
+            # Kernel ownership prevents concurrent writers and releases the lock on crash.
+            lock = stack.enter_context(path.with_suffix('.lock').open('a'))
+            lock_fd = int(lock.fileno())
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return 43
+            stack.callback(fcntl.flock, lock_fd, fcntl.LOCK_UN)
+            deadline = session_deadline(path.with_suffix('.deadline'), seconds)
+            try:
+                size = path.stat().st_size
+            except FileNotFoundError:
+                size = 0
+            if time.monotonic() >= deadline or size >= max_bytes:
+                return LIMIT_REACHED
+            local = stack.enter_context(path.open('ab', buffering=0))
+            fd = sys.stdout.fileno()
+            blocking = os.get_blocking(fd)
+            os.set_blocking(fd, False)
+            stack.callback(os.set_blocking, fd, blocking)
+            pending = memoryview(b'')
             start = time.time_ns()
             boot = time.monotonic()
             boundary = boot + 1.
@@ -106,19 +175,24 @@ def main():
             while rclpy.ok():
                 rclpy.spin_once(node, timeout_sec=.1)
                 now = time.monotonic()
+                if now > deadline:
+                    return LIMIT_REACHED
                 if opts.leased:
+                    if now-last_ping > 10.:
+                        break
                     if select.select([sys.stdin], [], [], 0)[0]:
                         if not sys.stdin.buffer.read1(256):
                             break
                         last_ping = now
-                    if now-last_ping > 10.:
-                        break
+                pending = flush_stdout(fd, pending)
                 if now < boundary:
+                    if now >= deadline:
+                        return LIMIT_REACHED
                     continue
                 end = time.time_ns()
                 matches = {tuple(r[1:]) for r in rows['input']} & {tuple(r[1:]) for r in rows['forwarded']}
-                result = dict(session=opts.session, start_ns=start, end_ns=end, status=status(rows, start, end),
-                              matched_stamped_commands=len(matches), samples=rows)
+                result = {'session': opts.session, 'start_ns': start, 'end_ns': end, 'status': status(rows, start, end),
+                          'matched_stamped_commands': len(matches), 'samples': rows}
                 # These are differences between clocks on different devices, so
                 # keep their sign. They cannot by themselves prove packet delay.
                 result['median_receipt_minus_stamp_ms'] = {
@@ -131,17 +205,21 @@ def main():
                         for p in node.get_subscriptions_info_by_topic(TOPICS['forwarded'])
                         if p.node_name != node.get_name()]
                     graph_at = now + 5.
-                line = json.dumps(result, separators=(',', ':'))
-                local.write(line+'\n')
-                print(line, flush=True)
+                line = (json.dumps(result, separators=(',', ':')) + '\n').encode('utf-8')
+                if size + len(line) > max_bytes:
+                    return LIMIT_REACHED
+                local.write(line)
+                size += len(line)
+                if not pending:
+                    pending = flush_stdout(fd, memoryview(line))
                 rows.clear()
                 start, boundary = end, now+1.
-                if opts.seconds is not None and now-boot >= opts.seconds:
-                    break
+                if now >= deadline or size >= max_bytes:
+                    return LIMIT_REACHED
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

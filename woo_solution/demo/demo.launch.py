@@ -85,6 +85,14 @@ def setup(context):
         extra_ap['raised_exclusion_radius'] = float(radius)+.02
     rgb, depth, info = get("rgb_topic"), get("depth_topic"), get("camera_info_topic")
     actions = []
+    if auto_stop_delay := float(os.environ.get("TB4_AUTO_STOP_AFTER_DONE_S") or 0):
+        from uuid import uuid4
+
+        from launch.actions import SetEnvironmentVariable
+
+        if not 1e-9 <= auto_stop_delay < 2**63 / 1e9:
+            raise ValueError("TB4_AUTO_STOP_AFTER_DONE_S must fit a positive steady-clock timer")
+        actions.append(SetEnvironmentVariable("TB4_TEARDOWN_SESSION", uuid4().hex))
 
     transport = get("camera_transport")
     record_rgb = rgb + "/compressed" if transport in ("rgbjpeg", "compressed") else rgb
@@ -194,7 +202,7 @@ def setup(context):
         lease_mode = os.environ.get('TB4_BACKUP_OVERRIDE_MODE', 'backup_only')
         actions.append(ExecuteProcess(
             cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'backup_safety_lease.py'),
-                 out, lease_mode], output='log', sigterm_timeout='12', sigkill_timeout='4'))
+                 out, lease_mode], output='log', sigterm_timeout='30' if auto_stop_delay else '12', sigkill_timeout='4'))
     autopilot_remaps = ([(src, "/demo/depth_for_autopilot" if src == "/oakd/stereo/image_raw" else dst)
                          for src, dst in camera_remaps]
                         if depth_local_relay else camera_remaps)
