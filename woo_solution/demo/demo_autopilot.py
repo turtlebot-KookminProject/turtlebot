@@ -10822,9 +10822,10 @@ class DemoAutopilot(Autopilot):
 
     def finish(self, reason):
         if getattr(self, "_auto_stop_delay", 0):
-            if self.finished or getattr(self, "_auto_stop_attempted", False):
+            # Only the base finish commits the stop. An earlier logging error is retryable.
+            if self.finished:
                 return
-            self._auto_stop_attempted = True
+            self._auto_stop_failure = None
             self._auto_stop_before = self._auto_stop_result_stamps()
         self._nflb_arrival_pending = None
         self._nflb_precomp = None

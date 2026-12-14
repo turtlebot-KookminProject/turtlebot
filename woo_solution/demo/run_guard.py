@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections import deque
 from pathlib import Path
 
 import psutil
@@ -42,6 +43,29 @@ def start_time(proc):
     return proc.create_time()
 
 
+def require_restored(run, state):
+    # Older guards only recorded the lease setting in run_args, and could mark
+    # a run closed even when the lease runner reported a failed restoration.
+    legacy = "backup_safety_lease" not in state
+    try:
+        required = (json.loads((run / "run_args.json").read_text())["backup_safety_lease"]
+                    if legacy else state["backup_safety_lease"])
+        if required is False:
+            return
+        log = run / "backup_safety_lease.log"
+        if required is not True or log.is_symlink() or not log.is_file():
+            raise ValueError
+        with log.open("rb") as stream:
+            last = json.loads(deque(stream, maxlen=1).pop())
+        if (last["event"] == "lease_runner_stop" and last["acquired"] is True
+                and last["restored_verified"] is True
+                and (legacy or last["launch_instance"] == state["token"])):
+            return
+    except (OSError, ValueError, TypeError, KeyError, IndexError):
+        pass
+    raise Unverified(f"{run.name}: backup safety lease restoration unverified; check backup_safety_lease.log")
+
+
 def read_state(runs):
     pid_file = runs / "current.pid"
     if not pid_file.exists() and not (runs / "current" / "launch_identity.json").is_file():
@@ -51,6 +75,7 @@ def read_state(runs):
         raise Unverified("current does not point to a field run")
     state = json.loads((run / "launch_identity.json").read_text())
     if state.get("closed") and not pid_file.exists():
+        require_restored(run, state)
         return None
     if (state["run"] != str(run) or state["namespace"] != namespace()
             or state["uid"] != os.getuid() or not re.fullmatch("[0-9a-f]{32}", state["token"])
@@ -171,6 +196,8 @@ def launch(runs, run, argv):
                                      stdout=log, stderr=subprocess.STDOUT)
         state = {"pid": child.pid, "start": start_time(psutil.Process(child.pid)),
                  "uid": os.getuid(), "namespace": namespace(), "token": token, "run": str(run)}
+        state["backup_safety_lease"] = (os.environ.get("TB4_WIRED") == "1"
+                                        and os.environ.get("TB4_BACKUP_OVERRIDE", "1") != "0")
         dashboard_pid = os.environ.get("FIELD_OWN_DASH_PID", "")
         if dashboard_pid.isdecimal() and int(dashboard_pid) > 1:
             try:
@@ -196,6 +223,7 @@ def launch(runs, run, argv):
 def mark_closed(runs, state):
     if read_state(runs) != state:
         raise Unverified("current run changed during stop")
+    require_restored(Path(state["run"]), state)
     atomic_text(Path(state["run"]) / "launch_identity.json", json.dumps({**state, "closed": True}))
     (runs / "current.pid").unlink(missing_ok=True)
 
@@ -207,6 +235,8 @@ def check_dashboard(state, terminate, *, wait=True):
         proc = psutil.Process(state["pid"])
         fd = os.pidfd_open(proc.pid) if LINUX else None
         try:
+            if LINUX and pid_namespace(proc.pid) != state["namespace"][1]:
+                raise Unverified("dashboard process PID namespace changed")
             argv = proc.cmdline()
             if (proc.uids().effective != os.getuid() or start_time(proc) != state["start"]
                     or len(argv) != 2 or Path(argv[1]).resolve() != HERE / "demo_dashboard.py"
@@ -275,6 +305,8 @@ def control(action, runs, args):
         elif action in {"idle", "status", "launch"}:
             live = bool(state and members(state))
             if action == "status":
+                if state and not live:
+                    require_restored(Path(state["run"]), state)
                 print("running" if live else "stopped")
                 return
             if live:

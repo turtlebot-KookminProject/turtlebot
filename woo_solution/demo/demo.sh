@@ -55,7 +55,9 @@ case "$cmd" in
     CAMERA="$(default_camera)" || exit 2
     "$PY" "$DEMO/preflight.py" --camera "$CAMERA" "$@" ;;
   start)
-    if [[ -e "$RUNS/current.pid" || -f "$RUNS/current/launch_identity.json" ]]; then guard idle; fi
+    if [[ -e "$RUNS/current.pid" || -f "$RUNS/current/launch_identity.json" ]]; then
+      guard idle || exit 2
+    fi
     SPEED=0.30; FULL=false; ACCEPT=false; MAXW=0.5; LIMIT=600; CAMERA=""; RVIZ=true; RECORD=false; MANUAL=false; RESET=true
     CMD_TOPIC=/cmd_vel; TARGETS=3; SCANW=""; PRIOR=false; SCOPE=glass; SCANWALL=true; MPEXTRA=(); VIEWRULES=auto
     STRATEGY_OPTS=()
@@ -215,7 +217,7 @@ print(json.dumps(args))' "$DEMO" > "$RUN/run_args.json"
     echo "stack: $STACK ($RUN)"
     [ -f "$RUN/mission.json" ] && "$PY" -c 'import json,sys; d=json.load(open(sys.argv[1])); print("mission:", d["state"], d.get("reason"), round(d["elapsed_sec"],1), "s"); [print("  ID", t["id"], "confirmed" if t["confirmed"] else "seen", round(t["x"],2), round(t["y"],2)) for t in d["targets"]]' "$RUN/mission.json" || true ;;
   stop)
-    guard stop "$@"
+    guard stop "$@" || exit 2
     "$0" last ;;
   last)
     RUN="$(readlink -f "$RUNS/current" 2>/dev/null || true)"

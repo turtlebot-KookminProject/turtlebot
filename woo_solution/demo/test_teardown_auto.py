@@ -238,7 +238,8 @@ def test_wrong_mission_state_or_reason(node, bad_mission):
     node.create_timer.assert_not_called()
 
 
-def test_notification_sees_base_result_files(node, monkeypatch):
+@pytest.mark.parametrize("fail_once", [False, True])
+def test_notification_sees_base_result_files(node, monkeypatch, fail_once):
     base_src = HERE.parent / "ws_src/autopilot_package/autopilot_package/autopilot.py"
     cls = next(n for n in ast.parse(base_src.read_bytes()).body if isinstance(n, ast.ClassDef)
                and n.name == "Autopilot")
@@ -261,6 +262,10 @@ def test_notification_sees_base_result_files(node, monkeypatch):
     event = node.event
 
     def check_files(name, **kwargs):
+        nonlocal fail_once
+        if fail_once and name == "demo_metrics":
+            fail_once = False
+            raise OSError("transient metrics write failure")
         if name == "results_saved":
             for result in ("planner_metrics.json", "visibility_memory.npz", "mission.json", "markers.csv",
                            "markers.json", "trail.json"):
@@ -269,7 +274,15 @@ def test_notification_sees_base_result_files(node, monkeypatch):
         event(name, **kwargs)
 
     node.event = check_files
+    if fail_once:
+        with pytest.raises(OSError, match="transient metrics"):
+            node.finish("timeout")
+        assert not node.finished
+        node.create_timer.assert_not_called()
     node.finish("timeout")
+    node.finish("timeout")
+    assert node.finished
+    assert sum(e["event"] == "results_saved" for e in node.events) == 1
     node.create_timer.assert_called_once()
     node.cancel.assert_called_once()
     node.stop.publish.assert_called_once()

@@ -109,20 +109,54 @@ class TeardownTrace(unittest.TestCase):
         self.assertEqual(spawn.call_count, 2)
         probe.stdin.close.assert_called_once()
 
+    def lease_child(self, rc, *records):
+        read, write = os.pipe()
+        child = MagicMock()
+        child.stdout = os.fdopen(read, 'rb', buffering=0)
+        self.addCleanup(child.stdout.close)
+        child.stdin = io.BytesIO()
+        child.poll.return_value = rc
+        with os.fdopen(write, 'wb') as stream:
+            for record in records:
+                stream.write((json.dumps(record) + '\n').encode())
+        return child
+
+    def test_pre_acquisition_disconnect_retries_then_verifies(self):
+        children = [self.lease_child(255), self.lease_child(
+            0, {'event': 'lease_acquired', 'old': 'none'},
+            {'event': 'lease_restored', 'restored': 'none', 'verified': True})]
+        self.clock.time = self.clock.monotonic
+        self.clock.sleep = lambda dt: setattr(self, 'seconds', round(self.seconds + dt, 3))
+        connects = []
+
+        def connect(*args, **kwargs):
+            connects.append(self.seconds)
+            return children.pop(0)
+
+        with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', side_effect=connect), \
+                patch.object(lease, 'time', self.clock), patch.dict(os.environ, {'TB4_LAUNCH_INSTANCE': self.session}):
+            self.assertEqual(lease.main(self.run), 0)
+        self.assertEqual(connects, [0, 5])
+        last = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
+        self.assertTrue(last['acquired'] and last['restored_verified'])
+        self.assertEqual(last['launch_instance'], self.session)
+
+    def test_restore_without_acquisition_is_terminal_unverified(self):
+        child = self.lease_child(1, {'event': 'lease_restored', 'restored': 'none', 'verified': True})
+        with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', return_value=child) as spawn, \
+                patch.object(lease.time, 'sleep', side_effect=AssertionError('unexpected retry')):
+            self.assertEqual(lease.main(self.run), 1)
+        spawn.assert_called_once()
+        last = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
+        self.assertIs(last['acquired'], False)
+        self.assertIs(last['restored_verified'], False)
+
     def test_normal_lease_exit_requires_matching_fragmented_readback(self):
         read_os = os.read
         for restored, flag, expected in [('none', True, 0), ('full', True, 1), ('none', 'false', 1)]:
             with self.subTest(restored=restored, flag=flag):
-                read, write = os.pipe()
-                child = MagicMock()
-                child.stdout = os.fdopen(read, 'rb', buffering=0)
-                child.stdin = io.BytesIO()
-                child.poll.return_value = 0
-                records = [{'event': 'lease_acquired', 'old': 'none'},
-                           {'event': 'lease_restored', 'restored': restored, 'verified': flag}]
-                payload = ''.join(json.dumps(r) + '\n' for r in records).encode()
-                os.write(write, payload)
-                os.close(write)
+                child = self.lease_child(0, {'event': 'lease_acquired', 'old': 'none'},
+                                         {'event': 'lease_restored', 'restored': restored, 'verified': flag})
                 with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', return_value=child), \
                         patch.object(lease.os, 'read', side_effect=lambda fd, n: read_os(fd, min(n, 5))):
                     self.assertEqual(lease.main(self.run), expected)

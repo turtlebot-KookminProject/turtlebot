@@ -200,6 +200,7 @@ class LeaseEvidence:
         self.pending = b""
         self.acquired = False
         self.original = None
+        self.restore_seen = False
         self.verified = False
 
     def record(self, line):
@@ -214,6 +215,7 @@ class LeaseEvidence:
             self.original = event.get("old")
             self.verified = False
         elif event.get("event") == "lease_restored":
+            self.restore_seen = True
             self.verified = (self.acquired and self.original in ("none", *VALID_MODES)
                              and event.get("restored") == self.original and event.get("verified") is True)
 
@@ -335,7 +337,7 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                 _drain_fd(proc.stdout.fileno(), log_file, evidence)
                 proc.stdout.close()
             _write_event(log_file, "lease_runner_stop", acquired=evidence.acquired,
-                         restored_verified=evidence.verified)
+                         restored_verified=evidence.verified, launch_instance=os.environ.get("TB4_LAUNCH_INSTANCE"))
 
     return 0 if evidence.verified else 1
 

@@ -1,5 +1,8 @@
 """Guarded field stop tests. Every process and signal target is a test double."""
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -17,6 +20,7 @@ def field(tmp_path, monkeypatch):
     state = {"pid": 72, "start": 104, "namespace": ["test-boot", "pid:[17]"], "uid": 1000,
              "token": "a" * 32, "run": str(run)}
     (run / "launch_identity.json").write_text(json.dumps(state))
+    (run / "run_args.json").write_text(json.dumps({"backup_safety_lease": False}))
     monkeypatch.setattr(guard, "namespace", lambda: ["test-boot", "pid:[17]"])
     monkeypatch.setattr(guard.os, "getuid", lambda: 1000)
     return tmp_path, state
@@ -140,6 +144,108 @@ def test_pidfd_opened_before_identity_recheck(field, monkeypatch):
     closed.assert_called_once_with(456)
 
 
+@pytest.mark.parametrize("matches", [False, True])
+def test_dashboard_checks_target_namespace_with_pidfd_open(field, monkeypatch, matches):
+    _, state = field
+    proc = process(72, state, cmd=["python3", str(guard.HERE / "demo_dashboard.py")], start=104)
+    table(monkeypatch, {72: proc}, {})
+    opened, closed, sender = Mock(return_value=456), Mock(), Mock()
+
+    def target_namespace(pid):
+        assert pid == 72
+        opened.assert_called_once_with(pid)
+        closed.assert_not_called()
+        return "pid:[17]" if matches else "pid:[26]"
+
+    monkeypatch.setattr(guard.os, "pidfd_open", opened)
+    monkeypatch.setattr(guard.os, "close", closed)
+    monkeypatch.setattr(guard, "pid_namespace", target_namespace)
+    monkeypatch.setattr(guard.signal, "pidfd_send_signal", sender)
+    if matches:
+        guard.check_dashboard(state, True, wait=False)
+        sender.assert_called_once_with(456, guard.signal.SIGTERM)
+    else:
+        with pytest.raises(guard.Unverified, match="PID namespace"):
+            guard.check_dashboard(state, True, wait=False)
+        sender.assert_not_called()
+    closed.assert_called_once_with(456)
+
+
+VERIFIED = {"event": "lease_runner_stop", "acquired": True, "restored_verified": True}
+
+
+@pytest.mark.parametrize("action", ["stop", "idle", "launch", "status"])
+@pytest.mark.parametrize("last", [None, {**VERIFIED, "restored_verified": False}])
+def test_dead_stack_does_not_clear_unverified_lease(field, monkeypatch, action, last):
+    root, state = field
+    run = Path(state["run"])
+    (run / "run_args.json").write_text(json.dumps({"backup_safety_lease": True}))
+    if last:
+        (run / "backup_safety_lease.log").write_text(json.dumps(last) + "\n")
+    table(monkeypatch, {}, {})
+    monkeypatch.setattr(guard.time, "sleep", Mock())
+    with pytest.raises(guard.Unverified, match="lease restoration unverified"):
+        guard.control(action, root, [])
+    assert (root / "current.pid").read_text() == "72"
+    assert guard.read_state(root) == state
+
+
+@pytest.mark.parametrize("bad", ["", "{", "null", '{"event":"lease_runner_start"}',
+                                 json.dumps({**VERIFIED, "acquired": False}),
+                                 json.dumps({**VERIFIED, "restored_verified": "true"}),
+                                 json.dumps({**VERIFIED, "launch_instance": "b" * 32})])
+def test_only_final_confirmation_from_this_launch_counts(field, monkeypatch, bad):
+    root, state = field
+    run = Path(state["run"])
+    state["backup_safety_lease"] = True
+    (run / "launch_identity.json").write_text(json.dumps(state))
+    (run / "run_args.json").unlink()
+    log = run / "backup_safety_lease.log"
+    ok = json.dumps({**VERIFIED, "launch_instance": state["token"]}) + "\n"
+    log.write_text(ok + bad + "\n")
+    table(monkeypatch, {}, {})
+    with pytest.raises(guard.Unverified, match="lease restoration unverified"):
+        guard.control("idle", root, [])
+    assert (root / "current.pid").exists()
+    log.write_text(ok)
+    guard.control("idle", root, [])
+    assert not (root / "current.pid").exists()
+    assert guard.read_state(root) is None
+
+
+def test_legacy_closed_flag_cannot_mask_failed_lease(field):
+    root, state = field
+    run = Path(state["run"])
+    (run / "run_args.json").write_text(json.dumps({"backup_safety_lease": True}))
+    (run / "launch_identity.json").write_text(json.dumps({**state, "closed": True}))
+    (root / "current.pid").unlink()
+    with pytest.raises(guard.Unverified, match="lease restoration unverified"):
+        guard.control("idle", root, [])
+    (run / "backup_safety_lease.log").write_text(json.dumps(VERIFIED) + "\n")
+    assert guard.read_state(root) is None
+
+
+@pytest.mark.parametrize("cmd", ["stop", "start", "status"])
+def test_shell_reports_unverified_lease_before_next_action(tmp_path, cmd):
+    # Isolate the shell from ROS and from every real process.
+    run = tmp_path / "20261212_165006"
+    run.mkdir()
+    (tmp_path / "current").symlink_to(run)
+    (tmp_path / "current.pid").write_text("72")
+    state = {"pid": 72, "uid": os.getuid(), "namespace": guard.namespace(), "token": "a" * 32,
+             "run": str(run), "backup_safety_lease": True}
+    (run / "launch_identity.json").write_text(json.dumps(state))
+    for filename in ("demo.sh", "run_guard.py"):
+        (tmp_path / filename).write_bytes((guard.HERE / filename).read_bytes())
+    (tmp_path / "demo_env.bash").touch()
+    (tmp_path / "psutil.py").write_text("Error = RuntimeError\ndef pids(): return []\n")
+    result = subprocess.run(["bash", str(tmp_path / "demo.sh"), cmd, *(["--invalid"] if cmd == "start" else [])],
+                            env={"PATH": os.defpath, "TB4_DEMO_RUNS": str(tmp_path), "TB4_DEMO_PYTHON": sys.executable},
+                            capture_output=True, text=True, timeout=5, check=False)
+    assert result.returncode == 2 and "lease restoration unverified" in result.stderr
+    assert (tmp_path / "current.pid").exists()
+
+
 def test_shell_stop_keeps_dashboard_and_console():
     field = (guard.HERE.parent / "field.sh").read_text()
     demo = (guard.HERE / "demo.sh").read_text()
@@ -189,11 +295,14 @@ def test_launch_commits_identity_before_releasing_child(tmp_path, monkeypatch):
     monkeypatch.setattr(guard.subprocess, "Popen", spawn)
     monkeypatch.setattr(guard.psutil, "Process", lambda pid: pid)
     monkeypatch.setattr(guard, "start_time", lambda proc: 99)
+    monkeypatch.setenv("TB4_WIRED", "1")
+    monkeypatch.delenv("TB4_BACKUP_OVERRIDE", raising=False)
 
     def release(fd, byte):
         state = guard.read_state(tmp_path)
         assert state["pid"] == 51 and state["start"] == 99
         assert state["token"] == spawn.call_args.kwargs["env"][guard.TOKEN]
+        assert state["backup_safety_lease"] is True
         assert (tmp_path / "current").resolve() == run
         assert byte == b"1"
         return 1
