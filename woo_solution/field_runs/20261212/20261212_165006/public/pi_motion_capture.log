@@ -1,0 +1,92 @@
+{"time": 1797061810.356705, "event": "start", "pi_file": "~/tb4_demo_wireless/sessions/motion_a66f902802254811b770e442a1af81fe.jsonl"}
+Timeout, server <IP> not responding.
+{"time": 1797062429.9720778, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062436.2257786, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062442.4796822, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062448.7329473, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062454.986381, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062461.2396774, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062467.4923127, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062473.7457564, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062473.995925, "event": "create3_snapshot_failed", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062479.9993067, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062486.2529356, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062492.506171, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062498.7594724, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062505.0128508, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062511.2658627, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062517.519766, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062523.7743053, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062530.0279863, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062534.030905, "event": "create3_snapshot_failed", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062536.2819564, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062542.5348854, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062548.7879655, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062555.040834, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062561.2935824, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062567.5471554, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062573.80107, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062580.0549967, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062586.3087022, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062592.5626986, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062594.0635555, "event": "create3_snapshot_failed", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062598.8163185, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062605.0702481, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062611.3237097, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062617.577439, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062623.8307126, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062630.0834112, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062636.340685, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062642.5932243, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062648.8460734, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062654.0993853, "event": "create3_snapshot_failed", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062655.099954, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062661.3536863, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062667.6067328, "event": "probe_exit", "code": 255}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062673.8601327, "event": "probe_exit", "code": 255}
+Connection timed out during banner exchange
+Connection to <IP> port 22 timed out
+{"time": 1797062680.1131034, "event": "probe_exit", "code": 255}

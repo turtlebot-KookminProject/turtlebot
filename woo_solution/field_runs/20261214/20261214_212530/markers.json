@@ -1,0 +1,42 @@
+[
+  {
+    "id": 723,
+    "x": -1.599367305083281,
+    "y": -8.846331376803992,
+    "z": -0.30566329568886585,
+    "confirmed": false,
+    "observations": 4,
+    "closest_m": 6.195066881819499,
+    "quality_observations": 4,
+    "odom_xyz": [
+      -1.6950684265190497,
+      -8.809382575977843,
+      -0.0033848841383344835
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 0.299999475479126,
+    "timeout_promoted": true,
+    "submission_source": "timeout_fallback_candidate"
+  },
+  {
+    "id": 817,
+    "x": -3.1102896737013097,
+    "y": -6.748145641479958,
+    "z": 0.06490839715459187,
+    "confirmed": false,
+    "observations": 34,
+    "closest_m": 2.398002899741107,
+    "quality_observations": 29,
+    "odom_xyz": [
+      -3.263488711723382,
+      -6.752940691490244,
+      0.36226178794183067
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 1.8500299453735352,
+    "timeout_promoted": true,
+    "submission_source": "timeout_fallback_candidate"
+  }
+]

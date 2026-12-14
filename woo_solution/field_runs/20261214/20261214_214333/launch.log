@@ -1,0 +1,138 @@
+[INFO] [launch]: All log files can be found below /home/rnd/.ros/log/2026-12-14-21-43-37-043404-RND-NT-Gram-116118
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [116153]
+[INFO] [controller_server-2]: process started with pid [116154]
+[INFO] [planner_server-3]: process started with pid [116155]
+[INFO] [smoother_server-4]: process started with pid [116156]
+[INFO] [behavior_server-5]: process started with pid [116157]
+[INFO] [bt_navigator-6]: process started with pid [116158]
+[INFO] [velocity_smoother-7]: process started with pid [116159]
+[INFO] [lifecycle_manager-8]: process started with pid [116160]
+[INFO] [python3-9]: process started with pid [116195]
+[INFO] [python3-10]: process started with pid [116197]
+[INFO] [python3-11]: process started with pid [116216]
+[INFO] [python3-12]: process started with pid [116223]
+[INFO] [python3-13]: process started with pid [116225]
+[INFO] [python3-14]: process started with pid [116226]
+[INFO] [rviz2-15]: process started with pid [116228]
+[INFO] [ros2-16]: process started with pid [116230]
+[INFO] [python3-17]: process started with pid [116246]
+[lifecycle_manager-8] [INFO] [1797252217.445906019] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1797252217.483637617] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[rviz2-15] QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-rnd'
+[async_slam_toolbox_node-1] [INFO] [1797252217.507704041] [slam_toolbox]: Node using stack size 40000000
+[async_slam_toolbox_node-1] [INFO] [1797252217.635588570] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-1] [INFO] [1797252217.656084847] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1797252217.659699475] [slam_toolbox]: CeresSolver: Using HuberLoss loss function.
+[async_slam_toolbox_node-1] [INFO] [1797252217.659736303] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[rviz2-15] [INFO] [1797252217.728810496] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-15] [INFO] [1797252217.728997986] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[rviz2-15] [INFO] [1797252217.757836569] [rviz2]: Stereo is NOT SUPPORTED
+[lifecycle_manager-8] [INFO] [1797252217.795741217] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-8] [INFO] [1797252217.795794195] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1797252217.809749448] [slam_toolbox]: Activating
+[lifecycle_manager-8] [INFO] [1797252218.133694902] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797252218.378324974] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[ros2-16] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797252218.410356322] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-16] [INFO] [1797252218.410662168] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-16] [INFO] [1797252218.457778803] [rosbag2_recorder]: Starting recording to '/home/rnd/tb4_demo/runs/20261214_214333/bag'
+[ros2-16] [INFO] [1797252218.461195088] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-16] [INFO] [1797252218.466912471] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-16] [INFO] [1797252218.471892832] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[ros2-16] [INFO] [1797252218.478275423] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-16] [INFO] [1797252218.484462821] [rosbag2_recorder]: Subscribed to topic '/diagnostics'
+[ros2-16] [WARN] [1797252218.484591364] [rosbag2_cpp]: Message definition for topic '/follow_path/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[lifecycle_manager-8] [INFO] [1797252218.489663567] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[ros2-16] [INFO] [1797252218.490446976] [rosbag2_recorder]: Subscribed to topic '/follow_path/_action/status'
+[ros2-16] [INFO] [1797252218.499629237] [rosbag2_recorder]: Subscribed to topic '/demo/nav_raw'
+[ros2-16] [INFO] [1797252218.500992955] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-16] [INFO] [1797252218.504595836] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-16] [WARN] [1797252218.504988397] [rosbag2_cpp]: Message definition for topic '/compute_path_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797252218.509053276] [rosbag2_recorder]: Subscribed to topic '/compute_path_to_pose/_action/status'
+[ros2-16] [INFO] [1797252218.509533699] [rosbag2_recorder]: Listening for topics...
+[ros2-16] [INFO] [1797252218.509567601] [rosbag2_recorder]: Recording...
+[ros2-16] [INFO] [1797252218.509776561] [rosbag2_recorder]: Topics discovery started.
+[ros2-16] [INFO] [1797252218.511424049] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-16] [INFO] [1797252218.515157130] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[ros2-16] [INFO] [1797252218.521520247] [rosbag2_recorder]: Subscribed to topic '/demo/scan_filtered'
+[ros2-16] [INFO] [1797252218.528695795] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-16] [INFO] [1797252218.531246351] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-16] [INFO] [1797252218.537204015] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[lifecycle_manager-8] [INFO] [1797252218.567307083] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[ros2-16] [WARN] [1797252218.632230810] [rosbag2_cpp]: Message definition for topic '/navigate_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797252218.634106934] [rosbag2_recorder]: Subscribed to topic '/navigate_to_pose/_action/status'
+[lifecycle_manager-8] [INFO] [1797252218.673547187] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[ros2-16] [INFO] [1797252218.680956904] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[lifecycle_manager-8] [INFO] [1797252218.682018659] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[ros2-16] [INFO] [1797252218.738457390] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-16] [INFO] [1797252218.739902799] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-16] [INFO] [1797252218.887806413] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-16] [INFO] [1797252218.889496915] [rosbag2_recorder]: Subscribed to topic '/scan'
+[python3-12] [INFO] [1797252219.261322848] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-16] [INFO] [1797252221.770683020] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[ros2-16] [INFO] [1797252221.775914666] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-16] [INFO] [1797252221.777585679] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-16] [INFO] [1797252221.780564272] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[ros2-16] [INFO] [1797252221.782385007] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-16] [INFO] [1797252221.783823595] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[ros2-16] [INFO] [1797252222.147978422] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-16] [INFO] [1797252222.150450974] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-16] [INFO] [1797252222.154471530] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-16] [INFO] [1797252222.156590273] [rosbag2_recorder]: Subscribed to topic '/imu'
+[ros2-16] [INFO] [1797252222.159833063] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-16] [INFO] [1797252222.163024977] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[lifecycle_manager-8] [INFO] [1797252222.496966184] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797252222.497038234] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[ros2-16] [INFO] [1797252227.124045709] [rosbag2_recorder]: Subscribed to topic '/woo/trace_8356b65886124999997165a9931f0d00/hazards'
+[python3-12] [INFO] [1797252249.267687941] [autopilot]: {"time": 1797252249.2669122, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797252279.267124285] [autopilot]: {"time": 1797252279.266734, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+[planner_server-3] [ERROR] [1797252282.497495034] [global_costmap.global_costmap]: Failed to activate global_costmap because transform from base_link to map did not become available before timeout
+[lifecycle_manager-8] [ERROR] [1797252282.498217561] [lifecycle_manager_navigation]: Failed to change state for node: planner_server
+[lifecycle_manager-8] [ERROR] [1797252282.498276821] [lifecycle_manager_navigation]: Failed to bring up all requested nodes. Aborting bringup.
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [python3-17]: sending signal 'SIGINT' to process[python3-17]
+[INFO] [ros2-16]: sending signal 'SIGINT' to process[ros2-16]
+[INFO] [rviz2-15]: sending signal 'SIGINT' to process[rviz2-15]
+[INFO] [python3-14]: sending signal 'SIGINT' to process[python3-14]
+[INFO] [python3-13]: sending signal 'SIGINT' to process[python3-13]
+[INFO] [python3-12]: sending signal 'SIGINT' to process[python3-12]
+[INFO] [python3-11]: sending signal 'SIGINT' to process[python3-11]
+[INFO] [python3-10]: sending signal 'SIGINT' to process[python3-10]
+[INFO] [python3-9]: sending signal 'SIGINT' to process[python3-9]
+[INFO] [lifecycle_manager-8]: sending signal 'SIGINT' to process[lifecycle_manager-8]
+[INFO] [velocity_smoother-7]: sending signal 'SIGINT' to process[velocity_smoother-7]
+[INFO] [bt_navigator-6]: sending signal 'SIGINT' to process[bt_navigator-6]
+[INFO] [behavior_server-5]: sending signal 'SIGINT' to process[behavior_server-5]
+[INFO] [smoother_server-4]: sending signal 'SIGINT' to process[smoother_server-4]
+[INFO] [planner_server-3]: sending signal 'SIGINT' to process[planner_server-3]
+[INFO] [controller_server-2]: sending signal 'SIGINT' to process[controller_server-2]
+[INFO] [async_slam_toolbox_node-1]: sending signal 'SIGINT' to process[async_slam_toolbox_node-1]
+[ros2-16] [INFO] [1797252308.912108608] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-16] [INFO] [1797252308.912259047] [rosbag2_recorder]: Pausing recording.
+[ros2-16] [INFO] [1797252308.912294580] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[rviz2-15] [INFO] [1797252308.913366913] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797252308.929685218] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797252308.929784333] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[ros2-16] [INFO] [1797252308.933318153] [rosbag2_recorder]: Recording stopped
+[ros2-16] [WARN] [1797252308.933355522] [rosbag2_recorder]: Number of messages lost on the transport layer: 3
+[async_slam_toolbox_node-1] [INFO] [1797252308.952559100] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [python3-9]: process has finished cleanly [pid 116195]
+[ros2-16] [INFO] [1797252309.045177108] [rosbag2_recorder]: Event publisher thread: Exited
+[lifecycle_manager-8] [INFO] [1797252309.059391828] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[INFO] [python3-14]: process has finished cleanly [pid 116226]
+[INFO] [rviz2-15]: process has finished cleanly [pid 116228]
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 116159]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 116156]
+[INFO] [python3-13]: process has finished cleanly [pid 116225]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 116160]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 116157]
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 116153]
+[INFO] [python3-11]: process has finished cleanly [pid 116216]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 116158]
+[INFO] [controller_server-2]: process has finished cleanly [pid 116154]
+[INFO] [ros2-16]: process has finished cleanly [pid 116230]
+[INFO] [planner_server-3]: process has finished cleanly [pid 116155]
+[INFO] [python3-12]: process has finished cleanly [pid 116223]
+[INFO] [python3-17]: process has finished cleanly [pid 116246]
+[INFO] [python3-10]: process has finished cleanly [pid 116197]

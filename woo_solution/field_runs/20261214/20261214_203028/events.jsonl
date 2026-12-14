@@ -1,0 +1,14 @@
+{"time": 1797247847.027837, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+{"time": 1797247865.135268, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797247895.1353714, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797247925.135325, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797247955.135313, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797247985.1352684, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248015.135287, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248045.1353815, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248075.1352923, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248105.135306, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248135.1353092, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248165.1353512, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248195.1352706, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797248225.1353734, "event": "raised_costmap_stats", "cells_published": 0, "added": 0, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 0.0}

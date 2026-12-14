@@ -1,0 +1,19 @@
+{
+  "create3_full_speed": false,
+  "speed": 0.306,
+  "max_w": 0.4,
+  "scan_w": 0.4,
+  "virtual": true,
+  "robot_radius": 0.22,
+  "inflation_radius": 0.4,
+  "scan_topic": "/demo/scan_filtered",
+  "slam_scan_topic": "/demo/scan_filtered",
+  "nav2_stack": "smac_rpp",
+  "nav_base": "nav2_isaac.yaml",
+  "slam_base": "slam_real.yaml",
+  "nflb_goal_checker": true,
+  "velocity_timeout": 0.5,
+  "behavior_cycle_hz": 20.0,
+  "scan_fast_turn": false,
+  "c6_rpp_smac_trim": false
+}

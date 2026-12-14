@@ -1,0 +1,83 @@
+{
+  "state": "finished",
+  "reason": "all_targets_found",
+  "elapsed_sec": 178.67313623428345,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 723,
+      "x": 4.206481511085718,
+      "y": 12.889065867392924,
+      "z": 0.14322726139063832,
+      "confirmed": true,
+      "observations": 48,
+      "closest_m": 1.4215415266214766,
+      "quality_observations": 47,
+      "odom_xyz": [
+        3.2226614588419498,
+        12.940766051349803,
+        0.24822979868764583
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 4.399999380111694
+    },
+    {
+      "id": 817,
+      "x": 2.017005398989205,
+      "y": 5.238379393216846,
+      "z": 0.20033488387236048,
+      "confirmed": true,
+      "observations": 57,
+      "closest_m": 0.7218227338245728,
+      "quality_observations": 52,
+      "odom_xyz": [
+        1.8718131934931934,
+        5.098236863421081,
+        0.2443115542766509
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 3.950000047683716
+    },
+    {
+      "id": 993,
+      "x": -2.515887066093411,
+      "y": 8.978242760401217,
+      "z": 0.1812123860900797,
+      "confirmed": true,
+      "observations": 60,
+      "closest_m": 1.0770216968239996,
+      "quality_observations": 60,
+      "odom_xyz": [
+        -3.03801954966666,
+        8.326937042951077,
+        0.29994751383506846
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 12.35006833076477
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      -0.39220204783090457,
+      0.3695531986982926,
+      -0.013306985129092647
+    ],
+    "quaternion_xyzw": [
+      -0.004911256194344772,
+      -0.004280888467048659,
+      -0.05403379114797965,
+      0.9985178531056431
+    ]
+  }
+}

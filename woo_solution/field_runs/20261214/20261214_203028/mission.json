@@ -1,0 +1,15 @@
+{
+  "state": "waiting",
+  "reason": null,
+  "elapsed_sec": 0.0,
+  "time_limit_sec": 600.0,
+  "targets": [],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 2,
+    "behavior_server": 2,
+    "velocity_smoother": 2,
+    "bt_navigator": 2
+  }
+}

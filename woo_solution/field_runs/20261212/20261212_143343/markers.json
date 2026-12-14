@@ -1,0 +1,56 @@
+[
+  {
+    "id": 1,
+    "x": 6.373733692139563,
+    "y": 6.061945748674327,
+    "z": 0.14422575203656043,
+    "confirmed": true,
+    "observations": 25,
+    "closest_m": 1.4914623723804656,
+    "quality_observations": 20,
+    "odom_xyz": [
+      5.61217190449434,
+      6.524357122810008,
+      0.3277618943648475
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 3.549976110458374
+  },
+  {
+    "id": 817,
+    "x": 2.688598951051557,
+    "y": 5.6795745320490845,
+    "z": 0.11636218293734969,
+    "confirmed": true,
+    "observations": 43,
+    "closest_m": 0.8596427633010152,
+    "quality_observations": 43,
+    "odom_xyz": [
+      2.0447423187490927,
+      5.524626936676872,
+      0.2954698243510441
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 67.25004601478577
+  },
+  {
+    "id": 920,
+    "x": 10.27680612722434,
+    "y": 2.552879478722669,
+    "z": 0.38486628985441623,
+    "confirmed": true,
+    "observations": 27,
+    "closest_m": 1.2532386089203382,
+    "quality_observations": 27,
+    "odom_xyz": [
+      10.052012815367934,
+      3.725400355995416,
+      0.5708299770550606
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 91.00027370452881
+  }
+]

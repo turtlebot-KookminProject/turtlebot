@@ -1,0 +1,783 @@
+[INFO] [launch]: All log files can be found below /home/rnd/.ros/log/2026-12-14-21-25-34-342199-RND-NT-Gram-106759
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [106792]
+[INFO] [controller_server-2]: process started with pid [106793]
+[INFO] [planner_server-3]: process started with pid [106794]
+[INFO] [smoother_server-4]: process started with pid [106795]
+[INFO] [behavior_server-5]: process started with pid [106796]
+[INFO] [bt_navigator-6]: process started with pid [106797]
+[INFO] [velocity_smoother-7]: process started with pid [106798]
+[INFO] [lifecycle_manager-8]: process started with pid [106799]
+[INFO] [python3-9]: process started with pid [106834]
+[INFO] [python3-10]: process started with pid [106838]
+[INFO] [python3-11]: process started with pid [106839]
+[INFO] [python3-12]: process started with pid [106844]
+[INFO] [python3-13]: process started with pid [106863]
+[INFO] [python3-14]: process started with pid [106865]
+[INFO] [rviz2-15]: process started with pid [106869]
+[INFO] [ros2-16]: process started with pid [106873]
+[INFO] [python3-17]: process started with pid [106891]
+[lifecycle_manager-8] [INFO] [1797251134.751419665] [lifecycle_manager_navigation]: Creating
+[lifecycle_manager-8] [INFO] [1797251134.791046995] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[rviz2-15] QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-rnd'
+[async_slam_toolbox_node-1] [INFO] [1797251134.885263369] [slam_toolbox]: Node using stack size 40000000
+[async_slam_toolbox_node-1] [INFO] [1797251134.938799155] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-1] [INFO] [1797251134.994009384] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1797251134.995998132] [slam_toolbox]: CeresSolver: Using HuberLoss loss function.
+[async_slam_toolbox_node-1] [INFO] [1797251134.996034665] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[lifecycle_manager-8] [INFO] [1797251135.034707400] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-8] [INFO] [1797251135.034758235] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1797251135.147050898] [slam_toolbox]: Activating
+[rviz2-15] [INFO] [1797251135.262967188] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-15] [INFO] [1797251135.263144681] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[rviz2-15] [INFO] [1797251135.317159411] [rviz2]: Stereo is NOT SUPPORTED
+[lifecycle_manager-8] [INFO] [1797251135.338303757] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[ros2-16] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797251135.497764031] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-16] [INFO] [1797251135.498684268] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-16] [INFO] [1797251135.511611420] [rosbag2_recorder]: Starting recording to '/home/rnd/tb4_demo/runs/20261214_212530/bag'
+[ros2-16] [INFO] [1797251135.529781247] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[ros2-16] [INFO] [1797251135.533858034] [rosbag2_recorder]: Listening for topics...
+[ros2-16] [INFO] [1797251135.533890207] [rosbag2_recorder]: Recording...
+[ros2-16] [INFO] [1797251135.534937565] [rosbag2_recorder]: Topics discovery started.
+[lifecycle_manager-8] [INFO] [1797251135.635913535] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797251135.683319049] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797251135.727673235] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[lifecycle_manager-8] [INFO] [1797251135.818977091] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797251135.827184092] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[ros2-16] [INFO] [1797251136.026911115] [rosbag2_recorder]: Subscribed to topic '/demo/scan_filtered'
+[ros2-16] [INFO] [1797251136.031948353] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-16] [INFO] [1797251136.032612259] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-16] [INFO] [1797251136.033600006] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[ros2-16] [INFO] [1797251136.116311768] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[python3-12] [INFO] [1797251136.545650609] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-16] [INFO] [1797251137.216954883] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-16] [INFO] [1797251137.218106699] [rosbag2_recorder]: Subscribed to topic '/scan'
+[ros2-16] [INFO] [1797251137.421753225] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-16] [INFO] [1797251137.423838570] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-16] [INFO] [1797251137.424084695] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-16] [INFO] [1797251137.424824985] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-16] [INFO] [1797251138.032715116] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-16] [INFO] [1797251138.033796868] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[ros2-16] [INFO] [1797251138.256265709] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-16] [WARN] [1797251138.257138384] [rosbag2_cpp]: Message definition for topic '/compute_path_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797251138.258860000] [rosbag2_recorder]: Subscribed to topic '/compute_path_to_pose/_action/status'
+[ros2-16] [INFO] [1797251138.354157636] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-16] [INFO] [1797251138.355914677] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-16] [INFO] [1797251138.458507511] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[ros2-16] [INFO] [1797251139.026228233] [rosbag2_recorder]: Subscribed to topic '/demo/nav_raw'
+[async_slam_toolbox_node-1] [INFO] [1797251139.035287346] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797251138.706 for reason 'discarding message because the queue is full'
+[ros2-16] [WARN] [1797251139.035745571] [rosbag2_cpp]: Message definition for topic '/follow_path/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797251139.039047707] [rosbag2_recorder]: Subscribed to topic '/follow_path/_action/status'
+[ros2-16] [WARN] [1797251139.042238364] [rosbag2_cpp]: Message definition for topic '/navigate_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797251139.046600183] [rosbag2_recorder]: Subscribed to topic '/navigate_to_pose/_action/status'
+[ros2-16] [INFO] [1797251139.051665778] [rosbag2_recorder]: Subscribed to topic '/diagnostics'
+[ros2-16] [INFO] [1797251139.656556402] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-16] [INFO] [1797251139.658698852] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[ros2-16] [INFO] [1797251139.660909684] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-16] [INFO] [1797251139.663415716] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-16] [INFO] [1797251139.664906921] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[lifecycle_manager-8] [INFO] [1797251140.146083516] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797251140.146156109] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[rviz2-15] [INFO] [1797251140.233841592] [rviz2]: Trying to create a map of size 262 x 258 using 1 swatches
+[rviz2-15] [ERROR] [1797251140.333142085] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-15] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-15]  GLSL link result : 
+[rviz2-15] active samplers with a different type refer to the same texture image unit
+[ros2-16] [INFO] [1797251141.160417171] [rosbag2_recorder]: Overriding subscription profile for /oakd/rgb/camera_info
+[ros2-16] [INFO] [1797251141.162176077] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[ros2-16] [INFO] [1797251141.744879960] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-16] [INFO] [1797251141.749928682] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-16] [INFO] [1797251141.752015617] [rosbag2_recorder]: Subscribed to topic '/imu'
+[ros2-16] [INFO] [1797251141.754586179] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-16] [INFO] [1797251141.756784017] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-16] [INFO] [1797251141.763400366] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[async_slam_toolbox_node-1] [INFO] [1797251142.512533840] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797251142.303 for reason 'discarding message because the queue is full'
+[ros2-16] [INFO] [1797251145.260891220] [rosbag2_recorder]: Subscribed to topic '/woo/trace_30056ae504524ab7856391395a1924bf/hazards'
+[python3-12] [INFO] [1797251145.431434878] [autopilot]: {"time": 1797251145.4304318, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+[lifecycle_manager-8] [INFO] [1797251146.761076457] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797251146.761119682] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797251146.869803597] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797251146.869865911] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797251146.980484510] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797251146.980534127] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[lifecycle_manager-8] [INFO] [1797251147.128620235] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1797251147.128679141] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797251147.238452166] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1797251147.238509692] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-8] [INFO] [1797251147.238523320] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[python3-12] [INFO] [1797251166.552196583] [autopilot]: {"time": 1797251166.5517366, "event": "raised_costmap_stats", "cells_published": 269, "added": 269, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 15.65}
+[python3-12] [INFO] [1797251196.552348874] [autopilot]: {"time": 1797251196.551866, "event": "raised_costmap_stats", "cells_published": 449, "added": 476, "expired": 18, "cleared": 9, "evicted": 0, "max_age_s": 40.653}
+[python3-12] [INFO] [1797251206.675025295] [autopilot]: {"time": 1797251206.6746, "event": "origin_check", "ok": true, "map_to_odom": [-2.1951741579480086e-13, -3.698360893276244e-13, -1.1615158206240534e-05], "start_pose_in_map": [-4.146174883894085e-08, 4.810041440758759e-08, 5.298270315675043e-07]}
+[python3-12] [INFO] [1797251206.677102264] [autopilot]: {"time": 1797251206.6765666, "event": "started"}
+[python3-12] [INFO] [1797251206.677848986] [autopilot]: {"time": 1797251206.6774127, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+[python3-12] [INFO] [1797251206.874737458] [autopilot]: {"time": 1797251206.8741474, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 180, "close_cells": 177}
+[python3-12] [INFO] [1797251210.344467256] [autopilot]: {"time": 1797251210.3440735, "event": "full_scan_closed_loop", "step": 1, "turned_deg": 66.7, "open_left_deg": 299.8, "left_deg": 293.3, "trim_deg": 0.0}
+[python3-12] [INFO] [1797251213.947113402] [autopilot]: {"time": 1797251213.946751, "event": "full_scan_closed_loop", "step": 2, "turned_deg": 132.6, "open_left_deg": 239.7, "left_deg": 227.4, "trim_deg": 0.0}
+[python3-12] [INFO] [1797251217.600801362] [autopilot]: {"time": 1797251217.5998557, "event": "full_scan_closed_loop", "step": 3, "turned_deg": 198.9, "open_left_deg": 179.5, "left_deg": 161.1, "trim_deg": 0.0}
+[python3-12] [INFO] [1797251221.205576098] [autopilot]: {"time": 1797251221.2049377, "event": "full_scan_closed_loop", "step": 4, "turned_deg": 263.5, "open_left_deg": 119.4, "left_deg": 96.5, "trim_deg": 0.0}
+[python3-12] [INFO] [1797251224.811157023] [autopilot]: {"time": 1797251224.8105798, "event": "full_scan_closed_loop", "step": 5, "turned_deg": 328.8, "open_left_deg": 59.2, "left_deg": 31.2, "trim_deg": 0.0}
+[python3-12] [INFO] [1797251226.414355570] [autopilot]: {"time": 1797251226.4134753, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251226.553143333] [autopilot]: {"time": 1797251226.5525274, "event": "raised_costmap_stats", "cells_published": 670, "added": 851, "expired": 165, "cleared": 16, "evicted": 0, "max_age_s": 29.853}
+[python3-12] [INFO] [1797251227.336628577] [autopilot]: {"time": 1797251227.3360176, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 33.88, "greedy_cost_s": 38.26, "saved_s": 4.39, "solve_ms": 6.67}
+[python3-12] [INFO] [1797251227.345463754] [autopilot]: {"time": 1797251227.3448935, "event": "navigate", "kind": "explore", "x": 1.2220107341183475, "y": 0.10942283377004625, "path_distance_m": 1.2414213747359293, "action_timeout_sec": 24.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[controller_server-2] [WARN] [1797251227.480400085] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[python3-12] [INFO] [1797251231.161693727] [autopilot]: {"time": 1797251231.1609569, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797251231.355673409] [autopilot]: {"time": 1797251231.355084, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 3, "tour_cost_s": 28.82, "greedy_cost_s": 28.82, "saved_s": 0.0, "solve_ms": 6.48}
+[python3-12] [INFO] [1797251231.364960926] [autopilot]: {"time": 1797251231.3643858, "event": "navigate", "kind": "explore", "x": 0.6720107259227088, "y": -1.840577195287218, "path_distance_m": 2.09497477804814, "action_timeout_sec": 25.63874876693411}
+[python3-12] [INFO] [1797251236.874838712] [autopilot]: {"time": 1797251236.8742545, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 359, "close_cells": 362}
+[rviz2-15] [INFO] [1797251237.234983462] [rviz2]: Trying to create a map of size 274 x 258 using 1 swatches
+[rviz2-15] [INFO] [1797251239.235334856] [rviz2]: Trying to create a map of size 329 x 369 using 1 swatches
+[python3-12] [INFO] [1797251241.168478792] [autopilot]: {"time": 1797251241.1675699, "event": "action_result", "kind": "explore", "status": 4}
+[rviz2-15] [INFO] [1797251241.234731946] [rviz2]: Trying to create a map of size 329 x 382 using 1 swatches
+[python3-12] [INFO] [1797251241.325474886] [autopilot]: {"time": 1797251241.3245173, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [0.6782886034955168, -1.6665787018134166], "input_yaw": -1.7427264091121129, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 102, "cutoff_m": 0.85, "near_rays": [], "native_rays": 22, "native_first": 0.12217404763960302, "proposal_first": 0.12217404763960302, "chosen_first": 0.12217404763960302, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251241.326592299] [autopilot]: {"time": 1797251241.3259013, "event": "scan", "angle_rad": 2.9120980079483134, "novel_rays": 22}
+[python3-12] [INFO] [1797251241.328249209] [autopilot]: {"time": 1797251241.3274682, "event": "near_sector_action", "seq": 1, "action": "spin_request", "kind": "scan", "delta_rad": 1.864900456751716, "allowance_s": 14}
+[python3-12] [INFO] [1797251246.339246742] [autopilot]: {"time": 1797251246.338587, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251249.919705037] [autopilot]: {"time": 1797251249.91884, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251250.885877520] [autopilot]: {"time": 1797251250.885274, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 50.61, "greedy_cost_s": 53.73, "saved_s": 3.12, "solve_ms": 20.92}
+[python3-12] [INFO] [1797251250.901665319] [autopilot]: {"time": 1797251250.9007235, "event": "navigate", "kind": "explore", "x": 1.3746883671277974, "y": -3.6483915816923798, "path_distance_m": 2.1899495262939572, "action_timeout_sec": 26.166386257188652}
+[python3-12] [INFO] [1797251256.553337809] [autopilot]: {"time": 1797251256.552678, "event": "raised_costmap_stats", "cells_published": 633, "added": 1379, "expired": 618, "cleared": 128, "evicted": 0, "max_age_s": 36.253}
+[rviz2-15] [INFO] [1797251258.234978421] [rviz2]: Trying to create a map of size 330 x 391 using 1 swatches
+[rviz2-15] [INFO] [1797251260.235333673] [rviz2]: Trying to create a map of size 330 x 398 using 1 swatches
+[rviz2-15] [INFO] [1797251262.235030366] [rviz2]: Trying to create a map of size 331 x 401 using 1 swatches
+[python3-12] [INFO] [1797251263.056370503] [autopilot]: {"time": 1797251263.0558171, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797251263.069451817] [autopilot]: {"time": 1797251263.0686598, "event": "arrival_face", "turn_deg": -56.703954049271495, "target": [0.7496883578145717, -4.014171037826943], "unseen_cells": 2, "seconds": 2.474176742648396}
+[python3-12] [INFO] [1797251265.822008016] [autopilot]: {"time": 1797251265.8214304, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797251265.823170741] [autopilot]: {"time": 1797251265.8224285, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797251265.824170987] [autopilot]: {"time": 1797251265.823408, "event": "arrival_face_result", "status": 4, "seconds": 2.751291036605835, "dwell_s": 0.8}
+[python3-12] [INFO] [1797251266.695145268] [autopilot]: {"time": 1797251266.6945133, "event": "compact_lookback", "mode": "turn_in_place", "turn_deg": 133.6, "x": 1.32, "y": -3.55, "face_x": 3.38, "face_y": -3.81, "face_bin": 4, "dist_m": 2.08, "incidence_deg": 22.6, "unseen_cells": 6, "turn_count": 0}
+[python3-11] [INFO] [1797251266.698784265] [aruco_depth]: Depth observation: ID 723, odom=[-1.694e+00 -8.807e+00 -3.000e-03]
+[python3-12] [INFO] [1797251266.966245178] [autopilot]: {"time": 1797251266.965601, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 536, "close_cells": 518}
+[python3-12] [INFO] [1797251266.998222122] [autopilot]: {"time": 1797251266.9975789, "event": "action_result", "kind": "arrival_face", "status": 5}
+[python3-12] [INFO] [1797251266.999095019] [autopilot]: {"time": 1797251266.998503, "event": "compact_lookback_result", "mode": "turn_in_place", "status": 5, "cancelled": true, "cancel_cause": "marker_priority", "face_bin": 4, "turn_count": 0}
+[python3-12] [INFO] [1797251266.999824989] [autopilot]: {"time": 1797251266.999295, "event": "arrival_face_result", "status": 5, "seconds": 0.30162620544433594, "dwell_s": 0.0}
+[python3-12] [INFO] [1797251267.123562622] [autopilot]: {"time": 1797251267.1225266, "event": "marker_pull", "id": 723, "x": -1.8753116813009765, "y": -4.614171046767639, "marker_dist_before": 6.2, "marker_dist_after": 4.26, "pull": 1}
+[python3-12] [INFO] [1797251267.146986010] [autopilot]: {"time": 1797251267.1462204, "event": "navigate", "kind": "coverage", "x": -1.8753116813009765, "y": -4.614171046767639, "path_distance_m": 3.7349242961464584, "action_timeout_sec": 34.74957942303588}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml]
+[rviz2-15] [INFO] [1797251270.234368909] [rviz2]: Trying to create a map of size 331 x 406 using 1 swatches
+[rviz2-15] [INFO] [1797251272.233722761] [rviz2]: Trying to create a map of size 339 x 406 using 1 swatches
+[rviz2-15] [INFO] [1797251275.233371912] [rviz2]: Trying to create a map of size 339 x 415 using 1 swatches
+[rviz2-15] [INFO] [1797251277.233970298] [rviz2]: Trying to create a map of size 339 x 432 using 1 swatches
+[rviz2-15] [INFO] [1797251279.233357320] [rviz2]: Trying to create a map of size 355 x 432 using 1 swatches
+[controller_server-2] [WARN] [1797251279.448014148] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251279.497921669] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251283.428231955] [autopilot]: {"time": 1797251283.4278178, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1797251283.428988931] [autopilot]: {"time": 1797251283.428464, "event": "marker_priority_dwell", "id": 723, "seconds": 2.0}
+[python3-12] [INFO] [1797251285.603452268] [autopilot]: {"time": 1797251285.603044, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 86.5, "greedy_cost_s": 97.9, "saved_s": 11.41, "solve_ms": 17.48}
+[python3-12] [INFO] [1797251285.617898894] [autopilot]: {"time": 1797251285.6173956, "event": "navigate", "kind": "explore", "x": -2.5857731221375033, "y": 0.5485784812061834, "path_distance_m": 6.456244680256925, "action_timeout_sec": 49.86802600142737}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1797251286.553478021] [autopilot]: {"time": 1797251286.5530257, "event": "raised_costmap_stats", "cells_published": 810, "added": 2227, "expired": 1224, "cleared": 193, "evicted": 0, "max_age_s": 29.753}
+[python3-12] [INFO] [1797251297.074596345] [autopilot]: {"time": 1797251297.0741951, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 827, "close_cells": 809}
+[python3-12] [INFO] [1797251306.051691792] [autopilot]: {"time": 1797251306.0509355, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 8.59, "prev_timeout_s": 49.9, "new_timeout_s": 61.7}
+[python3-12] [INFO] [1797251316.554621618] [autopilot]: {"time": 1797251316.5535161, "event": "raised_costmap_stats", "cells_published": 603, "added": 2837, "expired": 1983, "cleared": 251, "evicted": 0, "max_age_s": 29.452}
+[python3-12] [INFO] [1797251325.753149902] [autopilot]: {"time": 1797251325.7525182, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 9.71, "prev_timeout_s": 63.0, "new_timeout_s": 67.9}
+[python3-12] [INFO] [1797251326.898835049] [autopilot]: {"time": 1797251326.8982153, "event": "tiered_switch", "tier": 2, "elapsed_s": 120.22276449203491, "reason": "time"}
+[python3-12] [INFO] [1797251327.075356927] [autopilot]: {"time": 1797251327.0746605, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 0, "switch_s": 120.22276449203491, "wide_cells": 1067, "close_cells": 1040}
+[python3-12] [INFO] [1797251330.275710642] [autopilot]: {"time": 1797251330.2749949, "event": "no_progress_cancel", "x": -2.5857731221375033, "y": 0.5485784812061834, "kind": "explore", "dist_m": 1.64, "best_m": 1.26, "sec": 44.7, "moved_m": 3.76, "radius_m": 1.0559034127340825}
+[bt_navigator-6] [ERROR] [1797251330.303638565] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797251330.306373462] [autopilot]: {"time": 1797251330.3057008, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797251330.308558954] [autopilot]: {"time": 1797251330.3078177, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1797251330.503034549] [autopilot]: {"time": 1797251330.5023842, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797251330.510297332] [autopilot]: {"time": 1797251330.5097015, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [-1.5773248821234136, -0.7495771908332987], "input_yaw": 3.069526780387588, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 191, "cutoff_m": 0.85, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251330.511095960] [autopilot]: {"time": 1797251330.510572, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251330.511763417] [autopilot]: {"time": 1797251330.5112617, "event": "near_sector_action", "seq": 2, "action": "skip"}
+[python3-12] [INFO] [1797251331.461605239] [autopilot]: {"time": 1797251331.4609048, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 8, "k": 8, "tour_cost_s": 98.48, "greedy_cost_s": 98.48, "saved_s": 0.0, "solve_ms": 77.43, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797251331.462899512] [autopilot]: {"time": 1797251331.4622755, "event": "global_view", "x": -5.2357731616255805, "y": -3.251421575418229, "path_m": 5.21, "unseen_cells": 26}
+[python3-12] [INFO] [1797251331.492046689] [autopilot]: {"time": 1797251331.4914362, "event": "navigate", "kind": "coverage", "x": -5.2357731616255805, "y": -3.251421575418229, "path_distance_m": 5.212741777472853, "action_timeout_sec": 42.95967654151585}
+[controller_server-2] [WARN] [1797251343.564225685] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251343.716036778] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251346.553683038] [autopilot]: {"time": 1797251346.5529885, "event": "raised_costmap_stats", "cells_published": 380, "added": 3222, "expired": 2415, "cleared": 427, "evicted": 0, "max_age_s": 46.653}
+[controller_server-2] [WARN] [1797251353.414145295] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.464182021] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.564146022] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.614148081] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.664127647] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.714127109] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.764146214] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.814221020] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.864154005] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.914357278] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251353.964140486] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.014131967] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251354.014206015] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251354.014273238] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251354.404022006] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.454072783] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.504067121] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.554156053] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.604071659] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.654087066] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.704101022] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.754121524] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.804062929] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251354.854131827] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251354.854201110] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251354.854257147] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251354.883211094] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251354.883365207] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251354.885135375] [autopilot]: {"time": 1797251354.8845139, "event": "blocked_zone_skipped", "x": -5.2357731616255805, "y": -3.251421575418229, "reason": "controller_mid_transit", "kind": "coverage", "elapsed_sec": 23.4, "moved_m": 2.01, "dist_to_goal_m": 2.45, "error_code": 104, "radius_m": null, "open_spot_plan_fail": false}
+[python3-12] [INFO] [1797251354.885654100] [autopilot]: {"time": 1797251354.8853254, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251355.079107693] [autopilot]: {"time": 1797251355.0784914, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [-3.083247483157546, -2.0852166564076295], "input_yaw": -2.7496714722940587, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 215, "cutoff_m": 0.85, "near_rays": [], "native_rays": 1, "native_first": -0.8377570409572774, "proposal_first": -0.8377570409572774, "chosen_first": -0.8377570409572774, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251355.079932234] [autopilot]: {"time": 1797251355.0794096, "event": "scan", "angle_rad": 1.9119144313367809, "novel_rays": 1}
+[python3-12] [INFO] [1797251355.081169567] [autopilot]: {"time": 1797251355.0806277, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": 1.9119144313367809, "allowance_s": 14}
+[python3-12] [INFO] [1797251357.274806441] [autopilot]: {"time": 1797251357.2744, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 19, "switch_s": 120.22276449203491, "wide_cells": 1289, "close_cells": 1267}
+[python3-12] [INFO] [1797251360.082624736] [autopilot]: {"time": 1797251360.0820358, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251361.483970326] [autopilot]: {"time": 1797251361.4835045, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 8, "k": 8, "tour_cost_s": 102.33, "greedy_cost_s": 102.33, "saved_s": 0.0, "solve_ms": 71.67, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+[python3-12] [INFO] [1797251361.484843936] [autopilot]: {"time": 1797251361.4844723, "event": "global_view", "x": -7.335773192918019, "y": -5.251421605220552, "path_m": 5.86, "unseen_cells": 32}
+[python3-12] [INFO] [1797251361.506943015] [autopilot]: {"time": 1797251361.5065103, "event": "navigate", "kind": "coverage", "x": -7.335773192918019, "y": -5.251421605220552, "path_distance_m": 5.856244671316231, "action_timeout_sec": 46.534692618423506}
+[controller_server-2] [WARN] [1797251373.328509404] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.378583412] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.528514875] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.578524498] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.628481888] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.678525054] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.728542049] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251373.778507436] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.028661909] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.078522739] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.128517404] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.178563199] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.228584849] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.278582930] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.328523707] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.378521249] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.428493145] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251374.428551755] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251374.428632432] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251374.818693034] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.870972194] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.918724896] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251374.968729739] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.018826373] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.068713607] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.118737758] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.168771619] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.218754445] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251375.268714763] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251375.268786020] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251375.268842521] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251375.297755836] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251375.297909426] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251375.299125604] [autopilot]: {"time": 1797251375.2986975, "event": "blocked_zone_skipped", "x": -7.335773192918019, "y": -5.251421605220552, "reason": "controller_mid_transit", "kind": "coverage", "elapsed_sec": 13.8, "moved_m": 2.33, "dist_to_goal_m": 2.96, "error_code": 104, "radius_m": null, "open_spot_plan_fail": false}
+[python3-12] [INFO] [1797251375.299632872] [autopilot]: {"time": 1797251375.2993224, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251375.480677454] [autopilot]: {"time": 1797251375.480185, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [-4.896401268477632, -3.5728322796954153], "input_yaw": -2.13426179656033, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 236, "cutoff_m": 0.85, "near_rays": [[1.308997, 0.6]], "native_rays": 4, "native_first": 1.9722210547535926, "proposal_first": 1.7976881295541594, "chosen_first": 1.7976881295541594, "native_slots": 1, "gain_rays": 1, "reason": "gain"}
+[python3-12] [INFO] [1797251375.481327035] [autopilot]: {"time": 1797251375.4809816, "event": "scan", "angle_rad": 2.3512353810650968, "novel_rays": 4}
+[python3-12] [INFO] [1797251375.482722485] [autopilot]: {"time": 1797251375.482219, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": -2.3512353810650968, "allowance_s": 16}
+[behavior_server-5] [WARN] [1797251375.982787663] [behavior_server]: Collision Ahead - Exiting Spin
+[behavior_server-5] [WARN] [1797251375.982914190] [behavior_server]: spin failed
+[behavior_server-5] [WARN] [1797251375.982930139] [behavior_server]: [spin] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1797251376.069928816] [autopilot]: {"time": 1797251376.069228, "event": "action_result", "kind": "scan", "status": 6}
+[python3-12] [INFO] [1797251376.077516227] [autopilot]: {"time": 1797251376.0770922, "event": "scan_abort_costmap", "n": 1, "x": -4.897, "y": -3.573, "yaw": -2.239, "map_clearance_m": 0.36, "virtual_clearance_m": null, "costmap_min_m": 0.059, "costmap_bearing_deg": -53, "costmap_cells_within_0_35": 65, "file": "scan_abort_01.npz"}
+[python3-12] [INFO] [1797251376.114834065] [autopilot]: {"time": 1797251376.1143906, "event": "scan_reposition", "n": 1, "position_only": true, "x": -4.48577315044971, "y": -3.051421572437997, "from_x": -4.896662745248062, "from_y": -3.5725481521515436, "clearance_m": 0.77, "here_clearance_m": 0.36}
+[python3-12] [INFO] [1797251376.138971821] [autopilot]: {"time": 1797251376.1384263, "event": "navigate", "kind": "coverage", "x": -4.48577315044971, "y": -3.051421572437997, "path_distance_m": 0.6656854348687239, "action_timeout_sec": 24.0}
+[controller_server-2] [WARN] [1797251376.160177188] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251376.552505554] [autopilot]: {"time": 1797251376.5521014, "event": "raised_costmap_stats", "cells_published": 575, "added": 3769, "expired": 2602, "cleared": 592, "evicted": 0, "max_age_s": 29.652}
+[controller_server-2] [WARN] [1797251380.210342382] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.260299820] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.310284249] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.360337602] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.410408964] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.460291795] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.510354966] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.560290570] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251380.610324964] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251380.610439327] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251380.610527806] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251381.003394975] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.053427101] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.103504349] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.153452063] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.203501531] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.253402615] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.303414443] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.353413884] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.403408722] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251381.453408515] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251381.453508200] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251381.453614176] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251381.479796610] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251381.480017971] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251381.561785419] [autopilot]: {"time": 1797251381.560963, "event": "instant_abort", "n": 1, "x": -4.48577315044971, "y": -3.051421572437997}
+[python3-12] [INFO] [1797251381.570502331] [autopilot]: {"time": 1797251381.5694757, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251381.683298698] [autopilot]: {"time": 1797251381.682524, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [-4.897865896650941, -3.580933992695265], "input_yaw": 2.291687899544033, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 242, "cutoff_m": 0.85, "near_rays": [], "native_rays": 4, "native_first": 1.9722210547535926, "proposal_first": 1.9722210547535926, "chosen_first": 1.9722210547535926, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251381.684435193] [autopilot]: {"time": 1797251381.6837342, "event": "scan", "angle_rad": 0.3194668447904405, "novel_rays": 4}
+[python3-12] [INFO] [1797251381.685960530] [autopilot]: {"time": 1797251381.6853597, "event": "near_sector_action", "seq": 5, "action": "spin_request", "kind": "scan", "delta_rad": -0.3194668447904405, "allowance_s": 8}
+[behavior_server-5] [WARN] [1797251381.935858703] [behavior_server]: Collision Ahead - Exiting Spin
+[behavior_server-5] [WARN] [1797251381.935920276] [behavior_server]: spin failed
+[behavior_server-5] [WARN] [1797251381.935938922] [behavior_server]: [spin] [ActionServer] Aborting handle.
+[python3-12] [INFO] [1797251381.938676921] [autopilot]: {"time": 1797251381.9380474, "event": "action_result", "kind": "scan", "status": 6}
+[python3-12] [INFO] [1797251381.945710365] [autopilot]: {"time": 1797251381.9451025, "event": "scan_abort_costmap", "n": 2, "x": -4.898, "y": -3.581, "yaw": 2.282, "map_clearance_m": 0.37, "virtual_clearance_m": null, "costmap_min_m": 0.058, "costmap_bearing_deg": 40, "costmap_cells_within_0_35": 69, "file": "scan_abort_02.npz"}
+[python3-12] [INFO] [1797251381.947074298] [autopilot]: {"time": 1797251381.946513, "event": "scan_abort_blacklisted", "x": -4.898007440511672, "y": -3.5811071664132594, "count": 2}
+[python3-12] [INFO] [1797251382.576300569] [autopilot]: {"time": 1797251382.5755827, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 22}
+[python3-12] [INFO] [1797251382.688885628] [autopilot]: {"time": 1797251382.688141, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 139.22, "greedy_cost_s": 139.22, "saved_s": 0.0, "solve_ms": 111.19}
+[python3-12] [INFO] [1797251382.731110905] [autopilot]: {"time": 1797251382.7303774, "event": "navigate", "kind": "explore", "x": -5.135773160135464, "y": -8.451421652904267, "path_distance_m": 5.065685500433833, "action_timeout_sec": 42.14269722463241}
+[controller_server-2] [WARN] [1797251382.853471083] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251382.903448179] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251382.953272701] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.003461424] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.053267842] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.103437517] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.153280783] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.203454464] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.253450628] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251383.253566005] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251383.253664344] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251383.645097721] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.695286232] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.745188843] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.795205648] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.845186030] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.895201593] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.945174625] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251383.995188414] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251384.045175201] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251384.095187463] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251384.095276120] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251384.095349041] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251384.122462355] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251384.122701830] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251384.141956170] [autopilot]: {"time": 1797251384.1412997, "event": "instant_abort", "n": 2, "x": -5.135773160135464, "y": -8.451421652904267}
+[python3-12] [INFO] [1797251384.143076339] [autopilot]: {"time": 1797251384.1423097, "event": "action_result", "kind": "explore", "status": 6}
+[python3-12] [INFO] [1797251384.276626579] [autopilot]: {"time": 1797251384.2759316, "event": "recovery_start", "why": "start_blocked", "n": 1, "x": -4.899375538859622, "y": -3.582335001495798, "reverse_waypoints": 7, "trail_m": 19.26, "radial": 0.388, "escalated": false, "spot_fails": 0}
+[python3-12] [INFO] [1797251387.344200119] [autopilot]: {"time": 1797251387.3431327, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 43, "switch_s": 120.22276449203491, "wide_cells": 1561, "close_cells": 1526}
+[python3-12] [INFO] [1797251393.749598550] [autopilot]: {"time": 1797251393.748958, "event": "recovery_reversed", "moved_m": 0.31, "reached": 1, "of": 7, "sec": 9.5, "radial": 0.51, "backup_limit": false}
+[python3-12] [INFO] [1797251393.854709282] [autopilot]: {"time": 1797251393.8540535, "event": "navigate", "kind": "recovery", "x": -3.3491268952359863, "y": -2.658098289462133, "path_distance_m": 1.6399495180983183, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797251405.724337587] [autopilot]: {"time": 1797251405.7235858, "event": "action_result", "kind": "recovery", "status": 4}
+[python3-12] [INFO] [1797251405.941621510] [autopilot]: {"time": 1797251405.9407146, "event": "recovery_end", "outcome": "retraced", "moved_m": 1.63, "sec": 21.7, "radial": 0.684}
+[python3-12] [INFO] [1797251406.536144519] [autopilot]: {"time": 1797251406.5355017, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251406.553314054] [autopilot]: {"time": 1797251406.5526822, "event": "raised_costmap_stats", "cells_published": 423, "added": 4102, "expired": 2964, "cleared": 715, "evicted": 0, "max_age_s": 41.252}
+[python3-12] [INFO] [1797251408.435369861] [autopilot]: {"time": 1797251408.4347374, "event": "executor_stall", "gap_s": 1.12}
+[python3-12] [INFO] [1797251408.437201118] [autopilot]: {"time": 1797251408.4365406, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 9, "k": 9, "tour_cost_s": 128.52, "greedy_cost_s": 128.52, "saved_s": 0.0, "solve_ms": 144.7, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797251408.438552422] [autopilot]: {"time": 1797251408.4379773, "event": "global_view", "x": -6.335773178016858, "y": -7.851421643963571, "path_m": 6.38, "unseen_cells": 34}
+[python3-12] [INFO] [1797251408.479384565] [autopilot]: {"time": 1797251408.4787114, "event": "navigate", "kind": "coverage", "x": -6.335773178016858, "y": -7.851421643963571, "path_distance_m": 6.380508747840297, "action_timeout_sec": 49.44727082133498}
+[controller_server-2] [WARN] [1797251413.451507799] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251413.501448635] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251413.551528090] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251417.554653592] [autopilot]: {"time": 1797251417.553993, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 71, "switch_s": 120.22276449203491, "wide_cells": 1656, "close_cells": 1619}
+[python3-12] [INFO] [1797251436.553527517] [autopilot]: {"time": 1797251436.5529766, "event": "raised_costmap_stats", "cells_published": 435, "added": 4594, "expired": 3270, "cleared": 889, "evicted": 0, "max_age_s": 29.852}
+[controller_server-2] [WARN] [1797251437.751770566] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251437.801431028] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251437.851370019] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251437.901434950] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251437.951385681] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.001379475] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.051366418] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.251396030] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.301401126] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.351377319] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.401374215] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.451368295] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.501471177] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.551373432] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.601371150] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251438.651394070] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251438.651458658] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251438.651523999] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251439.041493467] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.091578001] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.141508951] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.191521623] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.241495217] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.291533394] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.341470812] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.391519876] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.441524397] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251439.491510687] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251439.491587558] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251439.491648557] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251439.520647524] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251439.520794429] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251439.522093191] [autopilot]: {"time": 1797251439.521689, "event": "blocked_zone_skipped", "x": -6.335773178016858, "y": -7.851421643963571, "reason": "controller_mid_transit", "kind": "coverage", "elapsed_sec": 31.0, "moved_m": 4.43, "dist_to_goal_m": 6.19, "error_code": 104, "radius_m": null, "open_spot_plan_fail": false}
+[python3-12] [INFO] [1797251439.522799957] [autopilot]: {"time": 1797251439.5223298, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251439.681293269] [autopilot]: {"time": 1797251439.6808956, "event": "near_sector_decision", "seq": 6, "context": "sector", "xy": [-7.8498605607927905, -1.845363929573044], "input_yaw": -2.7120140351425577, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 300, "cutoff_m": 0.85, "near_rays": [], "native_rays": 5, "native_first": 2.146753979953025, "proposal_first": 2.146753979953025, "chosen_first": 2.146753979953025, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251439.681963053] [autopilot]: {"time": 1797251439.6815674, "event": "scan", "angle_rad": 1.4244172920840033, "novel_rays": 5}
+[python3-12] [INFO] [1797251439.682965259] [autopilot]: {"time": 1797251439.6825473, "event": "near_sector_action", "seq": 6, "action": "spin_request", "kind": "scan", "delta_rad": -1.4244172920840033, "allowance_s": 12}
+[python3-12] [INFO] [1797251443.534422254] [autopilot]: {"time": 1797251443.5339916, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251444.987389215] [autopilot]: {"time": 1797251444.9869325, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 9, "k": 9, "tour_cost_s": 123.04, "greedy_cost_s": 123.04, "saved_s": 0.0, "solve_ms": 33.65, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+[python3-12] [INFO] [1797251444.988298215] [autopilot]: {"time": 1797251444.9879131, "event": "global_view", "x": -10.035773233151154, "y": 0.3485784782259511, "path_m": 3.35, "unseen_cells": 31}
+[python3-12] [INFO] [1797251445.013243305] [autopilot]: {"time": 1797251445.0126863, "event": "navigate", "kind": "coverage", "x": -10.035773233151154, "y": 0.3485784782259511, "path_distance_m": 3.3455844621246644, "action_timeout_sec": 32.58658034513702}
+[controller_server-2] [WARN] [1797251445.035341739] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.085433180] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.135326623] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.185402618] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.235412569] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.285325934] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.335343285] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.385337969] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.435339400] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.485345471] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251445.485420924] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251445.485484503] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251445.875846702] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.925832107] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251445.975836607] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.025831358] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.075946948] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.125843260] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.175849200] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.225935936] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.275890243] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251446.325854608] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251446.325919424] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251446.325990291] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251446.354688314] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251446.354866270] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251446.356128496] [autopilot]: {"time": 1797251446.355759, "event": "instant_abort", "n": 1, "x": -10.035773233151154, "y": 0.3485784782259511}
+[python3-12] [INFO] [1797251446.356726902] [autopilot]: {"time": 1797251446.3563561, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251446.493989570] [autopilot]: {"time": 1797251446.4935718, "event": "scan_skipped", "novel_rays": 3}
+[python3-12] [INFO] [1797251447.694896156] [autopilot]: {"time": 1797251447.6944766, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 16}
+[python3-12] [INFO] [1797251447.717245410] [autopilot]: {"time": 1797251447.7165701, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 120.93, "greedy_cost_s": 123.86, "saved_s": 2.93, "solve_ms": 21.21}
+[python3-12] [INFO] [1797251447.742209740] [autopilot]: {"time": 1797251447.741787, "event": "navigate", "kind": "explore", "x": -7.935773201858716, "y": -0.5014215344400359, "path_distance_m": 1.515685447534711, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797251447.744618624] [autopilot]: {"time": 1797251447.7442012, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 1859, "close_cells": 1817}
+[controller_server-2] [WARN] [1797251447.763759270] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251447.813791281] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251447.863762253] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251447.913883653] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251447.963764966] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.014433278] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.063860691] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.113872024] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.163767107] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.213829557] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251448.213908443] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251448.213964558] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251448.603883980] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.654090206] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.704012173] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.754068591] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.803976596] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.854249284] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.904111390] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251448.953923033] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251449.003982755] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251449.054051615] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251449.054143831] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251449.054200384] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251449.083200384] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251449.083375581] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251449.084801142] [autopilot]: {"time": 1797251449.0843878, "event": "instant_abort", "n": 2, "x": -7.935773201858716, "y": -0.5014215344400359}
+[python3-12] [INFO] [1797251449.085308432] [autopilot]: {"time": 1797251449.0849898, "event": "action_result", "kind": "explore", "status": 6}
+[python3-12] [INFO] [1797251449.300560655] [autopilot]: {"time": 1797251449.3001544, "event": "recovery_start", "why": "start_blocked", "n": 2, "x": -7.843305733204263, "y": -1.8599398559864768, "reverse_waypoints": 7, "trail_m": 25.8, "radial": 0.295, "escalated": false, "spot_fails": 0}
+[python3-12] [INFO] [1797251458.116416522] [autopilot]: {"time": 1797251458.1159868, "event": "recovery_reversed", "moved_m": 0.3, "reached": 2, "of": 7, "sec": 8.8, "radial": 0.474, "backup_limit": false}
+[python3-12] [INFO] [1797251458.238924966] [autopilot]: {"time": 1797251458.23843, "event": "navigate", "kind": "recovery", "x": -6.102375568055472, "y": -2.3250141002125404, "path_distance_m": 1.6571068058793628, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797251466.589943618] [autopilot]: {"time": 1797251466.5892081, "event": "raised_costmap_stats", "cells_published": 719, "added": 5287, "expired": 3567, "cleared": 1001, "evicted": 0, "max_age_s": 46.488}
+[python3-11] [INFO] [1797251469.840222823] [aruco_depth]: Depth observation: ID 817, odom=[-2.611 -8.55   0.173]
+[python3-12] [INFO] [1797251470.043167074] [autopilot]: {"time": 1797251470.04215, "event": "action_result", "kind": "recovery", "status": 4}
+[python3-12] [INFO] [1797251470.120981442] [autopilot]: {"time": 1797251470.1202593, "event": "recovery_end", "outcome": "retraced", "moved_m": 1.63, "sec": 20.8, "radial": 0.673}
+[python3-12] [INFO] [1797251470.713093706] [autopilot]: {"time": 1797251470.7123039, "event": "marker_pull", "id": 817, "x": -4.185773145979361, "y": -7.35142163651299, "marker_dist_before": 6.9, "marker_dist_after": 1.72, "pull": 1}
+[python3-12] [INFO] [1797251470.756262931] [autopilot]: {"time": 1797251470.755542, "event": "navigate", "kind": "coverage", "x": -4.185773145979361, "y": -7.35142163651299, "path_distance_m": 6.366295185255409, "action_timeout_sec": 49.368306584752276}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml]
+[controller_server-2] [WARN] [1797251473.786366846] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251473.836510393] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251473.886367321] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251473.936354434] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251473.986355075] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251478.018615270] [autopilot]: {"time": 1797251478.0179863, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 1957, "close_cells": 1908}
+[controller_server-2] [WARN] [1797251491.286353201] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251491.336399304] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251491.386366439] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251491.436518792] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[python3-12] [INFO] [1797251496.552686272] [autopilot]: {"time": 1797251496.5520256, "event": "raised_costmap_stats", "cells_published": 122, "added": 5436, "expired": 4285, "cleared": 1029, "evicted": 0, "max_age_s": 29.252}
+[controller_server-2] [WARN] [1797251500.636376531] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[bt_navigator-6] [ERROR] [1797251504.415800958] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797251504.668027819] [autopilot]: {"time": 1797251504.667108, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797251504.681716906] [autopilot]: {"time": 1797251504.6810937, "event": "inspection", "id": 817, "attempt": 1, "view_bearing": 0.0, "quality_observations": 5}
+[python3-12] [INFO] [1797251504.730407401] [autopilot]: {"time": 1797251504.7297163, "event": "navigate", "kind": "approach", "x": -4.035773143744187, "y": -8.351421651414151, "path_distance_m": 3.6420310759487893, "action_timeout_sec": 35.0}
+[controller_server-2] [WARN] [1797251504.752376345] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251504.802454207] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251504.852365805] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251504.902445211] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.152399748] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.202502223] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.252387445] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.302431835] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.352470039] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.402542533] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.452371729] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.502401353] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251505.552363469] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251505.552447793] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251505.552525521] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251506.012410670] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.062442388] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.112413048] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.162373552] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.212367780] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.262376729] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.312368006] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.362402245] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.412370463] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.462409468] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251506.462500764] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251506.462575976] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797251506.922359393] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251506.972362845] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.022384570] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.072365073] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.122394626] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.172391971] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.222510954] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.272418770] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.322467813] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251507.372529064] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251507.372629671] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251507.372743664] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251507.401755482] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251507.401956121] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251507.462004315] [autopilot]: {"time": 1797251507.4613457, "event": "action_result", "kind": "approach", "status": 6}
+[python3-12] [INFO] [1797251508.075009564] [autopilot]: {"time": 1797251508.0743916, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 2091, "close_cells": 2044}
+[python3-12] [INFO] [1797251509.533411012] [autopilot]: {"time": 1797251509.532808, "event": "near_sector_decision", "seq": 7, "context": "sector", "xy": [-5.688736565887204, -5.498717175509072], "input_yaw": -1.2789359087930912, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 370, "cutoff_m": 0.85, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251509.534395040] [autopilot]: {"time": 1797251509.533791, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251509.535103023] [autopilot]: {"time": 1797251509.5345933, "event": "near_sector_action", "seq": 7, "action": "skip"}
+[python3-12] [INFO] [1797251510.129420894] [autopilot]: {"time": 1797251510.1286123, "event": "marker_pull", "id": 817, "x": -2.9357731273529097, "y": -9.351421666315312, "marker_dist_before": 4.05, "marker_dist_after": 1.25, "pull": 2}
+[python3-12] [INFO] [1797251510.169092396] [autopilot]: {"time": 1797251510.1684241, "event": "navigate", "kind": "coverage", "x": -2.9357731273529097, "y": -9.351421666315312, "path_distance_m": 6.414213657952322, "action_timeout_sec": 49.634520321957346}
+[controller_server-2] [WARN] [1797251510.191271536] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.241187686] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.291302711] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.341361365] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.391347722] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.441187045] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.491421949] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.541179171] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.591190928] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251510.641274721] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251510.641357180] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251510.641420746] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251511.662983400] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 1.7174 Hz
+[controller_server-2] [WARN] [1797251511.681139607] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.731150942] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.781294106] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.831174231] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.881136158] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.931135804] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251511.981147310] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.031129964] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.081282378] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.131139479] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251512.131230055] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251512.131319952] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251512.662609326] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.8717 Hz
+[controller_server-2] [WARN] [1797251512.681286361] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.731299658] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.781450292] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.831459969] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.881264004] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.931291649] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251512.981427229] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251513.031447818] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251513.081286610] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251513.131388950] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251513.131494163] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251513.131613480] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251513.160312134] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251513.160549606] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251513.237714385] [autopilot]: {"time": 1797251513.2369275, "event": "marker_pull_result", "outcome": "refunded", "status": 6, "instant": true, "robot_offline": false}
+[python3-12] [INFO] [1797251513.238548874] [autopilot]: {"time": 1797251513.2380054, "event": "instant_abort", "n": 1, "x": -2.9357731273529097, "y": -9.351421666315312}
+[python3-12] [INFO] [1797251513.239535464] [autopilot]: {"time": 1797251513.2387996, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251513.426064775] [autopilot]: {"time": 1797251513.425392, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251514.541962415] [autopilot]: {"time": 1797251514.5412784, "event": "marker_pull", "id": 817, "x": -2.9357731273529097, "y": -9.351421666315312, "marker_dist_before": 4.05, "marker_dist_after": 1.25, "pull": 2}
+[python3-12] [INFO] [1797251514.587042533] [autopilot]: {"time": 1797251514.5863175, "event": "navigate", "kind": "coverage", "x": -2.9357731273529097, "y": -9.351421666315312, "path_distance_m": 6.414213657952322, "action_timeout_sec": 49.634520321957346}
+[controller_server-2] [WARN] [1797251514.608977443] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.658951222] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.708961853] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.758958800] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.809050921] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.858956158] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.908949788] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251514.958942061] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.009011824] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.058951713] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251515.059030976] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251515.059104096] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251515.661034138] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 6.1601 Hz
+[controller_server-2] [WARN] [1797251515.679040555] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.729172246] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.779076347] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.830756473] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.879076166] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.929044485] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251515.979012620] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.029103331] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.079029984] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.129108505] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251516.129174248] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251516.129243942] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251516.659623071] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9624 Hz
+[controller_server-2] [WARN] [1797251516.678935072] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.729055111] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.778946625] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.828975444] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.879061278] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.928994190] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251516.978936838] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251517.029016354] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251517.078938841] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251517.128954938] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251517.129024936] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251517.129079570] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251517.158114362] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251517.158229336] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251517.159536318] [autopilot]: {"time": 1797251517.159147, "event": "marker_pull_result", "outcome": "refunded", "status": 6, "instant": true, "robot_offline": false}
+[python3-12] [INFO] [1797251517.160053682] [autopilot]: {"time": 1797251517.1597352, "event": "instant_abort", "n": 2, "x": -2.9357731273529097, "y": -9.351421666315312}
+[python3-12] [INFO] [1797251517.160468125] [autopilot]: {"time": 1797251517.1601741, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797251517.359056589] [autopilot]: {"time": 1797251517.3586593, "event": "recovery_start", "why": "start_blocked", "n": 3, "x": -5.688748670182208, "y": -5.498734895715428, "reverse_waypoints": 7, "trail_m": 31.65, "radial": 0.256, "escalated": false, "spot_fails": 0}
+[python3-12] [INFO] [1797251522.759321725] [autopilot]: {"time": 1797251522.7588506, "event": "recovery_reversed", "moved_m": 0.3, "reached": 1, "of": 7, "sec": 5.4, "radial": 0.454, "backup_limit": false}
+[python3-12] [INFO] [1797251522.847994080] [autopilot]: {"time": 1797251522.8475578, "event": "navigate", "kind": "recovery", "x": -5.172477603910377, "y": -4.339155057499095, "path_distance_m": 1.077817475365934, "action_timeout_sec": 24.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1797251526.552201654] [autopilot]: {"time": 1797251526.5517962, "event": "raised_costmap_stats", "cells_published": 108, "added": 5569, "expired": 4352, "cleared": 1109, "evicted": 0, "max_age_s": 41.602}
+[python3-12] [INFO] [1797251531.369553730] [autopilot]: {"time": 1797251531.369143, "event": "action_result", "kind": "recovery", "status": 4}
+[python3-12] [INFO] [1797251531.557547518] [autopilot]: {"time": 1797251531.55668, "event": "recovery_end", "outcome": "retraced", "moved_m": 1.06, "sec": 14.2, "radial": 0.816}
+[python3-12] [INFO] [1797251532.189142494] [autopilot]: {"time": 1797251532.188689, "event": "p3_retrace", "id": 817, "state": "hit", "standoff_m": 1.3}
+[python3-12] [INFO] [1797251532.200769002] [autopilot]: {"time": 1797251532.200333, "event": "p3_retrace", "id": 817, "state": "rejected_or_blocked"}
+[python3-12] [INFO] [1797251532.224125194] [autopilot]: {"time": 1797251532.223655, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251533.104008060] [autopilot]: {"time": 1797251533.1035817, "event": "p3_retrace", "id": 817, "state": "hit", "standoff_m": 1.3}
+[python3-12] [INFO] [1797251533.116710931] [autopilot]: {"time": 1797251533.1162612, "event": "p3_retrace", "id": 817, "state": "rejected_or_blocked"}
+[python3-12] [INFO] [1797251533.386005487] [autopilot]: {"time": 1797251533.3853648, "event": "marker_pull", "id": 817, "x": -4.035773143744187, "y": -7.951421645453687, "marker_dist_before": 4.56, "marker_dist_after": 1.42, "pull": 2}
+[python3-12] [INFO] [1797251533.411466067] [autopilot]: {"time": 1797251533.4110339, "event": "navigate", "kind": "coverage", "x": -4.035773143744187, "y": -7.951421645453687, "path_distance_m": 4.038477691263029, "action_timeout_sec": 36.4359871736835}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml]
+[python3-12] [INFO] [1797251538.406324856] [autopilot]: {"time": 1797251538.4059045, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 2150, "close_cells": 2095}
+[python3-12] [INFO] [1797251539.636855064] [autopilot]: {"time": 1797251539.6364546, "event": "track_reseeded", "id": 817, "moved_m": 1.42, "x": -3.1099571380256896, "y": -6.81645748144959, "views": 5}
+[bt_navigator-6] [ERROR] [1797251540.478072157] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797251540.479079734] [autopilot]: {"time": 1797251540.4786227, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797251540.480678148] [autopilot]: {"time": 1797251540.4800599, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797251540.829659136] [autopilot]: {"time": 1797251540.8289843, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797251540.834827187] [autopilot]: {"time": 1797251540.8342113, "event": "inspection", "id": 723, "attempt": 1, "view_bearing": 0.0, "quality_observations": 4}
+[python3-12] [INFO] [1797251540.872837581] [autopilot]: {"time": 1797251540.8723185, "event": "navigate", "kind": "approach", "x": -1.8857731117066905, "y": -10.301421680471416, "path_distance_m": 8.952691326863597, "action_timeout_sec": 63.737174038131094}
+[rviz2-15] [INFO] [1797251549.336102196] [rviz2]: Trying to create a map of size 355 x 437 using 1 swatches
+[rviz2-15] [INFO] [1797251552.234085869] [rviz2]: Trying to create a map of size 355 x 439 using 1 swatches
+[python3-12] [INFO] [1797251556.698274316] [autopilot]: {"time": 1797251556.697663, "event": "raised_costmap_stats", "cells_published": 419, "added": 5996, "expired": 4422, "cleared": 1155, "evicted": 0, "max_age_s": 62.147}
+[python3-12] [INFO] [1797251568.511791935] [autopilot]: {"time": 1797251568.511158, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 2371, "close_cells": 2311}
+[rviz2-15] [INFO] [1797251571.234115297] [rviz2]: Trying to create a map of size 357 x 439 using 1 swatches
+[rviz2-15] [INFO] [1797251574.233323838] [rviz2]: Trying to create a map of size 357 x 468 using 1 swatches
+[python3-12] [INFO] [1797251580.955290575] [autopilot]: {"time": 1797251580.9546041, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1797251583.645211991] [autopilot]: {"time": 1797251583.6445613, "event": "inspection", "id": 817, "attempt": 2, "view_bearing": 0.3839724354387525, "quality_observations": 29}
+[python3-12] [INFO] [1797251583.696735710] [autopilot]: {"time": 1797251583.6960828, "event": "navigate", "kind": "approach", "x": -3.5857731370386645, "y": -7.764970614260683, "path_distance_m": 3.379899037686753, "action_timeout_sec": 35.0}
+[python3-12] [INFO] [1797251586.757256777] [autopilot]: {"time": 1797251586.756526, "event": "raised_costmap_stats", "cells_published": 269, "added": 6264, "expired": 4805, "cleared": 1190, "evicted": 0, "max_age_s": 29.756}
+[controller_server-2] [WARN] [1797251595.518402135] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.568434575] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.618390190] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.668372061] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.718443238] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.768433886] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.818382306] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.868376308] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251595.918382909] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251595.918474710] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251595.918558743] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251596.659184542] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 3.3218 Hz
+[controller_server-2] [WARN] [1797251596.678462650] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.728551381] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.778547525] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.828723959] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.878492339] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.928548181] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251596.978904365] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.028633134] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.078501470] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.128478355] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251597.128556682] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251597.128628665] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[planner_server-3] [WARN] [1797251597.659442367] [planner_server]: Planner loop missed its desired rate of 20.0000 Hz. Current loop rate is 10.9564 Hz
+[controller_server-2] [WARN] [1797251597.678343915] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.728480710] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.778428853] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.829154373] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.878399466] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.928411266] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251597.978422125] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251598.028581711] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251598.078407366] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797251598.128462464] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797251598.128565479] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797251598.128664921] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797251598.157789907] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797251598.157959054] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797251598.160275545] [autopilot]: {"time": 1797251598.1597083, "event": "action_result", "kind": "approach", "status": 6}
+[python3-12] [INFO] [1797251598.549531594] [autopilot]: {"time": 1797251598.548659, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 95, "switch_s": 120.22276449203491, "wide_cells": 2680, "close_cells": 2615}
+[python3-12] [INFO] [1797251600.416851833] [autopilot]: {"time": 1797251600.4163868, "event": "near_sector_decision", "seq": 8, "context": "sector", "xy": [-3.4170341403246525, -7.939090417386377], "input_yaw": 2.2985989477296815, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 461, "cutoff_m": 0.85, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251600.417426091] [autopilot]: {"time": 1797251600.4171011, "event": "scan_skipped", "novel_rays": 0}
+[python3-12] [INFO] [1797251600.417852001] [autopilot]: {"time": 1797251600.417549, "event": "near_sector_action", "seq": 8, "action": "skip"}
+[python3-12] [INFO] [1797251600.786329860] [autopilot]: {"time": 1797251600.7859104, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 0, "prefix_len": 0, "tail_len": 0, "seen_bins": 408, "replans": 1, "inserts": 0, "tour_est_s": 0.0, "cost_s": 0.0, "budget_s": 195.9, "remaining_time_s": 205.9, "nflb_best_effort": false, "u_compact": 142, "u_long": 10, "u_shadow": 27, "u_wall": 28, "u_total": 207, "lat_order_calls": 0, "lat_order_units": 0, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0}
+[python3-12] [INFO] [1797251601.138542130] [autopilot]: {"time": 1797251601.1381269, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 137.67, "greedy_cost_s": 137.67, "saved_s": 0.0, "solve_ms": 44.38, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797251601.139517254] [autopilot]: {"time": 1797251601.139105, "event": "global_view", "x": -4.585773151939826, "y": -10.014970647788296, "path_m": 2.82, "unseen_cells": 24}
+[python3-12] [INFO] [1797251601.171893661] [autopilot]: {"time": 1797251601.1714463, "event": "navigate", "kind": "coverage", "x": -4.585773151939826, "y": -10.014970647788296, "path_distance_m": 2.822792248198667, "action_timeout_sec": 29.682179156659263}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[bt_navigator-6] [ERROR] [1797251608.685180355] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797251608.687304075] [autopilot]: {"time": 1797251608.6869247, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797251608.906184422] [autopilot]: {"time": 1797251608.905757, "event": "inspection", "id": 817, "attempt": 3, "view_bearing": -0.3839724354387525, "quality_observations": 29}
+[python3-12] [INFO] [1797251608.942094088] [autopilot]: {"time": 1797251608.9414978, "event": "navigate", "kind": "approach", "x": -3.1857731310782, "y": -8.064970618731031, "path_distance_m": 0.4914213635600584, "action_timeout_sec": 35.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml]
+[python3-12] [INFO] [1797251616.552382582] [autopilot]: {"time": 1797251616.5519276, "event": "raised_costmap_stats", "cells_published": 260, "added": 6572, "expired": 5035, "cleared": 1277, "evicted": 0, "max_age_s": 49.552}
+[python3-12] [INFO] [1797251618.095124620] [autopilot]: {"time": 1797251618.0947344, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1797251620.107632974] [autopilot]: {"time": 1797251620.107206, "event": "near_sector_decision", "seq": 9, "context": "sector", "xy": [-3.273933045667136, -8.125362402585733], "input_yaw": 1.5680009053340853, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 480, "cutoff_m": 0.85, "near_rays": [], "native_rays": 1, "native_first": -2.932152143350474, "proposal_first": -2.932152143350474, "chosen_first": -2.932152143350474, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797251620.108223528] [autopilot]: {"time": 1797251620.1078825, "event": "scan", "angle_rad": 1.7830322584950267, "novel_rays": 1}
+[python3-12] [INFO] [1797251620.109029121] [autopilot]: {"time": 1797251620.1086757, "event": "near_sector_action", "seq": 9, "action": "spin_request", "kind": "scan", "delta_rad": 1.7830322584950267, "allowance_s": 14}
+[python3-12] [INFO] [1797251624.810576843] [autopilot]: {"time": 1797251624.8101752, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797251625.886527742] [autopilot]: {"time": 1797251625.8859282, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 0, "prefix_len": 0, "tail_len": 0, "seen_bins": 422, "replans": 2, "inserts": 0, "tour_est_s": 0.0, "cost_s": 0.0, "budget_s": 170.8, "remaining_time_s": 180.8, "nflb_best_effort": false, "u_compact": 143, "u_long": 9, "u_shadow": 28, "u_wall": 29, "u_total": 209, "lat_order_calls": 0, "lat_order_units": 0, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0}
+[python3-12] [INFO] [1797251626.526792902] [autopilot]: {"time": 1797251626.526093, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 129.8, "greedy_cost_s": 129.8, "saved_s": 0.0, "solve_ms": 78.88, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797251626.528108118] [autopilot]: {"time": 1797251626.5274844, "event": "global_view", "x": -5.635773167586045, "y": -10.614970656728993, "path_m": 3.68, "unseen_cells": 22}
+[python3-12] [INFO] [1797251626.585432431] [autopilot]: {"time": 1797251626.5847616, "event": "navigate", "kind": "coverage", "x": -5.635773167586045, "y": -10.614970656728993, "path_distance_m": 3.678427179559026, "action_timeout_sec": 34.4357065531057}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1797251628.604758145] [autopilot]: {"time": 1797251628.6038053, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 186, "switch_s": 120.22276449203491, "wide_cells": 2733, "close_cells": 2673}
+[async_slam_toolbox_node-1] [INFO] [1797251634.479466201] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797251634.270 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1797251634.750347961] [autopilot]: {"time": 1797251634.7492042, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797251635.462153060] [autopilot]: {"time": 1797251635.4609253, "event": "inspection", "id": 817, "attempt": 4, "view_bearing": 0.6632251157578453, "quality_observations": 29}
+[python3-12] [INFO] [1797251635.532003227] [autopilot]: {"time": 1797251635.5311325, "event": "navigate", "kind": "approach", "x": -3.7357731392738387, "y": -7.2149706060650445, "path_distance_m": 2.255634952221984, "action_timeout_sec": 35.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261214_212530/navigate_transit.xml]
+[python3-12] [INFO] [1797251635.572236976] [autopilot]: {"time": 1797251635.5684521, "event": "demo_metrics", "depth_frames_skipped_blur": 3, "depth_frames_skipped_stale": 27, "local_views": 0, "blocked_zones": 2, "skipped_candidates": 0, "scan_angular": 0.4, "blur_angular": 0.65, "camera_seen_range": 4.259402854225852, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.41, "virtual_goal_clearance": 0.44, "view_rules": "v13", "seen_min_distance_m": 0.85, "novel_min_distance_m": 0.85, "virtual_trims": 0, "seen_face_bins": 8, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 2683, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 2, "scan_repositions": 1, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 0, "start_blocked_recoveries": 3, "no_progress_cancels": 1, "idle_escapes": 0, "raised_cells": 26964, "raised_skipped_views": 82, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 1, "nflb_enabled": true, "nflb_dispatched": 0, "nflb_replans": 2, "nflb_seen_bins": 424, "bump_walls": []}
+[python3-12] [INFO] [1797251635.574893807] [autopilot]: {"time": 1797251635.5733624, "event": "finished", "reason": "aborted"}
+[python3-12] [INFO] [1797251635.702465727] [autopilot]: {"time": 1797251635.7010672, "event": "timeout_candidate_promoted", "reason": "aborted", "id": 817, "x": -3.1102896737013097, "y": -6.748145641479958, "z": 0.06490839715459187, "closest_m": 2.398002899741107, "observations": 34, "quality_observations": 29}
+[python3-12] [INFO] [1797251635.704966241] [autopilot]: {"time": 1797251635.7038002, "event": "timeout_candidate_promoted", "reason": "aborted", "id": 723, "x": -1.599367305083281, "y": -8.846331376803992, "z": -0.30566329568886585, "closest_m": 6.195066881819499, "observations": 4, "quality_observations": 4}
+[python3-12] [INFO] [1797251635.707192320] [autopilot]: {"time": 1797251635.7060359, "event": "nflb_last_call_audit", "written": 0, "dropped": 0, "dropped_decided_t": []}
+[python3-12] [INFO] [1797251635.766326759] [autopilot]: {"time": 1797251635.765158, "event": "action_result", "kind": "approach", "status": 5}
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [python3-17]: sending signal 'SIGINT' to process[python3-17]
+[INFO] [ros2-16]: sending signal 'SIGINT' to process[ros2-16]
+[INFO] [rviz2-15]: sending signal 'SIGINT' to process[rviz2-15]
+[INFO] [python3-14]: sending signal 'SIGINT' to process[python3-14]
+[INFO] [python3-13]: sending signal 'SIGINT' to process[python3-13]
+[INFO] [python3-12]: sending signal 'SIGINT' to process[python3-12]
+[INFO] [python3-11]: sending signal 'SIGINT' to process[python3-11]
+[INFO] [python3-10]: sending signal 'SIGINT' to process[python3-10]
+[INFO] [python3-9]: sending signal 'SIGINT' to process[python3-9]
+[INFO] [lifecycle_manager-8]: sending signal 'SIGINT' to process[lifecycle_manager-8]
+[INFO] [velocity_smoother-7]: sending signal 'SIGINT' to process[velocity_smoother-7]
+[INFO] [bt_navigator-6]: sending signal 'SIGINT' to process[bt_navigator-6]
+[INFO] [behavior_server-5]: sending signal 'SIGINT' to process[behavior_server-5]
+[INFO] [smoother_server-4]: sending signal 'SIGINT' to process[smoother_server-4]
+[INFO] [planner_server-3]: sending signal 'SIGINT' to process[planner_server-3]
+[INFO] [controller_server-2]: sending signal 'SIGINT' to process[controller_server-2]
+[INFO] [async_slam_toolbox_node-1]: sending signal 'SIGINT' to process[async_slam_toolbox_node-1]
+[ros2-16] [INFO] [1797251645.378017948] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-16] [INFO] [1797251645.378200956] [rosbag2_recorder]: Pausing recording.
+[ros2-16] [INFO] [1797251645.378288121] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[rviz2-15] [INFO] [1797251645.381676036] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797251645.408094195] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797251645.408224912] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-8] [INFO] [1797251645.408265517] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[ros2-16] [INFO] [1797251645.419942983] [rosbag2_recorder]: Recording stopped
+[ros2-16] [WARN] [1797251645.419997157] [rosbag2_recorder]: Number of messages lost on the transport layer: 2
+[async_slam_toolbox_node-1] [INFO] [1797251645.437928784] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] Unregistering sensor: Custom Described Lidar
+[INFO] [python3-9]: process has finished cleanly [pid 106834]
+[ros2-16] [INFO] [1797251645.666690059] [rosbag2_recorder]: Event publisher thread: Exited
+[lifecycle_manager-8] [INFO] [1797251645.721845283] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[INFO] [python3-13]: process has finished cleanly [pid 106863]
+[INFO] [python3-14]: process has finished cleanly [pid 106865]
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 106798]
+[INFO] [rviz2-15]: process has finished cleanly [pid 106869]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 106795]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 106799]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 106796]
+[INFO] [python3-11]: process has finished cleanly [pid 106839]
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 106792]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 106797]
+[INFO] [ros2-16]: process has finished cleanly [pid 106873]
+[INFO] [controller_server-2]: process has finished cleanly [pid 106793]
+[INFO] [planner_server-3]: process has finished cleanly [pid 106794]
+[INFO] [python3-12]: process has finished cleanly [pid 106844]
+[INFO] [python3-10]: process has finished cleanly [pid 106838]
+[INFO] [python3-17]: process has finished cleanly [pid 106891]

@@ -1,0 +1,979 @@
+{"time": 1797250336.5483158, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+{"time": 1797250359.3553355, "event": "raised_costmap_stats", "cells_published": 253, "added": 253, "expired": 0, "cleared": 0, "evicted": 0, "max_age_s": 17.553}
+{"time": 1797250389.3523934, "event": "raised_costmap_stats", "cells_published": 440, "added": 461, "expired": 21, "cleared": 0, "evicted": 0, "max_age_s": 35.303}
+{"time": 1797250419.324199, "event": "raised_costmap_stats", "cells_published": 478, "added": 629, "expired": 151, "cleared": 0, "evicted": 0, "max_age_s": 65.275}
+{"time": 1797250449.32418, "event": "raised_costmap_stats", "cells_published": 435, "added": 757, "expired": 322, "cleared": 0, "evicted": 0, "max_age_s": 95.275}
+{"time": 1797250456.2442832, "event": "origin_check", "ok": true, "map_to_odom": [4.334057511336035e-13, 6.892430423927927e-13, -1.1790892714602969e-05], "start_pose_in_map": [4.146279123606488e-08, -4.809961166171818e-08, 9.992015860894741e-07]}
+{"time": 1797250456.2468112, "event": "started"}
+{"time": 1797250456.2475874, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1797250456.4437897, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 121, "close_cells": 120}
+{"time": 1797250459.9014637, "event": "full_scan_closed_loop", "step": 1, "turned_deg": 66.1, "open_left_deg": 299.8, "left_deg": 293.9, "trim_deg": 0.0}
+{"time": 1797250463.5542464, "event": "full_scan_closed_loop", "step": 2, "turned_deg": 131.8, "open_left_deg": 239.7, "left_deg": 228.2, "trim_deg": 0.0}
+{"time": 1797250467.2077694, "event": "full_scan_closed_loop", "step": 3, "turned_deg": 198.1, "open_left_deg": 179.5, "left_deg": 161.9, "trim_deg": 0.0}
+{"time": 1797250470.8102999, "event": "full_scan_closed_loop", "step": 4, "turned_deg": 263.5, "open_left_deg": 119.4, "left_deg": 96.5, "trim_deg": 0.0}
+{"time": 1797250474.3624523, "event": "full_scan_closed_loop", "step": 5, "turned_deg": 328.6, "open_left_deg": 59.2, "left_deg": 31.4, "trim_deg": 0.0}
+{"time": 1797250475.964602, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250476.8788612, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 4, "n_views": 0, "k": 3, "tour_cost_s": 23.1, "greedy_cost_s": 23.1, "saved_s": 0.0, "solve_ms": 4.08}
+{"time": 1797250476.8845916, "event": "navigate", "kind": "explore", "x": 0.05524367027047461, "y": -1.3060243208672313, "path_distance_m": 1.3621320546533133, "action_timeout_sec": 24.0}
+{"time": 1797250479.325297, "event": "raised_costmap_stats", "cells_published": 617, "added": 1161, "expired": 535, "cleared": 9, "evicted": 0, "max_age_s": 29.425}
+{"time": 1797250483.7407618, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250484.001627, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 60.06, "greedy_cost_s": 60.06, "saved_s": 0.0, "solve_ms": 18.34}
+{"time": 1797250484.0159771, "event": "navigate", "kind": "explore", "x": 0.5577608942021666, "y": -1.6905462386224652, "path_distance_m": 0.7742640802493623, "action_timeout_sec": 24.0}
+{"time": 1797250486.4448001, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 322, "close_cells": 329}
+{"time": 1797250487.6214724, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250487.645682, "event": "arrival_face", "turn_deg": 43.13883072682465, "target": [2.2327609191616116, -1.441697990065732], "unseen_cells": 4, "seconds": 1.8822865791089716}
+{"time": 1797250489.7989492, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797250489.799903, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797250489.800535, "event": "arrival_face_result", "status": 4, "seconds": 2.1516144275665283, "dwell_s": 0.8}
+{"time": 1797250490.8274968, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 76.08, "greedy_cost_s": 83.13, "saved_s": 7.05, "solve_ms": 26.38}
+{"time": 1797250490.8457704, "event": "navigate", "kind": "explore", "x": 2.0577609165539084, "y": -4.492378672196997, "path_distance_m": 3.6748737889128025, "action_timeout_sec": 34.415965493960016}
+{"time": 1797250503.849679, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250503.8731413, "event": "arrival_face", "turn_deg": 70.74204853891119, "target": [3.0327609310825405, -4.813218724486251], "unseen_cells": 2, "seconds": 3.0867041665241106}
+{"time": 1797250507.526794, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797250507.5278509, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797250507.5284953, "event": "arrival_face_result", "status": 4, "seconds": 3.6522269248962402, "dwell_s": 0.8}
+{"time": 1797250508.7262895, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 94.25, "greedy_cost_s": 96.67, "saved_s": 2.42, "solve_ms": 43.8}
+{"time": 1797250508.7532606, "event": "navigate", "kind": "explore", "x": 2.757760926984721, "y": -9.42288335281975, "path_distance_m": 5.452081609259476, "action_timeout_sec": 44.28934227366376}
+{"time": 1797250509.3723595, "event": "raised_costmap_stats", "cells_published": 692, "added": 1744, "expired": 1031, "cleared": 21, "evicted": 0, "max_age_s": 29.971}
+{"time": 1797250516.6438851, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 428, "close_cells": 439}
+{"time": 1797250524.2441576, "event": "frontier_cleared_preempt", "x": 2.76, "y": -9.42, "dist_m": 1.31, "unknown_cells": 5, "radius_m": 1.3}
+{"time": 1797250524.2673457, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797250524.2687802, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1797250524.4438462, "event": "follow_path_handoff_complete"}
+{"time": 1797250524.6453176, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 83.79, "greedy_cost_s": 93.35, "saved_s": 9.56, "solve_ms": 41.02}
+{"time": 1797250524.665697, "event": "navigate", "kind": "explore", "x": -0.39223911995393657, "y": -10.42009379144002, "path_distance_m": 4.169848543119084, "action_timeout_sec": 37.16582523955047}
+{"time": 1797250539.3339179, "event": "raised_costmap_stats", "cells_published": 277, "added": 1918, "expired": 1605, "cleared": 36, "evicted": 0, "max_age_s": 29.734}
+{"time": 1797250539.577338, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250539.5935638, "event": "arrival_face", "turn_deg": -60.64537144507756, "target": [-1.3422391341100397, -9.027625409589433], "unseen_cells": 1, "seconds": 2.646153519528887}
+{"time": 1797250542.396225, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797250542.3969114, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797250542.3973281, "event": "arrival_face_result", "status": 4, "seconds": 2.8013086318969727, "dwell_s": 0.8}
+{"time": 1797250543.4305677, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 90.31, "greedy_cost_s": 96.94, "saved_s": 6.63, "solve_ms": 24.17}
+{"time": 1797250543.4560134, "event": "navigate", "kind": "explore", "x": -4.442239180303639, "y": -9.62762541853013, "path_distance_m": 4.693502954193082, "action_timeout_sec": 40.07501641218379}
+{"time": 1797250546.8437965, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 836, "close_cells": 815}
+{"time": 1797250553.2441034, "event": "frontier_cleared_preempt", "x": -4.44, "y": -9.63, "dist_m": 2.73, "unknown_cells": 2, "radius_m": 1.3}
+{"time": 1797250553.2681584, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797250553.2696984, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1797250553.443934, "event": "follow_path_handoff_complete"}
+{"time": 1797250553.8220131, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8599706, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.021351486723549418, "x": -5.892239201910323, "y": -8.027625394688272, "reason": "raised", "tier": 1}
+{"time": 1797250553.8609023, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8616524, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.862313, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8629713, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8636043, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.864205, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8648028, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8654175, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.866247, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.867722, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8683975, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8690968, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8697772, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.870504, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.871338, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8722188, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8731096, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8740916, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8750913, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8761296, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8771443, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8779304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8786535, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.879316, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.879957, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.880749, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.881424, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8820734, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8827217, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8833907, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8842287, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8849292, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8855824, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8863924, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8871002, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8877952, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8884525, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8891177, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8899736, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8906858, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8913581, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8920255, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8927257, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8934588, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8941581, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8948038, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8954422, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8960695, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8966715, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.897324, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8979437, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8985496, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8991594, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.8997846, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.900391, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9009988, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9015908, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9022372, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.902887, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9036736, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9044409, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9051614, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.905888, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9069076, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9075952, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9082935, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9090872, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.909744, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9103687, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9109893, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9115992, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9122157, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.912848, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9134479, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9140995, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.914756, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9153965, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9160228, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9166934, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9175394, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.918221, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9188683, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.919538, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.920176, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9207923, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9214513, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.922477, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9232104, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9238486, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9244318, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9250286, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9256737, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9267287, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.92774, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.928428, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.929113, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9297535, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9305031, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9312387, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9318998, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.932562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.933257, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9341607, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9350522, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9358454, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9365036, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9373167, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9379783, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9386065, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9392383, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9399111, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.94066, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9413865, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9420779, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9427352, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9433672, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9440322, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9447381, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9455822, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9464855, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.947231, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9479017, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9485679, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.949219, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9499834, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9507954, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9516156, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9523332, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9529843, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9536476, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9546661, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9556775, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9564974, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9571621, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.957841, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9584777, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9591691, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9598715, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9605277, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9611685, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.961838, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9624712, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.963083, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.963713, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9643528, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9649613, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.965578, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.966396, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9670808, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9677336, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.968389, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.969038, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9696984, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.970344, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9709558, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9715722, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9723265, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9730072, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9736886, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.974363, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9750826, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9758754, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.976657, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9773583, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9780161, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.978682, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.979333, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9799955, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9807975, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.981422, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.982139, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9827745, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9833698, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9840744, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9847424, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.985372, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9861846, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9869003, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9877336, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9885156, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9891324, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9899254, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9905915, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9912496, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9919562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9926486, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9933982, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.99417, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9949007, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9955964, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9962425, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9968994, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9976168, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9982433, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9988875, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250553.9995387, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0001872, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0008554, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0014818, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0021431, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0027442, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0033712, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.003976, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0045886, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.00521, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0060415, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0070987, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0082715, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0090458, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0098202, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0108893, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.011908, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0127845, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0134058, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0140164, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0146027, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0153365, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.015991, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.016825, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0179918, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.018636, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0193315, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.020031, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0207045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0213637, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0220318, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.022676, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.023698, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.024567, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0252566, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0259852, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0271196, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.027895, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.028569, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0292535, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0299351, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0306304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0312383, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.031903, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0325077, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0331674, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.033942, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0348768, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0360012, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.036826, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0374947, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0382073, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0388656, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0394945, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.040134, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0409896, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0416634, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0422902, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0429518, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0435746, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0443282, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0454514, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0466356, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0477304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.048402, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0490236, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0496712, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0503042, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0511174, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.051804, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.052522, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0531693, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0538058, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0544004, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.05502, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0556588, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.056265, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0568464, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0575597, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0582314, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0592406, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0603921, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.061413, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0620565, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.062707, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.063376, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0640562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0647047, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0653014, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0661306, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0672677, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0680027, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.068756, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0694592, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0705276, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0713987, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.072158, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0728838, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0739193, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0751646, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.07636, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.077487, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0783873, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0791862, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0800197, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0809793, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.081828, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.082588, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0834029, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0842881, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0850613, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0858593, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.086955, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0879066, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0886064, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0893326, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0902665, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0910442, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0917666, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0924582, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.093227, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0940957, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.094849, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.0956552, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250554.1214814, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 115.67, "greedy_cost_s": 115.67, "saved_s": 0.0, "solve_ms": 24.82}
+{"time": 1797250554.1485915, "event": "navigate", "kind": "explore", "x": -5.692239198930091, "y": -7.577625387982749, "path_distance_m": 5.314823307011117, "action_timeout_sec": 43.526796150061756}
+{"time": 1797250569.4087946, "event": "raised_costmap_stats", "cells_published": 547, "added": 2483, "expired": 1874, "cleared": 62, "evicted": 0, "max_age_s": 29.408}
+{"time": 1797250571.7015853, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250571.7192492, "event": "arrival_face", "turn_deg": -22.32437784908251, "target": [-5.517525160060302, -7.127625381277227], "unseen_cells": 1, "seconds": 0.9740847423144489}
+{"time": 1797250573.0222785, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797250573.023269, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797250573.0239313, "event": "arrival_face_result", "status": 4, "seconds": 1.3017082214355469, "dwell_s": 0.8}
+{"time": 1797250574.6762338, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7520738, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": 0.21204379225282027, "x": -8.067525198058263, "y": -4.227625338063859, "reason": "raised", "tier": 1}
+{"time": 1797250574.7539678, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7554355, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.756607, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7585657, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7596667, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.760687, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7620027, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.76303, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7640302, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7655241, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.767045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7686331, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7699153, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7709594, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7719774, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7730424, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7740977, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7750819, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.776587, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.778339, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7802944, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7820435, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7839596, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7858157, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.787391, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.789171, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7907984, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7926376, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7946084, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.7964668, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.798321, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.799256, "event": "executor_stall", "gap_s": 1.04}
+{"time": 1797250574.8006084, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8021898, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8038116, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.805784, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8075104, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8094032, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8108766, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.812063, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8130536, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8141856, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8151948, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8161795, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.81796, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8194928, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8205466, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8222387, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8236675, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8246787, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.825621, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8271706, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8283515, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8299832, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8312356, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8323834, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8337972, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8354454, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8368971, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8380883, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.839147, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8404276, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8416588, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8430002, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.844187, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8453004, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.846809, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8482106, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8492448, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8502812, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8514688, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8526824, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.853783, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8549535, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8559918, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8570507, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8584144, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8596601, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8608794, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.862164, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.863338, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8644917, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8654904, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8670647, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8683534, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8700862, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8715365, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8729508, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.874161, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8753018, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8765273, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.877838, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8791034, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8803785, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.88166, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8828743, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8841066, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8856692, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8873029, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.88848, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8896968, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8909698, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8921566, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8933449, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8945663, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8958251, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.897015, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8981943, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.8995738, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9008694, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9020772, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9032552, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9044843, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9057357, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9074686, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9094148, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9105802, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.911572, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9127774, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9140184, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9152582, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9164124, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9183033, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.91973, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9210935, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.922648, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9237797, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9248521, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9259934, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9279604, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9291978, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9304636, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.931602, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9327533, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9341805, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9356747, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9370797, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9382904, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9393377, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9404087, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.941606, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9427836, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9438348, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9448917, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.94643, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9482799, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9494596, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.950785, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.952015, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9533079, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9545398, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9556077, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9568374, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.958201, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9592795, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9609964, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9628053, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9640634, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9651158, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9664006, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9675543, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9688098, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9698963, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9709775, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9722304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9735754, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.975549, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9769793, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9781039, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9792857, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9803429, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.981521, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.98282, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9840238, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9851959, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9866498, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9884646, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.989751, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9909837, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9920845, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9932075, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9945073, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9957085, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9968078, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9979951, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250574.9991243, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.000249, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0013347, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0025163, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.004356, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0062666, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0081394, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0093856, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0105152, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0117276, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0127902, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0139463, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0150485, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.016147, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0179226, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0191288, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.020423, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.02156, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0233371, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.024609, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0259156, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.027528, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0287147, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0298126, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0310144, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0321593, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0333624, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0347798, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0363665, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0379045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0390284, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0401027, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0413997, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0426147, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0438073, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.045067, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0465567, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0482097, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0493896, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.050608, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0520344, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0533144, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0550935, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0567796, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0582645, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0594494, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0606976, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0618095, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0629451, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0640192, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.065382, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0668862, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.068853, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0708156, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.072844, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0750866, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0770721, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0786176, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0799072, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0812716, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.082427, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.083586, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0848181, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0861359, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0878794, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.089045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.090367, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0915222, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0926375, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.093852, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0950563, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0962074, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.097302, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0984514, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.0996392, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1007414, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1018775, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1034214, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1052184, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1070805, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.108635, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1097126, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1107216, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1118467, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1129527, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1140325, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1150985, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1162138, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1174803, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1186018, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.119731, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.121347, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1229413, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1244783, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1264465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1282494, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.129401, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1304195, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1316152, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1328406, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.134157, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1356716, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1370416, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1382408, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1393847, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1405694, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.141733, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1429234, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1440485, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.145303, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1468506, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1486242, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1498094, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.151, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1522086, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1539116, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1554585, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1570137, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.158914, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.160929, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1628184, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1647851, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1665244, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1684465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.170445, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.172028, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1739113, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1757283, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1770868, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1783054, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1794975, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.180822, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1820548, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1831772, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1845264, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1857162, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1873944, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1885207, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1898632, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.191034, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1921277, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1932914, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.194428, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1954675, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1964774, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.197516, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1986732, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.1997797, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2008545, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2019577, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2035303, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.205029, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2063882, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2081304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2092996, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2104008, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2114453, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.212493, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2135875, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.214624, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2156513, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.216677, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2178006, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2195778, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2207787, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.221952, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2230663, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2241135, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2252123, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2268405, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.228285, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2295244, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2307575, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2319431, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.23315, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2348146, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2365396, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797250575.2930288, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 2, "k": 2, "tour_cost_s": 12.73, "greedy_cost_s": 12.73, "saved_s": 0.0, "solve_ms": 32.79, "hub_cover": true, "ml_tsp": true}
+{"time": 1797250575.2944598, "event": "global_view", "x": -6.967525181666986, "y": -6.9276253782969945, "path_m": 1.58, "unseen_cells": 27}
+{"time": 1797250575.3400486, "event": "navigate", "kind": "coverage", "x": -6.967525181666986, "y": -6.9276253782969945, "path_distance_m": 1.581370873462738, "action_timeout_sec": 24.0}
+{"time": 1797250575.34152, "event": "tick_profile", "total_s": 1.498, "stages_ms": {"tsp_planning": 32.8, "global_view_planning": 1112.9}, "unmeasured_ms": 351.9, "action": "coverage"}
+{"time": 1797250576.2489996, "event": "tiered_switch", "tier": 2, "elapsed_s": 120.00363111495972, "reason": "time"}
+{"time": 1797250576.8477483, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 0, "switch_s": 120.00363111495972, "wide_cells": 1090, "close_cells": 1067}
+{"time": 1797250582.2432456, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250582.2808008, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [-6.7858912710615815, -7.034529947239736], "input_yaw": 2.704920755393791, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 246, "cutoff_m": 0.85, "near_rays": [], "native_rays": 18, "native_first": -1.972221054753592, "proposal_first": -1.972221054753592, "chosen_first": -1.972221054753592, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250582.281834, "event": "scan", "angle_rad": 3.438639211626249, "novel_rays": 18}
+{"time": 1797250582.2829459, "event": "near_sector_action", "seq": 1, "action": "spin_request", "kind": "scan", "delta_rad": 1.6060434970322035, "allowance_s": 13}
+{"time": 1797250586.4847915, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250590.7737865, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250592.7470167, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250594.2386355, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 167.88, "greedy_cost_s": 167.88, "saved_s": 0.0, "solve_ms": 45.57, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+{"time": 1797250594.2396867, "event": "global_view", "x": -5.367525157825128, "y": -10.92762543790164, "path_m": 4.57, "unseen_cells": 36}
+{"time": 1797250594.270652, "event": "navigate", "kind": "coverage", "x": -5.367525157825128, "y": -10.92762543790164, "path_distance_m": 4.57132041167762, "action_timeout_sec": 39.39622450932011}
+{"time": 1797250599.3642018, "event": "raised_costmap_stats", "cells_published": 705, "added": 3100, "expired": 2233, "cleared": 162, "evicted": 0, "max_age_s": 31.364}
+{"time": 1797250607.0440817, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 61, "switch_s": 120.00363111495972, "wide_cells": 1313, "close_cells": 1280}
+{"time": 1797250612.1187708, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250612.2681348, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [-5.451988465941304, -10.815226290838348], "input_yaw": -1.1980435986961837, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 276, "cutoff_m": 0.85, "near_rays": [], "native_rays": 37, "native_first": -2.4783685378319484, "proposal_first": -2.4783685378319484, "chosen_first": -2.4783685378319484, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250612.2688243, "event": "scan", "angle_rad": 3.636519429328109, "novel_rays": 37}
+{"time": 1797250612.2697067, "event": "near_sector_action", "seq": 2, "action": "spin_request", "kind": "scan", "delta_rad": -1.2803249391357647, "allowance_s": 12}
+{"time": 1797250615.721025, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250619.4037344, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250623.4961379, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250624.4606898, "event": "compact_lookback", "mode": "turn_in_place", "turn_deg": 43.5, "x": -5.44, "y": -10.88, "face_x": -6.37, "face_y": -9.29, "face_bin": 7, "dist_m": 1.84, "incidence_deg": 15.3, "unseen_cells": 3, "turn_count": 0}
+{"time": 1797250626.5629625, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797250626.5640256, "event": "compact_lookback_result", "mode": "turn_in_place", "status": 4, "cancelled": false, "cancel_cause": null, "face_bin": 7, "turn_count": 1}
+{"time": 1797250626.5647745, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797250626.5654933, "event": "arrival_face_result", "status": 4, "seconds": 2.1010780334472656, "dwell_s": 0.8}
+{"time": 1797250627.7044165, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 29}
+{"time": 1797250627.7482831, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 49.57, "greedy_cost_s": 49.57, "saved_s": 0.0, "solve_ms": 42.61}
+{"time": 1797250627.7932048, "event": "navigate", "kind": "explore", "x": -4.867525150374547, "y": -4.47762534178915, "path_distance_m": 7.047056379857029, "action_timeout_sec": 53.15031322142794}
+{"time": 1797250629.4971962, "event": "raised_costmap_stats", "cells_published": 708, "added": 3711, "expired": 2736, "cleared": 267, "evicted": 0, "max_age_s": 29.895}
+{"time": 1797250637.2438936, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 61, "switch_s": 120.00363111495972, "wide_cells": 1467, "close_cells": 1421}
+{"time": 1797250652.5026016, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250653.557405, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797250653.7124739, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 179.19, "greedy_cost_s": 179.19, "saved_s": 0.0, "solve_ms": 71.1, "hub_cover": true, "ml_tsp": true}
+{"time": 1797250653.7137673, "event": "global_view", "x": -5.667525162295476, "y": -2.7276253157121175, "path_m": 2.12, "unseen_cells": 41}
+{"time": 1797250653.7664158, "event": "navigate", "kind": "coverage", "x": -5.667525162295476, "y": -2.7276253157121175, "path_distance_m": 2.119238847121631, "action_timeout_sec": 25.773549150675727}
+{"time": 1797250653.7676468, "event": "tick_profile", "total_s": 1.124, "stages_ms": {"tsp_planning": 71.1, "global_view_planning": 637.4}, "unmeasured_ms": 415.4, "action": "coverage"}
+{"time": 1797250659.4956923, "event": "raised_costmap_stats", "cells_published": 203, "added": 3926, "expired": 3429, "cleared": 294, "evicted": 0, "max_age_s": 29.695}
+{"time": 1797250660.144439, "event": "bump", "x": -5.136323677920194, "y": -3.7996912348245373, "lidar_front": 1.746, "wall_half_m": 0.15, "bearing_deg": -60.0, "pose_source": "latest", "exclusion_m": 0.3}
+{"time": 1797250660.1459835, "event": "recovery_start", "why": "bump", "n": 1, "x": -5.311505367688179, "y": -3.9327753269243577, "reverse_waypoints": 7, "trail_m": 32.81, "radial": 0.44, "escalated": false, "spot_fails": 0}
+{"time": 1797250660.150061, "event": "bump", "x": -5.22633562012113, "y": -3.7299302774423326, "lidar_front": 0.136, "wall_half_m": 0.15, "bearing_deg": -30.0, "pose_source": "latest", "exclusion_m": 0.4}
+{"time": 1797250660.1700478, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797250660.1719215, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1797250660.243827, "event": "follow_path_handoff_complete"}
+{"time": 1797250660.2583888, "event": "bumper_contact_debounce", "sec": 0.114}
+{"time": 1797250661.1233258, "event": "recovery_reversed", "moved_m": 0.1, "reached": 0, "of": 7, "sec": 1.0, "radial": 0.359, "backup_limit": true}
+{"time": 1797250661.2493012, "event": "bumper_escape_waypoint", "xy": [-5.522222639686742, -2.977625319437408], "clearance_m": 0.73}
+{"time": 1797250661.298596, "event": "navigate", "kind": "recovery", "x": -5.522222639686742, "y": -2.977625319437408, "path_distance_m": 0.9328427263750586, "action_timeout_sec": 24.0}
+{"time": 1797250661.7237554, "event": "action_result", "kind": "recovery", "status": 6}
+{"time": 1797250661.7592454, "event": "bumper_escape_waypoint_rejected", "xy": [-5.522222639686742, -2.977625319437408], "nav_status": 6}
+{"time": 1797250663.2595227, "event": "recovery_open_sector", "moved_m": 0.0, "sec": 1.5, "radial": 0.267, "front": 3.675, "clear_m": 3.0}
+{"time": 1797250663.2649772, "event": "recovery_open_sector_retry", "why": "bump", "escape_yaw": 3.04, "clear_m": 3.0}
+{"time": 1797250667.2538822, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 128, "switch_s": 120.00363111495972, "wide_cells": 1788, "close_cells": 1724}
+{"time": 1797250670.4587357, "event": "recovery_open_sector", "moved_m": 0.35, "sec": 7.2, "radial": 1.207, "front": 3.883, "clear_m": 3.0}
+{"time": 1797250670.4594944, "event": "recovery_end", "outcome": "open_sector_escaped", "moved_m": 0.4, "sec": 10.3, "radial": 1.207}
+{"time": 1797250671.046189, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [-5.691899478308579, -3.7628096833776783], "input_yaw": 3.0032065645846244, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 334, "cutoff_m": 0.85, "near_rays": [], "native_rays": 6, "native_first": 2.0420362248333657, "proposal_first": 2.0420362248333657, "chosen_first": 2.0420362248333657, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250671.0468194, "event": "scan", "angle_rad": 1.903650135828197, "novel_rays": 6}
+{"time": 1797250671.0475686, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": -0.9611703397512588, "allowance_s": 10}
+{"time": 1797250673.6985574, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250677.0212812, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250678.302123, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 173.17, "greedy_cost_s": 173.17, "saved_s": 0.0, "solve_ms": 42.12, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+{"time": 1797250678.303165, "event": "global_view", "x": -4.572222625530639, "y": -2.6276253142220014, "path_m": 1.68, "unseen_cells": 24}
+{"time": 1797250678.3335333, "event": "navigate", "kind": "coverage", "x": -4.572222625530639, "y": -2.6276253142220014, "path_distance_m": 1.6763456217085555, "action_timeout_sec": 24.0}
+{"time": 1797250685.0638018, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250685.2795665, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [-4.649574665340702, -2.687309039841712], "input_yaw": 0.7591607623513513, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 349, "cutoff_m": 0.85, "near_rays": [], "native_rays": 20, "native_first": 2.7576192181510404, "proposal_first": 2.7576192181510404, "chosen_first": 2.7576192181510404, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250685.2805274, "event": "scan", "angle_rad": 3.481988319994869, "novel_rays": 20}
+{"time": 1797250685.2817135, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": 1.998458455799689, "allowance_s": 14}
+{"time": 1797250689.3244207, "event": "raised_costmap_stats", "cells_published": 300, "added": 4256, "expired": 3597, "cleared": 359, "evicted": 0, "max_age_s": 46.924}
+{"time": 1797250690.4613879, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250694.9965138, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250695.964952, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 14}
+{"time": 1797250695.999339, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 56.88, "greedy_cost_s": 56.88, "saved_s": 0.0, "solve_ms": 33.51}
+{"time": 1797250696.0355558, "event": "navigate", "kind": "explore", "x": -7.772222673214355, "y": 0.022374725266075757, "path_distance_m": 4.423401937490598, "action_timeout_sec": 38.5744552082811}
+{"time": 1797250697.3432496, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 172, "switch_s": 120.00363111495972, "wide_cells": 1963, "close_cells": 1868}
+{"time": 1797250715.6123466, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797250715.6481955, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [-7.637257663387523, -0.04250380973667653], "input_yaw": 2.9173520879221684, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 379, "cutoff_m": 0.85, "near_rays": [], "native_rays": 15, "native_first": -0.1221740476396036, "proposal_first": -0.1221740476396036, "chosen_first": -0.1221740476396036, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250715.6491377, "event": "scan", "angle_rad": 3.2140590607612047, "novel_rays": 15}
+{"time": 1797250715.6503077, "event": "near_sector_action", "seq": 5, "action": "spin_request", "kind": "scan", "delta_rad": -3.039526135561772, "allowance_s": 19}
+{"time": 1797250719.3249247, "event": "raised_costmap_stats", "cells_published": 330, "added": 4620, "expired": 3804, "cleared": 486, "evicted": 0, "max_age_s": 29.674}
+{"time": 1797250723.5806227, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250725.0245004, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250726.7595134, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797250726.8631108, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 134.84, "greedy_cost_s": 134.84, "saved_s": 0.0, "solve_ms": 75.52, "hub_cover": true, "ml_tsp": true}
+{"time": 1797250726.8644147, "event": "global_view", "x": -9.092776066926383, "y": -3.227625323162698, "path_m": 3.78, "unseen_cells": 25}
+{"time": 1797250726.9166899, "event": "navigate", "kind": "coverage", "x": -9.092776066926383, "y": -3.227625323162698, "path_distance_m": 3.7798990436472173, "action_timeout_sec": 34.999439131373435}
+{"time": 1797250727.4475307, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 243, "switch_s": 120.00363111495972, "wide_cells": 2076, "close_cells": 1986}
+{"time": 1797250745.9238575, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250746.047563, "event": "near_sector_decision", "seq": 6, "context": "sector", "xy": [-9.06624300489309, -3.098639352357538], "input_yaw": -1.8016154574640488, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 409, "cutoff_m": 0.85, "near_rays": [], "native_rays": 16, "native_first": -0.5759576531581283, "proposal_first": -0.5759576531581283, "chosen_first": -0.5759576531581283, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250746.0481875, "event": "scan", "angle_rad": 3.1455199814996826, "novel_rays": 16}
+{"time": 1797250746.0488882, "event": "near_sector_action", "seq": 6, "action": "spin_request", "kind": "scan", "delta_rad": 1.2256578043059205, "allowance_s": 11}
+{"time": 1797250749.3245597, "event": "raised_costmap_stats", "cells_published": 488, "added": 5108, "expired": 4113, "cleared": 507, "evicted": 0, "max_age_s": 29.224}
+{"time": 1797250749.5585911, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250755.3048623, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250756.581352, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 130.92, "greedy_cost_s": 130.92, "saved_s": 0.0, "solve_ms": 46.64, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+{"time": 1797250756.5824075, "event": "global_view", "x": -9.592776074376964, "y": 0.27237472899136606, "path_m": 3.61, "unseen_cells": 31}
+{"time": 1797250756.6145127, "event": "navigate", "kind": "coverage", "x": -9.592776074376964, "y": 0.27237472899136606, "path_distance_m": 3.6071068349366273, "action_timeout_sec": 34.0394824163146}
+{"time": 1797250757.4996984, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2197, "close_cells": 2107}
+{"time": 1797250768.1178732, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250768.342574, "event": "near_sector_decision", "seq": 7, "context": "sector", "xy": [-9.520504975586466, 0.07839036433031667], "input_yaw": 2.0630495601571335, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 431, "cutoff_m": 0.85, "near_rays": [], "native_rays": 20, "native_first": -3.0019673134302467, "proposal_first": -3.0019673134302467, "chosen_first": -3.0019673134302467, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250768.3435862, "event": "scan", "angle_rad": 3.99324394426319, "novel_rays": 20}
+{"time": 1797250768.3448405, "event": "near_sector_action", "seq": 7, "action": "spin_request", "kind": "scan", "delta_rad": 1.218168433592206, "allowance_s": 11}
+{"time": 1797250771.6965857, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250774.9850326, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250779.3183043, "event": "marker_priority_cancel", "id": 1, "interrupted": "scan"}
+{"time": 1797250779.329492, "event": "raised_costmap_stats", "cells_published": 840, "added": 5968, "expired": 4522, "cleared": 606, "evicted": 0, "max_age_s": 28.827}
+{"time": 1797250779.3448098, "event": "action_result", "kind": "scan", "status": 5}
+{"time": 1797250779.8472595, "event": "marker_pull", "id": 1, "x": -7.492776043084525, "y": 0.3723747304814822, "marker_dist_before": 2.31, "marker_dist_after": 1.25, "pull": 1}
+{"time": 1797250779.9035833, "event": "navigate", "kind": "coverage", "x": -7.492776043084525, "y": 0.3723747304814822, "path_distance_m": 2.1535534226837196, "action_timeout_sec": 25.964185681576218}
+{"time": 1797250780.1378293, "event": "marker_pull_result", "outcome": "refunded", "status": 5, "instant": false, "robot_offline": false}
+{"time": 1797250780.1393743, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1797250780.7273426, "event": "inspection", "id": 1, "attempt": 1, "view_bearing": 0.0, "quality_observations": 25}
+{"time": 1797250780.7977211, "event": "navigate", "kind": "approach", "x": -8.592776059475803, "y": -0.12762527696909842, "path_distance_m": 1.0535534062924425, "action_timeout_sec": 35.0}
+{"time": 1797250782.8881686, "event": "target_confirmed", "id": 1, "observations": 58, "closest": 1.5439512719621957}
+{"time": 1797250782.8910072, "event": "approach_confirm_cancelled", "id": 1, "dist_m": 1.624, "quality_closest_m": 1.544}
+{"time": 1797250782.9226594, "event": "action_result", "kind": "approach", "status": 5}
+{"time": 1797250783.8459485, "event": "inspection_complete", "id": 1, "remaining_hold_s": 0.078}
+{"time": 1797250784.7972429, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797250785.1868143, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 32, "prefix_len": 13, "tail_len": 19, "seen_bins": 557, "replans": 1, "inserts": 0, "tour_est_s": 257.5, "cost_s": 257.5, "budget_s": 262.2, "remaining_time_s": 272.2, "nflb_best_effort": false, "u_compact": 192, "u_long": 17, "u_shadow": 12, "u_wall": 17, "u_total": 238, "lat_order_calls": 4, "lat_order_units": 200095, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 82.5}
+{"time": 1797250785.1897938, "event": "nflb_goal", "x": -6.99, "y": 1.07, "yaw": -1.552, "tier": 1, "patches": 3, "path_m": 3.08, "tour_left": 32, "dispatched": 1}
+{"time": 1797250785.2869039, "event": "navigate", "kind": "coverage", "x": -6.992776035633945, "y": 1.072374740912295, "path_distance_m": 2.4849242775200064, "action_timeout_sec": 27.805134875111147}
+{"time": 1797250785.2884405, "event": "tick_profile", "total_s": 1.443, "stages_ms": {"nflb_planning": 1123.0}, "unmeasured_ms": 320.4, "action": "coverage"}
+{"time": 1797250787.810419, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2359, "close_cells": 2263}
+{"time": 1797250798.480032, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250798.4811454, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -6.99, "y": 1.07, "tour_left": 31}
+{"time": 1797250800.9583538, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797250801.3186982, "event": "nflb_plan", "reason": "pose_unreachable", "tier": 1, "tour_len": 32, "prefix_len": 13, "tail_len": 19, "seen_bins": 571, "replans": 2, "inserts": 0, "tour_est_s": 245.5, "cost_s": 245.5, "budget_s": 245.9, "remaining_time_s": 255.9, "nflb_best_effort": false, "u_compact": 197, "u_long": 18, "u_shadow": 13, "u_wall": 17, "u_total": 245, "lat_order_calls": 4, "lat_order_units": 292905, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 87.3}
+{"time": 1797250801.321331, "event": "nflb_goal", "x": -4.29, "y": 1.67, "yaw": 0.186, "tier": 1, "patches": 4, "path_m": 3.1, "tour_left": 32, "dispatched": 2}
+{"time": 1797250801.376809, "event": "navigate", "kind": "coverage", "x": -4.29277599540081, "y": 1.6723747498529917, "path_distance_m": 3.069238861277734, "action_timeout_sec": 31.05132700709852}
+{"time": 1797250801.3780606, "event": "tick_profile", "total_s": 1.123, "stages_ms": {"nflb_planning": 922.1}, "unmeasured_ms": 201.3, "action": "coverage"}
+{"time": 1797250809.3247485, "event": "raised_costmap_stats", "cells_published": 298, "added": 6262, "expired": 5335, "cleared": 629, "evicted": 0, "max_age_s": 29.224}
+{"time": 1797250814.330291, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250814.3316946, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -4.29, "y": 1.67, "tour_left": 31}
+{"time": 1797250817.4231868, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250817.8442445, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2509, "close_cells": 2395}
+{"time": 1797250822.6562202, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250823.8767476, "event": "nflb_goal", "x": -3.09, "y": 2.27, "yaw": 2.038, "tier": 1, "patches": 2, "path_m": 4.55, "tour_left": 31, "dispatched": 3}
+{"time": 1797250823.9113986, "event": "navigate", "kind": "coverage", "x": -3.092775977519416, "y": 2.2723747587936884, "path_distance_m": 1.6192388396710504, "action_timeout_sec": 24.0}
+{"time": 1797250837.2640185, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250837.2647176, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -3.09, "y": 2.27, "tour_left": 30}
+{"time": 1797250838.6347966, "event": "nflb_plan", "reason": "pose_unreachable", "tier": 1, "tour_len": 10, "prefix_len": 6, "tail_len": 4, "seen_bins": 620, "replans": 3, "inserts": 0, "tour_est_s": 115.9, "cost_s": 115.9, "budget_s": 207.9, "remaining_time_s": 217.9, "nflb_best_effort": false, "u_compact": 184, "u_long": 10, "u_shadow": 5, "u_wall": 19, "u_total": 218, "lat_order_calls": 4, "lat_order_units": 2360, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 1.3}
+{"time": 1797250838.6364405, "event": "nflb_goal", "x": -0.99, "y": 2.57, "yaw": 2.096, "tier": 1, "patches": 4, "path_m": 3.28, "tour_left": 10, "dispatched": 4}
+{"time": 1797250838.6723034, "event": "navigate", "kind": "coverage", "x": -0.9927759462269776, "y": 2.572374763264037, "path_distance_m": 2.3656854602006976, "action_timeout_sec": 27.14269700111499}
+{"time": 1797250839.3253276, "event": "raised_costmap_stats", "cells_published": 875, "added": 7142, "expired": 5577, "cleared": 690, "evicted": 0, "max_age_s": 45.024}
+{"time": 1797250848.2586038, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2739, "close_cells": 2628}
+{"time": 1797250855.3295064, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250855.3327098, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -0.99, "y": 2.57, "tour_left": 9}
+{"time": 1797250862.6968043, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250864.0250297, "event": "nflb_goal", "x": -6.39, "y": 1.67, "yaw": -2.138, "tier": 1, "patches": 1, "path_m": 3.34, "tour_left": 8, "dispatched": 5}
+{"time": 1797250864.0784895, "event": "navigate", "kind": "coverage", "x": -6.392776026693248, "y": 1.6723747498529917, "path_distance_m": 5.643502968349183, "action_timeout_sec": 45.35279426860657}
+{"time": 1797250869.5314586, "event": "raised_costmap_stats", "cells_published": 950, "added": 7934, "expired": 6146, "cleared": 838, "evicted": 0, "max_age_s": 29.629}
+{"time": 1797250878.6481013, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2848, "close_cells": 2728}
+{"time": 1797250888.2839844, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250888.2849586, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -6.39, "y": 1.67, "tour_left": 7}
+{"time": 1797250889.8193724, "event": "nflb_insert", "reason": "cheapest_insert", "added": 1, "tour_len": 8, "prefix_len": 4, "tail_len": 4, "inserts": 1, "replans": 3, "tour_est_s": 87.0, "cost_s": 87.0, "budget_s": 156.8, "remaining_time_s": 166.8, "nflb_best_effort": false, "u_compact": 205, "u_long": 8, "u_shadow": 3, "u_wall": 18, "u_total": 234}
+{"time": 1797250889.8214772, "event": "nflb_goal", "x": -6.39, "y": -0.13, "yaw": -0.549, "tier": 1, "patches": 1, "path_m": 4.26, "tour_left": 8, "dispatched": 6}
+{"time": 1797250889.8699124, "event": "navigate", "kind": "coverage", "x": -6.392776026693248, "y": -0.12762527696909842, "path_distance_m": 1.8707107059944161, "action_timeout_sec": 24.392837255524533}
+{"time": 1797250899.182228, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250899.1828547, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -6.39, "y": -0.13, "tour_left": 7}
+{"time": 1797250899.3247921, "event": "raised_costmap_stats", "cells_published": 417, "added": 8289, "expired": 7031, "cleared": 841, "evicted": 0, "max_age_s": 29.624}
+{"time": 1797250900.4890027, "event": "nflb_goal", "x": -7.89, "y": 1.37, "yaw": 0.982, "tier": 1, "patches": 1, "path_m": 4.96, "tour_left": 7, "dispatched": 7}
+{"time": 1797250900.522731, "event": "navigate", "kind": "coverage", "x": -7.89277604904499, "y": 1.3723747453826434, "path_distance_m": 2.0798990183152433, "action_timeout_sec": 25.554994546195797}
+{"time": 1797250908.9613144, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2891, "close_cells": 2765}
+{"time": 1797250917.4760313, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250917.4767249, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -7.89, "y": 1.37, "tour_left": 6}
+{"time": 1797250918.9037662, "event": "nflb_goal", "x": -9.39, "y": 0.47, "yaw": 1.194, "tier": 1, "patches": 1, "path_m": 6.83, "tour_left": 6, "dispatched": 8}
+{"time": 1797250918.9365575, "event": "navigate", "kind": "coverage", "x": -9.392776071396732, "y": 0.4723747319715983, "path_distance_m": 1.8813708779330864, "action_timeout_sec": 24.45206043296159}
+{"time": 1797250929.3254836, "event": "raised_costmap_stats", "cells_published": 823, "added": 9097, "expired": 7292, "cleared": 982, "evicted": 0, "max_age_s": 29.823}
+{"time": 1797250935.9399643, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250935.9410963, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -9.39, "y": 0.47, "tour_left": 5}
+{"time": 1797250937.4591024, "event": "nflb_goal", "x": -2.79, "y": 2.57, "yaw": -0.965, "tier": 1, "patches": 2, "path_m": 3.97, "tour_left": 5, "dispatched": 9}
+{"time": 1797250937.50617, "event": "navigate", "kind": "coverage", "x": -2.7927759730490678, "y": 2.572374763264037, "path_distance_m": 7.3491379123755145, "action_timeout_sec": 54.82854395764175}
+{"time": 1797250937.518362, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "remaining", "remaining_time_s": 119.1, "cap_s": 104.1, "prefix_len": 1, "feasible": 1, "prev_x": -2.79, "prev_y": 2.57, "prev_w_t1": 5.0, "prev_eta_s": 35.6, "prev_score": 0.1404, "action": "keep", "x": -2.79, "y": 2.57, "tier": 1, "rank": 0, "w_t1": 5.0, "eta_s": 35.6, "score": 0.1404, "decided_t": 1797250937.113}
+{"time": 1797250939.129136, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2920, "close_cells": 2789}
+{"time": 1797250957.716658, "event": "nflb_raised_preempt", "x": -2.79, "y": 2.57, "radius_m": 0.35, "tier": 1}
+{"time": 1797250957.7321744, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797250957.7340302, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1797250957.7348714, "event": "nflb_result", "status": 5, "cancelled": true, "failed": true, "reason": "raised_obstacle", "tier": 1, "x": -2.79, "y": 2.57}
+{"time": 1797250957.8442113, "event": "follow_path_handoff_complete"}
+{"time": 1797250957.8480659, "event": "near_sector_decision", "seq": 8, "context": "sector", "xy": [-4.205955679320476, 1.1175975265626796], "input_yaw": 0.6404063335809536, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 619, "cutoff_m": 0.85, "near_rays": [], "native_rays": 8, "native_first": 1.780236837034216, "proposal_first": 1.780236837034216, "chosen_first": 1.780236837034216, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797250957.848933, "event": "scan", "angle_rad": 1.139830503453263, "novel_rays": 8}
+{"time": 1797250957.8500593, "event": "near_sector_action", "seq": 8, "action": "spin_request", "kind": "scan", "delta_rad": 1.139830503453263, "allowance_s": 11}
+{"time": 1797250959.4832582, "event": "raised_costmap_stats", "cells_published": 688, "added": 9594, "expired": 7914, "cleared": 992, "evicted": 0, "max_age_s": 29.58}
+{"time": 1797250961.001961, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797250962.4595275, "event": "nflb_plan", "reason": "pose_failed", "tier": 1, "tour_len": 4, "prefix_len": 3, "tail_len": 1, "seen_bins": 667, "replans": 4, "inserts": 1, "tour_est_s": 53.6, "cost_s": 53.6, "budget_s": 84.2, "remaining_time_s": 94.2, "nflb_best_effort": false, "u_compact": 196, "u_long": 8, "u_shadow": 1, "u_wall": 18, "u_total": 223, "lat_order_calls": 3, "lat_order_units": 111, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0.3}
+{"time": 1797250962.4605236, "event": "nflb_tiny_hop_skip", "x": -3.99, "y": 1.37, "patches": 1, "tier": 1, "hop_m": 0.28, "limit_m": 1.2, "tour_left": 3}
+{"time": 1797250962.5772338, "event": "executor_stall", "gap_s": 1.02}
+{"time": 1797250962.720242, "event": "nflb_goal", "x": -8.49, "y": 0.77, "yaw": 0.586, "tier": 1, "patches": 1, "path_m": 5.08, "tour_left": 3, "dispatched": 10}
+{"time": 1797250962.7815473, "event": "navigate", "kind": "coverage", "x": -8.492776057985687, "y": 0.7723747364419467, "path_distance_m": 4.494974813810924, "action_timeout_sec": 38.97208229894957}
+{"time": 1797250962.8182523, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "remaining", "remaining_time_s": 94.2, "cap_s": 79.2, "prefix_len": 3, "feasible": 3, "prev_x": -3.99, "prev_y": 1.37, "prev_w_t1": 2.5, "prev_eta_s": 11.0, "prev_score": 0.2267, "action": "keep", "x": -3.99, "y": 1.37, "tier": 1, "rank": 0, "w_t1": 2.5, "eta_s": 11.0, "score": 0.2267, "decided_t": 1797250962.066}
+{"time": 1797250962.8193524, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "remaining", "remaining_time_s": 93.8, "cap_s": 78.8, "prefix_len": 2, "feasible": 2, "prev_x": -8.49, "prev_y": 0.77, "prev_w_t1": 2.5, "prev_eta_s": 27.8, "prev_score": 0.09, "action": "keep", "x": -8.49, "y": 0.77, "tier": 1, "rank": 0, "w_t1": 2.5, "eta_s": 27.8, "score": 0.09, "decided_t": 1797250962.461}
+{"time": 1797250969.4791567, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2972, "close_cells": 2834}
+{"time": 1797250986.5665104, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797250986.567185, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -8.49, "y": 0.77, "tour_left": 2}
+{"time": 1797250987.8996525, "event": "nflb_goal", "x": -9.39, "y": -0.13, "yaw": 1.19, "tier": 1, "patches": 1, "path_m": 6.53, "tour_left": 2, "dispatched": 11}
+{"time": 1797250987.9321668, "event": "navigate", "kind": "coverage", "x": -9.392776071396732, "y": -0.12762527696909842, "path_distance_m": 1.3227922258469256, "action_timeout_sec": 24.0}
+{"time": 1797250988.3241107, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "remaining", "remaining_time_s": 68.5, "cap_s": 53.5, "prefix_len": 1, "feasible": 1, "prev_x": -9.39, "prev_y": -0.13, "prev_w_t1": 2.5, "prev_eta_s": 15.4, "prev_score": 0.1626, "action": "keep", "x": -9.39, "y": -0.13, "tier": 1, "rank": 0, "w_t1": 2.5, "eta_s": 15.4, "score": 0.1626, "decided_t": 1797250987.705}
+{"time": 1797250989.3253236, "event": "raised_costmap_stats", "cells_published": 677, "added": 10319, "expired": 8400, "cleared": 1242, "evicted": 0, "max_age_s": 29.223}
+{"time": 1797250999.7118511, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 309, "switch_s": 120.00363111495972, "wide_cells": 2993, "close_cells": 2858}
+{"time": 1797251005.8754873, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797251005.8775663, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -9.39, "y": -0.13, "tour_left": 1}
+{"time": 1797251007.3605747, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797251007.5418055, "event": "nflb_plan", "reason": "pose_failed", "tier": 1, "tour_len": 1, "prefix_len": 1, "tail_len": 0, "seen_bins": 674, "replans": 5, "inserts": 1, "tour_est_s": 21.7, "cost_s": 21.7, "budget_s": 39.3, "remaining_time_s": 49.3, "nflb_best_effort": false, "u_compact": 196, "u_long": 8, "u_shadow": 1, "u_wall": 18, "u_total": 223, "lat_order_calls": 0, "lat_order_units": 0, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0}
+{"time": 1797251007.5441017, "event": "nflb_goal", "x": -6.69, "y": 0.77, "yaw": 1.815, "tier": 1, "patches": 2, "path_m": 3.25, "tour_left": 1, "dispatched": 12}
+{"time": 1797251007.5959692, "event": "navigate", "kind": "coverage", "x": -6.692776031163596, "y": 0.7723747364419467, "path_distance_m": 3.0020815727516315, "action_timeout_sec": 30.678230959731287}
+{"time": 1797251007.6265306, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "remaining", "remaining_time_s": 49.3, "cap_s": 34.3, "prefix_len": 1, "feasible": 0, "prev_x": -6.69, "prev_y": 0.77, "prev_w_t1": 0.0, "prev_eta_s": 21.7, "prev_score": 0.0, "action": "no_feasible", "decided_t": 1797251006.926}
+{"time": 1797251019.3264296, "event": "raised_costmap_stats", "cells_published": 649, "added": 10752, "expired": 8782, "cleared": 1321, "evicted": 0, "max_age_s": 26.823}
+{"time": 1797251022.750697, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797251022.7521548, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": -6.69, "y": 0.77, "tour_left": 0}
+{"time": 1797251024.112334, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 0, "prefix_len": 0, "tail_len": 0, "seen_bins": 675, "replans": 6, "inserts": 1, "tour_est_s": 0.0, "cost_s": 0.0, "budget_s": 22.3, "remaining_time_s": 32.3, "nflb_best_effort": false, "u_compact": 195, "u_long": 8, "u_shadow": 1, "u_wall": 18, "u_total": 222, "lat_order_calls": 0, "lat_order_units": 0, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0}
+{"time": 1797251024.2869675, "event": "surface_route_plan", "survey_mode": "outline_inspection", "corner_diag": {"counts": {"current_sides": 32, "queued_sides": 32, "placements": 384, "confirmed_marker_face": 24, "occluded": 67, "visibility_already_seen": 58, "endpoint_clearance": 10, "unreachable": 185, "time": 30, "before_tier": 0, "tier_removed_generation": 0, "shortlisted": 0, "tier_removed": 0, "after_tier": 0, "selected": 0}, "pose": [-6.8076112703859994, 0.6858857577994331, 1.7771363232824764], "rank_stamp": 1797251024.1135292, "rgb_stamp": 1797251023.2506893, "cost_stamp": 1797251023.3631122, "slam_stamp": 1797251023.0918658, "input_gate": "passed"}, "shortlist": 0, "accepted": [], "tier_rejected": []}
+{"time": 1797251024.3981264, "event": "executor_stall", "gap_s": 1.04}
+{"time": 1797251025.0223057, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 128.22, "greedy_cost_s": 128.22, "saved_s": 0.0, "solve_ms": 79.06, "hub_cover": true, "ml_tsp": true}
+{"time": 1797251025.023673, "event": "global_view", "x": -1.5927759551676743, "y": -1.7776253015560144, "path_m": 6.21, "unseen_cells": 28}
+{"time": 1797251025.073297, "event": "navigate", "kind": "coverage", "x": -1.5927759551676743, "y": -1.7776253015560144, "path_distance_m": 6.214823320422161, "action_timeout_sec": 48.52679622456756}
+{"time": 1797251025.0745494, "event": "tick_profile", "total_s": 1.391, "stages_ms": {"tsp_planning": 79.1, "global_view_planning": 585.6, "nflb_planning": 184.3, "surface_route_planning": 173.4}, "unmeasured_ms": 368.1, "action": "coverage"}
+{"time": 1797251029.8622358, "event": "tiered_stats", "tier": 2, "candidates_t1": 3, "candidates_t2": 381, "switch_s": 120.00363111495972, "wide_cells": 3002, "close_cells": 2867}
+{"time": 1797251049.382299, "event": "raised_costmap_stats", "cells_published": 541, "added": 11269, "expired": 9389, "cleared": 1339, "evicted": 0, "max_age_s": 29.68}
+{"time": 1797251051.6302974, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797251051.6454322, "event": "near_sector_decision", "seq": 9, "context": "sector", "xy": [-1.8069633285987499, -1.8079251281563036], "input_yaw": -0.007780119361624366, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 713, "cutoff_m": 0.85, "near_rays": [], "native_rays": 5, "native_first": -1.5184374492350674, "proposal_first": -1.5184374492350674, "chosen_first": -1.5184374492350674, "native_slots": 1, "gain_rays": 0, "reason": "deadline"}
+{"time": 1797251051.6461072, "event": "scan", "angle_rad": 1.5106573298734431, "novel_rays": 5}
+{"time": 1797251051.646909, "event": "near_sector_action", "seq": 9, "action": "spin_request", "kind": "scan", "delta_rad": -1.5106573298734431, "allowance_s": 13}
+{"time": 1797251055.8487444, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797251056.2476544, "event": "demo_metrics", "depth_frames_skipped_blur": 4, "depth_frames_skipped_stale": 51, "local_views": 0, "blocked_zones": 0, "skipped_candidates": 0, "scan_angular": 0.4, "blur_angular": 0.65, "camera_seen_range": 4.259402854225852, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.41, "virtual_goal_clearance": 0.44, "view_rules": "v13", "seen_min_distance_m": 0.85, "novel_min_distance_m": 0.85, "virtual_trims": 0, "seen_face_bins": 8, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 2984, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 0, "scan_repositions": 0, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 1, "start_blocked_recoveries": 0, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 30707, "raised_skipped_views": 582, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 0, "nflb_enabled": true, "nflb_dispatched": 12, "nflb_replans": 6, "nflb_seen_bins": 691, "bump_walls": []}
+{"time": 1797251056.2489471, "event": "finished", "reason": "timeout"}
+{"time": 1797251056.2934995, "event": "nflb_last_call_audit", "written": 5, "dropped": 0, "dropped_decided_t": []}

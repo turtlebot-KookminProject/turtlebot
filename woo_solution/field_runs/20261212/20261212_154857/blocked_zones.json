@@ -1,0 +1,13 @@
+{
+  "radius_m": 1.3,
+  "timeout_radius_m": 1.15,
+  "skipped_candidates": 0,
+  "zones": [
+    {
+      "x": 1.789,
+      "y": 6.904,
+      "reason": "nav2_aborted",
+      "radius_m": 1.3
+    }
+  ]
+}

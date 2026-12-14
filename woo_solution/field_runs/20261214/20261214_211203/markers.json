@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "x": -7.691975225308843,
+    "y": -0.6744554191526072,
+    "z": 0.08800955704981785,
+    "confirmed": true,
+    "observations": 60,
+    "closest_m": 1.0977452172774853,
+    "quality_observations": 60,
+    "odom_xyz": [
+      -7.433391702271804,
+      -0.5650601309459373,
+      0.31502845435552806
+    ],
+    "reanchored": true,
+    "transform_used": "latest_map_to_odom",
+    "observation_span_sec": 20.199906826019287
+  }
+]

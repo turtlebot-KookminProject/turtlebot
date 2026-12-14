@@ -1,0 +1,5 @@
+{"time": 1797257028.8584473, "event": "lease_runner_start", "mode": "backup_only", "check_seconds": null}
+{"time": 1797257028.858932, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797257051.1678224, "event": "lease_error", "node": "/_do_not_use/motion_control", "error": "unexpected safety_override value: None"}
+{"time": 1797257051.5847752, "event": "lease_exit", "code": 1}
+{"time": 1797257051.5848467, "event": "lease_runner_stop", "acquired": false, "original": null, "restored_verified": false, "launch_instance": "<LAUNCH_ID>"}

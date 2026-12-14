@@ -1,0 +1,2 @@
+{"stamp": 1797051782.7896833, "raw": [920], "gate": {"status": "retry", "width_px": 9, "edges": 43, "support": 0.8372093023255814, "gyro_width_px": 9.977204494419311}, "processing_ms": 77.47502299025655, "published": [], "quality": []}
+{"stamp": 1797051804.1398158, "raw": [920], "gate": {"status": "retry", "width_px": 5, "edges": 8, "support": 0.875, "gyro_width_px": 5.673336792564442}, "processing_ms": 91.1118360090768, "published": [], "quality": []}

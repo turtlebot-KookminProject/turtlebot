@@ -1,0 +1,125 @@
+{"time": 1797061810.4298232, "event": "lease_runner_start", "mode": "backup_only", "check_seconds": null}
+{"time": 1797061810.4307344, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797061831.2972348, "event": "lease_acquired", "node": "/_do_not_use/motion_control", "old": "none", "active": "backup_only", "changed": true}
+Timeout, server <IP> not responding.
+{"time": 1797062427.9233878, "event": "lease_exit", "code": 255}
+{"time": 1797062432.9281316, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062436.032373, "event": "lease_exit", "code": 255}
+{"time": 1797062441.0371714, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062444.1409912, "event": "lease_exit", "code": 255}
+{"time": 1797062449.1459897, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062452.2521715, "event": "lease_exit", "code": 255}
+{"time": 1797062457.2593436, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062460.3630605, "event": "lease_exit", "code": 255}
+{"time": 1797062465.370053, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062468.4755802, "event": "lease_exit", "code": 255}
+{"time": 1797062473.482079, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062476.5865123, "event": "lease_exit", "code": 255}
+{"time": 1797062481.5924327, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062484.6962223, "event": "lease_exit", "code": 255}
+{"time": 1797062489.702053, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062492.805915, "event": "lease_exit", "code": 255}
+{"time": 1797062497.8109741, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062500.9155166, "event": "lease_exit", "code": 255}
+{"time": 1797062505.9202635, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062509.0238545, "event": "lease_exit", "code": 255}
+{"time": 1797062514.0289052, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062517.134203, "event": "lease_exit", "code": 255}
+{"time": 1797062522.1389744, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062525.2424989, "event": "lease_exit", "code": 255}
+{"time": 1797062530.248316, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062533.2544417, "event": "lease_exit", "code": 255}
+{"time": 1797062538.2604609, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062541.3645513, "event": "lease_exit", "code": 255}
+{"time": 1797062546.3728843, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062549.4789906, "event": "lease_exit", "code": 255}
+{"time": 1797062554.484042, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062557.589499, "event": "lease_exit", "code": 255}
+{"time": 1797062562.5940666, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062565.69788, "event": "lease_exit", "code": 255}
+{"time": 1797062570.7027838, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062573.8069704, "event": "lease_exit", "code": 255}
+{"time": 1797062578.812822, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062581.916637, "event": "lease_exit", "code": 255}
+{"time": 1797062586.9211013, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062590.0249748, "event": "lease_exit", "code": 255}
+{"time": 1797062595.0309653, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062598.1347964, "event": "lease_exit", "code": 255}
+{"time": 1797062603.1403496, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062606.2439346, "event": "lease_exit", "code": 255}
+{"time": 1797062611.2506156, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062614.35619, "event": "lease_exit", "code": 255}
+{"time": 1797062619.362115, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062622.466204, "event": "lease_exit", "code": 255}
+{"time": 1797062627.4739237, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062630.5796502, "event": "lease_exit", "code": 255}
+{"time": 1797062635.58436, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062638.689143, "event": "lease_exit", "code": 255}
+{"time": 1797062643.693761, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: No route to host
+{"time": 1797062644.8954453, "event": "lease_exit", "code": 255}
+{"time": 1797062649.9003727, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062653.0041265, "event": "lease_exit", "code": 255}
+{"time": 1797062658.0089786, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062661.1138504, "event": "lease_exit", "code": 255}
+{"time": 1797062666.118796, "event": "lease_ssh_connected", "mode": "backup_only"}
+ssh: connect to host <IP> port 22: Connection timed out
+{"time": 1797062669.222369, "event": "lease_exit", "code": 255}
+{"time": 1797062674.2271557, "event": "lease_ssh_connected", "mode": "backup_only"}
+Connection timed out during banner exchange
+Connection to <IP> port 22 timed out
+{"time": 1797062678.2321339, "event": "lease_exit", "code": 255}
+{"time": 1797062683.23731, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062715.0366955, "event": "lease_error", "error": "motion_control parameter service not found"}
+{"time": 1797062715.381657, "event": "lease_exit", "code": 1}
+{"time": 1797062720.3865333, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062748.8849742, "event": "lease_error", "error": "motion_control parameter service not found"}
+{"time": 1797062749.2226174, "event": "lease_exit", "code": 1}
+{"time": 1797062754.2273712, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062763.8911777, "event": "lease_error", "node": "/_do_not_use/motion_control", "error": "unexpected safety_override value: None"}
+{"time": 1797062763.8913436, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": null, "verified": true, "unchanged": true}
+{"time": 1797062764.2389736, "event": "lease_exit", "code": 1}
+{"time": 1797062769.2433996, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062780.1883295, "event": "lease_error", "node": "/_do_not_use/motion_control", "error": "unexpected safety_override value: None"}
+{"time": 1797062780.1886137, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": null, "verified": true, "unchanged": true}
+{"time": 1797062780.556897, "event": "lease_exit", "code": 1}
+{"time": 1797062785.5623562, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062798.866709, "event": "lease_error", "node": "/_do_not_use/motion_control", "error": "unexpected safety_override value: None"}
+{"time": 1797062798.866928, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": null, "verified": true, "unchanged": true}
+{"time": 1797062799.1780813, "event": "lease_exit", "code": 1}
+{"time": 1797062804.1826837, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062817.1899261, "event": "lease_error", "node": "/_do_not_use/motion_control", "error": "unexpected safety_override value: None"}
+{"time": 1797062817.1901364, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": null, "verified": true, "unchanged": true}
+{"time": 1797062817.4974399, "event": "lease_exit", "code": 1}
+{"time": 1797062822.5020456, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797062833.7908456, "event": "lease_acquired", "node": "/_do_not_use/motion_control", "old": "none", "active": "backup_only", "changed": true}
+{"time": 1797228206.9575903, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": "none", "verified": true}
+{"time": 1797228207.442283, "event": "lease_runner_stop"}

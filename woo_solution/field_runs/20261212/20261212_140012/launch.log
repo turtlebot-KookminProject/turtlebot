@@ -1,0 +1,940 @@
+[INFO] [launch]: All log files can be found below /home/rnd/.ros/log/2026-12-12-14-00-16-025302-RND-NT-Gram-29550
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [async_slam_toolbox_node-1]: process started with pid [29584]
+[INFO] [controller_server-2]: process started with pid [29585]
+[INFO] [planner_server-3]: process started with pid [29586]
+[INFO] [smoother_server-4]: process started with pid [29587]
+[INFO] [behavior_server-5]: process started with pid [29588]
+[INFO] [bt_navigator-6]: process started with pid [29589]
+[INFO] [velocity_smoother-7]: process started with pid [29590]
+[INFO] [lifecycle_manager-8]: process started with pid [29591]
+[INFO] [python3-9]: process started with pid [29619]
+[INFO] [python3-10]: process started with pid [29622]
+[INFO] [python3-11]: process started with pid [29624]
+[INFO] [python3-12]: process started with pid [29628]
+[INFO] [python3-13]: process started with pid [29631]
+[INFO] [python3-14]: process started with pid [29632]
+[INFO] [rviz2-15]: process started with pid [29652]
+[INFO] [ros2-16]: process started with pid [29663]
+[INFO] [python3-17]: process started with pid [29665]
+[async_slam_toolbox_node-1] [INFO] [1797051616.432339908] [slam_toolbox]: Node using stack size 40000000
+[lifecycle_manager-8] [INFO] [1797051616.473752349] [lifecycle_manager_navigation]: Creating
+[rviz2-15] QStandardPaths: runtime directory '/run/user/1000' is not owned by UID 1000, but a directory permissions 0755 owned by UID 0 GID 0
+[lifecycle_manager-8] [INFO] [1797051616.518691861] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[lifecycle_manager-8] [INFO] [1797051616.617351794] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-8] [INFO] [1797051616.617403424] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1797051616.710193100] [slam_toolbox]: Configuring
+[async_slam_toolbox_node-1] [INFO] [1797051616.766170240] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-1] [INFO] [1797051616.771253424] [slam_toolbox]: CeresSolver: Using HuberLoss loss function.
+[async_slam_toolbox_node-1] [INFO] [1797051616.771289674] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[rviz2-15] [INFO] [1797051616.780957859] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-15] [INFO] [1797051616.781394399] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[rviz2-15] [INFO] [1797051616.808686343] [rviz2]: Stereo is NOT SUPPORTED
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[async_slam_toolbox_node-1] [INFO] [1797051616.905227822] [slam_toolbox]: Activating
+[lifecycle_manager-8] [INFO] [1797051617.002862911] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[rviz2-15] [INFO] [1797051617.077989846] [rviz2]: Stereo is NOT SUPPORTED
+[lifecycle_manager-8] [INFO] [1797051617.216332473] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797051617.320345133] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[ros2-16] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797051617.325739803] [rosbag2_recorder]: Event publisher thread: Started
+[ros2-16] [INFO] [1797051617.325739815] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-16] [INFO] [1797051617.334850532] [rosbag2_recorder]: Starting recording to '/home/rnd/tb4_demo/runs/20261212_140012/bag'
+[ros2-16] [INFO] [1797051617.338720550] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[ros2-16] [INFO] [1797051617.339339599] [rosbag2_recorder]: Listening for topics...
+[ros2-16] [INFO] [1797051617.339741276] [rosbag2_recorder]: Recording...
+[ros2-16] [INFO] [1797051617.339671812] [rosbag2_recorder]: Topics discovery started.
+[lifecycle_manager-8] [INFO] [1797051617.419095518] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[ros2-16] [INFO] [1797051617.496893468] [rosbag2_recorder]: Subscribed to topic '/demo/scan_filtered'
+[ros2-16] [INFO] [1797051617.548431236] [rosbag2_recorder]: Subscribed to topic '/cmd_vel'
+[ros2-16] [INFO] [1797051617.549828999] [rosbag2_recorder]: Overriding subscription profile for /demo/guard_state
+[ros2-16] [INFO] [1797051617.552274672] [rosbag2_recorder]: Subscribed to topic '/demo/guard_state'
+[lifecycle_manager-8] [INFO] [1797051617.620871128] [lifecycle_manager_navigation]: [34m[1mConfiguring velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797051617.630832632] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[ros2-16] [INFO] [1797051617.636231184] [rosbag2_recorder]: Overriding subscription profile for /tf
+[ros2-16] [INFO] [1797051617.639209030] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-16] [INFO] [1797051617.640099627] [rosbag2_recorder]: Overriding subscription profile for /tf_static
+[ros2-16] [INFO] [1797051617.641473488] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-16] [INFO] [1797051617.713063971] [rosbag2_recorder]: Subscribed to topic '/aruco/observations'
+[ros2-16] [INFO] [1797051617.994179508] [rosbag2_recorder]: Overriding subscription profile for /oakd/rgb/camera_info
+[ros2-16] [INFO] [1797051617.995288613] [rosbag2_recorder]: Subscribed to topic '/oakd/rgb/camera_info'
+[ros2-16] [INFO] [1797051617.997897609] [rosbag2_recorder]: Subscribed to topic '/diagnostics'
+[ros2-16] [INFO] [1797051618.066169428] [rosbag2_recorder]: Overriding subscription profile for /scan
+[ros2-16] [INFO] [1797051618.067342110] [rosbag2_recorder]: Subscribed to topic '/scan'
+[python3-12] [INFO] [1797051618.287784309] [autopilot]: view rules: v13 (param v13); camera seen rule: readable >= 0 px (0 = v13 any angle), still range 3 m
+[ros2-16] [INFO] [1797051618.609400829] [rosbag2_recorder]: Overriding subscription profile for /demo/estop
+[ros2-16] [INFO] [1797051618.610581414] [rosbag2_recorder]: Subscribed to topic '/demo/estop'
+[async_slam_toolbox_node-1] [INFO] [1797051618.670716540] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797051618.477 for reason 'discarding message because the queue is full'
+[python3-12] [INFO] [1797051618.887251751] [autopilot]: {"time": 1797051618.8863442, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+[ros2-16] [INFO] [1797051620.020005017] [rosbag2_recorder]: Subscribed to topic '/plan'
+[ros2-16] [WARN] [1797051620.021902768] [rosbag2_cpp]: Message definition for topic '/compute_path_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797051620.024730675] [rosbag2_recorder]: Subscribed to topic '/compute_path_to_pose/_action/status'
+[rviz2-15] [INFO] [1797051620.037544039] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1797051618.694 for reason 'discarding message because the queue is full'
+[ros2-16] [INFO] [1797051620.053328046] [rosbag2_recorder]: Subscribed to topic '/demo/nav_raw'
+[ros2-16] [WARN] [1797051620.056632582] [rosbag2_cpp]: Message definition for topic '/follow_path/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797051620.059169305] [rosbag2_recorder]: Subscribed to topic '/follow_path/_action/status'
+[ros2-16] [WARN] [1797051620.059624598] [rosbag2_cpp]: Message definition for topic '/navigate_to_pose/_action/status' with type 'action_msgs/msg/GoalStatusArray' not found. Message definition will be left empty in bag.
+[ros2-16] [INFO] [1797051620.061688844] [rosbag2_recorder]: Subscribed to topic '/navigate_to_pose/_action/status'
+[ros2-16] [INFO] [1797051620.081152136] [rosbag2_recorder]: Overriding subscription profile for /map
+[ros2-16] [INFO] [1797051620.082856955] [rosbag2_recorder]: Subscribed to topic '/map'
+[ros2-16] [INFO] [1797051620.163061939] [rosbag2_recorder]: Subscribed to topic '/demo/nav_cmd'
+[ros2-16] [INFO] [1797051620.926290951] [rosbag2_recorder]: Subscribed to topic '/mission/status'
+[ros2-16] [INFO] [1797051620.930584111] [rosbag2_recorder]: Subscribed to topic '/aruco_average_positions'
+[ros2-16] [INFO] [1797051620.932455195] [rosbag2_recorder]: Subscribed to topic '/demo/recovery_cmd'
+[ros2-16] [INFO] [1797051620.934312462] [rosbag2_recorder]: Subscribed to topic '/demo/mission_stop_twist'
+[ros2-16] [INFO] [1797051620.936269300] [rosbag2_recorder]: Subscribed to topic '/mission/stop'
+[async_slam_toolbox_node-1] [INFO] [1797051621.225003076] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797051621.042 for reason 'discarding message because the queue is full'
+[ros2-16] [INFO] [1797051621.250200849] [rosbag2_recorder]: Subscribed to topic '/battery_state'
+[ros2-16] [INFO] [1797051621.268052453] [rosbag2_recorder]: Subscribed to topic '/dock_status'
+[ros2-16] [INFO] [1797051621.271960210] [rosbag2_recorder]: Subscribed to topic '/imu'
+[ros2-16] [INFO] [1797051621.284173475] [rosbag2_recorder]: Overriding subscription profile for /odom
+[ros2-16] [INFO] [1797051621.286123073] [rosbag2_recorder]: Subscribed to topic '/odom'
+[ros2-16] [INFO] [1797051621.314470257] [rosbag2_recorder]: Subscribed to topic '/wheel_status'
+[rviz2-15] [INFO] [1797051622.629147029] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1797051621.270 for reason 'discarding message because the queue is full'
+[lifecycle_manager-8] [INFO] [1797051623.444212232] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797051623.444278048] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1797051623.791592857] [slam_toolbox]: Message Filter dropping message: frame 'rplidar_link' at time 1797051623.611 for reason 'discarding message because the queue is full'
+[async_slam_toolbox_node-1] Registering sensor: [Custom Described Lidar]
+[rviz2-15] [INFO] [1797051623.943401103] [rviz2]: Trying to create a map of size 230 x 261 using 1 swatches
+[rviz2-15] [ERROR] [1797051623.977105122] [rviz2]: rviz/glsl120/indexed_8bit_image.vert
+[rviz2-15] rviz/glsl120/indexed_8bit_image.frag
+[rviz2-15]  GLSL link result : 
+[rviz2-15] active samplers with a different type refer to the same texture image unit
+[rviz2-15] [INFO] [1797051625.221766190] [rviz2]: Message Filter dropping message: frame 'rplidar_link' at time 1797051623.836 for reason 'discarding message because the queue is full'
+[rviz2-15] [ERROR] [1797051625.482218120] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797051625.496692 but the latest data is at time 1797051625.397571, when looking up transform from frame [rplidar_link] to frame [map]
+[rviz2-15] [ERROR] [1797051625.948303411] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797051625.899847 but the latest data is at time 1797051625.897334, when looking up transform from frame [rplidar_link] to frame [map]
+[ros2-16] [INFO] [1797051626.338775575] [rosbag2_recorder]: Subscribed to topic '/woo/trace_56ba968b75294af1bc5117bc33aab14f/hazards'
+[lifecycle_manager-8] [INFO] [1797051626.564162705] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797051626.564237102] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797051626.673445875] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797051626.673506198] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[lifecycle_manager-8] [INFO] [1797051626.782607162] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-8] [INFO] [1797051626.782675678] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[lifecycle_manager-8] [INFO] [1797051626.929401501] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-8] [INFO] [1797051626.929464642] [lifecycle_manager_navigation]: [34m[1mActivating velocity_smoother[0m[0m
+[lifecycle_manager-8] [INFO] [1797051627.040040853] [lifecycle_manager_navigation]: Server velocity_smoother connected with bond.
+[lifecycle_manager-8] [INFO] [1797051627.040100229] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-8] [INFO] [1797051627.040112656] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[rviz2-15] [ERROR] [1797051627.226919527] [rviz2]: Lookup would require extrapolation into the future.  Requested time 1797051627.208209 but the latest data is at time 1797051627.207523, when looking up transform from frame [rplidar_link] to frame [map]
+[python3-12] [INFO] [1797051634.222394973] [autopilot]: {"time": 1797051634.2217836, "event": "origin_check", "ok": true, "map_to_odom": [-2.6806160578316834e-09, 5.078269364369778e-09, 2.1303411510637885e-05], "start_pose_in_map": [0.00019352039446958021, -0.00022400119224489918, 0.002220948743475809]}
+[python3-12] [INFO] [1797051634.223912343] [autopilot]: {"time": 1797051634.2234216, "event": "started"}
+[python3-12] [INFO] [1797051634.224627708] [autopilot]: {"time": 1797051634.22418, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+[python3-12] [INFO] [1797051634.421564037] [autopilot]: {"time": 1797051634.4212046, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 41, "close_cells": 35}
+[python3-12] [INFO] [1797051648.293563089] [autopilot]: {"time": 1797051648.2930486, "event": "raised_costmap_stats", "cells_published": 262, "added": 267, "expired": 0, "cleared": 5, "evicted": 0, "max_age_s": 17.752}
+[python3-12] [INFO] [1797051655.113479859] [autopilot]: {"time": 1797051655.1128843, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051656.048164053] [autopilot]: {"time": 1797051656.0477686, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 3, "n_views": 0, "k": 1, "tour_cost_s": 0.0, "greedy_cost_s": 0.0, "saved_s": 0.0, "solve_ms": 0.01}
+[python3-12] [INFO] [1797051656.054125974] [autopilot]: {"time": 1797051656.0537057, "event": "navigate", "kind": "explore", "x": 0.5562113919337526, "y": 1.0740883043437361, "path_distance_m": 1.3863961237268045, "action_timeout_sec": 24.0}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261212_140012/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[controller_server-2] [WARN] [1797051656.158189155] [controller_server]: No progress checker was specified in parameter 'current_progress_checker'. Server will use only plugin loaded progress_checker . This warning will appear once.
+[rviz2-15] [INFO] [1797051658.955962551] [rviz2]: Trying to create a map of size 233 x 267 using 1 swatches
+[python3-12] [INFO] [1797051660.566651625] [autopilot]: {"time": 1797051660.5661535, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051660.629756482] [autopilot]: {"time": 1797051660.6292937, "event": "compact_lookback", "mode": "turn_in_place", "turn_deg": 92.1, "x": 0.47, "y": 0.87, "face_x": -0.53, "face_y": 1.25, "face_bin": 0, "dist_m": 1.07, "incidence_deg": 24.8, "unseen_cells": 9, "turn_count": 0}
+[rviz2-15] [INFO] [1797051660.968217370] [rviz2]: Trying to create a map of size 240 x 305 using 1 swatches
+[python3-12] [INFO] [1797051664.621476232] [autopilot]: {"time": 1797051664.621093, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 175, "close_cells": 161}
+[python3-12] [INFO] [1797051664.883033526] [autopilot]: {"time": 1797051664.8824732, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051664.883863472] [autopilot]: {"time": 1797051664.88341, "event": "compact_lookback_result", "mode": "turn_in_place", "status": 4, "cancelled": false, "cancel_cause": null, "face_bin": 0, "turn_count": 1}
+[python3-12] [INFO] [1797051664.884429731] [autopilot]: {"time": 1797051664.8840237, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051664.884933803] [autopilot]: {"time": 1797051664.8845298, "event": "arrival_face_result", "status": 4, "seconds": 4.252013206481934, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051665.919445898] [autopilot]: {"time": 1797051665.918973, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 48.24, "greedy_cost_s": 48.24, "saved_s": 0.0, "solve_ms": 10.38}
+[python3-12] [INFO] [1797051665.927568572] [autopilot]: {"time": 1797051665.9271083, "event": "navigate", "kind": "explore", "x": 0.7756185135584115, "y": 2.851419138700042, "path_distance_m": 2.024264098875814, "action_timeout_sec": 25.245911660421186}
+[rviz2-15] [INFO] [1797051670.952251705] [rviz2]: Trying to create a map of size 243 x 306 using 1 swatches
+[rviz2-15] [INFO] [1797051672.968300725] [rviz2]: Trying to create a map of size 243 x 307 using 1 swatches
+[rviz2-15] [INFO] [1797051673.961209110] [rviz2]: Trying to create a map of size 245 x 308 using 1 swatches
+[python3-12] [INFO] [1797051674.530062311] [autopilot]: {"time": 1797051674.5295181, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051674.541454158] [autopilot]: {"time": 1797051674.5410173, "event": "arrival_face", "turn_deg": 81.54833168256499, "target": [-0.6614946588910166, 3.1863961176022704], "unseen_cells": 7, "seconds": 3.5582172184229157}
+[python3-12] [INFO] [1797051678.293834502] [autopilot]: {"time": 1797051678.2933786, "event": "raised_costmap_stats", "cells_published": 627, "added": 805, "expired": 145, "cleared": 33, "evicted": 0, "max_age_s": 37.603}
+[python3-12] [INFO] [1797051678.584430338] [autopilot]: {"time": 1797051678.5839887, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051678.585097403] [autopilot]: {"time": 1797051678.584748, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051678.585567833] [autopilot]: {"time": 1797051678.585229, "event": "arrival_face_result", "status": 4, "seconds": 4.0420074462890625, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051679.608440386] [autopilot]: {"time": 1797051679.6080027, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 60.73, "greedy_cost_s": 62.58, "saved_s": 1.85, "solve_ms": 18.29}
+[python3-12] [INFO] [1797051679.618660482] [autopilot]: {"time": 1797051679.6182396, "event": "navigate", "kind": "explore", "x": 0.29564821251438067, "y": 5.936396158580463, "path_distance_m": 3.5742641219726137, "action_timeout_sec": 33.857022899847856}
+[rviz2-15] [INFO] [1797051682.952163359] [rviz2]: Trying to create a map of size 249 x 308 using 1 swatches
+[rviz2-15] [INFO] [1797051686.952113161] [rviz2]: Trying to create a map of size 249 x 369 using 1 swatches
+[rviz2-15] [INFO] [1797051688.967673071] [rviz2]: Trying to create a map of size 249 x 381 using 1 swatches
+[rviz2-15] [INFO] [1797051691.979700841] [rviz2]: Trying to create a map of size 249 x 386 using 1 swatches
+[python3-12] [INFO] [1797051692.021617901] [autopilot]: {"time": 1797051692.0209699, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051692.046986996] [autopilot]: {"time": 1797051692.0463233, "event": "arrival_face", "turn_deg": 63.04565045396399, "target": [-0.9115897982280614, 6.01139615969805], "unseen_cells": 2, "seconds": 2.750885448707823}
+[python3-12] [INFO] [1797051694.621615743] [autopilot]: {"time": 1797051694.621125, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 332, "close_cells": 317}
+[python3-12] [INFO] [1797051694.849782854] [autopilot]: {"time": 1797051694.8492417, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051694.850607571] [autopilot]: {"time": 1797051694.850165, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051694.851215535] [autopilot]: {"time": 1797051694.850776, "event": "arrival_face_result", "status": 4, "seconds": 2.8014540672302246, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051695.839033871] [autopilot]: {"time": 1797051695.8385, "event": "compact_lookback", "mode": "turn_in_place", "turn_deg": 177.4, "x": 0.32, "y": 5.79, "face_x": 2.66, "face_y": 5.21, "face_bin": 4, "dist_m": 2.41, "incidence_deg": 21.1, "unseen_cells": 6, "turn_count": 1}
+[python3-12] [INFO] [1797051703.791481315] [autopilot]: {"time": 1797051703.7909398, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051703.792512559] [autopilot]: {"time": 1797051703.7918751, "event": "compact_lookback_result", "mode": "turn_in_place", "status": 4, "cancelled": false, "cancel_cause": null, "face_bin": 4, "turn_count": 2}
+[python3-12] [INFO] [1797051703.793262603] [autopilot]: {"time": 1797051703.7927425, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051703.794020887] [autopilot]: {"time": 1797051703.7934546, "event": "arrival_face_result", "status": 4, "seconds": 7.951141357421875, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051705.108591880] [autopilot]: {"time": 1797051705.1077442, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 54.62, "greedy_cost_s": 58.64, "saved_s": 4.02, "solve_ms": 85.7}
+[python3-12] [INFO] [1797051705.139598670] [autopilot]: {"time": 1797051705.1390135, "event": "navigate", "kind": "explore", "x": 3.2384102636117573, "y": 5.636396154110114, "path_distance_m": 3.094974792949301, "action_timeout_sec": 31.194304405273893}
+[rviz2-15] [INFO] [1797051706.953859048] [rviz2]: Trying to create a map of size 249 x 393 using 1 swatches
+[python3-12] [INFO] [1797051708.295160039] [autopilot]: {"time": 1797051708.2942305, "event": "raised_costmap_stats", "cells_published": 657, "added": 1383, "expired": 589, "cleared": 137, "evicted": 0, "max_age_s": 30.403}
+[rviz2-15] [INFO] [1797051714.952151719] [rviz2]: Trying to create a map of size 250 x 393 using 1 swatches
+[python3-12] [INFO] [1797051714.994190520] [autopilot]: {"time": 1797051714.9933739, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051715.471627957] [autopilot]: {"time": 1797051715.4710464, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 86.82, "greedy_cost_s": 88.14, "saved_s": 1.32, "solve_ms": 27.51}
+[python3-12] [INFO] [1797051715.503669668] [autopilot]: {"time": 1797051715.503075, "event": "navigate", "kind": "explore", "x": 6.638410314275705, "y": 1.1863960877999475, "path_distance_m": 6.508326209050132, "action_timeout_sec": 50.157367828056294}
+[python3-12] [INFO] [1797051715.521729546] [autopilot]: {"time": 1797051715.521115, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 6.82, "prev_timeout_s": 50.2, "new_timeout_s": 51.9}
+[rviz2-15] [INFO] [1797051722.953240851] [rviz2]: Trying to create a map of size 253 x 393 using 1 swatches
+[python3-12] [INFO] [1797051724.622181099] [autopilot]: {"time": 1797051724.6212575, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 659, "close_cells": 646}
+[rviz2-15] [INFO] [1797051729.961003554] [rviz2]: Trying to create a map of size 253 x 437 using 1 swatches
+[rviz2-15] [INFO] [1797051733.960312050] [rviz2]: Trying to create a map of size 269 x 444 using 1 swatches
+[python3-12] [INFO] [1797051738.374843855] [autopilot]: {"time": 1797051738.374079, "event": "raised_costmap_stats", "cells_published": 284, "added": 1662, "expired": 1217, "cleared": 161, "evicted": 0, "max_age_s": 29.884}
+[python3-12] [INFO] [1797051738.907304057] [autopilot]: {"time": 1797051738.9067905, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051738.926989930] [autopilot]: {"time": 1797051738.9263902, "event": "arrival_face", "turn_deg": -63.36974627545016, "target": [6.3670817386010405, 1.1959139439227897], "unseen_cells": 1, "seconds": 2.7650267966500466}
+[python3-12] [INFO] [1797051741.930472237] [autopilot]: {"time": 1797051741.9297812, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051741.931395395] [autopilot]: {"time": 1797051741.93091, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051741.932138238] [autopilot]: {"time": 1797051741.9315758, "event": "arrival_face_result", "status": 4, "seconds": 3.00228214263916, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051743.638267473] [autopilot]: {"time": 1797051743.6373167, "event": "executor_stall", "gap_s": 1.01}
+[python3-12] [INFO] [1797051743.745017987] [autopilot]: {"time": 1797051743.7443097, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[planner_server-3] [WARN] [1797051743.746272161] [planner_server]: No planners specified in action call. Server will use only plugin GridBased  in server. This warning will appear once.
+[python3-12] [INFO] [1797051743.833047514] [autopilot]: {"time": 1797051743.8323047, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.035043188205853615, "x": 8.96708177734406, "y": 8.14591404748586, "reason": "raised", "tier": 1}
+[python3-12] [INFO] [1797051743.835169574] [autopilot]: {"time": 1797051743.8342595, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.838017428] [autopilot]: {"time": 1797051743.8370407, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.840138659] [autopilot]: {"time": 1797051743.8392065, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.842254375] [autopilot]: {"time": 1797051743.8415565, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.843614734] [autopilot]: {"time": 1797051743.843083, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.844999509] [autopilot]: {"time": 1797051743.8443284, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.846168762] [autopilot]: {"time": 1797051743.8456562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.847359722] [autopilot]: {"time": 1797051743.8468394, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.848549845] [autopilot]: {"time": 1797051743.848052, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.849749576] [autopilot]: {"time": 1797051743.8492327, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.851016187] [autopilot]: {"time": 1797051743.850418, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.852609350] [autopilot]: {"time": 1797051743.8519003, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.854768023] [autopilot]: {"time": 1797051743.8538208, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.856673452] [autopilot]: {"time": 1797051743.8559465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.857928563] [autopilot]: {"time": 1797051743.8574007, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.859082222] [autopilot]: {"time": 1797051743.8585832, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.860347715] [autopilot]: {"time": 1797051743.859795, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.861528227] [autopilot]: {"time": 1797051743.861026, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.862728059] [autopilot]: {"time": 1797051743.862209, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.863921857] [autopilot]: {"time": 1797051743.8634105, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.865371207] [autopilot]: {"time": 1797051743.8648307, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.866515244] [autopilot]: {"time": 1797051743.8660238, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.867626872] [autopilot]: {"time": 1797051743.8671176, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.868705458] [autopilot]: {"time": 1797051743.8682206, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.870069785] [autopilot]: {"time": 1797051743.8695312, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.871217243] [autopilot]: {"time": 1797051743.8707201, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.872398365] [autopilot]: {"time": 1797051743.8719091, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.873765283] [autopilot]: {"time": 1797051743.873074, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.875636206] [autopilot]: {"time": 1797051743.8747985, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.876972734] [autopilot]: {"time": 1797051743.8764591, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.878066404] [autopilot]: {"time": 1797051743.877577, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.879316729] [autopilot]: {"time": 1797051743.8787887, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.880479792] [autopilot]: {"time": 1797051743.8799841, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.881941233] [autopilot]: {"time": 1797051743.8811817, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.883344977] [autopilot]: {"time": 1797051743.8827395, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.884527372] [autopilot]: {"time": 1797051743.8840194, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.885721228] [autopilot]: {"time": 1797051743.8851967, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.886859615] [autopilot]: {"time": 1797051743.8863578, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.887966576] [autopilot]: {"time": 1797051743.887475, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.889238797] [autopilot]: {"time": 1797051743.8885717, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.890788485] [autopilot]: {"time": 1797051743.890239, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.891997538] [autopilot]: {"time": 1797051743.8914888, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.893172577] [autopilot]: {"time": 1797051743.8926606, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.895019824] [autopilot]: {"time": 1797051743.8941126, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.896728366] [autopilot]: {"time": 1797051743.8960984, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.897953131] [autopilot]: {"time": 1797051743.8974307, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.899082504] [autopilot]: {"time": 1797051743.898585, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.900217491] [autopilot]: {"time": 1797051743.8997383, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.901359352] [autopilot]: {"time": 1797051743.9008567, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.902502547] [autopilot]: {"time": 1797051743.902013, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.903599255] [autopilot]: {"time": 1797051743.9031196, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.904692031] [autopilot]: {"time": 1797051743.9041922, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.905834676] [autopilot]: {"time": 1797051743.905318, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.907028098] [autopilot]: {"time": 1797051743.9064965, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.908386301] [autopilot]: {"time": 1797051743.9078686, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.909610838] [autopilot]: {"time": 1797051743.9091132, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.910958683] [autopilot]: {"time": 1797051743.9104116, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.912317574] [autopilot]: {"time": 1797051743.911682, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.913817676] [autopilot]: {"time": 1797051743.9129832, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.915582498] [autopilot]: {"time": 1797051743.9150393, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.916841981] [autopilot]: {"time": 1797051743.9163117, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.918049549] [autopilot]: {"time": 1797051743.9175067, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.919186341] [autopilot]: {"time": 1797051743.9186745, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.920389407] [autopilot]: {"time": 1797051743.919879, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.921498067] [autopilot]: {"time": 1797051743.9210067, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.922588974] [autopilot]: {"time": 1797051743.9220977, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.923914483] [autopilot]: {"time": 1797051743.9233022, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.925036208] [autopilot]: {"time": 1797051743.9245331, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.926194571] [autopilot]: {"time": 1797051743.9256396, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.927420069] [autopilot]: {"time": 1797051743.9269211, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.928607717] [autopilot]: {"time": 1797051743.9280555, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.929902208] [autopilot]: {"time": 1797051743.929263, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.931045066] [autopilot]: {"time": 1797051743.9305248, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.932221770] [autopilot]: {"time": 1797051743.931706, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.933535869] [autopilot]: {"time": 1797051743.9329264, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.935356340] [autopilot]: {"time": 1797051743.9345615, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.936609718] [autopilot]: {"time": 1797051743.9360864, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.937869384] [autopilot]: {"time": 1797051743.9372885, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.939105971] [autopilot]: {"time": 1797051743.9385538, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.940436152] [autopilot]: {"time": 1797051743.939801, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.941722196] [autopilot]: {"time": 1797051743.9411798, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.942993093] [autopilot]: {"time": 1797051743.942411, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.944459712] [autopilot]: {"time": 1797051743.9437923, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.946113826] [autopilot]: {"time": 1797051743.9454265, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.947925330] [autopilot]: {"time": 1797051743.947263, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.949253714] [autopilot]: {"time": 1797051743.9487176, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.950738585] [autopilot]: {"time": 1797051743.950022, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.952016868] [autopilot]: {"time": 1797051743.9514716, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.953251527] [autopilot]: {"time": 1797051743.952728, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.955124540] [autopilot]: {"time": 1797051743.9542243, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.956426595] [autopilot]: {"time": 1797051743.9558878, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.957658964] [autopilot]: {"time": 1797051743.9571095, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.958863797] [autopilot]: {"time": 1797051743.9583454, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.960197232] [autopilot]: {"time": 1797051743.9595435, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.961446750] [autopilot]: {"time": 1797051743.9609308, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.962636040] [autopilot]: {"time": 1797051743.9621296, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.963817384] [autopilot]: {"time": 1797051743.9632928, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.965123710] [autopilot]: {"time": 1797051743.9645655, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.966386240] [autopilot]: {"time": 1797051743.9658606, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.967773548] [autopilot]: {"time": 1797051743.967244, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.969023740] [autopilot]: {"time": 1797051743.9684227, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.970224931] [autopilot]: {"time": 1797051743.9697077, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.971447492] [autopilot]: {"time": 1797051743.970924, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.972653001] [autopilot]: {"time": 1797051743.9721346, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.974193290] [autopilot]: {"time": 1797051743.9733336, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.975999519] [autopilot]: {"time": 1797051743.9753292, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.977486342] [autopilot]: {"time": 1797051743.9768648, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.979049615] [autopilot]: {"time": 1797051743.9782782, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.980431490] [autopilot]: {"time": 1797051743.9798315, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.981695193] [autopilot]: {"time": 1797051743.9811466, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.982938320] [autopilot]: {"time": 1797051743.9823442, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.984180783] [autopilot]: {"time": 1797051743.9836679, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.985430274] [autopilot]: {"time": 1797051743.9848979, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.986621627] [autopilot]: {"time": 1797051743.9861023, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.987890577] [autopilot]: {"time": 1797051743.9873526, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.989156480] [autopilot]: {"time": 1797051743.9886067, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.990355812] [autopilot]: {"time": 1797051743.9898434, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.991533512] [autopilot]: {"time": 1797051743.9910173, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.992708454] [autopilot]: {"time": 1797051743.9921958, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.994606328] [autopilot]: {"time": 1797051743.9936528, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.996152063] [autopilot]: {"time": 1797051743.995563, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.997570735] [autopilot]: {"time": 1797051743.9969492, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051743.998866842] [autopilot]: {"time": 1797051743.9982843, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.000097194] [autopilot]: {"time": 1797051743.9995701, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.001284754] [autopilot]: {"time": 1797051744.0007782, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.002453801] [autopilot]: {"time": 1797051744.0019436, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.003660246] [autopilot]: {"time": 1797051744.0031457, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.004840392] [autopilot]: {"time": 1797051744.0043194, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.006050624] [autopilot]: {"time": 1797051744.005499, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.007421272] [autopilot]: {"time": 1797051744.0068, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.008881175] [autopilot]: {"time": 1797051744.0081878, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.010187236] [autopilot]: {"time": 1797051744.0096178, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.012324589] [autopilot]: {"time": 1797051744.011326, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.014030742] [autopilot]: {"time": 1797051744.0131629, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.015670661] [autopilot]: {"time": 1797051744.0151114, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.016930662] [autopilot]: {"time": 1797051744.0163937, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.018117782] [autopilot]: {"time": 1797051744.017595, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.019304431] [autopilot]: {"time": 1797051744.018782, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.020628311] [autopilot]: {"time": 1797051744.0200524, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.022088503] [autopilot]: {"time": 1797051744.021428, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.023780324] [autopilot]: {"time": 1797051744.0232081, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.025304986] [autopilot]: {"time": 1797051744.0247045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.026935848] [autopilot]: {"time": 1797051744.026336, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.028380155] [autopilot]: {"time": 1797051744.0278385, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.029865565] [autopilot]: {"time": 1797051744.0292258, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.031080988] [autopilot]: {"time": 1797051744.0305462, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.032422012] [autopilot]: {"time": 1797051744.031769, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.033933048] [autopilot]: {"time": 1797051744.0331383, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.035597215] [autopilot]: {"time": 1797051744.0350187, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.036921181] [autopilot]: {"time": 1797051744.036369, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.038765404] [autopilot]: {"time": 1797051744.0378976, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.040692067] [autopilot]: {"time": 1797051744.0397577, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.042836556] [autopilot]: {"time": 1797051744.041915, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.044784559] [autopilot]: {"time": 1797051744.0439699, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.046471954] [autopilot]: {"time": 1797051744.0458393, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.047993452] [autopilot]: {"time": 1797051744.0472927, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.049288353] [autopilot]: {"time": 1797051744.04874, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.050479145] [autopilot]: {"time": 1797051744.0499637, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.051625054] [autopilot]: {"time": 1797051744.0511239, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.052772796] [autopilot]: {"time": 1797051744.0522554, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.054281223] [autopilot]: {"time": 1797051744.0534153, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.055792699] [autopilot]: {"time": 1797051744.0552466, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.056952893] [autopilot]: {"time": 1797051744.056435, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.058097758] [autopilot]: {"time": 1797051744.057573, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.059225157] [autopilot]: {"time": 1797051744.058719, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.060580360] [autopilot]: {"time": 1797051744.0600495, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.061791017] [autopilot]: {"time": 1797051744.061262, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.062942943] [autopilot]: {"time": 1797051744.062425, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.064066236] [autopilot]: {"time": 1797051744.0635457, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.065407961] [autopilot]: {"time": 1797051744.064864, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.066563517] [autopilot]: {"time": 1797051744.0660555, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.067692962] [autopilot]: {"time": 1797051744.0671787, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.068902148] [autopilot]: {"time": 1797051744.0683296, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.070140282] [autopilot]: {"time": 1797051744.0695798, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.071430885] [autopilot]: {"time": 1797051744.0708537, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.073290133] [autopilot]: {"time": 1797051744.0724826, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.075348248] [autopilot]: {"time": 1797051744.074407, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.076862520] [autopilot]: {"time": 1797051744.076199, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.078362992] [autopilot]: {"time": 1797051744.0778072, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.080004512] [autopilot]: {"time": 1797051744.079384, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.081333233] [autopilot]: {"time": 1797051744.0807712, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.082655277] [autopilot]: {"time": 1797051744.082092, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.084446573] [autopilot]: {"time": 1797051744.0839138, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.085701387] [autopilot]: {"time": 1797051744.0851681, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.086881161] [autopilot]: {"time": 1797051744.0863621, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.088659920] [autopilot]: {"time": 1797051744.087755, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.090144733] [autopilot]: {"time": 1797051744.0895858, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.091353457] [autopilot]: {"time": 1797051744.0908358, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.092597055] [autopilot]: {"time": 1797051744.0920055, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.094307201] [autopilot]: {"time": 1797051744.0933914, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.096137719] [autopilot]: {"time": 1797051744.0954576, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.097418182] [autopilot]: {"time": 1797051744.0968895, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.098733863] [autopilot]: {"time": 1797051744.0981848, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.099985108] [autopilot]: {"time": 1797051744.0994418, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.101354416] [autopilot]: {"time": 1797051744.10069, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.103330339] [autopilot]: {"time": 1797051744.1024303, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.105197804] [autopilot]: {"time": 1797051744.1043293, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.107251251] [autopilot]: {"time": 1797051744.1062803, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.109066854] [autopilot]: {"time": 1797051744.1084206, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.110441576] [autopilot]: {"time": 1797051744.1098845, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.111679695] [autopilot]: {"time": 1797051744.1111443, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.112908150] [autopilot]: {"time": 1797051744.1123774, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.114615697] [autopilot]: {"time": 1797051744.1137342, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.116255491] [autopilot]: {"time": 1797051744.1156824, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.117454736] [autopilot]: {"time": 1797051744.1169384, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.118665724] [autopilot]: {"time": 1797051744.1181417, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.119817422] [autopilot]: {"time": 1797051744.1192951, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.121001943] [autopilot]: {"time": 1797051744.120467, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.122161311] [autopilot]: {"time": 1797051744.1216538, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.123293361] [autopilot]: {"time": 1797051744.1227944, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.124465325] [autopilot]: {"time": 1797051744.1239107, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.125710525] [autopilot]: {"time": 1797051744.1251655, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.127184481] [autopilot]: {"time": 1797051744.126603, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.128395944] [autopilot]: {"time": 1797051744.127884, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.130186246] [autopilot]: {"time": 1797051744.1292524, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.131764093] [autopilot]: {"time": 1797051744.1312244, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.133378643] [autopilot]: {"time": 1797051744.132519, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.135405036] [autopilot]: {"time": 1797051744.1344416, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.137400819] [autopilot]: {"time": 1797051744.1364994, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.139299815] [autopilot]: {"time": 1797051744.1384404, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.141153710] [autopilot]: {"time": 1797051744.1404173, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.143238839] [autopilot]: {"time": 1797051744.142372, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.145265090] [autopilot]: {"time": 1797051744.1443217, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.147333307] [autopilot]: {"time": 1797051744.146462, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.149301362] [autopilot]: {"time": 1797051744.1484008, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.151166500] [autopilot]: {"time": 1797051744.1503475, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.152983076] [autopilot]: {"time": 1797051744.152178, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.154703446] [autopilot]: {"time": 1797051744.1539364, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.156498616] [autopilot]: {"time": 1797051744.1557393, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.158409701] [autopilot]: {"time": 1797051744.1575148, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.160235860] [autopilot]: {"time": 1797051744.159433, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.162192674] [autopilot]: {"time": 1797051744.1613162, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.164142580] [autopilot]: {"time": 1797051744.163294, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.166117415] [autopilot]: {"time": 1797051744.1652625, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.167938728] [autopilot]: {"time": 1797051744.1671476, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.169770638] [autopilot]: {"time": 1797051744.1689446, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.171878545] [autopilot]: {"time": 1797051744.170976, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.173699348] [autopilot]: {"time": 1797051744.1729884, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.175466087] [autopilot]: {"time": 1797051744.1748278, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.177389500] [autopilot]: {"time": 1797051744.1768146, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.178761854] [autopilot]: {"time": 1797051744.1781487, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.180086327] [autopilot]: {"time": 1797051744.1795363, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.181438226] [autopilot]: {"time": 1797051744.1808333, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.182633344] [autopilot]: {"time": 1797051744.1821268, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.183931051] [autopilot]: {"time": 1797051744.183403, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.185135999] [autopilot]: {"time": 1797051744.184622, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.186351862] [autopilot]: {"time": 1797051744.1858463, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.188322958] [autopilot]: {"time": 1797051744.187392, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.190439604] [autopilot]: {"time": 1797051744.189462, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.191754312] [autopilot]: {"time": 1797051744.1911988, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.193120276] [autopilot]: {"time": 1797051744.192578, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.195057162] [autopilot]: {"time": 1797051744.1941135, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.196519508] [autopilot]: {"time": 1797051744.1959937, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.197785150] [autopilot]: {"time": 1797051744.1972356, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.199039710] [autopilot]: {"time": 1797051744.1985102, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.200259469] [autopilot]: {"time": 1797051744.1997278, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.201504664] [autopilot]: {"time": 1797051744.2009687, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.202716597] [autopilot]: {"time": 1797051744.2022014, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.204024868] [autopilot]: {"time": 1797051744.2033968, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.205503161] [autopilot]: {"time": 1797051744.2049468, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.207282642] [autopilot]: {"time": 1797051744.206734, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.208580840] [autopilot]: {"time": 1797051744.2080562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.209824897] [autopilot]: {"time": 1797051744.2092931, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.211015679] [autopilot]: {"time": 1797051744.2104895, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.212194797] [autopilot]: {"time": 1797051744.2116857, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.213510039] [autopilot]: {"time": 1797051744.2128758, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.216007906] [autopilot]: {"time": 1797051744.2151816, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.217699428] [autopilot]: {"time": 1797051744.2171507, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.218860761] [autopilot]: {"time": 1797051744.2183416, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.219996024] [autopilot]: {"time": 1797051744.2194874, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.221144373] [autopilot]: {"time": 1797051744.2205944, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.222281993] [autopilot]: {"time": 1797051744.2217762, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.223381594] [autopilot]: {"time": 1797051744.2228863, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.224897879] [autopilot]: {"time": 1797051744.2240424, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.226428218] [autopilot]: {"time": 1797051744.2256033, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.227786004] [autopilot]: {"time": 1797051744.2272358, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.229098209] [autopilot]: {"time": 1797051744.2284756, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.230413666] [autopilot]: {"time": 1797051744.2298837, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.231635940] [autopilot]: {"time": 1797051744.2311184, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.232878325] [autopilot]: {"time": 1797051744.2323287, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.234571654] [autopilot]: {"time": 1797051744.2339396, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.236131610] [autopilot]: {"time": 1797051744.235552, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.237482600] [autopilot]: {"time": 1797051744.2369266, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.238813922] [autopilot]: {"time": 1797051744.2382545, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.240359742] [autopilot]: {"time": 1797051744.2395706, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.242301043] [autopilot]: {"time": 1797051744.2414784, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.243972734] [autopilot]: {"time": 1797051744.243346, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.245709839] [autopilot]: {"time": 1797051744.2450874, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.247068246] [autopilot]: {"time": 1797051744.246493, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.248346835] [autopilot]: {"time": 1797051744.2478285, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.249521658] [autopilot]: {"time": 1797051744.249018, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.250698683] [autopilot]: {"time": 1797051744.2501838, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.251868378] [autopilot]: {"time": 1797051744.2513514, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.253069741] [autopilot]: {"time": 1797051744.2525282, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.254535025] [autopilot]: {"time": 1797051744.2539911, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.255970639] [autopilot]: {"time": 1797051744.2554255, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.257347864] [autopilot]: {"time": 1797051744.2568092, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.258685952] [autopilot]: {"time": 1797051744.258154, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.260150521] [autopilot]: {"time": 1797051744.259473, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.261493323] [autopilot]: {"time": 1797051744.2609785, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.262912787] [autopilot]: {"time": 1797051744.262348, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.264295817] [autopilot]: {"time": 1797051744.2637541, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.265878549] [autopilot]: {"time": 1797051744.265318, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.267265235] [autopilot]: {"time": 1797051744.2667427, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.268575309] [autopilot]: {"time": 1797051744.2680676, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.270186244] [autopilot]: {"time": 1797051744.2695289, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.271747314] [autopilot]: {"time": 1797051744.2711725, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.273336736] [autopilot]: {"time": 1797051744.2727294, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.275039624] [autopilot]: {"time": 1797051744.2744622, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.276566420] [autopilot]: {"time": 1797051744.2760065, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.278347712] [autopilot]: {"time": 1797051744.2774403, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.280355402] [autopilot]: {"time": 1797051744.2794428, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.282322513] [autopilot]: {"time": 1797051744.2814314, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.284148468] [autopilot]: {"time": 1797051744.2833009, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.285945257] [autopilot]: {"time": 1797051744.2851088, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.287895814] [autopilot]: {"time": 1797051744.2869658, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.289813819] [autopilot]: {"time": 1797051744.288896, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.291603460] [autopilot]: {"time": 1797051744.2909827, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.292876331] [autopilot]: {"time": 1797051744.2923303, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.294792248] [autopilot]: {"time": 1797051744.2938256, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.296362169] [autopilot]: {"time": 1797051744.295672, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.297716717] [autopilot]: {"time": 1797051744.2971423, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.299010709] [autopilot]: {"time": 1797051744.2984724, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.300277721] [autopilot]: {"time": 1797051744.299725, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.301807906] [autopilot]: {"time": 1797051744.301216, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.303166496] [autopilot]: {"time": 1797051744.3026018, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.304460631] [autopilot]: {"time": 1797051744.3039465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.305805857] [autopilot]: {"time": 1797051744.3052602, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.307089912] [autopilot]: {"time": 1797051744.3065484, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.308377624] [autopilot]: {"time": 1797051744.3077924, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.309579431] [autopilot]: {"time": 1797051744.309077, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.310750407] [autopilot]: {"time": 1797051744.3102314, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.311998119] [autopilot]: {"time": 1797051744.3114028, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.313205264] [autopilot]: {"time": 1797051744.3126855, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.315046544] [autopilot]: {"time": 1797051744.314217, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.316378669] [autopilot]: {"time": 1797051744.315836, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.317637200] [autopilot]: {"time": 1797051744.3171043, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.318938299] [autopilot]: {"time": 1797051744.3184052, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.320136258] [autopilot]: {"time": 1797051744.3195982, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.321396480] [autopilot]: {"time": 1797051744.3208814, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.322559754] [autopilot]: {"time": 1797051744.3220513, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.323817654] [autopilot]: {"time": 1797051744.3232715, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.324981952] [autopilot]: {"time": 1797051744.3244572, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.326278700] [autopilot]: {"time": 1797051744.3256872, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.327808983] [autopilot]: {"time": 1797051744.3272336, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.329270022] [autopilot]: {"time": 1797051744.328543, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.331021500] [autopilot]: {"time": 1797051744.330426, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.332321496] [autopilot]: {"time": 1797051744.3317337, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.334134409] [autopilot]: {"time": 1797051744.3332145, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.336021719] [autopilot]: {"time": 1797051744.3354275, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.337363083] [autopilot]: {"time": 1797051744.3367436, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.338897149] [autopilot]: {"time": 1797051744.3382864, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.340616585] [autopilot]: {"time": 1797051744.3398528, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.342555460] [autopilot]: {"time": 1797051744.341758, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.344356652] [autopilot]: {"time": 1797051744.3435462, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.346060562] [autopilot]: {"time": 1797051744.3454664, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.347637828] [autopilot]: {"time": 1797051744.3470445, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.349174901] [autopilot]: {"time": 1797051744.3485866, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.350668329] [autopilot]: {"time": 1797051744.350102, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.352171738] [autopilot]: {"time": 1797051744.3515992, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.353878889] [autopilot]: {"time": 1797051744.353051, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.355951672] [autopilot]: {"time": 1797051744.354953, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.357525355] [autopilot]: {"time": 1797051744.3569775, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.358758074] [autopilot]: {"time": 1797051744.358212, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.360132431] [autopilot]: {"time": 1797051744.3593934, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.361609118] [autopilot]: {"time": 1797051744.3610208, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.363073625] [autopilot]: {"time": 1797051744.3624763, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.364863253] [autopilot]: {"time": 1797051744.3639405, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.366973316] [autopilot]: {"time": 1797051744.3660293, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.369266027] [autopilot]: {"time": 1797051744.3682096, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.371659230] [autopilot]: {"time": 1797051744.370616, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.373985528] [autopilot]: {"time": 1797051744.3730218, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.376375173] [autopilot]: {"time": 1797051744.3753765, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.378654769] [autopilot]: {"time": 1797051744.3776665, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.380934741] [autopilot]: {"time": 1797051744.3799906, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.382326034] [autopilot]: {"time": 1797051744.3817544, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.383818369] [autopilot]: {"time": 1797051744.3832445, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.385125794] [autopilot]: {"time": 1797051744.384562, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.386910973] [autopilot]: {"time": 1797051744.3863144, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.388232714] [autopilot]: {"time": 1797051744.3876748, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.389946469] [autopilot]: {"time": 1797051744.3890011, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.391816617] [autopilot]: {"time": 1797051744.3908646, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.394150820] [autopilot]: {"time": 1797051744.3931549, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.396397018] [autopilot]: {"time": 1797051744.3954272, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.398753716] [autopilot]: {"time": 1797051744.3976703, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.400852346] [autopilot]: {"time": 1797051744.4002, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.402264453] [autopilot]: {"time": 1797051744.4016812, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.403573191] [autopilot]: {"time": 1797051744.4030137, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.404920203] [autopilot]: {"time": 1797051744.4043214, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.406212924] [autopilot]: {"time": 1797051744.4056506, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.407484716] [autopilot]: {"time": 1797051744.4069388, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.408902187] [autopilot]: {"time": 1797051744.408247, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.410359757] [autopilot]: {"time": 1797051744.4097834, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.411739480] [autopilot]: {"time": 1797051744.411136, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.413203094] [autopilot]: {"time": 1797051744.4125407, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.415300785] [autopilot]: {"time": 1797051744.414313, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.416900846] [autopilot]: {"time": 1797051744.4163082, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.418911195] [autopilot]: {"time": 1797051744.4179215, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.421147704] [autopilot]: {"time": 1797051744.4201536, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.422733079] [autopilot]: {"time": 1797051744.4220824, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.424902683] [autopilot]: {"time": 1797051744.4238906, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.427145799] [autopilot]: {"time": 1797051744.4261894, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.429481751] [autopilot]: {"time": 1797051744.4284391, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.431752009] [autopilot]: {"time": 1797051744.43082, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.433551651] [autopilot]: {"time": 1797051744.432849, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.435506323] [autopilot]: {"time": 1797051744.4347768, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+[python3-12] [INFO] [1797051744.464738734] [autopilot]: {"time": 1797051744.463915, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 1, "k": 1, "tour_cost_s": 0.0, "greedy_cost_s": 0.0, "saved_s": 0.0, "solve_ms": 0.01, "hub_cover": true}
+[python3-12] [INFO] [1797051744.466205602] [autopilot]: {"time": 1797051744.4655704, "event": "global_view", "x": 6.567081741581273, "y": 0.14591392827657046, "path_m": 1.24, "unseen_cells": 27}
+[python3-12] [INFO] [1797051744.522430247] [autopilot]: {"time": 1797051744.5217173, "event": "navigate", "kind": "coverage", "x": 6.567081741581273, "y": 0.14591392827657046, "path_distance_m": 1.2414213747359293, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797051744.524362605] [autopilot]: {"time": 1797051744.5234208, "event": "tick_profile", "total_s": 1.69, "stages_ms": {"tsp_planning": 0.0, "global_view_planning": 1366.7}, "unmeasured_ms": 323.0, "action": "coverage"}
+[controller_server-2] [WARN] [1797051746.194754185] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.244862622] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.294745094] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.345031762] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.394814077] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.444736666] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.494827745] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.594820224] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.644840319] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.694811369] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.744753257] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.795451700] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.844812286] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.894767622] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.944881400] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051746.994895067] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051746.995028656] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051746.995119218] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797051747.384905528] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.435151501] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.484971162] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.535048417] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.584973880] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.635044459] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.684978951] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.735055808] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.785143295] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051747.835122931] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051747.835221326] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051747.835299168] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797051747.863958059] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797051747.864223106] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797051747.866194421] [autopilot]: {"time": 1797051747.8656101, "event": "instant_abort", "n": 1, "x": 6.567081741581273, "y": 0.14591392827657046}
+[python3-12] [INFO] [1797051747.866929518] [autopilot]: {"time": 1797051747.8664427, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797051748.049269550] [autopilot]: {"time": 1797051748.0486555, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [6.616031181086549, 1.3253095150215604], "input_yaw": -1.8472998586249711, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 124, "cutoff_m": 0.85, "near_rays": [], "native_rays": 21, "native_first": -0.9075722110370519, "proposal_first": -0.9075722110370519, "chosen_first": -0.9075722110370519, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797051748.050515191] [autopilot]: {"time": 1797051748.0498266, "event": "scan", "angle_rad": 3.7322544507788464, "novel_rays": 21}
+[python3-12] [INFO] [1797051748.051889119] [autopilot]: {"time": 1797051748.0512602, "event": "near_sector_action", "seq": 1, "action": "spin_request", "kind": "scan", "delta_rad": 0.9397276475879188, "allowance_s": 10}
+[python3-12] [INFO] [1797051750.626397906] [autopilot]: {"time": 1797051750.6256626, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051754.466480697] [autopilot]: {"time": 1797051754.4661005, "event": "tiered_switch", "tier": 2, "elapsed_s": 120.24324941635132, "reason": "time"}
+[python3-12] [INFO] [1797051754.853089409] [autopilot]: {"time": 1797051754.8527207, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 0, "switch_s": 120.24324941635132, "wide_cells": 909, "close_cells": 876}
+[python3-12] [INFO] [1797051755.674048619] [autopilot]: {"time": 1797051755.673429, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051759.357744114] [autopilot]: {"time": 1797051759.3573592, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051760.402716431] [autopilot]: {"time": 1797051760.4022684, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 87.25, "greedy_cost_s": 92.05, "saved_s": 4.8, "solve_ms": 25.48}
+[python3-12] [INFO] [1797051760.428159076] [autopilot]: {"time": 1797051760.427704, "event": "navigate", "kind": "explore", "x": 7.817081760207724, "y": 0.8959139394524414, "path_distance_m": 1.3742640891900588, "action_timeout_sec": 24.0}
+[controller_server-2] [WARN] [1797051764.549570166] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051764.599737428] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051765.099634108] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051765.149609790] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051766.749504675] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051766.799522263] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051766.849537581] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051766.899532099] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.199543136] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.299535951] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.349524241] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.399529411] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.449537968] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.499638910] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.549570285] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.599536998] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.649536233] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051767.699522946] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051767.699606609] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051767.699688539] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[rviz2-15] [INFO] [1797051767.975819572] [rviz2]: Trying to create a map of size 269 x 448 using 1 swatches
+[python3-12] [INFO] [1797051768.037054357] [autopilot]: {"time": 1797051768.0363605, "event": "frontier_cleared_preempt", "x": 7.82, "y": 0.9, "dist_m": 1.28, "unknown_cells": 1, "radius_m": 1.3}
+[bt_navigator-6] [ERROR] [1797051768.059399045] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for wait in node halt!
+[python3-12] [INFO] [1797051768.060793805] [autopilot]: {"time": 1797051768.0603635, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1797051768.883770921] [autopilot]: {"time": 1797051768.8833463, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 117.46, "greedy_cost_s": 117.46, "saved_s": 0.0, "solve_ms": 33.88, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797051768.884704897] [autopilot]: {"time": 1797051768.8843293, "event": "global_view", "x": 3.7670816998580214, "y": -0.4448502128145764, "path_m": 3.81, "unseen_cells": 31}
+[python3-12] [INFO] [1797051768.909001041] [autopilot]: {"time": 1797051768.9085722, "event": "navigate", "kind": "coverage", "x": 3.7670816998580214, "y": -0.4448502128145764, "path_distance_m": 3.809188365965008, "action_timeout_sec": 35.162157588694484}
+[python3-12] [INFO] [1797051768.913117706] [autopilot]: {"time": 1797051768.9127269, "event": "raised_costmap_stats", "cells_published": 621, "added": 2281, "expired": 1420, "cleared": 238, "evicted": 0, "max_age_s": 47.872}
+[controller_server-2] [WARN] [1797051768.930469263] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051768.980547006] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.030537478] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.080546795] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.130539157] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.180647706] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.230529353] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.280555070] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.330544942] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.380557214] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051769.380635468] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051769.380706622] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797051769.790587893] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.840554353] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.890569026] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.940575714] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051769.990658442] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051770.040692933] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051770.090697598] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051770.140633839] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051770.190611312] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051770.240573483] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051770.240629544] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051770.240691266] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797051770.269945767] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797051770.270085164] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797051770.271514751] [autopilot]: {"time": 1797051770.2711241, "event": "instant_abort", "n": 1, "x": 3.7670816998580214, "y": -0.4448502128145764}
+[python3-12] [INFO] [1797051770.272065334] [autopilot]: {"time": 1797051770.2717257, "event": "action_result", "kind": "coverage", "status": 6}
+[python3-12] [INFO] [1797051770.422710843] [autopilot]: {"time": 1797051770.4223115, "event": "scan_skipped", "novel_rays": 11}
+[python3-12] [INFO] [1797051771.399471495] [autopilot]: {"time": 1797051771.3990207, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 20}
+[python3-12] [INFO] [1797051771.421167603] [autopilot]: {"time": 1797051771.420738, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 88.35, "greedy_cost_s": 103.22, "saved_s": 14.87, "solve_ms": 20.73}
+[python3-12] [INFO] [1797051771.446049052] [autopilot]: {"time": 1797051771.4456477, "event": "navigate", "kind": "explore", "x": 9.917081791500163, "y": -1.3448502262256214, "path_distance_m": 4.5648232958352475, "action_timeout_sec": 39.36012942130694}
+[controller_server-2] [WARN] [1797051771.467390896] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.517448484] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.567452481] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.617454680] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.667462709] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.717467182] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.767467703] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.817469293] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.867466900] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051771.917473424] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051771.917543676] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051771.917601401] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[controller_server-2] [WARN] [1797051772.307735119] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.357815295] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.407753249] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.457746890] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.507748637] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.557771634] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.607833350] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.657763047] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.707835648] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [WARN] [1797051772.757775193] [controller_server]: RegulatedPurePursuitController detected collision ahead!
+[controller_server-2] [ERROR] [1797051772.757839096] [controller_server]: Controller patience exceeded
+[controller_server-2] [WARN] [1797051772.757886242] [controller_server]: [follow_path] [ActionServer] Aborting handle.
+[bt_navigator-6] [WARN] [1797051772.786876452] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-6] [ERROR] [1797051772.787009326] [bt_navigator]: Goal failed
+[python3-12] [INFO] [1797051772.788171862] [autopilot]: {"time": 1797051772.7877755, "event": "instant_abort", "n": 2, "x": 9.917081791500163, "y": -1.3448502262256214}
+[python3-12] [INFO] [1797051772.788715148] [autopilot]: {"time": 1797051772.7883933, "event": "action_result", "kind": "explore", "status": 6}
+[python3-12] [INFO] [1797051772.821807538] [autopilot]: {"time": 1797051772.8214116, "event": "recovery_start", "why": "start_blocked", "n": 1, "x": 6.644245194232232, "y": 1.30948209851081, "reverse_waypoints": 7, "trail_m": 15.26, "radial": 0.321, "escalated": false, "spot_fails": 0}
+[python3-12] [INFO] [1797051778.263925774] [autopilot]: {"time": 1797051778.2632906, "event": "recovery_reversed", "moved_m": 0.3, "reached": 2, "of": 7, "sec": 5.4, "radial": 0.584, "backup_limit": false}
+[python3-12] [INFO] [1797051778.356385615] [autopilot]: {"time": 1797051778.3557904, "event": "navigate", "kind": "recovery", "x": 6.245854347877772, "y": 3.0827054663952578, "path_distance_m": 1.6242640929153493, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797051785.022867817] [autopilot]: {"time": 1797051785.0218587, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 49, "switch_s": 120.24324941635132, "wide_cells": 1072, "close_cells": 1041}
+[python3-12] [INFO] [1797051789.610602192] [autopilot]: {"time": 1797051789.6099584, "event": "action_result", "kind": "recovery", "status": 4}
+[python3-12] [INFO] [1797051789.629455426] [autopilot]: {"time": 1797051789.628494, "event": "recovery_end", "outcome": "retraced", "moved_m": 1.63, "sec": 16.8, "radial": 0.934}
+[python3-12] [INFO] [1797051790.263245241] [autopilot]: {"time": 1797051790.2625375, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [6.37484549310177, 2.9807312182297814], "input_yaw": 2.282884045621261, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 166, "cutoff_m": 0.85, "near_rays": [], "native_rays": 5, "native_first": -0.20944051023931998, "proposal_first": -0.20944051023931998, "chosen_first": -0.20944051023931998, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797051790.264543660] [autopilot]: {"time": 1797051790.2637866, "event": "scan", "angle_rad": 2.492324555860581, "novel_rays": 5}
+[python3-12] [INFO] [1797051790.266192513] [autopilot]: {"time": 1797051790.265511, "event": "near_sector_action", "seq": 2, "action": "spin_request", "kind": "scan", "delta_rad": -2.492324555860581, "allowance_s": 16}
+[python3-12] [INFO] [1797051796.717851083] [autopilot]: {"time": 1797051796.7172856, "event": "action_result", "kind": "scan", "status": 4}
+[python3-11] [INFO] [1797051798.106958719] [aruco_depth]: Depth observation: ID 920, odom=[11.607  1.832  0.397]
+[python3-12] [INFO] [1797051798.539589950] [autopilot]: {"time": 1797051798.538806, "event": "executor_stall", "gap_s": 1.01}
+[python3-12] [INFO] [1797051798.766582146] [autopilot]: {"time": 1797051798.765821, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 125.44, "greedy_cost_s": 125.44, "saved_s": 0.0, "solve_ms": 66.33, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797051798.768079033] [autopilot]: {"time": 1797051798.767402, "event": "global_view", "x": 8.96708177734406, "y": 6.305149887768262, "path_m": 4.44, "unseen_cells": 32}
+[python3-12] [INFO] [1797051798.818304164] [autopilot]: {"time": 1797051798.8175607, "event": "navigate", "kind": "coverage", "x": 8.96708177734406, "y": 6.305149887768262, "path_distance_m": 4.435533972027341, "action_timeout_sec": 38.6418554001519}
+[python3-12] [INFO] [1797051798.819774226] [autopilot]: {"time": 1797051798.8189886, "event": "tick_profile", "total_s": 1.198, "stages_ms": {"tsp_planning": 66.4, "global_view_planning": 776.1}, "unmeasured_ms": 355.5, "action": "coverage"}
+[python3-12] [INFO] [1797051798.826219538] [autopilot]: {"time": 1797051798.8252397, "event": "raised_costmap_stats", "cells_published": 454, "added": 2532, "expired": 1707, "cleared": 371, "evicted": 0, "max_age_s": 77.784}
+[python3-12] [INFO] [1797051799.086038939] [autopilot]: {"time": 1797051799.0853162, "event": "marker_priority_cancel", "id": 920, "interrupted": "coverage"}
+[python3-12] [INFO] [1797051799.236755735] [autopilot]: {"time": 1797051799.2360783, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797051799.239142204] [autopilot]: {"time": 1797051799.23818, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797051799.456036398] [autopilot]: {"time": 1797051799.4553907, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797051799.531420096] [autopilot]: {"time": 1797051799.5305583, "event": "marker_pull", "id": 920, "x": 10.067081793735337, "y": 0.8051498058118751, "marker_dist_before": 5.76, "marker_dist_after": 1.67, "pull": 1}
+[python3-12] [INFO] [1797051799.572831146] [autopilot]: {"time": 1797051799.5720692, "event": "navigate", "kind": "coverage", "x": 10.067081793735337, "y": 0.8051498058118751, "path_distance_m": 4.611269905934081, "action_timeout_sec": 39.61816614407823}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261212_140012/navigate_transit.xml]
+[bt_navigator-6] [ERROR] [1797051802.485922755] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797051802.488212429] [autopilot]: {"time": 1797051802.4874666, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797051802.490598414] [autopilot]: {"time": 1797051802.4897654, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797051802.622722669] [autopilot]: {"time": 1797051802.621606, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797051802.732828265] [autopilot]: {"time": 1797051802.731967, "event": "inspection", "id": 920, "attempt": 1, "view_bearing": 0.0, "quality_observations": 6}
+[python3-12] [INFO] [1797051802.780766100] [autopilot]: {"time": 1797051802.7799644, "event": "navigate", "kind": "approach", "x": 9.96708179224522, "y": 1.0551498095371654, "path_distance_m": 3.6748737889128025, "action_timeout_sec": 35.0}
+[python3-12] [INFO] [1797051812.244501001] [autopilot]: {"time": 1797051812.2433002, "event": "track_reseeded", "id": 920, "moved_m": 0.7, "x": 10.513790699345611, "y": 1.444284101986843, "views": 5}
+[python3-12] [INFO] [1797051813.152187991] [autopilot]: {"time": 1797051813.1515386, "event": "target_confirmed", "id": 920, "observations": 8, "closest": 1.289925660862928}
+[python3-12] [INFO] [1797051813.154191422] [autopilot]: {"time": 1797051813.153386, "event": "approach_confirm_cancelled", "id": 920, "dist_m": 1.295, "quality_closest_m": 1.29}
+[bt_navigator-6] [ERROR] [1797051813.182653616] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797051813.186224431] [autopilot]: {"time": 1797051813.1851254, "event": "action_result", "kind": "approach", "status": 5}
+[python3-12] [INFO] [1797051814.230637749] [autopilot]: {"time": 1797051814.2299514, "event": "inspection_complete", "id": 920, "remaining_hold_s": 0.0}
+[python3-12] [INFO] [1797051814.585124098] [autopilot]: {"time": 1797051814.5843523, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 6, "tour_cost_s": 124.68, "greedy_cost_s": 138.16, "saved_s": 13.48, "solve_ms": 54.04}
+[python3-12] [INFO] [1797051814.634186959] [autopilot]: {"time": 1797051814.6330438, "event": "navigate", "kind": "explore", "x": 9.067081778834176, "y": 12.255149976430172, "path_distance_m": 10.148528288648706, "action_timeout_sec": 70.38071271471503}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261212_140012/navigate_transit.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1797051815.110407139] [autopilot]: {"time": 1797051815.1095922, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 97, "switch_s": 120.24324941635132, "wide_cells": 1299, "close_cells": 1269}
+[python3-12] [INFO] [1797051828.300419287] [autopilot]: {"time": 1797051828.2995722, "event": "raised_costmap_stats", "cells_published": 531, "added": 3070, "expired": 2142, "cleared": 397, "evicted": 0, "max_age_s": 32.857}
+[rviz2-15] [INFO] [1797051835.976134675] [rviz2]: Trying to create a map of size 269 x 462 using 1 swatches
+[rviz2-15] [INFO] [1797051839.975299449] [rviz2]: Trying to create a map of size 269 x 465 using 1 swatches
+[python3-12] [INFO] [1797051845.221797858] [autopilot]: {"time": 1797051845.2213924, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 97, "switch_s": 120.24324941635132, "wide_cells": 1428, "close_cells": 1367}
+[python3-12] [INFO] [1797051854.387830154] [autopilot]: {"time": 1797051854.387205, "event": "action_result", "kind": "explore", "status": 4}
+[python3-12] [INFO] [1797051854.402528506] [autopilot]: {"time": 1797051854.4021244, "event": "arrival_face", "turn_deg": -41.76798504105226, "target": [9.564232745595762, 13.567649995987946], "unseen_cells": 4, "seconds": 1.8224721522252523}
+[python3-12] [INFO] [1797051856.578558976] [autopilot]: {"time": 1797051856.5781217, "event": "action_result", "kind": "arrival_face", "status": 4}
+[python3-12] [INFO] [1797051856.579278645] [autopilot]: {"time": 1797051856.5789523, "event": "scan_replaced_by_arrival_view"}
+[python3-12] [INFO] [1797051856.579719655] [autopilot]: {"time": 1797051856.5794098, "event": "arrival_face_result", "status": 4, "seconds": 2.175048589706421, "dwell_s": 0.8}
+[python3-12] [INFO] [1797051858.318052684] [autopilot]: {"time": 1797051858.3175879, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 135.87, "greedy_cost_s": 135.87, "saved_s": 0.0, "solve_ms": 45.84, "hub_cover": true, "ml_tsp": true}
+[python3-12] [INFO] [1797051858.318966346] [autopilot]: {"time": 1797051858.318599, "event": "global_view", "x": 7.864232720263788, "y": 15.005150017408365, "path_m": 3.42, "unseen_cells": 14}
+[python3-12] [INFO] [1797051858.349728002] [autopilot]: {"time": 1797051858.3493032, "event": "navigate", "kind": "coverage", "x": 7.864232720263788, "y": 15.005150017408365, "path_distance_m": 3.417767003895065, "action_timeout_sec": 32.98759446608369}
+[python3-12] [INFO] [1797051858.354399288] [autopilot]: {"time": 1797051858.3540118, "event": "raised_costmap_stats", "cells_published": 589, "added": 3674, "expired": 2665, "cleared": 420, "evicted": 0, "max_age_s": 29.66}
+[rviz2-15] [INFO] [1797051863.976242456] [rviz2]: Trying to create a map of size 273 x 465 using 1 swatches
+[python3-12] [INFO] [1797051869.214197441] [autopilot]: {"time": 1797051869.2132597, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1797051869.226596273] [autopilot]: {"time": 1797051869.2258208, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [7.94844166313343, 14.809555684866563], "input_yaw": 2.093285026067721, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 245, "cutoff_m": 0.85, "near_rays": [], "native_rays": 30, "native_first": 0.5759576531581287, "proposal_first": 0.5759576531581287, "chosen_first": 0.5759576531581287, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797051869.227759994] [autopilot]: {"time": 1797051869.227212, "event": "scan", "angle_rad": 3.5244560127030713, "novel_rays": 30}
+[python3-12] [INFO] [1797051869.229194072] [autopilot]: {"time": 1797051869.2286327, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": -1.5173273729095924, "allowance_s": 13}
+[python3-12] [INFO] [1797051873.388052873] [autopilot]: {"time": 1797051873.3875287, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051875.281522402] [autopilot]: {"time": 1797051875.280934, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 152, "switch_s": 120.24324941635132, "wide_cells": 1681, "close_cells": 1605}
+[python3-12] [INFO] [1797051876.975404121] [autopilot]: {"time": 1797051876.9744775, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051880.298762856] [autopilot]: {"time": 1797051880.2978175, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051882.038630785] [autopilot]: {"time": 1797051882.0380325, "event": "executor_stall", "gap_s": 1.01}
+[python3-12] [INFO] [1797051882.691392315] [autopilot]: {"time": 1797051882.6907394, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 132.59, "greedy_cost_s": 132.59, "saved_s": 0.0, "solve_ms": 81.15, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+[python3-12] [INFO] [1797051882.692912254] [autopilot]: {"time": 1797051882.692219, "event": "global_view", "x": 8.24384095392823, "y": 8.70514992353105, "path_m": 6.79, "unseen_cells": 30}
+[python3-12] [INFO] [1797051882.749669769] [autopilot]: {"time": 1797051882.749045, "event": "navigate", "kind": "coverage", "x": 8.24384095392823, "y": 8.70514992353105, "path_distance_m": 6.788477732241214, "action_timeout_sec": 51.71376517911786}
+[python3-12] [INFO] [1797051882.750970514] [autopilot]: {"time": 1797051882.750318, "event": "tick_profile", "total_s": 1.457, "stages_ms": {"tsp_planning": 81.2, "global_view_planning": 922.0}, "unmeasured_ms": 454.1, "action": "coverage"}
+[rviz2-15] [INFO] [1797051888.009194565] [rviz2]: Trying to create a map of size 275 x 465 using 1 swatches
+[python3-12] [INFO] [1797051888.295791823] [autopilot]: {"time": 1797051888.2948766, "event": "raised_costmap_stats", "cells_published": 809, "added": 4401, "expired": 3138, "cleared": 454, "evicted": 0, "max_age_s": 29.753}
+[rviz2-15] [INFO] [1797051892.967236022] [rviz2]: Trying to create a map of size 275 x 466 using 1 swatches
+[rviz2-15] [INFO] [1797051895.976528395] [rviz2]: Trying to create a map of size 275 x 467 using 1 swatches
+[rviz2-15] [INFO] [1797051900.999803305] [rviz2]: Trying to create a map of size 277 x 467 using 1 swatches
+[python3-12] [INFO] [1797051905.448056849] [autopilot]: {"time": 1797051905.447307, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 1989, "close_cells": 1912}
+[python3-12] [INFO] [1797051907.825661082] [autopilot]: {"time": 1797051907.825089, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1797051908.098510545] [autopilot]: {"time": 1797051908.0978887, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [8.724155356598303, 8.761420069928661], "input_yaw": -2.0968992187034474, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 283, "cutoff_m": 0.85, "near_rays": [], "native_rays": 15, "native_first": -1.0821051362364846, "proposal_first": -1.0821051362364846, "chosen_first": -1.0821051362364846, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+[python3-12] [INFO] [1797051908.100036745] [autopilot]: {"time": 1797051908.099085, "event": "scan", "angle_rad": 1.870007415944185, "novel_rays": 15}
+[python3-12] [INFO] [1797051908.101651089] [autopilot]: {"time": 1797051908.1010573, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": 1.0147940824669632, "allowance_s": 11}
+[python3-12] [INFO] [1797051910.853610894] [autopilot]: {"time": 1797051910.852984, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051912.774312091] [autopilot]: {"time": 1797051912.773721, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051914.874944261] [autopilot]: {"time": 1797051914.8743653, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051915.951061114] [autopilot]: {"time": 1797051915.950437, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 23}
+[python3-12] [INFO] [1797051916.000311964] [autopilot]: {"time": 1797051915.9997106, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 51.11, "greedy_cost_s": 70.03, "saved_s": 18.92, "solve_ms": 48.11}
+[python3-12] [INFO] [1797051916.057502185] [autopilot]: {"time": 1797051916.0569017, "event": "navigate", "kind": "explore", "x": 6.419460789790405, "y": 8.405149919060701, "path_distance_m": 3.067766998679659, "action_timeout_sec": 31.043149992664773}
+[python3-12] [INFO] [1797051918.359037975] [autopilot]: {"time": 1797051918.3586156, "event": "raised_costmap_stats", "cells_published": 571, "added": 4975, "expired": 3936, "cleared": 468, "evicted": 0, "max_age_s": 29.667}
+[python3-11] [INFO] [1797051923.626955164] [aruco_depth]: Depth observation: ID 817, odom=[-0.686  3.829  0.082]
+[bt_navigator-6] [ERROR] [1797051923.869670333] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797051923.871870106] [autopilot]: {"time": 1797051923.8712234, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797051923.873678609] [autopilot]: {"time": 1797051923.8730352, "event": "action_result", "kind": "explore", "status": 5}
+[python3-12] [INFO] [1797051924.046528673] [autopilot]: {"time": 1797051924.0461469, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797051924.049077429] [autopilot]: {"time": 1797051924.0487225, "event": "inspection", "id": 817, "attempt": 1, "view_bearing": 0.0, "quality_observations": 0}
+[python3-12] [INFO] [1797051924.084054144] [autopilot]: {"time": 1797051924.083633, "event": "navigate", "kind": "approach", "x": 1.1694607115593083, "y": 3.8551498512604168, "path_distance_m": 8.774011667760707, "action_timeout_sec": 62.744509265337264}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261212_140012/navigate_transit.xml]
+[python3-12] [INFO] [1797051934.927844571] [autopilot]: {"time": 1797051934.9274197, "event": "track_reseeded", "id": 817, "moved_m": 2.75, "x": 2.3419757132374794, "y": 5.281442769530253, "views": 5}
+[python3-12] [INFO] [1797051935.621618056] [autopilot]: {"time": 1797051935.6212382, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 2165, "close_cells": 2077}
+[python3-12] [INFO] [1797051948.295669491] [autopilot]: {"time": 1797051948.2946641, "event": "raised_costmap_stats", "cells_published": 212, "added": 5152, "expired": 4446, "cleared": 494, "evicted": 0, "max_age_s": 29.602}
+[python3-12] [INFO] [1797051965.622045819] [autopilot]: {"time": 1797051965.6214764, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 2287, "close_cells": 2179}
+[python3-12] [INFO] [1797051967.872805356] [autopilot]: {"time": 1797051967.8720613, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1797051970.646107667] [autopilot]: {"time": 1797051970.6453605, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [1.1009424678710753, 3.812816622680666], "input_yaw": 3.0148135008993426, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 346, "cutoff_m": 0.85, "near_rays": [[4.363323, 0.6]], "native_rays": 1, "native_first": -3.0194186059501904, "proposal_first": -2.408553367752174, "chosen_first": -2.408553367752174, "native_slots": 1, "gain_rays": 1, "reason": "gain"}
+[python3-12] [INFO] [1797051970.647174187] [autopilot]: {"time": 1797051970.6466308, "event": "scan", "angle_rad": 0.8598184385280696, "novel_rays": 1}
+[python3-12] [INFO] [1797051970.648665981] [autopilot]: {"time": 1797051970.648011, "event": "near_sector_action", "seq": 5, "action": "spin_request", "kind": "scan", "delta_rad": 0.8598184385280696, "allowance_s": 10}
+[python3-12] [INFO] [1797051973.150958419] [autopilot]: {"time": 1797051973.1501086, "event": "action_result", "kind": "scan", "status": 4}
+[python3-12] [INFO] [1797051974.774636551] [autopilot]: {"time": 1797051974.7738402, "event": "marker_pull", "id": 817, "x": 2.519460731675876, "y": 4.105149854985707, "marker_dist_before": 2.31, "marker_dist_after": 1.25, "pull": 1}
+[python3-12] [INFO] [1797051974.826713192] [autopilot]: {"time": 1797051974.8260145, "event": "navigate", "kind": "coverage", "x": 2.519460731675876, "y": 4.105149854985707, "path_distance_m": 1.5742640921702913, "action_timeout_sec": 24.0}
+[python3-12] [INFO] [1797051978.994361589] [autopilot]: {"time": 1797051978.9933293, "event": "raised_costmap_stats", "cells_published": 523, "added": 5681, "expired": 4645, "cleared": 513, "evicted": 0, "max_age_s": 42.723}
+[python3-12] [INFO] [1797051985.808581560] [autopilot]: {"time": 1797051985.8079696, "event": "action_result", "kind": "coverage", "status": 4}
+[python3-12] [INFO] [1797051985.809412895] [autopilot]: {"time": 1797051985.8089037, "event": "marker_priority_dwell", "id": 817, "seconds": 2.0}
+[python3-12] [INFO] [1797051988.731845820] [autopilot]: {"time": 1797051988.731218, "event": "executor_stall", "gap_s": 1.01}
+[python3-12] [INFO] [1797051989.062064827] [autopilot]: {"time": 1797051989.0614276, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 22, "prefix_len": 10, "tail_len": 12, "seen_bins": 496, "replans": 1, "inserts": 0, "tour_est_s": 225.7, "cost_s": 225.7, "budget_s": 235.8, "remaining_time_s": 245.8, "nflb_best_effort": false, "u_compact": 163, "u_long": 1, "u_shadow": 20, "u_wall": 28, "u_total": 212, "lat_order_calls": 4, "lat_order_units": 40239, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 11.6}
+[python3-12] [INFO] [1797051989.064119207] [autopilot]: {"time": 1797051989.063525, "event": "nflb_goal", "x": 0.87, "y": 11.01, "yaw": 2.861, "tier": 1, "patches": 4, "path_m": 8.13, "tour_left": 22, "dispatched": 1}
+[python3-12] [INFO] [1797051989.112835244] [autopilot]: {"time": 1797051989.1122072, "event": "navigate", "kind": "coverage", "x": 0.86946070708896, "y": 11.00514995780372, "path_distance_m": 7.938477749377558, "action_timeout_sec": 58.102654163208655}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/runs/20261212_140012/navigate_nflb.xml] replaces the one previously registered from [/home/rnd/tb4_demo/demo/navigate_no_backup.xml]
+[python3-12] [INFO] [1797051989.114505732] [autopilot]: {"time": 1797051989.113566, "event": "tick_profile", "total_s": 1.292, "stages_ms": {"marker_pull_planning": 67.6, "approach": 397.8, "nflb_planning": 658.1}, "unmeasured_ms": 169.0, "action": "coverage"}
+[python3-12] [INFO] [1797051995.706966565] [autopilot]: {"time": 1797051995.7063766, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 2387, "close_cells": 2279}
+[python3-11] [INFO] [1797052008.074019033] [aruco_depth]: Depth observation: ID 993, odom=[-2.508  9.907  0.196]
+[python3-12] [INFO] [1797052008.657276895] [autopilot]: {"time": 1797052008.656621, "event": "raised_costmap_stats", "cells_published": 193, "added": 5817, "expired": 4950, "cleared": 674, "evicted": 0, "max_age_s": 23.115}
+[bt_navigator-6] [ERROR] [1797052008.683858447] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[python3-12] [INFO] [1797052008.685447139] [autopilot]: {"time": 1797052008.6850307, "event": "follow_path_handoff_started", "active": true}
+[python3-12] [INFO] [1797052008.686815907] [autopilot]: {"time": 1797052008.6864188, "event": "action_result", "kind": "coverage", "status": 5}
+[python3-12] [INFO] [1797052008.687465858] [autopilot]: {"time": 1797052008.6870258, "event": "nflb_result", "status": 5, "cancelled": true, "preempted": true, "tier": 1, "x": 0.87, "y": 11.01}
+[python3-12] [INFO] [1797052008.821437538] [autopilot]: {"time": 1797052008.8210156, "event": "follow_path_handoff_complete"}
+[python3-12] [INFO] [1797052008.826864908] [autopilot]: {"time": 1797052008.8264718, "event": "inspection", "id": 993, "attempt": 1, "view_bearing": 0.0, "quality_observations": 0}
+[python3-12] [INFO] [1797052008.871665071] [autopilot]: {"time": 1797052008.870956, "event": "navigate", "kind": "approach", "x": -0.4305393122825496, "y": 10.25514994662785, "path_distance_m": 4.681370919656334, "action_timeout_sec": 40.00761622031297}
+[bt_navigator-6] Warning: BehaviorTree ID [MainTree] in [/home/rnd/tb4_demo/demo/navigate_no_backup.xml] replaces the one previously registered from [/home/rnd/tb4_demo/runs/20261212_140012/navigate_nflb.xml]
+[python3-12] [INFO] [1797052025.822337978] [autopilot]: {"time": 1797052025.8217483, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 2510, "close_cells": 2386}
+[python3-12] [INFO] [1797052027.549973596] [autopilot]: {"time": 1797052027.549284, "event": "action_result", "kind": "approach", "status": 4}
+[python3-12] [INFO] [1797052029.663914298] [autopilot]: {"time": 1797052029.6630054, "event": "inspection", "id": 817, "attempt": 2, "view_bearing": 0.3839724354387525, "quality_observations": 43}
+[python3-12] [INFO] [1797052029.711545988] [autopilot]: {"time": 1797052029.7105713, "event": "navigate", "kind": "approach", "x": 3.9194607525375016, "y": 5.755149879572623, "path_distance_m": 7.481980626829653, "action_timeout_sec": 55.56655903794252}
+[python3-12] [INFO] [1797052031.002492939] [autopilot]: {"time": 1797052031.001817, "event": "target_confirmed", "id": 993, "observations": 20, "closest": 1.5613998691128124}
+[python3-12] [INFO] [1797052038.309419739] [autopilot]: {"time": 1797052038.308782, "event": "raised_costmap_stats", "cells_published": 428, "added": 6266, "expired": 5140, "cleared": 698, "evicted": 0, "max_age_s": 29.117}
+[rviz2-15] [INFO] [1797052053.001675936] [rviz2]: Trying to create a map of size 277 x 470 using 1 swatches
+[python3-12] [INFO] [1797052055.965554212] [autopilot]: {"time": 1797052055.964938, "event": "tiered_stats", "tier": 2, "candidates_t1": 4, "candidates_t2": 215, "switch_s": 120.24324941635132, "wide_cells": 2649, "close_cells": 2520}
+[python3-12] [INFO] [1797052068.293959230] [autopilot]: {"time": 1797052068.293074, "event": "raised_costmap_stats", "cells_published": 143, "added": 6414, "expired": 5566, "cleared": 705, "evicted": 0, "max_age_s": 28.802}
+[python3-12] [INFO] [1797052068.614565396] [autopilot]: {"time": 1797052068.6135576, "event": "target_confirmed", "id": 817, "observations": 44, "closest": 1.0058682893022286}
+[python3-12] [INFO] [1797052068.618140190] [autopilot]: {"time": 1797052068.6171677, "event": "approach_confirm_cancelled", "id": 817, "dist_m": 0.991, "quality_closest_m": 1.006}
+[python3-12] [INFO] [1797052068.644235687] [autopilot]: {"time": 1797052068.6435785, "event": "action_result", "kind": "approach", "status": 5}
+[python3-12] [INFO] [1797052069.622558438] [autopilot]: {"time": 1797052069.6215286, "event": "inspection_complete", "id": 817, "remaining_hold_s": 0.023}
+[python3-12] [INFO] [1797052070.023770129] [autopilot]: {"time": 1797052070.023108, "event": "demo_metrics", "depth_frames_skipped_blur": 4, "depth_frames_skipped_stale": 70, "local_views": 0, "blocked_zones": 0, "skipped_candidates": 0, "scan_angular": 0.4, "blur_angular": 0.65, "camera_seen_range": 4.259402854225852, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.41, "virtual_goal_clearance": 0.44, "view_rules": "v13", "seen_min_distance_m": 0.85, "novel_min_distance_m": 0.85, "virtual_trims": 0, "seen_face_bins": 8, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 2545, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 0, "scan_repositions": 0, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 0, "start_blocked_recoveries": 1, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 22932, "raised_skipped_views": 203, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 2, "nflb_enabled": true, "nflb_dispatched": 1, "nflb_replans": 1, "nflb_seen_bins": 551, "bump_walls": []}
+[python3-12] [INFO] [1797052070.024864583] [autopilot]: {"time": 1797052070.0242598, "event": "finished", "reason": "all_targets_found"}
+[python3-12] [INFO] [1797052070.107851205] [autopilot]: {"time": 1797052070.1072028, "event": "nflb_last_call_audit", "written": 0, "dropped": 0, "dropped_decided_t": []}
+[python3-12] [INFO] [1797052098.293550992] [autopilot]: {"time": 1797052098.2929606, "event": "raised_costmap_stats", "cells_published": 21, "added": 6414, "expired": 5688, "cleared": 705, "evicted": 0, "max_age_s": 43.752}
+[python3-12] [INFO] [1797052128.315871552] [autopilot]: {"time": 1797052128.3152862, "event": "raised_costmap_stats", "cells_published": 21, "added": 6414, "expired": 5688, "cleared": 705, "evicted": 0, "max_age_s": 73.774}
+[python3-12] [INFO] [1797052158.293113624] [autopilot]: {"time": 1797052158.2926886, "event": "raised_costmap_stats", "cells_published": 21, "added": 6414, "expired": 5688, "cleared": 705, "evicted": 0, "max_age_s": 103.751}
+[python3-12] [INFO] [1797052188.292875248] [autopilot]: {"time": 1797052188.2924569, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052218.293225532] [autopilot]: {"time": 1797052218.2927818, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052248.293201680] [autopilot]: {"time": 1797052248.292802, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052278.292817019] [autopilot]: {"time": 1797052278.2924173, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052308.293054217] [autopilot]: {"time": 1797052308.2926562, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052338.292894788] [autopilot]: {"time": 1797052338.2925014, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052368.292934249] [autopilot]: {"time": 1797052368.292535, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052398.293029555] [autopilot]: {"time": 1797052398.2926304, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052428.293007941] [autopilot]: {"time": 1797052428.2925746, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052458.293158089] [autopilot]: {"time": 1797052458.2927263, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052488.293112050] [autopilot]: {"time": 1797052488.2927017, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052518.292883718] [autopilot]: {"time": 1797052518.2924428, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052548.293094433] [autopilot]: {"time": 1797052548.2926905, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052578.293138605] [autopilot]: {"time": 1797052578.2927341, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052608.292970319] [autopilot]: {"time": 1797052608.2925632, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052638.293120449] [autopilot]: {"time": 1797052638.2927139, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052668.293150303] [autopilot]: {"time": 1797052668.2927606, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052698.293061264] [autopilot]: {"time": 1797052698.2926588, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052728.292869188] [autopilot]: {"time": 1797052728.2924702, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052758.293076098] [autopilot]: {"time": 1797052758.2926786, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052788.292904228] [autopilot]: {"time": 1797052788.2924635, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052818.292933668] [autopilot]: {"time": 1797052818.292525, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052848.293093447] [autopilot]: {"time": 1797052848.292497, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052878.292928691] [autopilot]: {"time": 1797052878.2925398, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052908.293077789] [autopilot]: {"time": 1797052908.2926545, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052938.293035081] [autopilot]: {"time": 1797052938.2925935, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052968.293025361] [autopilot]: {"time": 1797052968.292587, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[python3-12] [INFO] [1797052998.293287530] [autopilot]: {"time": 1797052998.2927988, "event": "raised_costmap_stats", "cells_published": 0, "added": 6414, "expired": 5709, "cleared": 705, "evicted": 0, "max_age_s": 0.0}
+[rviz2-15] [INFO] [1797053012.896578185] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797053012.896878879] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-8] [INFO] [1797053012.896949980] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-8] [INFO] [1797053012.897016576] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[async_slam_toolbox_node-1] [INFO] [1797053012.898281048] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-1] Unregistering sensor: Custom Described Lidar
+[INFO] [python3-17]: process has finished cleanly [pid 29665]
+[INFO] [python3-10]: process has finished cleanly [pid 29622]
+[lifecycle_manager-8] [INFO] [1797053013.116951172] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[INFO] [velocity_smoother-7]: process has finished cleanly [pid 29590]
+[INFO] [python3-14]: process has finished cleanly [pid 29632]
+[INFO] [ros2-16]: sending signal 'SIGINT' to process[ros2-16]
+[INFO] [behavior_server-5]: process has finished cleanly [pid 29588]
+[INFO] [python3-13]: process has finished cleanly [pid 29631]
+[INFO] [smoother_server-4]: process has finished cleanly [pid 29587]
+[INFO] [async_slam_toolbox_node-1]: process has finished cleanly [pid 29584]
+[INFO] [lifecycle_manager-8]: process has finished cleanly [pid 29591]
+[INFO] [rviz2-15]: sending signal 'SIGINT' to process[rviz2-15]
+[INFO] [python3-11]: process has finished cleanly [pid 29624]
+[INFO] [python3-12]: sending signal 'SIGINT' to process[python3-12]
+[INFO] [python3-9]: sending signal 'SIGINT' to process[python3-9]
+[INFO] [bt_navigator-6]: sending signal 'SIGINT' to process[bt_navigator-6]
+[INFO] [planner_server-3]: sending signal 'SIGINT' to process[planner_server-3]
+[INFO] [controller_server-2]: sending signal 'SIGINT' to process[controller_server-2]
+[INFO] [bt_navigator-6]: process has finished cleanly [pid 29589]
+[INFO] [controller_server-2]: process has finished cleanly [pid 29585]
+[INFO] [python3-12]: process has finished cleanly [pid 29628]
+[INFO] [planner_server-3]: process has finished cleanly [pid 29586]
+[INFO] [python3-9]: process has finished cleanly [pid 29619]
+[ERROR] [rviz2-15]: process[rviz2-15] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [rviz2-15]: sending signal 'SIGTERM' to process[rviz2-15]
+[ERROR] [rviz2-15]: process has died [pid 29652, exit code -15, cmd '/opt/ros/jazzy/lib/rviz2/rviz2 -d /home/rnd/tb4_demo/demo/demo.rviz --ros-args -r __node:=rviz2'].
+[ERROR] [ros2-16]: process[ros2-16] failed to terminate '12' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [ros2-16]: sending signal 'SIGTERM' to process[ros2-16]
+[ros2-16] [INFO] [1797053025.402959859] [rosbag2_recorder]: Topics discovery stopped.
+[ros2-16] [INFO] [1797053025.403151018] [rosbag2_recorder]: Pausing recording.
+[ros2-16] [INFO] [1797053025.403184333] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[ros2-16] [INFO] [1797053025.414750078] [rosbag2_recorder]: Recording stopped
+[ros2-16] [WARN] [1797053025.414778306] [rosbag2_recorder]: Number of messages lost on the transport layer: 8153
+[ros2-16] [INFO] [1797053025.436065537] [rosbag2_recorder]: Event publisher thread: Exited
+[INFO] [ros2-16]: process has finished cleanly [pid 29663]

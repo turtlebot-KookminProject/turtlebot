@@ -1,0 +1,6 @@
+{"time": 1797250088.4935193, "event": "lease_runner_start", "mode": "backup_only", "check_seconds": null}
+{"time": 1797250088.494903, "event": "lease_ssh_connected", "mode": "backup_only"}
+{"time": 1797250107.972082, "event": "lease_original", "node": "/_do_not_use/motion_control", "old": "none"}
+{"time": 1797250108.0435743, "event": "lease_acquired", "node": "/_do_not_use/motion_control", "old": "none", "active": "backup_only", "changed": true}
+{"time": 1797250301.3550813, "event": "lease_restored", "node": "/_do_not_use/motion_control", "restored": "none", "verified": true, "unchanged": false}
+{"time": 1797250302.1063218, "event": "lease_runner_stop", "acquired": true, "original": "none", "restored_verified": true, "launch_instance": "<LAUNCH_ID>"}

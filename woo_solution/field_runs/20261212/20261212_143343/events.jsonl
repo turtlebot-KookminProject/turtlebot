@@ -1,0 +1,490 @@
+{"time": 1797053633.2729034, "event": "seen_size_range", "size_m": 0.092, "fx": 1018.5528564453125, "far_m": 4.259402854225852}
+{"time": 1797053642.9072247, "event": "origin_check", "ok": true, "map_to_odom": [3.5204736530835344e-11, -8.721340033883285e-11, 1.5338133126660172e-05], "start_pose_in_map": [-3.4619471228869416e-06, 4.016379579292474e-06, -4.057294202772994e-05]}
+{"time": 1797053642.9084892, "event": "started"}
+{"time": 1797053642.9090714, "event": "scan", "angle_rad": 6.283185307179586, "novel_rays": -1}
+{"time": 1797053643.1067944, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 37, "close_cells": 34}
+{"time": 1797053659.7840388, "event": "raised_costmap_stats", "cells_published": 353, "added": 374, "expired": 0, "cleared": 21, "evicted": 0, "max_age_s": 19.549}
+{"time": 1797053663.881205, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053664.728303, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 2, "n_views": 0, "k": 2, "tour_cost_s": 14.92, "greedy_cost_s": 14.92, "saved_s": 0.0, "solve_ms": 2.81}
+{"time": 1797053664.7329895, "event": "navigate", "kind": "explore", "x": 0.5613242335103831, "y": 0.8631257259859044, "path_distance_m": 1.274264087699943, "action_timeout_sec": 24.0}
+{"time": 1797053669.320604, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797053669.516786, "event": "compact_lookback", "mode": "turn_in_place", "turn_deg": 137.2, "x": 0.73, "y": 0.65, "face_x": -0.38, "face_y": -0.1, "face_bin": 0, "dist_m": 1.33, "incidence_deg": 25.7, "unseen_cells": 15, "turn_count": 0}
+{"time": 1797053673.3069465, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 212, "close_cells": 207}
+{"time": 1797053675.7689338, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797053675.7697172, "event": "compact_lookback_result", "mode": "turn_in_place", "status": 4, "cancelled": false, "cancel_cause": null, "face_bin": 0, "turn_count": 1}
+{"time": 1797053675.7704732, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797053675.7710967, "event": "arrival_face_result", "status": 4, "seconds": 6.251079559326172, "dwell_s": 0.8}
+{"time": 1797053676.7466283, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 35.2, "greedy_cost_s": 41.22, "saved_s": 6.02, "solve_ms": 5.38}
+{"time": 1797053676.7522452, "event": "navigate", "kind": "explore", "x": -0.13663971666004815, "y": 1.0540535681377166, "path_distance_m": 1.1571067984287824, "action_timeout_sec": 24.0}
+{"time": 1797053681.4045947, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797053681.647738, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 45.68, "greedy_cost_s": 45.68, "saved_s": 0.0, "solve_ms": 10.63}
+{"time": 1797053681.6554742, "event": "navigate", "kind": "explore", "x": 0.813360297496055, "y": 1.9950185499798971, "path_distance_m": 1.6156854490248271, "action_timeout_sec": 24.0}
+{"time": 1797053689.805373, "event": "raised_costmap_stats", "cells_published": 651, "added": 879, "expired": 127, "cleared": 101, "evicted": 0, "max_age_s": 41.221}
+{"time": 1797053692.858272, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797053693.1086566, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 3, "tour_cost_s": 20.61, "greedy_cost_s": 20.61, "saved_s": 0.0, "solve_ms": 17.42}
+{"time": 1797053693.120338, "event": "navigate", "kind": "explore", "x": 0.9542101698057017, "y": 2.9556266636624144, "path_distance_m": 1.2414213747359293, "action_timeout_sec": 24.0}
+{"time": 1797053696.8747036, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797053697.0841877, "event": "near_sector_decision", "seq": 1, "context": "sector", "xy": [0.9317843477112362, 2.6963868674891884], "input_yaw": 1.5522011453293116, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 62, "cutoff_m": 0.85, "near_rays": [], "native_rays": 19, "native_first": 2.7401679256310976, "proposal_first": 2.7401679256310976, "chosen_first": 2.7401679256310976, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053697.0853808, "event": "scan", "angle_rad": 4.242292971291863, "novel_rays": 19}
+{"time": 1797053697.0877473, "event": "near_sector_action", "seq": 1, "action": "spin_request", "kind": "scan", "delta_rad": 1.1879667803017862, "allowance_s": 11}
+{"time": 1797053700.3847404, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053703.5066319, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 416, "close_cells": 408}
+{"time": 1797053708.8602216, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053710.167505, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 49.02, "greedy_cost_s": 55.66, "saved_s": 6.64, "solve_ms": 46.92}
+{"time": 1797053710.1957953, "event": "navigate", "kind": "explore", "x": 3.1191146828702205, "y": 4.961527346204877, "path_distance_m": 3.529899039921927, "action_timeout_sec": 33.610550221788486}
+{"time": 1797053710.2195594, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 4.13, "prev_timeout_s": 33.6, "new_timeout_s": 36.9}
+{"time": 1797053719.7846189, "event": "raised_costmap_stats", "cells_published": 498, "added": 1325, "expired": 547, "cleared": 280, "evicted": 0, "max_age_s": 31.25}
+{"time": 1797053722.222003, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797053722.2241967, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1797053722.306765, "event": "follow_path_handoff_complete"}
+{"time": 1797053722.3133042, "event": "inspection", "id": 817, "attempt": 1, "view_bearing": 0.0, "quality_observations": 1}
+{"time": 1797053722.3424826, "event": "navigate", "kind": "approach", "x": 2.4815745432620084, "y": 4.34905018430429, "path_distance_m": 1.0535534062924425, "action_timeout_sec": 35.0}
+{"time": 1797053732.6167855, "event": "action_result", "kind": "approach", "status": 4}
+{"time": 1797053733.5084603, "event": "tiered_stats", "tier": 1, "candidates_t1": 0, "candidates_t2": 0, "switch_s": null, "wide_cells": 682, "close_cells": 675}
+{"time": 1797053734.7311785, "event": "near_sector_decision", "seq": 2, "context": "sector", "xy": [2.5120078534971007, 4.330610811449347], "input_yaw": 1.5836142240543793, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 100, "cutoff_m": 0.85, "near_rays": [], "native_rays": 0, "native_first": null, "proposal_first": null, "chosen_first": null, "native_slots": 0, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053734.7327456, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1797053734.7336884, "event": "near_sector_action", "seq": 2, "action": "skip"}
+{"time": 1797053735.7053235, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.783912, "event": "clearance_path_check", "checked": 1, "accepted": 0, "min_clearance_m": -0.03528527201952438, "x": 8.681574635649207, "y": 2.7990501612074903, "reason": "raised", "tier": 1}
+{"time": 1797053735.785323, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7865872, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7880964, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7891407, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7901413, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.791118, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7920923, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7931237, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7941787, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7952044, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.796237, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.797254, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7983003, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.7993891, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8003843, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8013632, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8024588, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8035972, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.804653, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8056674, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8071885, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8082824, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8093088, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.810339, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.81137, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8123837, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8134465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8146122, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8157616, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.816865, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8179224, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8191676, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8203075, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.821289, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8225133, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8236818, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.824952, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.826343, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8280866, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8293548, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8305485, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8319182, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8337343, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.835206, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8368452, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8381753, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8394256, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8406153, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8418133, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8430135, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8441741, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8453145, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.846735, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8485725, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8500633, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8515415, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8529437, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.854248, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8555264, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.856783, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8579996, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8593032, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8604784, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8616395, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8629534, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8641572, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8653486, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8665593, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8679364, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8697097, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8713639, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8730848, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8746676, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.876189, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8776367, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8791173, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8808105, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.882253, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8838677, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8852034, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8867395, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8883307, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8894725, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8905442, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8915474, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8925445, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.893658, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.894699, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8956916, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.896697, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8976967, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.898683, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.8998892, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9010935, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.90227, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.903013, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797053735.9043093, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9056, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9069827, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.908092, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9091794, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9102209, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9112437, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9124, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9137163, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.915135, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9165626, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9178863, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9191086, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9202874, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9214947, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9227848, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9240742, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9252982, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9267097, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.92856, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9301264, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9316535, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9330294, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.934329, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9356718, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9370546, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9382815, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9395456, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9408548, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.942111, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9433045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9445372, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.945772, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9475195, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9487412, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9498262, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9509554, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9519837, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.952992, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9541645, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9552836, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9563608, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9577324, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9590688, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9602666, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9614127, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9626517, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.96374, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9647775, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9658465, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9675317, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9689753, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9705954, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9723778, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9741514, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9759607, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9778285, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.979898, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9816272, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9828131, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9839005, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9849696, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.986289, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9879358, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9890175, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.990117, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.991204, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.992239, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.993309, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.99439, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9954026, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9964046, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9974036, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9984338, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053735.9994495, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.000464, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.001461, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.002466, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0035102, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.00454, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0055676, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0070672, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0088046, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.010554, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.012524, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0144124, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.016099, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0177302, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0195575, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0206716, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0218515, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0232346, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.02449, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0257957, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0274968, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.029464, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0308435, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0324233, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0336056, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0348556, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0360708, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0371978, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0382802, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0395305, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0408304, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0420287, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0433204, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0445454, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0457184, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0473626, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.048527, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0495696, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.050704, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0518217, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0529897, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0541732, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0553145, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.056544, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0576885, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0589635, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0600657, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0612175, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.062401, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0634568, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0645037, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0655925, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.067085, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0684748, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0695634, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0707533, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0720894, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0733635, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0746272, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0760803, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0777369, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0789046, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.080045, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0813377, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0828645, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0841353, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0853093, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.086683, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0880153, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.089313, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0906107, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.091906, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0931623, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0944505, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0957155, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0969594, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.0981717, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.099467, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1007032, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1020103, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1034555, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1048124, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1069384, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.108826, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1100266, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1112187, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1123571, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1136863, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1148553, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1159704, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.117264, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1185513, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.11988, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1212318, "event": "tier1_hop_filter", "rejected": 1, "kept": 0}
+{"time": 1797053736.1930962, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 48.45, "greedy_cost_s": 48.45, "saved_s": 0.0, "solve_ms": 70.2}
+{"time": 1797053736.22206, "event": "navigate", "kind": "explore", "x": 3.081574552202705, "y": 6.2990502133615545, "path_distance_m": 2.4121320702995326, "action_timeout_sec": 27.40073372388629}
+{"time": 1797053736.2235157, "event": "tick_profile", "total_s": 1.317, "stages_ms": {"tsp_planning": 70.2, "marker_pull_planning": 33.1, "global_view_planning": 989.3}, "unmeasured_ms": 224.5, "action": "explore"}
+{"time": 1797053741.0340257, "event": "instant_abort", "n": 1, "x": 3.081574552202705, "y": 6.2990502133615545}
+{"time": 1797053741.0354016, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1797053741.1105456, "event": "scan_skipped", "novel_rays": 0}
+{"time": 1797053742.3962579, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 52.62, "greedy_cost_s": 53.25, "saved_s": 0.63, "solve_ms": 60.3}
+{"time": 1797053742.4226613, "event": "navigate", "kind": "explore", "x": 4.281574570084098, "y": 6.799050220812135, "path_distance_m": 3.3798990376867533, "action_timeout_sec": 32.777216876037514}
+{"time": 1797053742.4403565, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 3.59, "prev_timeout_s": 32.8, "new_timeout_s": 33.9}
+{"time": 1797053743.7652493, "event": "instant_abort", "n": 2, "x": 4.281574570084098, "y": 6.799050220812135}
+{"time": 1797053743.7661583, "event": "action_result", "kind": "explore", "status": 6}
+{"time": 1797053744.0125968, "event": "recovery_start", "why": "start_blocked", "n": 1, "x": 2.614409756497161, "y": 4.384806507941493, "reverse_waypoints": 8, "trail_m": 8.22, "radial": 0.281, "escalated": false, "spot_fails": 0}
+{"time": 1797053749.7840188, "event": "raised_costmap_stats", "cells_published": 177, "added": 1512, "expired": 697, "cleared": 638, "evicted": 0, "max_age_s": 35.6}
+{"time": 1797053756.0184033, "event": "recovery_reversed", "moved_m": 0.28, "reached": 2, "of": 8, "sec": 12.0, "radial": 0.37, "backup_limit": false}
+{"time": 1797053756.1411548, "event": "navigate", "kind": "recovery", "x": 2.9527006641534315, "y": 3.3738955966708284, "path_distance_m": 1.3278174790912245, "action_timeout_sec": 24.0}
+{"time": 1797053763.207897, "event": "tiered_switch", "tier": 2, "elapsed_s": 120.29990935325623, "reason": "time"}
+{"time": 1797053763.7070043, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 0, "switch_s": 120.29990935325623, "wide_cells": 830, "close_cells": 817}
+{"time": 1797053768.4648008, "event": "action_result", "kind": "recovery", "status": 4}
+{"time": 1797053768.5184112, "event": "recovery_end", "outcome": "retraced", "moved_m": 1.18, "sec": 24.5, "radial": 0.556}
+{"time": 1797053769.1515477, "event": "inspection", "id": 817, "attempt": 2, "view_bearing": 0.3839724354387525, "quality_observations": 7}
+{"time": 1797053769.181592, "event": "navigate", "kind": "approach", "x": 3.3315745559279955, "y": 5.914422523937992, "path_distance_m": 2.612132073279765, "action_timeout_sec": 35.0}
+{"time": 1797053779.836388, "event": "raised_costmap_stats", "cells_published": 152, "added": 1680, "expired": 812, "cleared": 716, "evicted": 0, "max_age_s": 63.902}
+{"time": 1797053787.2296054, "event": "target_confirmed", "id": 817, "observations": 8, "closest": 0.8922451609167359}
+{"time": 1797053787.2307947, "event": "approach_confirm_cancelled", "id": 817, "dist_m": 0.885, "quality_closest_m": 0.892}
+{"time": 1797053787.257897, "event": "action_result", "kind": "approach", "status": 5}
+{"time": 1797053787.7067788, "event": "inspection_complete", "id": 817, "remaining_hold_s": 0.552}
+{"time": 1797053788.1518419, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 128.27, "greedy_cost_s": 128.27, "saved_s": 0.0, "solve_ms": 26.16, "hub_cover": true, "ml_tsp": true}
+{"time": 1797053788.15272, "event": "global_view", "x": -0.9184255074019396, "y": 8.164422557465604, "path_m": 5.49, "unseen_cells": 22}
+{"time": 1797053788.1756887, "event": "navigate", "kind": "coverage", "x": -0.9184255074019396, "y": 8.164422557465604, "path_distance_m": 5.490559240917854, "action_timeout_sec": 44.503106893988075}
+{"time": 1797053793.749777, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 32, "switch_s": 120.29990935325623, "wide_cells": 909, "close_cells": 893}
+{"time": 1797053798.048881, "event": "blocked_zone_skipped", "x": -0.9184255074019396, "y": 8.164422557465604, "reason": "controller_mid_transit", "kind": "coverage", "elapsed_sec": 9.9, "moved_m": 1.47, "dist_to_goal_m": 3.52, "error_code": 104, "radius_m": null, "open_spot_plan_fail": false}
+{"time": 1797053798.0494952, "event": "action_result", "kind": "coverage", "status": 6}
+{"time": 1797053798.1166627, "event": "near_sector_decision", "seq": 3, "context": "sector", "xy": [2.4061287686912882, 6.997651582095325], "input_yaw": -3.113592753119659, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 163, "cutoff_m": 0.85, "near_rays": [], "native_rays": 14, "native_first": -0.38397343543875273, "proposal_first": -0.38397343543875273, "chosen_first": -0.38397343543875273, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053798.117373, "event": "scan", "angle_rad": 3.427751018478639, "novel_rays": 14}
+{"time": 1797053798.1181614, "event": "near_sector_action", "seq": 3, "action": "spin_request", "kind": "scan", "delta_rad": 2.729619317680907, "allowance_s": 17}
+{"time": 1797053798.7478735, "event": "action_result", "kind": "scan", "status": 6}
+{"time": 1797053798.7632036, "event": "scan_abort_costmap", "n": 1, "x": 2.406, "y": 6.998, "yaw": -3.03, "map_clearance_m": 0.31, "virtual_clearance_m": null, "costmap_min_m": 0.058, "costmap_bearing_deg": -90, "costmap_cells_within_0_35": 87, "file": "scan_abort_01.npz"}
+{"time": 1797053798.8034534, "event": "scan_reposition", "n": 1, "position_only": true, "x": 2.954674232666412, "y": 7.014422540329269, "from_x": 2.4062968083340133, "from_y": 6.997743774940357, "clearance_m": 0.63, "here_clearance_m": 0.31}
+{"time": 1797053798.8306365, "event": "navigate", "kind": "coverage", "x": 2.954674232666412, "y": 7.014422540329269, "path_distance_m": 0.5500000081956387, "action_timeout_sec": 24.0}
+{"time": 1797053807.6824737, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053807.7127042, "event": "near_sector_decision", "seq": 4, "context": "sector", "xy": [2.7198360126140204, 6.921922888948843], "input_yaw": 0.05681799528732763, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 173, "cutoff_m": 0.85, "near_rays": [], "native_rays": 8, "native_first": -0.9075722110370519, "proposal_first": -0.9075722110370519, "chosen_first": -0.9075722110370519, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053807.7138562, "event": "scan", "angle_rad": 0.9643902063243797, "novel_rays": 8}
+{"time": 1797053807.7151258, "event": "near_sector_action", "seq": 4, "action": "spin_request", "kind": "scan", "delta_rad": -0.9643902063243797, "allowance_s": 10}
+{"time": 1797053809.7843776, "event": "raised_costmap_stats", "cells_published": 303, "added": 2010, "expired": 922, "cleared": 785, "evicted": 0, "max_age_s": 35.4}
+{"time": 1797053810.8171964, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053812.5661066, "event": "executor_stall", "gap_s": 1.01}
+{"time": 1797053812.883145, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 121.63, "greedy_cost_s": 121.63, "saved_s": 0.0, "solve_ms": 64.2, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+{"time": 1797053812.8845825, "event": "global_view", "x": 5.804674275134722, "y": 8.064422555975488, "path_m": 3.71, "unseen_cells": 19}
+{"time": 1797053812.9332619, "event": "navigate", "kind": "coverage", "x": 5.804674275134722, "y": 8.064422555975488, "path_distance_m": 3.712741755121115, "action_timeout_sec": 34.626343084006194}
+{"time": 1797053812.934691, "event": "tick_profile", "total_s": 1.172, "stages_ms": {"tsp_planning": 64.2, "approach": 17.8, "global_view_planning": 707.7}, "unmeasured_ms": 382.2, "action": "coverage"}
+{"time": 1797053823.763301, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 67, "switch_s": 120.29990935325623, "wide_cells": 1065, "close_cells": 1053}
+{"time": 1797053833.5471346, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053833.7259233, "event": "near_sector_decision", "seq": 5, "context": "sector", "xy": [5.735079144894474, 8.30063877529652], "input_yaw": -0.5265028629568915, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 199, "cutoff_m": 0.85, "near_rays": [], "native_rays": 12, "native_first": -2.8448856807507568, "proposal_first": -2.8448856807507568, "chosen_first": -2.8448856807507568, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053833.7275877, "event": "scan", "angle_rad": 2.911796763471938, "novel_rays": 12}
+{"time": 1797053833.7291384, "event": "near_sector_action", "seq": 5, "action": "spin_request", "kind": "scan", "delta_rad": -2.3183828177938652, "allowance_s": 16}
+{"time": 1797053834.123254, "event": "action_result", "kind": "scan", "status": 6}
+{"time": 1797053834.1321847, "event": "scan_abort_costmap", "n": 2, "x": 5.766, "y": 8.282, "yaw": -0.611, "map_clearance_m": 0.3, "virtual_clearance_m": null, "costmap_min_m": 0.031, "costmap_bearing_deg": -99, "costmap_cells_within_0_35": 67, "file": "scan_abort_02.npz"}
+{"time": 1797053834.2056117, "event": "scan_reposition", "n": 2, "position_only": true, "x": 5.254674266939083, "y": 8.614422564171127, "from_x": 5.765994541933725, "from_y": 8.281914792909122, "clearance_m": 0.82, "here_clearance_m": 0.3}
+{"time": 1797053834.252708, "event": "navigate", "kind": "coverage", "x": 5.254674266939083, "y": 8.614422564171127, "path_distance_m": 0.644974756441456, "action_timeout_sec": 24.0}
+{"time": 1797053839.7840006, "event": "raised_costmap_stats", "cells_published": 177, "added": 2275, "expired": 1199, "cleared": 898, "evicted": 0, "max_age_s": 30.999}
+{"time": 1797053843.0207322, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053843.111869, "event": "near_sector_decision", "seq": 6, "context": "sector", "xy": [5.362751512365292, 8.512857759420326], "input_yaw": 2.580750285133775, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 208, "cutoff_m": 0.85, "near_rays": [], "native_rays": 4, "native_first": -1.8849545921538757, "proposal_first": -1.8849545921538757, "chosen_first": -1.8849545921538757, "native_slots": 1, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053843.1130104, "event": "scan", "angle_rad": 1.8174804298919351, "novel_rays": 4}
+{"time": 1797053843.1142476, "event": "near_sector_action", "seq": 6, "action": "spin_request", "kind": "scan", "delta_rad": 1.8174804298919351, "allowance_s": 14}
+{"time": 1797053847.916374, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053849.1318781, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 34}
+{"time": 1797053849.1748726, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 4, "tour_cost_s": 43.54, "greedy_cost_s": 43.54, "saved_s": 0.0, "solve_ms": 41.71}
+{"time": 1797053849.2228696, "event": "navigate", "kind": "explore", "x": 6.904674291525999, "y": 9.364422575346998, "path_distance_m": 2.569238853827154, "action_timeout_sec": 28.27354918792863}
+{"time": 1797053849.2373888, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 2.85, "prev_timeout_s": 28.3, "new_timeout_s": 29.8}
+{"time": 1797053854.0647604, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 67, "switch_s": 120.29990935325623, "wide_cells": 1330, "close_cells": 1325}
+{"time": 1797053862.33187, "event": "action_result", "kind": "explore", "status": 4}
+{"time": 1797053862.34632, "event": "arrival_face", "turn_deg": 84.39329189973232, "target": [6.504674285565534, 8.897755901726455], "unseen_cells": 3, "seconds": 3.682352025617473}
+{"time": 1797053866.2495663, "event": "action_result", "kind": "arrival_face", "status": 4}
+{"time": 1797053866.2519743, "event": "scan_replaced_by_arrival_view"}
+{"time": 1797053866.2526774, "event": "arrival_face_result", "status": 4, "seconds": 3.901793956756592, "dwell_s": 0.8}
+{"time": 1797053868.0279124, "event": "executor_stall", "gap_s": 1.01}
+{"time": 1797053868.773867, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 154.71, "greedy_cost_s": 154.71, "saved_s": 0.0, "solve_ms": 94.07, "hub_cover": true, "ml_tsp": true}
+{"time": 1797053868.7755995, "event": "global_view", "x": 9.404674328778903, "y": 4.0644224963708435, "path_m": 6.13, "unseen_cells": 17}
+{"time": 1797053868.8385372, "event": "navigate", "kind": "coverage", "x": 9.404674328778903, "y": 4.0644224963708435, "path_distance_m": 6.131980606713085, "action_timeout_sec": 48.0665589261838}
+{"time": 1797053868.8406808, "event": "tick_profile", "total_s": 1.617, "stages_ms": {"tsp_planning": 94.1, "approach": 20.5, "global_view_planning": 1003.4}, "unmeasured_ms": 499.3, "action": "coverage"}
+{"time": 1797053869.784812, "event": "raised_costmap_stats", "cells_published": 304, "added": 2534, "expired": 1260, "cleared": 970, "evicted": 0, "max_age_s": 48.75}
+{"time": 1797053884.106449, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 125, "switch_s": 120.29990935325623, "wide_cells": 1525, "close_cells": 1523}
+{"time": 1797053891.9988513, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053892.1114717, "event": "near_sector_decision", "seq": 7, "context": "sector", "xy": [9.327479229038362, 4.1397214912790075], "input_yaw": -1.1654751599242104, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 256, "cutoff_m": 0.85, "near_rays": [], "native_rays": 15, "native_first": -2.7576192181510404, "proposal_first": -2.7576192181510404, "chosen_first": -2.7576192181510404, "native_slots": 3, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053892.1124613, "event": "scan", "angle_rad": 2.796423242102917, "novel_rays": 15}
+{"time": 1797053892.1141725, "event": "near_sector_action", "seq": 7, "action": "spin_request", "kind": "scan", "delta_rad": -1.59214405822683, "allowance_s": 13}
+{"time": 1797053896.3671377, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053899.8652055, "event": "raised_costmap_stats", "cells_published": 514, "added": 3048, "expired": 1512, "cleared": 1022, "evicted": 0, "max_age_s": 29.93}
+{"time": 1797053899.8687522, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053901.3604422, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053902.934303, "event": "executor_stall", "gap_s": 1.02}
+{"time": 1797053903.4888046, "event": "tsp_plan", "phase": "global_view_p2", "chosen_kind": "coverage", "n_frontiers": 0, "n_views": 10, "k": 10, "tour_cost_s": 136.41, "greedy_cost_s": 136.41, "saved_s": 0.0, "solve_ms": 83.59, "hub_cover": true, "ml_tsp": true, "hysteresis_applied": true}
+{"time": 1797053903.4902527, "event": "global_view", "x": 9.804674334739367, "y": 0.264422439746431, "path_m": 4.04, "unseen_cells": 21}
+{"time": 1797053903.5402687, "event": "navigate", "kind": "coverage", "x": 9.804674334739367, "y": 0.264422439746431, "path_distance_m": 4.0363961632148815, "action_timeout_sec": 36.42442312897157}
+{"time": 1797053903.54156, "event": "tick_profile", "total_s": 1.403, "stages_ms": {"tsp_planning": 83.6, "approach": 17.1, "global_view_planning": 870.2}, "unmeasured_ms": 432.6, "action": "coverage"}
+{"time": 1797053910.9080095, "event": "marker_priority_cancel", "id": 920, "interrupted": "coverage"}
+{"time": 1797053910.9148848, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1797053911.2271516, "event": "inspection", "id": 920, "attempt": 1, "view_bearing": 0.0, "quality_observations": 1}
+{"time": 1797053911.285478, "event": "navigate", "kind": "approach", "x": 9.254674326543729, "y": 2.3644224710388695, "path_distance_m": 1.2914213754809873, "action_timeout_sec": 35.0}
+{"time": 1797053911.6626077, "event": "target_confirmed", "id": 920, "observations": 7, "closest": 1.280408135666132}
+{"time": 1797053911.6649265, "event": "approach_confirm_cancelled", "id": 920, "dist_m": 1.284, "quality_closest_m": 1.28}
+{"time": 1797053911.6975086, "event": "action_result", "kind": "approach", "status": 5}
+{"time": 1797053911.6986988, "event": "inspection_complete", "id": 920, "remaining_hold_s": 2.0}
+{"time": 1797053912.6212127, "event": "executor_stall", "gap_s": 1.0}
+{"time": 1797053912.7959363, "event": "nflb_plan", "reason": "empty_tour", "tier": 1, "tour_len": 12, "prefix_len": 6, "tail_len": 6, "seen_bins": 417, "replans": 1, "inserts": 0, "tour_est_s": 122.8, "cost_s": 122.8, "budget_s": 320.7, "remaining_time_s": 330.7, "nflb_best_effort": false, "u_compact": 101, "u_long": 0, "u_shadow": 57, "u_wall": 38, "u_total": 196, "lat_order_calls": 4, "lat_order_units": 2179, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 2.2}
+{"time": 1797053912.799516, "event": "nflb_goal", "x": 7.1, "y": 0.76, "yaw": -0.776, "tier": 1, "patches": 8, "path_m": 4.75, "tour_left": 12, "dispatched": 1}
+{"time": 1797053912.8818886, "event": "navigate", "kind": "coverage", "x": 7.104674294506231, "y": 0.7644224471970116, "path_distance_m": 3.7612698932680977, "action_timeout_sec": 34.895943851489434}
+{"time": 1797053912.8837922, "event": "tick_profile", "total_s": 1.177, "stages_ms": {"approach": 34.5, "nflb_planning": 498.1}, "unmeasured_ms": 644.4, "action": "coverage"}
+{"time": 1797053914.108226, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 178, "switch_s": 120.29990935325623, "wide_cells": 1666, "close_cells": 1664}
+{"time": 1797053929.9923282, "event": "raised_costmap_stats", "cells_published": 450, "added": 3475, "expired": 1977, "cleared": 1048, "evicted": 0, "max_age_s": 29.957}
+{"time": 1797053932.9681237, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053932.9690797, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": 7.1, "y": 0.76, "tour_left": 11}
+{"time": 1797053934.3620281, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053935.8594568, "event": "nflb_insert", "reason": "cheapest_insert", "added": 1, "tour_len": 12, "prefix_len": 5, "tail_len": 7, "inserts": 1, "replans": 1, "tour_est_s": 95.6, "cost_s": 95.6, "budget_s": 297.3, "remaining_time_s": 307.3, "nflb_best_effort": false, "u_compact": 101, "u_long": 0, "u_shadow": 57, "u_wall": 38, "u_total": 196}
+{"time": 1797053935.8621945, "event": "nflb_goal", "x": 7.7, "y": 0.76, "yaw": -3.037, "tier": 1, "patches": 2, "path_m": 4.15, "tour_left": 12, "dispatched": 2}
+{"time": 1797053935.912237, "event": "navigate", "kind": "coverage", "x": 7.704674303446928, "y": 0.7644224471970116, "path_distance_m": 0.5000000074505806, "action_timeout_sec": 24.0}
+{"time": 1797053944.3076975, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 178, "switch_s": 120.29990935325623, "wide_cells": 1787, "close_cells": 1796}
+{"time": 1797053945.826054, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053945.8273318, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": 7.7, "y": 0.76, "tour_left": 11}
+{"time": 1797053947.4314022, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053948.880572, "event": "nflb_goal", "x": 7.1, "y": 0.16, "yaw": 2.599, "tier": 1, "patches": 1, "path_m": 5.0, "tour_left": 11, "dispatched": 3}
+{"time": 1797053948.9319487, "event": "navigate", "kind": "coverage", "x": 7.104674294506231, "y": 0.16442243825631486, "path_distance_m": 0.7363961140410499, "action_timeout_sec": 24.0}
+{"time": 1797053956.186786, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053956.187416, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": 7.1, "y": 0.16, "tour_left": 10}
+{"time": 1797053957.5255463, "event": "nflb_goal", "x": 6.8, "y": 1.06, "yaw": -2.314, "tier": 1, "patches": 1, "path_m": 5.05, "tour_left": 10, "dispatched": 4}
+{"time": 1797053957.5665307, "event": "navigate", "kind": "coverage", "x": 6.804674290035883, "y": 1.06442245166736, "path_distance_m": 0.9949747616568624, "action_timeout_sec": 24.0}
+{"time": 1797053959.8868003, "event": "raised_costmap_stats", "cells_published": 682, "added": 3982, "expired": 2201, "cleared": 1099, "evicted": 0, "max_age_s": 35.602}
+{"time": 1797053967.370434, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053967.371621, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": 6.8, "y": 1.06, "tour_left": 9}
+{"time": 1797053968.8485637, "event": "nflb_goal", "x": 10.1, "y": 0.16, "yaw": -2.634, "tier": 1, "patches": 1, "path_m": 3.76, "tour_left": 9, "dispatched": 5}
+{"time": 1797053968.912881, "event": "navigate", "kind": "coverage", "x": 10.104674339209716, "y": 0.16442243825631486, "path_distance_m": 3.6813709047551764, "action_timeout_sec": 34.4520605819732}
+{"time": 1797053974.5888329, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 178, "switch_s": 120.29990935325623, "wide_cells": 1857, "close_cells": 1865}
+{"time": 1797053974.9886858, "event": "nflb_raised_preempt", "x": 10.1, "y": 0.16, "radius_m": 0.35, "tier": 1}
+{"time": 1797053975.017596, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797053975.0196927, "event": "action_result", "kind": "coverage", "status": 5}
+{"time": 1797053975.0209436, "event": "nflb_result", "status": 5, "cancelled": true, "failed": true, "reason": "raised_obstacle", "tier": 1, "x": 10.1, "y": 0.16}
+{"time": 1797053975.1065555, "event": "follow_path_handoff_complete"}
+{"time": 1797053975.1305125, "event": "near_sector_decision", "seq": 8, "context": "sector", "xy": [7.078606655685178, 0.8791529011426276], "input_yaw": 0.07798308044770848, "half_rad": 0.4886921905584123, "enabled": true, "map_version": 338, "cutoff_m": 0.85, "near_rays": [], "native_rays": 19, "native_first": 1.0995564287564277, "proposal_first": 1.0995564287564277, "chosen_first": 1.0995564287564277, "native_slots": 2, "gain_rays": 0, "reason": "no_eligible_rays"}
+{"time": 1797053975.1321678, "event": "scan", "angle_rad": 2.7494513077831053, "novel_rays": 19}
+{"time": 1797053975.13388, "event": "near_sector_action", "seq": 8, "action": "spin_request", "kind": "scan", "delta_rad": 1.0215733483087188, "allowance_s": 11}
+{"time": 1797053978.0905147, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053983.3597467, "event": "action_result", "kind": "scan", "status": 4}
+{"time": 1797053984.900177, "event": "nflb_plan", "reason": "budget_promote", "tier": 1, "tour_len": 2, "prefix_len": 1, "tail_len": 1, "seen_bins": 513, "replans": 2, "inserts": 1, "tour_est_s": 14.4, "cost_s": 14.4, "budget_s": 248.5, "remaining_time_s": 258.5, "nflb_best_effort": false, "u_compact": 85, "u_long": 2, "u_shadow": 47, "u_wall": 27, "u_total": 161, "lat_order_calls": 1, "lat_order_units": 6, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0.1}
+{"time": 1797053984.9023778, "event": "nflb_goal", "x": 8.3, "y": 0.76, "yaw": -0.374, "tier": 1, "patches": 2, "path_m": 1.26, "tour_left": 2, "dispatched": 6}
+{"time": 1797053984.950817, "event": "navigate", "kind": "coverage", "x": 8.304674312387625, "y": 0.7644224471970116, "path_distance_m": 1.2121320524181391, "action_timeout_sec": 24.0}
+{"time": 1797053984.9591298, "event": "nflb_last_call", "reason": "last_call", "rule": "ratio", "trigger": "prefix", "remaining_time_s": 258.5, "cap_s": 243.5, "prefix_len": 1, "feasible": 0, "prev_x": 8.3, "prev_y": 0.76, "prev_w_t1": 0.0, "prev_eta_s": 14.4, "prev_score": 0.0, "action": "no_feasible", "decided_t": 1797053984.43}
+{"time": 1797053989.7964418, "event": "raised_costmap_stats", "cells_published": 467, "added": 4315, "expired": 2602, "cleared": 1246, "evicted": 0, "max_age_s": 29.011}
+{"time": 1797053996.05426, "event": "action_result", "kind": "coverage", "status": 4}
+{"time": 1797053996.055103, "event": "nflb_result", "status": 4, "cancelled": false, "tier": 1, "x": 8.3, "y": 0.76, "tour_left": 1}
+{"time": 1797053997.4180276, "event": "nflb_plan", "reason": "pose_unreachable", "tier": 1, "tour_len": 0, "prefix_len": 0, "tail_len": 0, "seen_bins": 514, "replans": 3, "inserts": 1, "tour_est_s": 0.0, "cost_s": 0.0, "budget_s": 235.6, "remaining_time_s": 245.6, "nflb_best_effort": false, "u_compact": 89, "u_long": 2, "u_shadow": 54, "u_wall": 30, "u_total": 175, "lat_order_calls": 0, "lat_order_units": 0, "lat_order_budget_hits": 0, "lat_order_safety_hits": 0, "lat_order_wall_ms": 0}
+{"time": 1797053997.4194877, "event": "global_view_consecutive_guard", "consecutive": 2, "max_consecutive": 2, "n_frontiers": 37}
+{"time": 1797053997.513032, "event": "tsp_plan", "phase": "frontier_only", "chosen_kind": "frontier", "n_frontiers": 6, "n_views": 0, "k": 5, "tour_cost_s": 127.75, "greedy_cost_s": 133.53, "saved_s": 5.78, "solve_ms": 92.56, "optical_leg_cells": [7, 7, 7, 0, 7], "optical_base": 3, "optical_chosen": 3, "optical_changed": false, "optical_extra_first_s": 0.0}
+{"time": 1797053997.559511, "event": "navigate", "kind": "explore", "x": 7.704674303446928, "y": 15.864422672204546, "path_distance_m": 15.987006006733816, "action_timeout_sec": 100.0}
+{"time": 1797053997.7788262, "event": "nav_timeout_plan_adjusted", "kind": "explore", "plan_length_m": 15.95, "prev_timeout_s": 100.0, "new_timeout_s": 102.6}
+{"time": 1797054004.6099193, "event": "tiered_stats", "tier": 2, "candidates_t1": 0, "candidates_t2": 178, "switch_s": 120.29990935325623, "wide_cells": 1975, "close_cells": 1968}
+{"time": 1797054008.4713242, "event": "track_reseeded", "id": 1, "moved_m": 2.46, "x": 6.066670942223461, "y": 7.187093933351357, "views": 5}
+{"time": 1797054008.5847461, "event": "marker_priority_cancel", "id": 1, "interrupted": "explore"}
+{"time": 1797054008.9517195, "event": "follow_path_handoff_started", "active": true}
+{"time": 1797054008.9548666, "event": "action_result", "kind": "explore", "status": 5}
+{"time": 1797054009.107247, "event": "follow_path_handoff_complete"}
+{"time": 1797054009.3259017, "event": "inspection", "id": 1, "attempt": 1, "view_bearing": 0.0, "quality_observations": 2}
+{"time": 1797054009.4113743, "event": "navigate", "kind": "approach", "x": 5.654674272899547, "y": 8.564422563426069, "path_distance_m": 6.99411265391581, "action_timeout_sec": 52.85618141064339}
+{"time": 1797054016.1257415, "event": "track_reseeded", "id": 1, "moved_m": 0.69, "x": 6.318627943664053, "y": 6.200390597635459, "views": 5}
+{"time": 1797054018.248133, "event": "target_confirmed", "id": 1, "observations": 14, "closest": 1.6248387663281427}
+{"time": 1797054018.251108, "event": "approach_confirm_cancelled", "id": 1, "dist_m": 1.667, "quality_closest_m": 1.625}
+{"time": 1797054018.2793052, "event": "action_result", "kind": "approach", "status": 5}
+{"time": 1797054019.6273668, "event": "inspection_complete", "id": 1, "remaining_hold_s": 0.0}
+{"time": 1797054019.6319513, "event": "demo_metrics", "depth_frames_skipped_blur": 9, "depth_frames_skipped_stale": 47, "local_views": 0, "blocked_zones": 0, "skipped_candidates": 0, "scan_angular": 0.4, "blur_angular": 0.65, "camera_seen_range": 4.259402854225852, "seen_min_edge_px": 22.0, "scan_goal_clearance": 0.41, "virtual_goal_clearance": 0.44, "view_rules": "v13", "seen_min_distance_m": 0.85, "novel_min_distance_m": 0.85, "virtual_trims": 0, "seen_face_bins": 8, "goals_lost": 0, "goals_rejected": 0, "late_goals_cancelled": 0, "nav2_outages": 0, "nav2_down_s": 0.0, "seen_face_cells": 2006, "goal_prefilter": "all", "view_strike_limit": 0, "view_exhausted_cells": 0, "scan_half_fov_deg": 38.0, "scan_abort_snapshots": 2, "scan_repositions": 2, "clearance_relaxed": 0, "room_locked": false, "room_rejected_candidates": 0, "room_scope": null, "recoveries": 0, "bump_recoveries": 0, "start_blocked_recoveries": 1, "no_progress_cancels": 0, "idle_escapes": 0, "raised_cells": 22885, "raised_skipped_views": 192, "too_high_skipped": [], "track_reseed": true, "track_reseeds": 2, "nflb_enabled": true, "nflb_dispatched": 6, "nflb_replans": 3, "nflb_seen_bins": 515, "bump_walls": []}
+{"time": 1797054019.633953, "event": "finished", "reason": "all_targets_found"}
+{"time": 1797054019.7488568, "event": "nflb_last_call_audit", "written": 1, "dropped": 0, "dropped_decided_t": []}
+{"time": 1797054019.785472, "event": "raised_costmap_stats", "cells_published": 324, "added": 4638, "expired": 3048, "cleared": 1266, "evicted": 0, "max_age_s": 28.45}
+{"time": 1797054049.7834718, "event": "raised_costmap_stats", "cells_published": 13, "added": 4638, "expired": 3359, "cleared": 1266, "evicted": 0, "max_age_s": 42.899}
+{"time": 1797054079.7834547, "event": "raised_costmap_stats", "cells_published": 13, "added": 4638, "expired": 3359, "cleared": 1266, "evicted": 0, "max_age_s": 72.899}
+{"time": 1797054109.7835245, "event": "raised_costmap_stats", "cells_published": 13, "added": 4638, "expired": 3359, "cleared": 1266, "evicted": 0, "max_age_s": 102.899}
+{"time": 1797054139.7834854, "event": "raised_costmap_stats", "cells_published": 0, "added": 4638, "expired": 3372, "cleared": 1266, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797054169.7833269, "event": "raised_costmap_stats", "cells_published": 0, "added": 4638, "expired": 3372, "cleared": 1266, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797054199.7833545, "event": "raised_costmap_stats", "cells_published": 0, "added": 4638, "expired": 3372, "cleared": 1266, "evicted": 0, "max_age_s": 0.0}
+{"time": 1797054229.783404, "event": "raised_costmap_stats", "cells_published": 0, "added": 4638, "expired": 3372, "cleared": 1266, "evicted": 0, "max_age_s": 0.0}

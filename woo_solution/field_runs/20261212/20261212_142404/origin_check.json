@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "map_to_odom": [
+    -6.857471564031549e-10,
+    1.053316973677297e-09,
+    2.6915228383958167e-05
+  ],
+  "start_pose_in_map": [
+    3.446201336667233e-05,
+    -3.9963710232102016e-05,
+    0.00039493087725053696
+  ],
+  "requirement": "map origin = start pose",
+  "tolerance": {
+    "map_odom_xy_m": 0.05,
+    "map_odom_yaw_deg": 3.0,
+    "base_xy_m": 0.1
+  }
+}

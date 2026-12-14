@@ -1,0 +1,15 @@
+{
+  "state": "finished",
+  "reason": "aborted",
+  "elapsed_sec": 0.0,
+  "time_limit_sec": 600.0,
+  "targets": [],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": null,
+    "planner_server": null,
+    "behavior_server": null,
+    "velocity_smoother": null,
+    "bt_navigator": null
+  }
+}

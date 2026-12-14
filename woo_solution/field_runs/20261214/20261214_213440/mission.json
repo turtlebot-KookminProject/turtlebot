@@ -1,0 +1,83 @@
+{
+  "state": "finished",
+  "reason": "all_targets_found",
+  "elapsed_sec": 300.04499340057373,
+  "time_limit_sec": 600.0,
+  "targets": [
+    {
+      "id": 1,
+      "x": 7.320105891860809,
+      "y": -3.04354734404523,
+      "z": 0.14932442364170842,
+      "confirmed": true,
+      "observations": 45,
+      "closest_m": 1.4908310204206452,
+      "quality_observations": 45,
+      "odom_xyz": [
+        7.355888911601891,
+        -2.513816247922388,
+        0.32225473130060034
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 4.400040864944458
+    },
+    {
+      "id": 723,
+      "x": 4.345743395405995,
+      "y": 5.825319165297906,
+      "z": 0.0013693800981934732,
+      "confirmed": true,
+      "observations": 55,
+      "closest_m": 1.4643137476988162,
+      "quality_observations": 41,
+      "odom_xyz": [
+        3.9428184161187754,
+        6.195496672234577,
+        0.1662601234500776
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 9.699977397918701
+    },
+    {
+      "id": 817,
+      "x": 6.060609676712851,
+      "y": 3.7642536272476934,
+      "z": 0.1553911932514968,
+      "confirmed": true,
+      "observations": 60,
+      "closest_m": 0.9410229776632788,
+      "quality_observations": 60,
+      "odom_xyz": [
+        5.757851610734514,
+        4.22256116996976,
+        0.3264483068851237
+      ],
+      "reanchored": true,
+      "transform_used": "latest_map_to_odom",
+      "observation_span_sec": 2.999990701675415
+    }
+  ],
+  "frame": "map",
+  "navigation_states": {
+    "controller_server": 3,
+    "planner_server": 3,
+    "behavior_server": 3,
+    "velocity_smoother": 3,
+    "bt_navigator": 3
+  },
+  "map_to_odom": {
+    "xyz": [
+      0.09768960515618948,
+      -0.1655515802690688,
+      -0.14404455588675916
+    ],
+    "quaternion_xyzw": [
+      -0.00030331515596164856,
+      0.002092978909419373,
+      -0.02498587646364055,
+      0.9996855672743028
+    ]
+  }
+}

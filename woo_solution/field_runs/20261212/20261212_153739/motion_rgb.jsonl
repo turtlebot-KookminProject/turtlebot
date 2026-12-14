@@ -1,0 +1,3 @@
+{"stamp": 1797057524.5599575, "raw": [817], "gate": {"status": "retry", "width_px": 7, "edges": 35, "support": 0.6, "gyro_width_px": 7.865228005570316}, "processing_ms": 176.43504300212953, "published": [], "quality": []}
+{"stamp": 1797057741.2108338, "raw": [1], "gate": {"status": "retry", "width_px": 11, "edges": 53, "support": 0.6792452830188679, "gyro_width_px": 10.8607544824672}, "processing_ms": 188.02264200348873, "published": [], "quality": []}
+{"stamp": 1797057743.410885, "raw": [1023], "gate": {"status": "retry", "width_px": 13, "edges": 38, "support": 0.6842105263157895, "gyro_width_px": 10.09399476485305}, "processing_ms": 198.35853000404313, "published": [], "quality": []}
