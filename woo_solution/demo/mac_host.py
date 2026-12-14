@@ -28,10 +28,12 @@ def locked(name, *, wait=True):
 
 
 def launch_info(run):
+    from mac_snapshot import read_small
+
     if run.parent != RUNS.resolve() or not re.fullmatch(r"[0-9]{8}_[0-9]{6}", run.name):
         raise ValueError("invalid run")
-    state = json.loads((run / "launch_identity.json").read_text())
-    if (state["run"] != str(run) or state["uid"] != os.getuid()
+    state = json.loads(read_small(run / "launch_identity.json", 64 * 1024))
+    if (state["run"] != str(run) or type(state["uid"]) is not int or state["uid"] != os.getuid()
             or not re.fullmatch("[a-f0-9]{32}", state["token"])):
         raise ValueError("invalid launch")
     return state
@@ -89,7 +91,9 @@ def stop_sound():
             if not poll.poll(5000):
                 raise TimeoutError("watcher still active")
     except (FileNotFoundError, ProcessLookupError):
-        if not poll.poll(500):
+        # Missing launch proof never authorizes a signal. Allow the child to
+        # observe the loss, wait out its one-second grace and exit on its own.
+        if not poll.poll(2500):
             raise
     finally:
         os.close(fd)
@@ -172,10 +176,29 @@ def field(action, mode, slim):
     return subprocess.run(argv, check=False, env={**os.environ, **settings}).returncode
 
 
+def report_command(action, mode, slim):
+    # A successful Trigger only acknowledges abort. Inspect the host's shared
+    # run after it returns. Neither stop nor estop waits for this read.
+    import mac_snapshot
+
+    run = mac_snapshot.current_run(RUNS)
+    rc = field(action, mode, slim)
+    if rc:
+        return rc
+    data = mac_snapshot.snapshot(RUNS, render=False)
+    if action == "abort" or data["review"]:
+        proof = data["submission"]
+        same_run = run is not None and data["run"] == run.name
+        print(json.dumps({**proof, "verified": same_run and proof["verified"], "map_source": data["map_source"]}))
+    return 0
+
+
 def dispatch(action, mode, slim, sound):
     if (action not in ACTIONS or mode not in ("docker", "native")
             or slim not in ("0", "1") or sound not in ("0", "1")):
         return 2
+    if action in ("abort", "status"):
+        return report_command(action, mode, slim)
     if action == "test-sound":
         RUNS.mkdir(parents=True, exist_ok=True)
         with locked(".mac-control.lock", wait=False):

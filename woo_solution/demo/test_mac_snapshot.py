@@ -7,6 +7,9 @@ import zlib
 import mac_snapshot as ms
 import pytest
 
+MAP_YAML = ("image: map.pgm\nmode: trinary\nresolution: 0.05\norigin: [1.0, -4.0, 0.0]\n"
+            "negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n")
+
 
 @pytest.fixture
 def run(tmp_path):
@@ -81,7 +84,7 @@ def test_finished_prefers_official_map_and_closed_flag(run):
     write(run / "markers.json", [{"id": 22, "x": 2.5, "y": 8., "confirmed": True}])
     (run / "mac_map.pgm").write_bytes(b"P5\n# geometry 1 0 0 0\n1 1\n255\n\x00")
     (run / "map.pgm").write_bytes(b"P5\n2 1\n255\n\xfe\xcd")
-    (run / "map.yaml").write_text("image: map.pgm\nresolution: 0.05\norigin: [1.0, -4.0, 0.0]\n")
+    (run / "map.yaml").write_text(MAP_YAML)
     result = ms.snapshot(run.parent)
     assert result["map"]["width"] == 2
     assert result["map"]["origin"] == [1., -4., 0.]
@@ -122,3 +125,121 @@ def test_cli_one_json_and_invalid_arguments(run, monkeypatch, capsys):
         assert ms.main(args) != 0
         outputs = capsys.readouterr()
         assert not outputs.out and "private" not in outputs.err
+
+
+@pytest.fixture
+def saved(run):
+    rows = [{"id": 27, "x": 1.5, "y": -2., "confirmed": True},
+            {"id": 28, "x": 0., "y": 1., "confirmed": False}]
+    write(run / "mission.json", {"state": "finished", "reason": "aborted", "targets": rows,
+                                 "elapsed_sec": 42., "time_limit_sec": 600., "frame": "map"})
+    log(run / "events.jsonl", [{"event": "finished", "reason": "aborted", "time": 42}])
+    write(run / "markers.json", rows)
+    (run / "markers.csv").write_text("id,x,y\n27,1.5,-2.0\n")
+    (run / "map.pgm").write_bytes(b"P5\n2 1\n255\n\xfe\xcd")
+    (run / "map.yaml").write_text(MAP_YAML)
+    (run / "mac_map.pgm").write_bytes(b"P5\n# geometry 1 0 0 0\n1 1\n255\n\x00")
+    return run
+
+
+@pytest.mark.parametrize("name", ms.REQUIRED)
+def test_submission_rechecks_missing_files_even_with_cached_map(saved, name):
+    original = ms.snapshot(saved.parent)
+    assert original["submission"] == {"verified": True, "missing": [], "invalid": []}
+    assert original["map_source"] == "official"
+    cached = ms.snapshot(saved.parent, original["map_key"])
+    assert cached["map"] is None and cached["submission"]["verified"]
+    (saved / name).unlink()
+    data = ms.snapshot(saved.parent, original["map_key"])
+    assert data["submission"]["verified"] is False
+    assert data["submission"]["missing"] == [name] and data["review"]
+    if name.startswith("map."):
+        assert data["map_source"] == "preview" and data["map"]["width"] == 1
+
+
+@pytest.mark.parametrize(("name", "value"), [
+    ("map.pgm", b"P5\n2 1\n255\n\x00"),
+    ("map.yaml", MAP_YAML.replace("map.pgm", "mac_map.pgm").encode()),
+    ("map.yaml", MAP_YAML.replace("0.05", "NaN").encode()),
+    ("map.yaml", MAP_YAML.replace("0.25", "0.9").encode()),
+    ("map.yaml", b"image: map.pgm\nresolution: 0.05\norigin: [0,0,0]\n"),
+    ("markers.csv", b"id,x,y\n27,1.5,-3\n"),
+    ("markers.csv", b"id,x,y\n27,1.5,-2\n27,1.5,-2\n"),
+    ("markers.json", b'[{"id":27,"confirmed":true,"x":1.5,"y":NaN}]'),
+    ("markers.json", b"[]"),
+    ("mission.json", b'{"state":"finished","reason":"aborted"}'),
+    ("events.jsonl", b'{"event":"finished","reason":"timeout","time":42}\n'),
+    ("events.jsonl", b'{"event":"finished","reason":"aborted","time":42}\n{'),
+    ("events.jsonl", b'{"event":"results_saved","reason":"aborted","time":42}\n'),
+])
+def test_submission_rejects_inconsistent_or_damaged_files(saved, name, value):
+    first = ms.snapshot(saved.parent)
+    log(saved / "operator_events.jsonl", [{"event": "finished", "reason": "aborted", "time": 42}])
+    (saved / name).write_bytes(value)
+    result = ms.snapshot(saved.parent, first["map_key"])
+    assert result["submission"]["verified"] is False
+    assert name in result["submission"]["invalid"]
+    if name.startswith("map."):
+        assert result["map_source"] == "preview"
+        cached = ms.snapshot(saved.parent, result["map_key"])
+        assert cached["map"] is None and not cached["submission"]["verified"]
+
+
+@pytest.mark.parametrize("name", ms.REQUIRED)
+def test_submission_never_follows_file_links(saved, name):
+    path = saved / name
+    path.symlink_to(path.rename(saved.parent / "other"))
+    proof = ms.snapshot(saved.parent)["submission"]
+    assert name in proof["invalid"] and not proof["verified"]
+
+
+def test_switched_current_cannot_verify_previous_run(saved, monkeypatch):
+    other = saved.parent / "20261214_120001"
+    other.mkdir()
+    original = ms.read_map
+
+    def switch(*args, **kwargs):
+        current = saved.parent / "current"
+        current.unlink()
+        current.symlink_to(other)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ms, "read_map", switch)
+    assert not ms.snapshot(saved.parent)["submission"]["verified"]
+
+
+def test_full_log_and_cache_separate_from_map(saved, monkeypatch):
+    path = saved / "events.jsonl"
+    final = path.read_bytes()
+    early = b'{"event":"started","time":1}\n'
+    middle = b'{"event":"metric","time":2}\n' * 3000
+    path.write_bytes(early + middle + final)
+    original = ms.snapshot(saved.parent)
+    assert original["submission"]["verified"] and re.fullmatch("[a-f0-9]{64}", original["log_key"])
+    loads = ms.json.loads
+
+    def watch(line):
+        assert line != early
+        return loads(line)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ms.json, "loads", watch)
+        cached = ms.snapshot(saved.parent, original["map_key"], original["log_key"])
+        assert cached["submission"]["verified"] and cached["map"] is None
+    path.write_bytes(b"!" + early[1:] + middle + final)
+    bad = ms.snapshot(saved.parent, original["map_key"], original["log_key"])
+    assert bad["submission"]["invalid"] == ["events.jsonl"]
+    assert not bad["submission"]["verified"] and "log_key" not in bad and bad["map"] is None
+
+
+def test_empty_confirmations_are_valid_only_for_partial_mission(saved):
+    report = ms.read_dict(saved / "mission.json")
+    report["targets"] = []
+    write(saved / "mission.json", report)
+    write(saved / "markers.json", [])
+    (saved / "markers.csv").write_text("id,x,y\n")
+    assert ms.snapshot(saved.parent)["submission"]["verified"]
+    report["reason"] = "all_targets_found"
+    write(saved / "mission.json", report)
+    log(saved / "events.jsonl", [{"event": "finished", "reason": "all_targets_found", "time": 42}])
+    assert not ms.snapshot(saved.parent)["submission"]["verified"]

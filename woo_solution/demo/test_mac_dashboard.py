@@ -154,3 +154,45 @@ def test_remote_failure_redaction(monkeypatch):
     assert bad.call_count == len(dash.ACTIONS)
     for args in (["--field", "go;id"], ["go", "docker", "0", ";"], ["cam", "-c", "0", "0"]):
         assert host.main(args) == 2
+
+
+@pytest.mark.parametrize("reply", [
+    b"", b"success=True", b'{"verified":true}', b'{"verified":true,"missing":["private"]}',
+    b'{"verified":true,"map_source":"preview","missing":[],"invalid":[]}',
+    b'{"verified":true,"map_source":"official","missing":["map.pgm"],"invalid":[]}',
+    b'{"verified":true,"map_source":"official","missing":[],"invalid":["map.yaml"]}',
+])
+def test_abort_success_alone_never_means_saved(monkeypatch, reply):
+    monkeypatch.setattr(dash, "ssh", Mock(return_value=subprocess.CompletedProcess([], 0, reply)))
+    ok, message = dash.control("abort")
+    assert ok and "중단 요청 수락" in message and "저장 미확인" in message
+    assert "저장 완료" not in message and "private" not in message
+
+
+@pytest.mark.parametrize("verb", ["status", "abort"])
+def test_only_verified_official_results_show_saved(monkeypatch, verb):
+    proof = {"verified": True, "missing": [], "invalid": [], "map_source": "official"}
+    prefix = b"running\n" if verb == "status" else b""
+    result = subprocess.CompletedProcess([], 0, prefix + json.dumps(proof).encode())
+    monkeypatch.setattr(dash, "ssh", Mock(return_value=result))
+    assert "제출 파일 저장 완료" in dash.control(verb)[1]
+    proof.update(verified=False, missing=["map.pgm"], invalid=["map.yaml"], map_source="preview")
+    result.stdout = prefix + json.dumps(proof).encode()
+    ok, message = dash.control(verb)
+    assert ok and all(x in message for x in ("저장 미확인", "누락 map.pgm", "검사 실패 map.yaml", "미리보기"))
+    assert "저장 완료" not in message
+
+
+def test_log_cache_rejects_untrusted_keys(web, monkeypatch):
+    server, _ = web
+    result = {"map": {"png": "ok"}, "map_key": "a" * 64, "log_key": "b" * 64, "mission": {}}
+    cmd = Mock(return_value=subprocess.CompletedProcess([], 0, json.dumps(result).encode()))
+    monkeypatch.setattr(dash, "ssh", cmd)
+    data = json.loads(request(server, "GET", "/state", **{"X-Map-Key": ";bad"})[1])
+    assert "log_key" not in data and "bad" not in cmd.call_args.args[0]
+    server.snapshots.updated = None
+    result["log_key"] = "b" * 64 + ";bad"
+    cmd.return_value.stdout = json.dumps(result).encode()
+    assert request(server, "GET", "/state")[0] == 502
+    assert cmd.call_args.args[0].endswith(" " + "a" * 64 + " " + "b" * 64)
+    assert server.snapshots.log_key == "b" * 64

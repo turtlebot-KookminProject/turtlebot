@@ -41,6 +41,40 @@ def test_evidence_stream_and_fallback(tmp_path):
     assert list(cues.read()) == [] and cues.finished
 
 
+def test_regrown_started_line_reports_new_confirmation(tmp_path):
+    events = tmp_path / "events.jsonl"
+    cues = sfx.MissionCues(tmp_path)
+    events.write_bytes(b'{"event":"started","time":1}\n')
+    old = events.stat()
+    assert list(cues.read()) == ["start"]
+    events.write_bytes(b'{"event":"target_confirmed","id":27,"time":2}\n')
+    assert events.stat().st_ino == old.st_ino and events.stat().st_size > old.st_size
+    assert list(cues.read()) == ["marker"]
+    assert cues.confirmed == {27} and list(cues.read()) == []
+
+
+@pytest.mark.parametrize("unchanged", ["prefix", "boundary", "both-ends"])
+def test_regrowth_validates_both_content_samples(tmp_path, unchanged):
+    events = tmp_path / "events.jsonl"
+    cues = sfx.MissionCues(tmp_path)
+    known = b'{"event":"target_confirmed","id":14,"time":2}\n'
+    new = b'{"event":"target_confirmed","id":27,"time":3}\n'
+    telemetry = json.dumps({"event": "telemetry", "padding": "x" * 1000}).encode() + b"\n"
+    if unchanged == "prefix":
+        original, rewritten = telemetry + known, telemetry + new + known
+    elif unchanged == "boundary":
+        original, rewritten = known + telemetry, new + telemetry + known
+    else:
+        original, rewritten = telemetry + known + telemetry, telemetry + new + telemetry + known
+    events.write_bytes(original)
+    old = events.stat()
+    assert list(cues.read()) == ["marker"]
+    events.write_bytes(rewritten)
+    assert events.stat().st_size > old.st_size and events.stat().st_ino == old.st_ino
+    assert list(cues.read()) == ["marker"] and cues.confirmed == {14, 27}
+    assert list(cues.read()) == []
+
+
 def test_approach_and_relay_warnings(tmp_path):
     cues = sfx.MissionCues(tmp_path)
     events = tmp_path / "events.jsonl"
@@ -222,6 +256,79 @@ def gated_watcher(run):
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait(timeout=5)
+
+
+@pytest.fixture
+def registration(tmp_path, monkeypatch):
+    run = tmp_path / "20261214_000001"
+    run.mkdir()
+    (tmp_path / "current").symlink_to(run)
+    state = {"uid": os.getuid(), "token": "a" * 32, "run": str(run)}
+    (run / "launch_identity.json").write_text(json.dumps(state))
+    monkeypatch.setenv("TB4_SFX_INSTANCE", state["token"])
+    return run, state
+
+
+@pytest.mark.parametrize("fault", ["token", "uid", "path", "closed-value", "identity-link",
+                                   "current-other", "current-missing", "identity-missing", "malformed"])
+def test_registration_requires_its_own_open_launch(registration, fault):
+    run, state = registration
+    identity = run / "launch_identity.json"
+    current = run.parent / "current"
+    token = state["token"]
+    assert sfx.registered_status(run, token) == "active"
+    identity.write_text(json.dumps({**state, "closed": True}))
+    assert sfx.registered_status(run, token) == "closed"
+    if fault in ("token", "uid", "path", "closed-value"):
+        field, value = {"token": ("token", "b" * 32), "uid": ("uid", os.getuid() + 1),
+                        "path": ("run", str(run.parent)), "closed-value": ("closed", 0)}[fault]
+        identity.write_text(json.dumps({**state, field: value}))
+    elif fault == "identity-link":
+        real = identity.rename(run.parent / "other.json")
+        identity.symlink_to(real)
+    elif fault.startswith("current"):
+        current.unlink()
+        if fault == "current-other":
+            other = run.parent / "other" / run.name
+            other.mkdir(parents=True)
+            current.symlink_to(other)
+    elif fault == "identity-missing":
+        identity.unlink()
+    else:
+        identity.write_text("{")
+    assert sfx.registered_status(run, token) == "unverified"
+
+
+def test_registered_watcher_silences_pending_audio_and_recovers(registration, fake_audio, monkeypatch):
+    run, state = registration
+    identity = run / "launch_identity.json"
+    events = run / "events.jsonl"
+    monkeypatch.setenv("pw-play", "hang-start")
+    with gated_watcher(run) as (proc, gate, ready):
+        gate.write(b"1")
+        assert select.select([ready], [], [], 4)[0] and ready.read(1) == b"1"
+        append(events, {"event": "started", "time": 1}, {"event": "target_confirmed", "id": 11, "time": 2})
+        deadline = time.monotonic() + 4
+        while not records(fake_audio) and time.monotonic() < deadline:
+            time.sleep(0.02)
+        rows = records(fake_audio)
+        assert [r[1] for r in rows] == ["start"]
+        fd = os.pidfd_open(rows[0][-1])
+        try:
+            identity.write_text(json.dumps({**state, "uid": state["uid"] + 1}))
+            append(events, {"event": "target_confirmed", "id": 12, "time": 3})
+            assert select.select([fd], [], [], 1)[0] and proc.poll() is None
+        finally:
+            os.close(fd)
+        identity.write_text(json.dumps(state))
+        time.sleep(0.35)  # Allow the next healthy poll to establish a silent baseline.
+        append(events, {"event": "target_confirmed", "id": 13, "time": 4})
+        deadline = time.monotonic() + 4
+        while len(records(fake_audio)) < 2 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert [r[1] for r in records(fake_audio)] == ["start", "complete"]
+        (run.parent / "current").unlink()
+        assert proc.wait(timeout=4) == 0
 
 
 @pytest.mark.parametrize("gate_byte", [b"", b"0"])

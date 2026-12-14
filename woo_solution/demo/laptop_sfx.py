@@ -2,6 +2,7 @@
 import argparse
 import array
 import ctypes
+import hashlib
 import json
 import math
 import os
@@ -16,6 +17,8 @@ import time
 import wave
 from collections import deque
 from pathlib import Path
+
+IDENTITY_GRACE_S = 1.0
 
 TONES = {
     "start": ((523, 0.12),),
@@ -110,36 +113,74 @@ class Player:
             return
         self.sound = None
 
-    def close(self):
+    def silence(self):
+        self.queue.clear()
+        self.sound = None
         if self.child is not None and self.child.poll() is None:
             self.child.kill()
             self.child.wait(timeout=1)
+        self.child = None
+
+    def close(self):
+        self.silence()
         if self.directory is not None:
             self.directory.cleanup()
 
 
 class RunFile:
     """Read a changed snapshot or the appended complete JSONL records."""
+    sample_size = 256
+
     def __init__(self, path):
         self.path = path
         self.stamp = None
         self.offset = 0
+        self.prefix = hashlib.sha256()
+        self.boundary = b""
+
+    def prefix_matches(self, stream):
+        # A copy-truncate can leave both ends unchanged. Check the boundary
+        # first, then hash the consumed prefix in bounded chunks on change only.
+        stream.seek(self.offset - len(self.boundary))
+        if stream.read(len(self.boundary)) != self.boundary:
+            return False
+        stream.seek(0)
+        prefix = hashlib.sha256()
+        remaining = self.offset
+        while remaining:
+            block = stream.read(min(remaining, 128 * 1024))
+            if not block:
+                return False
+            prefix.update(block)
+            remaining -= len(block)
+        return prefix.digest() == self.prefix.digest()
+
+    def resume_lines(self, stream, stamp):
+        if (self.stamp and self.stamp[:2] == stamp[:2] and self.stamp[2] <= stamp[2]
+                and self.prefix_matches(stream)):
+            return
+        stream.seek(0)
+        self.offset = 0
+        self.prefix = hashlib.sha256()
+        self.boundary = b""
 
     def changes(self, *, lines=False):
         try:
             st = self.path.stat()
-            stamp = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+            stamp = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
             if stamp == self.stamp or not stat.S_ISREG(st.st_mode):
                 return
             with self.path.open("rb") as stream:
+                st = os.fstat(stream.fileno())
+                stamp = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
                 if lines:
-                    if self.stamp and self.stamp[:2] == stamp[:2] and self.stamp[2] <= st.st_size:
-                        stream.seek(self.offset)
-                    self.offset = stream.tell()
+                    self.resume_lines(stream, stamp)
                     for line in stream:
                         if not line.endswith(b"\n"):
                             break
                         self.offset += len(line)
+                        self.prefix.update(line)
+                        self.boundary = (self.boundary + line[-self.sample_size:])[-self.sample_size:]
                         try:
                             yield json.loads(line)
                         except ValueError:
@@ -260,29 +301,66 @@ def gate_open(fd, stopped):
     return False
 
 
+def registered_status(directory, instance):
+    current = directory.parent / "current"
+    try:
+        if not current.is_symlink() or current.resolve(strict=True) != directory:
+            return "unverified"
+        fd = os.open(directory / "launch_identity.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
+                return "unverified"
+            state = json.loads(stream.read(64 * 1024))
+        if (isinstance(state, dict) and instance and state.get("token") == instance
+                and type(state.get("uid")) is int and state["uid"] == os.getuid()
+                and state.get("run") == str(directory) and type(state.get("closed", False)) is bool):
+            return "closed" if state.get("closed") else "active"
+    except (OSError, ValueError, RuntimeError):
+        pass
+    return "unverified"
+
+
 def watch(directory, player, stopped, ready_fd, keep_estop=False):
     cues = MissionCues(directory)
     identity = RunFile(directory / "launch_identity.json")
     current = directory.parent / "current"
-    # Attachment is silent, including a restart halfway through an active mission.
-    for _ in cues.read():
-        pass
-    if ready_fd is not None:
-        try:
-            os.write(ready_fd, b"1")
-        finally:
-            os.close(ready_fd)
+    instance = os.environ.get("TB4_SFX_INSTANCE")
+    attached = False
+    missing_since = None
     while not stopped():
-        try:
-            if Path(os.readlink(current)).name != directory.name:
+        if instance is not None:
+            state = registered_status(directory, instance)
+            if state == "closed":
                 break
-        except OSError:
-            if not directory.is_dir():
+            if state == "unverified":
+                if missing_since is None:
+                    missing_since = time.monotonic()
+                    player.silence()
+                elif time.monotonic() - missing_since >= IDENTITY_GRACE_S:
+                    break
+                time.sleep(0.1)
+                continue
+        else:
+            try:
+                if Path(os.readlink(current)).name != directory.name:
+                    break
+            except OSError:
+                if not directory.is_dir():
+                    break
+            if any(isinstance(row, dict) and row.get("closed") is True for row in identity.changes()):
                 break
-        if any(isinstance(row, dict) and row.get("closed") is True for row in identity.changes()):
-            break
+        # Both first attachment and recovery establish a silent evidence baseline.
         for cue in cues.read(keep_estop):
-            player.submit(cue)
+            if attached and missing_since is None:
+                player.submit(cue)
+        missing_since = None
+        if not attached and ready_fd is not None:
+            try:
+                os.write(ready_fd, b"1")
+            finally:
+                os.close(ready_fd)
+        attached = True
         player.tick()
         if cues.finished and not keep_estop and not player.busy:
             break

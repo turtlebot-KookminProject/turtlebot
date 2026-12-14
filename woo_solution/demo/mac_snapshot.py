@@ -1,6 +1,7 @@
 """Print one bounded, display-only snapshot of the current field run."""
 
 import base64
+import csv
 import hashlib
 import json
 import math
@@ -12,7 +13,9 @@ import sys
 import zlib
 from pathlib import Path
 
+REQUIRED = ("map.pgm", "map.yaml", "markers.json", "markers.csv", "mission.json", "events.jsonl")
 LOG_TAIL = 64 * 1024
+LOG_LIMIT = 16 * 1024 * 1024
 MAP_LIMIT = 4 * 1024 * 1024
 PNG_EDGE = 512
 MISSION_REASONS = {"all_targets_found", "aborted", "timeout", "clock_stalled", "interrupted"}
@@ -84,11 +87,12 @@ def event_tail(path, size):
             value = json.loads(line)
         except (ValueError, RecursionError):
             continue
-        if not isinstance(value, dict) or not known(value.get("event"), EVENTS):
+        if (not isinstance(value, dict) or not isinstance(value.get("event"), str)
+                or number(value.get("time")) is None):
             continue
-        when = number(value.get("time"))
-        if when is None:
+        if not known(value["event"], EVENTS):
             continue
+        when = value["time"]
         event = {"event": value["event"], "time": when}
         if marker_id(value.get("id")):
             event["id"] = value["id"]
@@ -99,10 +103,15 @@ def event_tail(path, size):
     return events
 
 
-def map_signature(path):
-    info = path.lstat()
-    if not stat.S_ISREG(info.st_mode):
-        raise ValueError("expected regular map")
+def signature(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return ()
+    if not stat.S_ISREG(info.st_mode) or not info.st_size:
+        return ()
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
@@ -110,7 +119,7 @@ def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
 
-def map_preview(pgm, yaml):
+def pgm_header(pgm):
     # Both the lightweight producer and OpenCV's saved map use binary 8-bit PGM.
     # Consume exactly the separator after maxval (the first pixel can be whitespace).
     separator = rb"(?:[ \t\r\n]|\#[^\n]*\n)+"
@@ -121,18 +130,42 @@ def map_preview(pgm, yaml):
     w, h = (int(item) for item in header.groups())
     if not w or not h or len(pgm) - header.end() != w * h:
         raise ValueError("incomplete PGM")
-    if yaml is None:
-        geometry = re.search(rb"(?m)^# geometry ([^\r\n]+)", header.group())
-        if not geometry:
-            raise ValueError("missing live map geometry")
-        resolution, x, y, yaw = (float(v) for v in geometry[1].split())
-    else:
-        fields = dict(line.split(":", 1) for line in yaml.decode("ascii").splitlines() if ":" in line)
-        resolution = float(fields["resolution"])
-        x, y, yaw = json.loads(fields["origin"])
-    if any(number(v) is None for v in (resolution, x, y, yaw)) or resolution <= 0:
-        raise ValueError("invalid map geometry")
+    return header, w, h
 
+
+def geometry(resolution, origin):
+    if (not isinstance(origin, list) or len(origin) != 3 or number(resolution) is None
+            or resolution <= 0 or any(number(v) is None for v in origin)):
+        raise ValueError("invalid map geometry")
+    return resolution, origin
+
+
+def saved_geometry(path):
+    # Parse only the flat YAML emitted by Autopilot.finish. Never follow its image path.
+    fields = {}
+    for line in read_small(path, 4096).decode("ascii").splitlines():
+        if not line.strip():
+            continue
+        key, value = line.split(":", 1)
+        if key in fields:
+            raise ValueError("duplicate field")
+        fields[key] = value.strip()
+    if (fields["image"] != "map.pgm" or fields["mode"] != "trinary" or fields["negate"] != "0"
+            or not 0 <= float(fields["free_thresh"]) < float(fields["occupied_thresh"]) <= 1):
+        raise ValueError("invalid map metadata")
+    return geometry(float(fields["resolution"]), json.loads(fields["origin"]))
+
+
+def map_preview(pgm, header, w, h, geo, *, render):
+    if geo is None:
+        comment = re.search(rb"(?m)^# geometry ([^\r\n]+)", header.group())
+        if not comment:
+            raise ValueError("missing live map geometry")
+        res, *origin = map(float, comment[1].split())
+        geo = geometry(res, origin)
+    if not render:
+        return None
+    resolution, origin = geo
     step = (max(w, h) + PNG_EDGE - 1) // PNG_EDGE
     width, height = (w + step - 1) // step, (h + step - 1) // step
     pixels = memoryview(pgm)[header.end():]
@@ -142,39 +175,142 @@ def map_preview(pgm, yaml):
     png = (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", ihdr) +
            png_chunk(b"IDAT", zlib.compress(b"".join(rows), level=3)) + png_chunk(b"IEND", b""))
     return {"png": base64.b64encode(png).decode("ascii"), "width": width, "height": height,
-            "resolution": resolution * step, "origin": [x, y, yaw]}
+            "resolution": resolution * step, "origin": origin}
 
 
-def read_map(run, previous, finished):
-    live = (run / "mac_map.pgm",)
-    saved = (run / "map.pgm", run / "map.yaml")
-    for paths in ((saved, live) if finished else (live, saved)):
+def read_map(run, previous, finished, stamps, invalid, *, render=True):
+    for source in (("official", "preview") if finished else ("preview", "official")):
+        official = source == "official"
+        path = run / ("map.pgm" if official else "mac_map.pgm")
+        files = [path, run / "map.yaml"] if official else [path]
+        before = [stamps[p.name] if official else signature(p) for p in files]
+        key = hashlib.sha256(repr((run.name, path.name, before)).encode()).hexdigest()
+        # The Mac supplies only a previously decoded map key, never a browser-provided key.
+        if all(before) and key == previous:
+            return key, None, source
+        geo = None
+        if official:
+            try:
+                geo = saved_geometry(files[1])
+            except (OSError, ValueError, KeyError, RecursionError):
+                invalid.add("map.yaml")
         try:
-            signatures = [map_signature(p) for p in paths]
-            key = hashlib.sha256(repr((run.name, paths[0].name, signatures)).encode()).hexdigest()
-            if key == previous:
-                return key, None
-            pgm = read_small(paths[0], MAP_LIMIT + 1024)
-            yaml = read_small(paths[1], 4096) if len(paths) == 2 else None
-            preview = map_preview(pgm, yaml)
-            if signatures == [map_signature(p) for p in paths]:
-                return key, preview
-        except (OSError, ValueError, KeyError, TypeError, RecursionError):
-            continue
-    return None, None
+            pgm = read_small(path, MAP_LIMIT + 1024)
+            header, w, h = pgm_header(pgm)
+            if official and geo is None:
+                continue
+            preview = map_preview(pgm, header, w, h, geo, render=render)
+            if all(before) and before == [signature(p) for p in files]:
+                return key, preview, source
+        except (OSError, ValueError):
+            if official:
+                invalid.add("map.pgm")
+    return None, None, None
 
 
-def snapshot(runs, previous=None):
-    mission = {"state": "idle", "reason": None, "elapsed_sec": 0, "time_limit_sec": 600}
-    result = {"run": None, "closed": False, "mission": mission, "markers": [], "robot": None,
-              "events": [], "map_key": None, "map": None}
+def confirmed(rows):
+    if not isinstance(rows, list):
+        return None
+    points = {}
+    seen = set()
+    for row in rows:
+        if (not isinstance(row, dict) or not marker_id(row.get("id")) or row["id"] in seen
+                or type(row.get("confirmed")) is not bool
+                or number(row.get("x")) is None or number(row.get("y")) is None):
+            return None
+        seen.add(row["id"])
+        if row["confirmed"]:
+            points[row["id"]] = (row["x"], row["y"])
+    return points
+
+
+def csv_points(path):
     try:
-        runs = runs.resolve(strict=True)
-        run = (runs / "current").resolve(strict=True)
-        if run.parent != runs or not re.fullmatch("[0-9]{8}_[0-9]{6}", run.name) or not run.is_dir():
-            return result
+        data = read_small(path, 128 * 1024).decode("ascii")
+        rows = csv.reader(data.splitlines(), strict=True)
+        if next(rows, None) != ["id", "x", "y"]:
+            return None
+        return confirmed([{"id": int(i), "x": float(x), "y": float(y), "confirmed": True}
+                          for i, x, y in rows])
+    except (OSError, ValueError, csv.Error):
+        return None
+
+
+def verified_log(run, stamp, reason, previous):
+    """Stream the whole final log once per version. Cache by run, reason and file metadata."""
+    if not stamp or stamp[2] > LOG_LIMIT or not reason:
+        return None
+    key = hashlib.sha256(repr((run.name, stamp, reason)).encode()).hexdigest()
+    if key == previous:
+        return key
+    try:
+        with regular_file(run / "events.jsonl") as stream:
+            remaining = stamp[2]
+            finished = False
+            while remaining:
+                line = stream.readline(min(remaining, 256 * 1024))
+                if not line.endswith(b"\n"):
+                    return None
+                remaining -= len(line)
+                row = json.loads(line)
+                if (not isinstance(row, dict) or not isinstance(row.get("event"), str)
+                        or not row["event"] or number(row.get("time")) is None):
+                    return None
+                if row["event"] == "finished":
+                    if finished or row.get("reason") != reason:
+                        return None
+                    finished = True
+            return key if finished else None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def submission(run, stamps, invalid, report, markers, source, log_key):
+    expected = confirmed(report.get("targets"))
+    reason = known(report.get("reason"), MISSION_REASONS)
+    if (report.get("state") != "finished" or not reason or report.get("frame") != "map"
+            or expected is None or (reason == "all_targets_found" and len(expected) < 3)
+            or (number(report.get("time_limit_sec")) or 0) <= 0
+            or number(report.get("elapsed_sec")) is None or report["elapsed_sec"] < 0):
+        invalid.add("mission.json")
+    for name, points in (("markers.json", confirmed(markers)), ("markers.csv", csv_points(run / "markers.csv"))):
+        if points is None or (expected is not None and points != expected):
+            invalid.add(name)
+    if log_key is None and reason and report.get("state") == "finished":
+        invalid.add("events.jsonl")
+    missing = []
+    for name in REQUIRED:
+        now = signature(run / name)
+        if now is None:
+            missing.append(name)
+        elif not now or now != stamps[name]:
+            invalid.add(name)
+    bad = sorted(invalid.difference(missing))
+    return {"verified": source == "official" and not missing and not bad, "missing": missing, "invalid": bad}
+
+
+def current_run(runs):
+    try:
+        root = runs.resolve(strict=True)
+        current = root / "current"
+        run = current.resolve(strict=True)
+        if (current.is_symlink() and run.parent == root and re.fullmatch("[0-9]{8}_[0-9]{6}", run.name)
+                and run.is_dir()):
+            return run
     except (OSError, RuntimeError):
+        pass
+    return None
+
+
+def snapshot(runs, previous=None, previous_log=None, *, render=True):
+    mission = {"state": "idle", "reason": None, "elapsed_sec": 0, "time_limit_sec": 600}
+    result = {"run": None, "closed": False, "review": False, "mission": mission, "markers": [], "robot": None,
+              "events": [], "map_key": None, "map": None, "map_source": None,
+              "submission": {"verified": False, "missing": list(REQUIRED), "invalid": []}}
+    run = current_run(runs)
+    if run is None:
         return result
+    stamps = {name: signature(run / name) for name in REQUIRED}
     result["run"] = run.name
     result["closed"] = read_dict(run / "launch_identity.json").get("closed") is True
     report = read_dict(run / "mission.json")
@@ -189,12 +325,14 @@ def snapshot(runs, previous=None):
     point = {key: number(pose.get(key)) for key in ("x", "y", "yaw")}
     if all(v is not None for v in point.values()):
         result["robot"] = point
-    events = event_tail(run / "events.jsonl", LOG_TAIL) + event_tail(run / "operator_events.jsonl", 8192)
+    mission_events = event_tail(run / "events.jsonl", LOG_TAIL)
+    events = mission_events + event_tail(run / "operator_events.jsonl", 8192)
     events.sort(key=lambda e: e["time"])
     result["events"] = events[-30:]
     confirmed_at = {e["id"]: e["time"] for e in events if e["event"] == "target_confirmed" and "id" in e}
     saved_times = pose.get("confirmed_at")
-    targets = report.get("targets") or read_json(run / "markers.json")
+    markers = read_json(run / "markers.json")
+    targets = report.get("targets") or markers
     if isinstance(targets, list):
         for t in targets:
             if not isinstance(t, dict) or t.get("confirmed") is not True or not marker_id(t.get("id")):
@@ -203,16 +341,28 @@ def snapshot(runs, previous=None):
             stamp = number(saved_times.get(str(mid))) if isinstance(saved_times, dict) else None
             result["markers"].append({"id": mid, "x": number(t.get("x")), "y": number(t.get("y")),
                                       "confirmed": True, "confirmed_at": confirmed_at.get(mid) if stamp is None else stamp})
-    result["map_key"], result["map"] = read_map(run, previous, mission["state"] == "finished")
+    invalid = set()
+    finished = mission["state"] == "finished"
+    # A damaged or missing mission report must not hide the review warning.
+    result["review"] = (finished or result["closed"] or any(e["event"] == "finished" for e in mission_events)
+                        or any(stamps[name] is not None for name in ("map.pgm", "map.yaml", "markers.csv", "markers.json")))
+    result["map_key"], result["map"], result["map_source"] = read_map(
+        run, previous, result["review"], stamps, invalid, render=render)
+    log_key = verified_log(run, stamps["events.jsonl"], mission["reason"], previous_log) if finished else None
+    result["submission"] = submission(run, stamps, invalid, report, markers, result["map_source"], log_key)
+    if log_key and "events.jsonl" not in result["submission"]["invalid"]:
+        result["log_key"] = log_key
+    if current_run(runs) != run:
+        result["submission"]["verified"] = False
     return result
 
 
 def main(args):
-    if len(args) > 1 or (args and not re.fullmatch("[a-f0-9]{64}", args[0])):
-        print("expected an optional 64-character lowercase hex map key", file=sys.stderr)
+    if len(args) > 2 or any(not re.fullmatch("[a-f0-9]{64}", arg) for arg in args):
+        print("expected optional lowercase hex map and log keys", file=sys.stderr)
         return 2
     runs = Path(os.environ.get("TB4_DEMO_RUNS") or Path.home() / "tb4_demo" / "runs")
-    print(json.dumps(snapshot(runs, args[0] if args else None), separators=(",", ":"), allow_nan=False))
+    print(json.dumps(snapshot(runs, *args), separators=(",", ":"), allow_nan=False))
     return 0
 
 

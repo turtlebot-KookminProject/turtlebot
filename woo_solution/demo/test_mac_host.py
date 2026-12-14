@@ -28,7 +28,7 @@ def rig(tmp_path, monkeypatch):
     runs.mkdir()
     tools = tmp_path / "bin"
     tools.mkdir()
-    for src in ("mac_host.py", "run_guard.py", "laptop_sfx.py", "demo.sh"):
+    for src in ("mac_host.py", "mac_snapshot.py", "run_guard.py", "laptop_sfx.py", "demo.sh"):
         shutil.copy(HERE / src, demo / src)
     shutil.copy(HERE.parent / "field.sh", base)
     (demo / "demo.sh").rename(demo / "original.sh")
@@ -122,8 +122,13 @@ def test_full_stop_and_review_hold(rig, monkeypatch, mode, action, slim, sfx, fa
             fds.append(os.pidfd_open(json.loads(owner.read_text())["host"]["pid"]))
             assert call(action).returncode != 0
         assert call("go").returncode == 0
-        assert call("abort").returncode == 0
-        assert call("status").stdout.strip() == b"running"
+        aborted = call("abort")
+        assert aborted.returncode == 0
+        proof = json.loads(aborted.stdout)
+        assert not proof["verified"] and proof["map_source"] is None
+        assert {"map.pgm", "map.yaml", "mission.json", "markers.csv", "markers.json"} == set(proof["missing"])
+        stack, status = call("status").stdout.splitlines()
+        assert stack == b"running" and json.loads(status) == proof
         assert not select.select(fds, [], [], .4)[0]
         assert (home / "sound").exists() == (sfx == "1")
         assert (call("stop").returncode != 0) == failure
@@ -133,7 +138,8 @@ def test_full_stop_and_review_hold(rig, monkeypatch, mode, action, slim, sfx, fa
         assert json.loads((run / "launch_identity.json").read_text()).get("closed", False) != failure
         if not failure:
             assert call("stop").returncode == 0
-            assert call("status").stdout.strip() == b"stopped"
+            stack, status = call("status").stdout.splitlines()
+            assert stack == b"stopped" and json.loads(status) == proof
     finally:
         if (rig / "current.pid").exists() or owner.exists():
             call("stop")
@@ -206,3 +212,52 @@ def test_host_audio_cleanup_even_without_docker(rig, monkeypatch):
     finally:
         os.close(fd)
         host.stop_sound()
+
+
+@pytest.mark.parametrize("fault", ["identity", "link", "both", "stop-after-loss"])
+def test_registered_child_exits_without_host_signal_after_loss(rig, monkeypatch, fault):
+    monkeypatch.setattr(host, "RUNS", rig)
+    monkeypatch.setattr(host, "OWNER", rig / ".mac-sfx.json")
+    run = rig / "20261214_111222"
+    run.mkdir()
+    link = rig / "current"
+    link.symlink_to(run)
+    state = {"uid": os.getuid(), "run": str(run), "token": "e" * 32}
+    identity = run / "launch_identity.json"
+    identity.write_text(json.dumps(state))
+    host.start_sound(run, state)
+    pid = json.loads(host.OWNER.read_text())["host"]["pid"]
+    fd = os.pidfd_open(pid)
+    try:
+        with monkeypatch.context() as patch:
+            send = Mock()
+            patch.setattr(host.signal, "pidfd_send_signal", send)
+            if fault != "link":
+                identity.unlink()
+            if fault in ("link", "both"):
+                link.unlink()
+            assert not select.select([fd], [], [], .25)[0]
+            if fault == "stop-after-loss":
+                host.stop_sound()
+            assert select.select([fd], [], [], 4)[0]
+            host.stop_sound()
+            assert not host.OWNER.exists()
+            send.assert_not_called()
+    finally:
+        os.close(fd)
+        if host.OWNER.exists():
+            identity.write_text(json.dumps(state))
+            host.stop_sound()
+        os.waitpid(pid, 0)
+
+
+def test_host_does_not_accept_redirected_launch_identity(rig, monkeypatch):
+    monkeypatch.setattr(host, "RUNS", rig)
+    run = rig / "20261214_111222"
+    run.mkdir()
+    state = {"uid": os.getuid(), "run": str(run), "token": "e" * 32}
+    other = rig / "elsewhere"
+    other.write_text(json.dumps(state))
+    (run / "launch_identity.json").symlink_to(other)
+    with pytest.raises(OSError):
+        host.launch_info(run)

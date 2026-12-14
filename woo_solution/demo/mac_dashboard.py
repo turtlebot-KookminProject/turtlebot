@@ -48,6 +48,27 @@ def profile():
     return values
 
 
+def storage_message(raw):
+    # Treat empty/legacy or malformed SSH replies as unverified, never echo diagnostics.
+    allowed = ("map.pgm", "map.yaml", "markers.json", "markers.csv", "mission.json", "events.jsonl")
+    try:
+        proof = json.loads(raw)
+    except (ValueError, RecursionError):
+        return "저장 미확인"
+    if not isinstance(proof, dict):
+        return "저장 미확인"
+    missing, invalid = proof.get("missing"), proof.get("invalid")
+    if proof.get("verified") is True and proof.get("map_source") == "official" and missing == invalid == []:
+        return "제출 파일 저장 완료"
+    parts = ["저장 미확인"]
+    for title, names in (("누락", missing), ("검사 실패", invalid)):
+        if isinstance(names, list) and names and all(name in allowed for name in names):
+            parts.append(title + " " + ", ".join(names))
+    if proof.get("map_source") == "preview":
+        parts.append("미리보기 지도")
+    return " · ".join(parts)
+
+
 def control(action):
     if action not in ACTIONS:
         raise ValueError("unknown action")
@@ -65,13 +86,16 @@ def control(action):
             return False, "종료 미확인 · 실행 신원과 안전 임대 복원 기록을 확인하세요."
         return False, f"{action} 실패 · 스택이 실행 중일 수 있습니다. 상태를 확인하세요."
     if action == "status":
-        state = {b"running": "실행 중", b"stopped": "정지"}.get(result.stdout.strip())
-        return bool(state), "스택 " + (state or "상태 미확인")
+        stack, _, report = result.stdout.strip().partition(b"\n")
+        state = {b"running": "실행 중", b"stopped": "정지"}.get(stack)
+        suffix = " · " + storage_message(report) if state and report else ""
+        return bool(state), "스택 " + (state or "상태 미확인") + suffix
+    if action == "abort":
+        return True, "중단 요청 수락 · " + storage_message(result.stdout) + " · 평가 확인까지 RViz를 유지하세요."
     return True, {
         "start": "연습 준비 완료 · 노트북 RViz를 확인하세요.",
         "start-real": "실기 준비 완료 · 노트북 RViz를 확인하세요.",
         "go": "출발 요청 수락 · 임무 시계를 확인하세요.",
-        "abort": "중단 및 저장 완료 · 평가 확인 후 종료하세요.",
         "stop": "스택 및 효과음 종료 확인",
         "estop": "비상정지 발행 · 실제 정지를 확인하세요.",
         "release": "비상정지 해제 발행",
@@ -84,6 +108,7 @@ class Snapshots:
         self.lock = threading.Lock()
         self.latest = None
         self.updated = None
+        self.log_key = None
 
     def get(self, previous):
         with self.lock:
@@ -92,6 +117,8 @@ class Snapshots:
                 command = "python3 -B ~/tb4_demo/demo/mac_snapshot.py"
                 if key:
                     command += " " + key  # validated before entering the cache
+                    if self.log_key:
+                        command += " " + self.log_key
                 result = ssh(command, 6)
                 if result.returncode or len(result.stdout) > 768 * 1024:
                     raise ValueError("snapshot unavailable")
@@ -106,6 +133,10 @@ class Snapshots:
                         data["map"] = self.latest["map"]
                     elif not isinstance(data.get("map"), dict):
                         raise ValueError("missing map")
+                log_key = data.pop("log_key", None)
+                if log_key is not None and (not isinstance(log_key, str) or not KEY.fullmatch(log_key)):
+                    raise ValueError("invalid log key")
+                self.log_key = log_key
                 self.latest = data
                 self.updated = time.monotonic()
             if previous and previous == self.latest.get("map_key"):
