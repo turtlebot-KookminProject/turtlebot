@@ -142,18 +142,35 @@ def geometry(resolution, origin):
 
 def saved_geometry(path):
     # Parse only the flat YAML emitted by Autopilot.finish. Never follow its image path.
+    text = read_small(path, 4096).decode("ascii").replace("\r\n", "\n")
+    try:
+        import yaml
+    except ImportError:
+        pass  # The strict writer grammar below also works on a stdlib-only host.
+    else:
+        try:
+            if not isinstance(yaml.safe_load(text), dict):
+                raise TypeError("expected a YAML mapping")
+        except yaml.YAMLError as exc:
+            raise ValueError("invalid map YAML") from exc
+
+    # SafeLoader accepts duplicate keys and additional YAML constructs. Enforce
+    # the same seven flat fields and complete numeric values in both environments.
     fields = {}
-    for line in read_small(path, 4096).decode("ascii").splitlines():
-        if not line.strip():
+    for line in text.split("\n"):
+        if not line.strip(" "):
             continue
-        key, value = line.split(":", 1)
-        if key in fields:
-            raise ValueError("duplicate field")
-        fields[key] = value.strip()
-    if (fields["image"] != "map.pgm" or fields["mode"] != "trinary" or fields["negate"] != "0"
-            or not 0 <= float(fields["free_thresh"]) < float(fields["occupied_thresh"]) <= 1):
+        match = re.fullmatch(r"([a-z_]+): +([!-~][ -~]*)", line)
+        if not match or match[1] in fields:
+            raise ValueError("invalid or duplicate map field")
+        fields[match[1]] = match[2].rstrip(" ")
+    if (set(fields) != {"image", "mode", "resolution", "origin", "negate", "free_thresh", "occupied_thresh"}
+            or fields["image"] != "map.pgm" or fields["mode"] != "trinary" or fields["negate"] != "0"):
         raise ValueError("invalid map metadata")
-    return geometry(float(fields["resolution"]), json.loads(fields["origin"]))
+    free, occupied = (number(json.loads(fields[k])) for k in ("free_thresh", "occupied_thresh"))
+    if free is None or occupied is None or not 0 <= free < occupied <= 1:
+        raise ValueError("invalid map thresholds")
+    return geometry(json.loads(fields["resolution"]), json.loads(fields["origin"]))
 
 
 def map_preview(pgm, header, w, h, geo, *, render):
@@ -184,7 +201,7 @@ def read_map(run, previous, finished, stamps, invalid, *, render=True):
         path = run / ("map.pgm" if official else "mac_map.pgm")
         files = [path, run / "map.yaml"] if official else [path]
         before = [stamps[p.name] if official else signature(p) for p in files]
-        key = hashlib.sha256(repr((run.name, path.name, before)).encode()).hexdigest()
+        key = hashlib.sha256(repr(("map-v2", run.name, path.name, before)).encode()).hexdigest()
         # The Mac supplies only a previously decoded map key, never a browser-provided key.
         if all(before) and key == previous:
             return key, None, source
@@ -192,7 +209,7 @@ def read_map(run, previous, finished, stamps, invalid, *, render=True):
         if official:
             try:
                 geo = saved_geometry(files[1])
-            except (OSError, ValueError, KeyError, RecursionError):
+            except (OSError, ValueError, KeyError, TypeError, RecursionError):
                 invalid.add("map.yaml")
         try:
             pgm = read_small(path, MAP_LIMIT + 1024)
@@ -236,13 +253,21 @@ def csv_points(path):
         return None
 
 
-def verified_log(run, stamp, reason, previous):
-    """Stream the whole final log once per version. Cache by run, reason and file metadata."""
+def verified_log(run, stamp, reason, previous, reported):
+    """Bind the full log's confirmations to the Mac's existing 64-hex cache key."""
     if not stamp or stamp[2] > LOG_LIMIT or not reason:
-        return None
-    key = hashlib.sha256(repr((run.name, stamp, reason)).encode()).hexdigest()
-    if key == previous:
-        return key
+        return None, set()
+
+    def key(ids):
+        return hashlib.sha256(repr((run.name, stamp, reason, sorted(ids))).encode()).hexdigest()
+
+    # Recover a previously checked ID set only if its digest matches. A changed
+    # report, including one which dropped all IDs, cannot erase the log evidence.
+    if previous:
+        for candidate in (set(reported or ()), set()):
+            if key(candidate) == previous:
+                return previous, candidate
+    ids = set()
     try:
         with regular_file(run / "events.jsonl") as stream:
             remaining = stamp[2]
@@ -250,22 +275,26 @@ def verified_log(run, stamp, reason, previous):
             while remaining:
                 line = stream.readline(min(remaining, 256 * 1024))
                 if not line.endswith(b"\n"):
-                    return None
+                    return None, ids
                 remaining -= len(line)
                 row = json.loads(line)
                 if (not isinstance(row, dict) or not isinstance(row.get("event"), str)
                         or not row["event"] or number(row.get("time")) is None):
-                    return None
+                    return None, ids
+                if row["event"] == "target_confirmed":
+                    if not marker_id(row.get("id")):
+                        return None, ids
+                    ids.add(row["id"])
                 if row["event"] == "finished":
                     if finished or row.get("reason") != reason:
-                        return None
+                        return None, ids
                     finished = True
-            return key if finished else None
+            return (key(ids) if finished else None), ids
     except (OSError, ValueError, RecursionError):
-        return None
+        return None, ids
 
 
-def submission(run, stamps, invalid, report, markers, source, log_key):
+def submission(run, stamps, invalid, report, markers, source, previous_log):
     expected = confirmed(report.get("targets"))
     reason = known(report.get("reason"), MISSION_REASONS)
     if (report.get("state") != "finished" or not reason or report.get("frame") != "map"
@@ -273,11 +302,24 @@ def submission(run, stamps, invalid, report, markers, source, log_key):
             or (number(report.get("time_limit_sec")) or 0) <= 0
             or number(report.get("elapsed_sec")) is None or report["elapsed_sec"] < 0):
         invalid.add("mission.json")
-    for name, points in (("markers.json", confirmed(markers)), ("markers.csv", csv_points(run / "markers.csv"))):
-        if points is None or (expected is not None and points != expected):
+    log_key, logged = None, set()
+    if reason and report.get("state") == "finished":
+        log_key, logged = verified_log(run, stamps["events.jsonl"], reason, previous_log, expected)
+        if log_key is None:
+            invalid.add("events.jsonl")
+
+    # All three files derive from report(). A failed transform can omit the
+    # same confirmed ID from every one of them, even when coordinates agree.
+    missing_ids = set()
+    for name, points in (("mission.json", expected), ("markers.json", confirmed(markers)),
+                         ("markers.csv", csv_points(run / "markers.csv"))):
+        if points is None:
             invalid.add(name)
-    if log_key is None and reason and report.get("state") == "finished":
-        invalid.add("events.jsonl")
+            continue
+        absent = logged.difference(points)
+        missing_ids.update(absent)
+        if absent or (expected is not None and points != expected):
+            invalid.add(name)
     missing = []
     for name in REQUIRED:
         now = signature(run / name)
@@ -286,7 +328,11 @@ def submission(run, stamps, invalid, report, markers, source, log_key):
         elif not now or now != stamps[name]:
             invalid.add(name)
     bad = sorted(invalid.difference(missing))
-    return {"verified": source == "official" and not missing and not bad, "missing": missing, "invalid": bad}
+    proof = {"verified": source == "official" and not missing and not bad and not missing_ids,
+             "missing": missing, "invalid": bad}
+    if missing_ids:
+        proof["missing_ids"] = sorted(missing_ids)
+    return proof, log_key
 
 
 def current_run(runs):
@@ -348,10 +394,15 @@ def snapshot(runs, previous=None, previous_log=None, *, render=True):
                         or any(stamps[name] is not None for name in ("map.pgm", "map.yaml", "markers.csv", "markers.json")))
     result["map_key"], result["map"], result["map_source"] = read_map(
         run, previous, result["review"], stamps, invalid, render=render)
-    log_key = verified_log(run, stamps["events.jsonl"], mission["reason"], previous_log) if finished else None
-    result["submission"] = submission(run, stamps, invalid, report, markers, result["map_source"], log_key)
-    if log_key and "events.jsonl" not in result["submission"]["invalid"]:
+    proof, log_key = submission(run, stamps, invalid, report, markers, result["map_source"], previous_log)
+    result["submission"] = proof
+    if log_key and "events.jsonl" not in proof["invalid"] + proof["missing"]:
         result["log_key"] = log_key
+    if render and proof.get("missing_ids"):
+        # The deployed page displays these diagnostics with textContent. Keep
+        # the host command's filename allowlist and structured IDs separate.
+        ids = ", ".join(map(str, proof["missing_ids"]))
+        proof["invalid"].append(f"확정 ID {ids} 누락")
     if current_run(runs) != run:
         result["submission"]["verified"] = False
     return result
