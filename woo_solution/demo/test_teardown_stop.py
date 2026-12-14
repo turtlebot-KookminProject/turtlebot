@@ -380,3 +380,96 @@ def test_other_run_in_same_group_rejected(field, monkeypatch):
         guard.control("stop", root, [])
     send.assert_not_called()
     assert (root / "current.pid").exists()
+
+
+@pytest.mark.parametrize("action", ["start", "start-real"])
+@pytest.mark.parametrize("case", ["unverified", "residue", "new", "fallback", "shared", "wrong_token",
+                                  "late_residue", "pid_lookup", "identity_write"])
+def test_field_start_dashboard_ownership(tmp_path, action, case):
+    # Run both real shells and the guard. Only this temporary HOME has a dashboard.
+    demo = tmp_path / "tb4_demo" / "demo"
+    runs = demo.parent / "runs"
+    demo.mkdir(parents=True)
+    runs.mkdir()
+    for name in ("demo.sh", "run_guard.py"):
+        (demo / name).write_bytes((guard.HERE / name).read_bytes())
+    (demo / "demo.sh").chmod(0o700)
+    (demo / "demo_env.bash").write_text(f'export TB4_DEMO_PYTHON="{sys.executable}"\n')
+    (demo / "improved_profile.bash").write_text("TB4_IMPROVED_RUN=(--test-invalid)\n")
+    (demo / "demo_dashboard.py").write_text("""
+import os, time
+from pathlib import Path
+Path.home().joinpath("started").write_text(str(os.getpid()))
+time.sleep(15)
+""")
+    if case == "unverified":
+        run = runs / "20261212_165006"
+        run.mkdir()
+        (runs / "current").symlink_to(run)
+        identity = json.dumps({"backup_safety_lease": True, "closed": True})
+        (run / "launch_identity.json").write_text(identity)
+        (run / "backup_safety_lease.log").write_text(json.dumps({**VERIFIED, "restored_verified": False}))
+    if case == "residue":
+        (runs / "current.pid").write_text("72")  # unidentifiable residue, never signal this PID
+    if case == "identity_write":
+        (runs / ".dashboard_identity.json.tmp").mkdir()
+
+    def stub(name, body):
+        path = tmp_path / name
+        path.write_text("#!/bin/bash\n" + body)
+        path.chmod(0o700)
+
+    (tmp_path / "python3").symlink_to(sys.executable)
+    stub("systemctl", """
+case "$2" in
+  is-active) [[ $CASE == shared ]] ;;
+  show)
+    if [[ $CASE == pid_lookup && ! -f $HOME/retry ]]; then touch "$HOME/retry"; exit 7; fi
+    cat "$HOME/started" ;;
+  *) touch "$HOME/unscoped"; exit 1 ;;
+esac
+""")
+    stub("systemd-run", """
+touch "$HOME/create"
+[[ $CASE == fallback || $CASE == identity_write ]] && exit 1
+for arg; do
+  if [[ $arg == --setenv=* ]]; then export "${arg#--setenv=}"; fi
+done
+if [[ $CASE == wrong_token ]]; then export TB4_LAUNCH_INSTANCE=foreign; fi
+if [[ $CASE == late_residue ]]; then echo 72 > "$HOME/tb4_demo/runs/current.pid"; fi
+if [[ $CASE == pid_lookup ]]; then
+  bash -c 'sleep .3; exec python3 "$HOME/tb4_demo/demo/demo_dashboard.py"' </dev/null >/dev/null 2>&1 &
+  echo $! > "$HOME/started"
+  exit 0
+fi
+python3 "$HOME/tb4_demo/demo/demo_dashboard.py" </dev/null >/dev/null 2>&1 &
+for _ in {1..100}; do [[ -s $HOME/started ]] && exit 0; sleep .02; done
+exit 1
+""")
+    env = {"HOME": str(tmp_path), "PATH": f"{tmp_path}:{os.defpath}", "CASE": case,
+           "TB4_NO_CLEANUP": "1", "TB4_SKIP_PRE": "1", "TB4_FIELD_ARM": "profile", "TB4_RVIZ_SOFTWARE": "1"}
+    result = subprocess.run(["bash", str(guard.HERE.parent / "field.sh"), action],
+                            env=env, capture_output=True, text=True, timeout=10, check=False)
+    expected = {"pid_lookup": 7, "identity_write": 1}.get(case, 2)
+    assert result.returncode == expected and not (tmp_path / "unscoped").exists(), result.stderr
+    created = case not in {"unverified", "residue", "shared"}
+    assert (tmp_path / "create").exists() == created
+    if case == "unverified":
+        assert "lease restoration unverified" in result.stderr
+        assert (run / "launch_identity.json").read_text() == identity
+    elif case in {"residue", "late_residue"}:
+        assert (runs / "current.pid").read_text().strip() == "72"
+        assert "field run guard" in result.stderr
+    elif expected == 2:
+        assert "unknown option --test-invalid" in result.stderr
+    if created:
+        pid = int((tmp_path / "started").read_text())
+        try:
+            proc = guard.psutil.Process(pid)
+            live = proc.status() != guard.psutil.STATUS_ZOMBIE
+            if live and proc.cmdline()[1:] == [str(demo / "demo_dashboard.py")]:
+                proc.terminate()
+        except guard.psutil.NoSuchProcess:
+            live = False
+        assert live == (case == "wrong_token")
+        assert not (runs / "dashboard_identity.json").exists()

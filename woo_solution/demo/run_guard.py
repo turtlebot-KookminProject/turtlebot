@@ -181,6 +181,26 @@ def atomic_text(path, value):
     tmp.replace(path)
 
 
+def owned_dashboard(*, wait_for_exec=False):
+    pid = os.environ.get("FIELD_OWN_DASH_PID", "")
+    token = os.environ.get("FIELD_OWN_DASH_TOKEN")
+    if not token or not pid.isdecimal() or int(pid) <= 1:
+        return None
+    try:
+        proc = psutil.Process(int(pid))
+        if proc.environ().get(TOKEN) != token:
+            return None
+        state = {"pid": proc.pid, "start": start_time(proc), "token": token, "namespace": namespace()}
+        if wait_for_exec:
+            # systemd reports the wrapper's PID before bash execs the dashboard.
+            deadline = time.monotonic() + 5
+            while proc.name() == "bash" and time.monotonic() < deadline:
+                time.sleep(0.05)
+        return state
+    except (psutil.NoSuchProcess, FileNotFoundError):
+        return None
+
+
 def launch(runs, run, argv):
     if (run.parent != runs or not re.fullmatch(r"\d{8}_\d{6}", run.name)
             or argv[:4] != ["ros2", "launch", str(HERE / "demo.launch.py"), "run_dir:=" + str(run)]):
@@ -198,16 +218,8 @@ def launch(runs, run, argv):
                  "uid": os.getuid(), "namespace": namespace(), "token": token, "run": str(run)}
         state["backup_safety_lease"] = (os.environ.get("TB4_WIRED") == "1"
                                         and os.environ.get("TB4_BACKUP_OVERRIDE", "1") != "0")
-        dashboard_pid = os.environ.get("FIELD_OWN_DASH_PID", "")
-        if dashboard_pid.isdecimal() and int(dashboard_pid) > 1:
-            try:
-                dashboard_proc = psutil.Process(int(dashboard_pid))
-                owner = os.environ.get("FIELD_OWN_DASH_TOKEN")
-                if owner and dashboard_proc.environ().get(TOKEN) == owner:
-                    state["dashboard"] = {"pid": dashboard_proc.pid, "start": start_time(dashboard_proc),
-                                          "token": owner, "namespace": state["namespace"]}
-            except (psutil.NoSuchProcess, FileNotFoundError):
-                pass
+        if dashboard_state := owned_dashboard():
+            state["dashboard"] = dashboard_state
         atomic_text(run / "launch_identity.json", json.dumps(state))
         tmp_link = runs / ".current.new"
         tmp_link.unlink(missing_ok=True)
@@ -271,6 +283,13 @@ def close_auto_dashboard(run):
 
 def dashboard(action, runs):
     path = runs / "dashboard_identity.json"
+    if action == "dash-rollback":
+        # Never stop a shared unit by name or adopt a different fallback PID.
+        if state := owned_dashboard(wait_for_exec=True):
+            check_dashboard(state, True)
+            if path.is_file() and json.loads(path.read_text()) == state:
+                path.unlink()
+        return
     cmd = [sys.executable, str(HERE / "demo_dashboard.py")]
     if path.exists():
         if check_dashboard(json.loads(path.read_text()), action == "dash-stop"):
@@ -281,15 +300,16 @@ def dashboard(action, runs):
         with (runs / "dashboard.log").open("wb") as log:
             child = subprocess.Popen(cmd, env={**os.environ, TOKEN: token}, start_new_session=True,
                                      stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        # Let the caller roll back this PID even if persisting the identity fails.
+        print(child.pid, flush=True)
         atomic_text(path, json.dumps({"pid": child.pid, "namespace": namespace(),
                                      "start": start_time(psutil.Process(child.pid)), "token": token}))
-        print(child.pid)
 
 
 def control(action, runs, args):
     with (runs / ".launch.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if action in {"dash-start", "dash-stop"}:
+        if action in {"dash-start", "dash-stop", "dash-rollback"}:
             dashboard(action, runs)
             return
         state = read_state(runs)

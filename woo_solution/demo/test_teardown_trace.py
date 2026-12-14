@@ -118,8 +118,66 @@ class TeardownTrace(unittest.TestCase):
         child.poll.return_value = rc
         with os.fdopen(write, 'wb') as stream:
             for record in records:
-                stream.write((json.dumps(record) + '\n').encode())
+                stream.write(record if isinstance(record, bytes) else (json.dumps(record) + '\n').encode())
         return child
+
+    def test_interrupted_lease_never_adopts_a_new_original(self):
+        original = {'event': 'lease_original', 'old': 'none'}
+        acquired = {'event': 'lease_acquired', 'old': 'none'}
+        error = {'event': 'lease_error', 'error': 'failed to set safety_override=backup_only'}
+        failed = b'{"event":"lease_restored","restored":"none","verified":false}'
+        other = [{'event': 'lease_acquired', 'old': 'backup_only'},
+                 {'event': 'lease_restored', 'restored': 'backup_only', 'verified': True}]
+        for records, expected in [
+                ([error], None), ([error, failed], 'none'), ([original], 'none'),
+                ([original, error], 'none'), ([acquired, failed[:-4]], 'none'),
+                ([json.dumps(acquired).encode()], 'none'), ([b'{"event":"lease_acq'], None)]:
+            with self.subTest(records=records):
+                children = [self.lease_child(255, *records), self.lease_child(0, *other)]
+                with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', side_effect=children) as spawn, \
+                        patch.object(lease.time, 'sleep', side_effect=AssertionError('unexpected retry')):
+                    self.assertEqual(lease.main(self.run), 1)
+                spawn.assert_called_once()
+                last = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
+                self.assertEqual(last['original'], expected)
+                self.assertIs(last['restored_verified'], False)
+
+    def test_eof_without_newline_accepts_only_clean_matching_restore(self):
+        acquired = {'event': 'lease_acquired', 'old': 'none'}
+        restored = b'{"event":"lease_restored","restored":"none","verified":true}'
+        for rc, middle, expected in [
+                (0, [], 0), (255, [], 1), (0, [{'event': 'lease_error'}], 1),
+                (0, [{'event': 'lease_acquired', 'old': 'backup_only'}], 1),
+                (0, [{'event': 'lease_restored', 'restored': 'none', 'verified': False}], 1)]:
+            with self.subTest(rc=rc, middle=middle):
+                child = self.lease_child(rc, acquired, *middle, restored)
+                with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', return_value=child):
+                    self.assertEqual(lease.main(self.run), expected)
+                lines = (self.run / 'backup_safety_lease.log').read_text().splitlines()
+                self.assertEqual(json.loads(lines[-3]), json.loads(restored))
+                self.assertEqual(json.loads(lines[-1])['original'], 'none')
+
+    def test_runner_acknowledges_only_after_logging_original(self):
+        reader, writer = os.pipe()
+        child = Mock()
+        child.poll.side_effect = [None, 0]
+        log = self.run / 'backup_safety_lease.log'
+        with os.fdopen(reader, 'rb', buffering=0) as child.stdout, os.fdopen(writer, 'wb', buffering=0) as out:
+            out.write(b'{"event":"lease_original","old":"none"}\n')
+
+            def acknowledge(data):
+                self.assertEqual(data, b'+')
+                original = json.loads(log.read_text().splitlines()[-1])
+                self.assertEqual(original, {'event': 'lease_original', 'old': 'none'})
+                out.write(b'{"event":"lease_acquired","old":"none"}\n'
+                          b'{"event":"lease_restored","restored":"none","verified":true}')
+                out.close()
+
+            child.stdin.write.side_effect = acknowledge
+            with patch('signal.signal'), patch.object(lease.subprocess, 'Popen', return_value=child), \
+                    patch.object(lease.time, 'sleep'):
+                self.assertEqual(lease.main(self.run), 0)
+            child.stdin.write.assert_called_once_with(b'+')
 
     def test_pre_acquisition_disconnect_retries_then_verifies(self):
         children = [self.lease_child(255), self.lease_child(
@@ -163,7 +221,7 @@ class TeardownTrace(unittest.TestCase):
                 result = json.loads((self.run / 'backup_safety_lease.log').read_text().splitlines()[-1])
                 self.assertEqual(result['restored_verified'], expected == 0)
 
-    def test_unchanged_remote_lease_requires_final_readback(self):
+    def remote_lease(self):
         ros = MagicMock()
         ros.ok.return_value = False
         modules = {'rclpy': ros, 'rclpy.signals': MagicMock(),
@@ -171,7 +229,38 @@ class TeardownTrace(unittest.TestCase):
         script = self.run / 'pi_lease.py'
         script.write_text(lease.PI_LEASE_SCRIPT)
         with patch.dict(sys.modules, modules):
-            remote_main = runpy.run_path(str(script))['main']
+            return runpy.run_path(str(script))['main']
+
+    def test_only_acknowledged_original_allows_remote_mutation(self):
+        remote_main = self.remote_lease()
+        for reply in (b'', b'+'):
+            with self.subTest(reply=reply):
+                events = []
+
+                def emit(kind, events=events, **fields):
+                    events.append((kind, fields))
+
+                def change(node, get, put, mode, *args, events=events):
+                    self.assertEqual(events[0][0], 'lease_original')
+                    self.assertEqual(events[0][1]['old'], 'none')
+                    return False  # lost set reply followed by failed restoration
+
+                setter = Mock(side_effect=change)
+                ready = ([1], [], [])
+                with patch.dict(remote_main.__globals__, emit=emit, get_override=Mock(return_value='none'),
+                                discover_motion_control=Mock(return_value=('motion', Mock(), Mock())),
+                                set_override=setter), patch('signal.signal'), patch('sys.argv', ['lease']), \
+                        patch('sys.stdin', Mock()), patch('select.select', side_effect=[([], [], []), ready, ready]), \
+                        patch('os.read', side_effect=[b'.', reply]):
+                    self.assertEqual(remote_main(), 1)
+                self.assertEqual([c.args[3] for c in setter.call_args_list], ['backup_only', 'none'] if reply else [])
+                self.assertEqual(events[-1][0], 'lease_restored')
+                if reply:
+                    self.assertEqual(events[1][0], 'lease_error')
+                    self.assertIs(events[-1][1]['verified'], False)
+
+    def test_unchanged_remote_lease_requires_final_readback(self):
+        remote_main = self.remote_lease()
         emit = Mock()
         with patch.dict(remote_main.__globals__, emit=emit,
                         discover_motion_control=Mock(return_value=('motion', Mock(), Mock())),

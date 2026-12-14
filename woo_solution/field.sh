@@ -84,6 +84,10 @@ pre_clean() {  # [--dry-run]; a refusal on the robot (another operator driving, 
   [ "$rc" = 4 ] && { echo "다른 사용자가 로봇을 쓰고 있어 시작하지 않았습니다." >&2; exit 4; }
   [ "$rc" = 0 ] || echo "로봇 쪽 정리 실패(rc=$rc). 정리 없이 계속합니다." >&2
 }
+field_guard() (
+  source ./demo_env.bash || exit 2
+  "$TB4_DEMO_PYTHON" ./run_guard.py "$@"
+)
 dash_up() {  # dashboard as a user unit so it outlives this shell; plain background process without a user bus
   unset FIELD_OWN_DASH_PID FIELD_OWN_DASH_TOKEN
   [ "${TB4_NO_DASH:-0}" = 1 ] && return 0
@@ -94,19 +98,28 @@ dash_up() {  # dashboard as a user unit so it outlives this shell; plain backgro
   if systemctl --user is-active --quiet "$unit" 2>/dev/null; then :
   else
     FIELD_OWN_DASH_TOKEN=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
-    export FIELD_OWN_DASH_TOKEN
+    export FIELD_OWN_DASH_TOKEN FIELD_OWN_DASH_PID
     if systemd-run --user --unit="$unit" --service-type=exec --collect \
         --setenv="TB4_LAUNCH_INSTANCE=$FIELD_OWN_DASH_TOKEN" bash -c "$cmd > \$HOME/tb4_demo/runs/dashboard.log 2>&1" >/dev/null 2>&1; then
       FIELD_OWN_DASH_PID=$(systemctl --user show "$unit" -p MainPID --value)
+      [[ $FIELD_OWN_DASH_PID =~ ^[1-9][0-9]*$ ]] || return 1
     else
-      FIELD_OWN_DASH_PID=$(source ./demo_env.bash; "$TB4_DEMO_PYTHON" ./run_guard.py dash-start "$HOME/tb4_demo/runs")
+      FIELD_OWN_DASH_PID=$(field_guard dash-start "$HOME/tb4_demo/runs")
+      [[ -n $FIELD_OWN_DASH_PID ]] || unset FIELD_OWN_DASH_TOKEN  # shared fallback
     fi
-    export FIELD_OWN_DASH_PID
   fi
   if $MAC; then
     echo "대시보드: http://127.0.0.1:8770/ (Mac 브라우저)"
     [ "${TB4_NO_BROWSER:-0}" = 1 ] || { sleep 2; open "http://127.0.0.1:8770/"; }
   else echo "대시보드: http://127.0.0.1:8770/ (Ubuntu 브라우저)"; fi
+}
+rollback_dashboard() {
+  [[ -n ${FIELD_OWN_DASH_TOKEN:-} ]] || return 0
+  # The unit may have started even if the first MainPID lookup failed.
+  if [[ ! ${FIELD_OWN_DASH_PID:-} =~ ^[1-9][0-9]*$ ]]; then
+    FIELD_OWN_DASH_PID=$(systemctl --user show tb4-field-dashboard -p MainPID --value 2>/dev/null) || return 1
+  fi
+  field_guard dash-rollback "$HOME/tb4_demo/runs"
 }
 dash_down() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -137,9 +150,17 @@ rviz_software_default() {
 }
 start_demo() {
   local rviz_opt=()
+  local runs="${TB4_DEMO_RUNS:-$HOME/tb4_demo/runs}"
   [ "${TB4_NO_RVIZ:-0}" = 1 ] && rviz_opt=(--no-rviz)
-  pre_clean; gate; dash_up
+  # demo.sh and the locked launch guard recheck after dashboard startup.
+  if [[ -e "$runs/current.pid" || -f "$runs/current/launch_identity.json" ]]; then
+    field_guard idle "$runs" || exit 2
+  fi
+  pre_clean; gate
+  trap 'rollback_dashboard || echo "대시보드 신원을 확인하거나 종료하지 못했습니다." >&2' EXIT
+  dash_up
   TB4_RVIZ_SOFTWARE="$(rviz_software_default)" ./demo.sh start "${TB4_IMPROVED_RUN[@]}" "${rviz_opt[@]}" --record "$@"
+  trap - EXIT
 }
 case "${1:-help}" in topics|dock|undock|pre|dash|start|start-real|go|estop|release|console) mac_addr_guard ;; esac
 case "${1:-help}" in

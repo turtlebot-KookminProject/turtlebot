@@ -142,6 +142,22 @@ def main():
             last_ping = now
         return True
 
+    def confirm_original():
+        nonlocal last_ping
+        # A heartbeat may already be in flight. Only a distinct reply proves
+        # the observer has recorded the original and disabled reconnection.
+        emit("lease_original", node=prefix, old=old)
+        deadline = time.monotonic() + 10.0
+        while not stopping and time.monotonic() < deadline:
+            if select.select([stdin_fd], [], [], 0.25)[0]:
+                data = os.read(stdin_fd, 256)
+                if not data:
+                    break
+                if b"+" in data:
+                    last_ping = time.monotonic()
+                    return True
+        return False
+
     try:
         prefix, gcli, scli = discover_motion_control(node, lease_alive, timeout_s=25.0)
         if prefix is None:
@@ -154,10 +170,12 @@ def main():
         if not lease_alive():
             return 1
         if old != target_mode:
+            if not confirm_original():
+                return 1
             # A failed readback may follow a successful mutation.
             changed = True
             if not set_override(node, gcli, scli, target_mode, lease_alive):
-                emit("lease_error", node=prefix, error=f"failed to set safety_override={target_mode}")
+                emit("lease_error", node=prefix, old=old, error=f"failed to set safety_override={target_mode}")
                 return 1
         emit("lease_acquired", node=prefix, old=old, active=target_mode, changed=changed)
 
@@ -200,24 +218,39 @@ class LeaseEvidence:
         self.pending = b""
         self.acquired = False
         self.original = None
-        self.restore_seen = False
-        self.verified = False
+        self.failed = False
+        self.restored = False
 
-    def record(self, line):
-        try:
-            event = json.loads(line)
-        except ValueError:
-            return
+    @property
+    def verified(self):
+        return self.restored and not self.failed and not self.pending
+
+    @property
+    def before_lease(self):
+        return self.original is None and not self.failed and not self.pending
+
+    def record(self, event):
         if not isinstance(event, dict):
+            self.failed = True
             return
-        if event.get("event") == "lease_acquired":
+        kind = event.get("event")
+        old = event.get("restored" if kind == "lease_restored" else "old")
+        if old not in ("none", *VALID_MODES) or self.restored:
+            self.failed = True
+            return
+        if self.original is None:
+            self.original = old
+            if kind == "lease_original":
+                return
+        if old != self.original:
+            self.failed = True
+        elif kind == "lease_acquired" and not self.acquired:
             self.acquired = True
-            self.original = event.get("old")
-            self.verified = False
-        elif event.get("event") == "lease_restored":
-            self.restore_seen = True
-            self.verified = (self.acquired and self.original in ("none", *VALID_MODES)
-                             and event.get("restored") == self.original and event.get("verified") is True)
+        elif kind == "lease_restored" and self.acquired and event.get("verified") is True:
+            self.restored = True
+        else:
+            # Errors, out-of-order events and negative readbacks are sticky.
+            self.failed = True
 
 
 def _drain_fd(fd, log_file, evidence):
@@ -227,17 +260,30 @@ def _drain_fd(fd, log_file, evidence):
         except BlockingIOError:
             break
         except OSError:
-            return False
-        if not data:
-            return False
+            evidence.failed = True
+            data = b""
         *lines, evidence.pending = (evidence.pending + data).split(b"\n")
+        if not data and evidence.pending:
+            lines.append(evidence.pending)
+            evidence.pending = b""
         for raw_line in lines:
             line = raw_line.decode("utf-8", errors="replace").strip()
             if not line:
                 continue
-            log_file.write(line + "\n")
-            log_file.flush()
-            evidence.record(line)
+            try:
+                event = json.loads(line)
+            except ValueError:
+                # SSH diagnostics share stdout. Preserve partial records
+                # without breaking the JSON log or allowing a fresh lease.
+                if evidence.original is not None or line.startswith("{") or "lease_" in line:
+                    evidence.failed = True
+                _write_event(log_file, "lease_output", text=line)
+            else:
+                log_file.write(line + "\n")
+                log_file.flush()
+                evidence.record(event)
+        if not data:
+            return False
     return True
 
 
@@ -274,7 +320,6 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
             while not ending():
                 now = time.monotonic()
                 if proc is None and now >= next_connect and not ending():
-                    evidence = LeaseEvidence()
                     proc = subprocess.Popen(
                         [*SSH, remote_cmd],
                         stdin=subprocess.PIPE,
@@ -289,7 +334,10 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                     _write_event(log_file, "lease_ssh_connected", mode=mode)
 
                 if proc is not None:
+                    before_original = evidence.original is None
                     _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                    confirm = (before_original and evidence.original is not None
+                               and not evidence.failed and not evidence.acquired)
                     if check_seconds is not None and evidence.acquired and check_deadline is None:
                         check_deadline = time.monotonic() + max(0.0, float(check_seconds))
                     if check_deadline is not None and time.monotonic() >= check_deadline:
@@ -306,15 +354,17 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                             pass
                         proc.stdout.close()
                         proc = None
-                        if check_seconds is not None or evidence.acquired or evidence.restore_seen or rc == 0:
+                        if rc != 255 or check_seconds is not None or not evidence.before_lease:
+                            evidence.failed |= rc != 0
                             break
                         next_connect = now + 5.0
-                    elif now >= next_ping and not ending():
+                    elif (confirm or now >= next_ping) and not ending():
                         try:
-                            proc.stdin.write(b".")
+                            proc.stdin.write(b"+" if confirm else b".")
                             proc.stdin.flush()
-                        except (BrokenPipeError, OSError):
-                            pass
+                        except OSError:
+                            if evidence.original is not None:
+                                evidence.failed = True
                         next_ping = now + 2.0
                 time.sleep(0.1)
         finally:
@@ -335,8 +385,9 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                         proc.kill()
                         proc.wait()
                 _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                evidence.failed |= proc.poll() != 0
                 proc.stdout.close()
-            _write_event(log_file, "lease_runner_stop", acquired=evidence.acquired,
+            _write_event(log_file, "lease_runner_stop", acquired=evidence.acquired, original=evidence.original,
                          restored_verified=evidence.verified, launch_instance=os.environ.get("TB4_LAUNCH_INSTANCE"))
 
     return 0 if evidence.verified else 1
