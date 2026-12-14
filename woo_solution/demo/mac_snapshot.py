@@ -266,9 +266,8 @@ def submitted(rows, reason):
             return None
         elif row["confirmed"]:
             confirmed[mid] = (row["x"], row["y"])
-        elif reason == "all_targets_found":
-            return None
-        # Unselected observations in partial reports are not submission rows.
+        # The OFF writer retains ordinary observations even after finding all
+        # targets. Only confirmations and audited promotions belong in the CSV.
     return Submitted(confirmed, promoted)
 
 

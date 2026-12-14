@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import test_field_v44_coord10cm as depth
 import test_field_v44_timeout_promote as promote
-from autopilot_package.autopilot import Autopilot, Marker
+from autopilot_package.autopilot import Autopilot, Marker, TransformException
 
 
 @pytest.fixture
@@ -99,6 +99,21 @@ def test_terminal_depth_and_promotion(run, reason, enabled, k):
     check_snapshot(n, expected, {28} if enabled else set())
 
 
+@pytest.mark.parametrize("observations", [1, 5])
+def test_default_finish_keeps_ordinary_observations_out_of_submission(run, observations):
+    n = final_node(run, "all_targets_found", k=0.0, enabled=False)
+    for key in ("points", "odom_points"):
+        n.tracks[28][key] = n.tracks[28][key][:observations]
+    n.finish("all_targets_found")
+    rows, csv, events, _ = promote.read_outputs(n)
+    (ordinary,) = (r for r in rows if not r["confirmed"])
+    assert ordinary["id"] == 28 and ordinary["observations"] == observations
+    assert all("timeout_promoted" not in r for r in rows)
+    assert not any(e["event"] == "timeout_candidate_promoted" for e in events)
+    assert [mid for mid, *_ in csv] == [27, 31, 32]
+    check_snapshot(n, {mid: (x, y) for mid, x, y in csv}, set())
+
+
 def test_all_targets_found_never_submits_candidates(run):
     n = final_node(run, "all_targets_found")
     n.report()
@@ -111,6 +126,20 @@ def test_all_targets_found_never_submits_candidates(run):
     for ns in ("targets", "labels"):
         assert rviz[28, ns][2] == Marker.DELETE
     check_snapshot(n, {mid: (x, y) for mid, x, y in csv}, set())
+
+
+@pytest.mark.parametrize("reason", ["timeout", "aborted"])
+def test_current_rays_without_map_transform_keep_stored_estimate(run, reason):
+    n = final_node(run, reason)
+    n.tf.lookup_transform.side_effect = TransformException("missing")
+    n._report_depth_estimates = Mock(wraps=n._report_depth_estimates)
+    n.finish(reason)
+    n._report_depth_estimates.assert_not_called()
+    rows, csv, _, _ = promote.read_outputs(n)
+    assert rows[0]["transform_used"] == "stored_map_fallback" and not rows[0]["reanchored"]
+    assert csv[0] == pytest.approx((27, 2.0, 1.0))
+    assert [mid for mid, *_ in csv] == [27, 28]
+    check_snapshot(n, {mid: (x, y) for mid, x, y in csv}, {28})
 
 
 def test_promotion_cannot_restore_stale_depth_or_overwrite_confirmation(run):
@@ -167,6 +196,116 @@ def test_boolean_odom_with_rollover_retains_confirmed_rows(run, reason, boolean,
     for name, value in buffers.items():
         np.testing.assert_equal(tr[name], value)
     check_snapshot(n, {27: xyz[:2]}, set())
+
+
+def confirmed_history(run, *, irls, enabled=True, k=0.0, seventh=None, valid_after_rollover=None):
+    """Observe ID 27 through the parent callback, including independent map/odom failures."""
+    import fixtures as f
+
+    n = promote.FinalPreservation.observation_node(run, enabled, True)
+    depth.configure(n, report_depth_inv_bias_k=k)
+    n.irls_marker_fusion = irls
+    n.cam = np.zeros(2)
+    n.close_range_fusion_m, n.close_range_min_samples = 1.25, 4
+    n._robot_still_for_fusion, n._robot_odom_w = True, 0.0
+    n.grid_info = lambda: (n.grid, 0.1, [0.0, 0.0, 0.0])
+    n.tf = NS(lookup_transform=Mock(return_value=depth.tf(depth.IDENTITY)))
+    xyz = [1.2, 0.25, 0.4]
+    for i in range(7 if valid_after_rollover is None else 67):
+        t = 10.0 + i * 0.45
+        pose = xyz if i < 7 else [math.nan, *xyz[1:]]
+        meta = {"quiet_zone_passed": True, "minimum_edge_px": 32}
+        if k and i < 4:
+            meta.update(depth.sample(0.4, round(t * 1e9), ([1.0, 0.35, 0.0], depth.IDENTITY[1])))
+        if i == 6 and seventh is not None:
+            meta["obs_odom_xyz"] = [seventh, *xyz[1:]]
+        elif i < 7 or i - 7 < valid_after_rollover:
+            meta["obs_odom_xyz"] = xyz
+        # Missing odometry falls back to the raw pose, including its invalid X.
+        Autopilot.observations(n, NS(markers=[f.message(27, t, pose, meta)]))
+    tr = n.tracks[27]
+    assert tr["confirmed"] and len(tr["close_points"]) == 7
+    assert len(tr.get(depth.BUFFER, ())) == (4 if k else 0)
+    if seventh is not None:
+        assert tr["odom_points"][6][0] == float(seventh)
+    if valid_after_rollover is not None:
+        for key in ("points", "quality_points"):
+            assert len(tr[key]) == len(tr["odom_" + key]) == 60
+            assert np.isnan(np.asarray(tr[key])[:, 0]).all()
+            x = np.asarray(tr["odom_" + key])[:, 0]
+            assert np.count_nonzero(x == xyz[0]) == valid_after_rollover
+            assert np.count_nonzero(np.isnan(x)) == 60 - valid_after_rollover
+    return n
+
+
+def sample_buffers(tr):
+    """Byte comparisons include NaN positions, per-sample weights and the separate ray buffer."""
+    arrays = {key: np.asarray(v) for key, v in tr.items() if key.endswith(("points", "ranges", "reproj", "stamps"))}
+    arrays[depth.BUFFER] = np.asarray([[z, *p] for z, p in tr.get(depth.BUFFER, ())])
+    return {key: (v.dtype, v.shape, v.tobytes()) for key, v in arrays.items()}
+
+
+def check_confirmed_finish(n, reason, xyz, ray_calls):
+    buffers = {mid: sample_buffers(tr) for mid, tr in n.tracks.items()}
+    count = len(n.tracks[27]["points"])
+    n._report_depth_estimates = Mock(wraps=n._report_depth_estimates)
+    Autopilot.finish(n, reason)
+    n.tf.lookup_transform.assert_called_once()
+    assert n._report_depth_estimates.call_count == ray_calls
+    assert buffers == {mid: sample_buffers(tr) for mid, tr in n.tracks.items()}
+    rows, csv, events, rviz = promote.read_outputs(n)
+    assert [e["id"] for e in events if e["event"] == "target_confirmed"] == [27]
+    assert [e["reason"] for e in events if e["event"] == "finished"] == [reason]
+    assert not any(e["event"] == "timeout_candidate_promoted" for e in events)
+    (row,) = rows
+    assert row["id"] == 27 and row["confirmed"] is True and "timeout_promoted" not in row
+    assert row["reanchored"] and row["transform_used"] == "latest_map_to_odom"
+    assert row["observations"] == row["quality_observations"] == count
+    assert [row[axis] for axis in "xyz"] == pytest.approx(xyz, abs=1e-12)
+    assert row["odom_xyz"] == pytest.approx(xyz, abs=1e-12)
+    assert csv == [(27, row["x"], row["y"])]
+    for ns in ("targets", "labels"):
+        assert rviz[27, ns][1:5] == ("map", Marker.ADD, row["x"], row["y"])
+    check_snapshot(n, {27: xyz[:2]}, set())
+    return row, csv, rviz
+
+
+@pytest.mark.parametrize("reason", ["timeout", "aborted"])
+@pytest.mark.parametrize("irls", [False, True], ids=["median", "irls"])
+@pytest.mark.parametrize("enabled", [False, True], ids=["depth_only", "depth_and_promotion"])
+@pytest.mark.parametrize("damage", ["clean", "nan_rollover", False, True])
+def test_current_rays_survive_failed_or_fallback_estimate(run, reason, irls, enabled, damage):
+    """T27-P2-B. Four valid rays have priority even when the ordinary estimate cannot re-anchor."""
+    n = confirmed_history(
+        run, irls=irls, enabled=enabled, k=0.06,
+        seventh=damage if isinstance(damage, bool) else None,
+        valid_after_rollover=0 if damage == "nan_rollover" else None,
+    )
+    # Optical (0.2, -0.1, 0.4) / 1.024, then camera translation (1.0, 0.35, 0.0).
+    check_confirmed_finish(n, reason, (1.1953125, 0.25234375, 0.390625), ray_calls=1)
+
+
+@pytest.mark.parametrize("reason", ["timeout", "aborted"])
+@pytest.mark.parametrize("irls", [False, True], ids=["median", "irls"])
+def test_valid_odom_retry_is_independent_of_other_marker_boolean(tmp_path, reason, irls):
+    """T27-P2-C. Keep the same 59 good odom samples for ID 27 with or without a corrupt ID 89."""
+    import fixtures as f
+
+    results = []
+    for other in (None, False, True):
+        run = tmp_path / str(other) / "20261214_112233"
+        run.mkdir(parents=True)
+        (run.parent / "current").symlink_to(run)
+        n = confirmed_history(run, irls=irls, valid_after_rollover=59)
+        if other is not None:
+            meta = {"obs_odom_xyz": [other, 1.0, 0.4], "minimum_edge_px": 32, "quiet_zone_passed": True}
+            Autopilot.observations(n, NS(markers=[f.message(89, 42.0, [3.0, 1.0, 0.4], meta)]))
+            assert not n.tracks[89]["confirmed"]
+            assert id(n.tracks[89]["odom_points"][0]) in n._boolean_odom_samples
+        inputs = sample_buffers(n.tracks[27])
+        outputs = check_confirmed_finish(n, reason, (1.2, 0.25, 0.4), ray_calls=0)
+        results.append((inputs, outputs))
+    assert results[0] == results[1] == results[2]
 
 
 def test_unlogged_promotion_and_missing_confirmation_fail_after_cache_hit(run):

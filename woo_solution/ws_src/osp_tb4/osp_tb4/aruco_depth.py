@@ -47,14 +47,17 @@ class ArucoDepth(Node):
         # other detector settings in the profile JSON. Explicit ROS values win.
         motion_defaults = {}
         if os.environ.get('TB4_MOTION_PARAMS_FROM_ENV') == '1':
-            motion_defaults = json.loads(os.environ.get('TB4_AUTOPILOT_PARAMS') or '{}')
-            if not isinstance(motion_defaults, dict) or any(
-                    type(motion_defaults.get(key, False)) is not bool
-                    for key in ('motion_wiener_gray', 'motion_exposure_sync')):
-                raise ValueError('invalid motion flags in TB4_AUTOPILOT_PARAMS')
-            seconds = motion_defaults.get('motion_exposure_sec', 0.0)
-            if type(seconds) is not float or not 0.0 <= seconds <= 0.05:
-                raise ValueError('invalid motion_exposure_sec in TB4_AUTOPILOT_PARAMS')
+            try:
+                profile = json.loads(os.environ.get('TB4_AUTOPILOT_PARAMS') or '{}')
+            except (ValueError, RecursionError):
+                profile = None
+            if isinstance(profile, dict):
+                for key in ('motion_wiener_gray', 'motion_exposure_sync'):
+                    if type(profile.get(key)) is bool:
+                        motion_defaults[key] = profile[key]
+                seconds = profile.get('motion_exposure_sec')
+                if type(seconds) is float and 0.0 <= seconds <= 0.05:
+                    motion_defaults['motion_exposure_sec'] = seconds
         self.motion_wiener_gray = self.declare_parameter(
             'motion_wiener_gray', motion_defaults.get('motion_wiener_gray', False)).value
         self.motion_exposure_sync = self.declare_parameter(

@@ -103,13 +103,38 @@ class ExposureTests(unittest.TestCase):
             os.environ["TB4_MOTION_PARAMS_FROM_ENV"] = "0"
             self.assertIs(self.node(**params).restore, motion_rgb.restore_bgr)
 
-    def test_bad_motion_defaults_fail_closed(self):
-        for raw in ("[]", '{"motion_wiener_gray":1}', '{"motion_exposure_sec":true}',
-                    '{"motion_exposure_sec":NaN}', '{"motion_exposure_sec":0.060}'):
-            with self.subTest(raw=raw), patch.dict(
+    def test_motion_environment_cannot_interrupt_ros_declarations(self):
+        valid = '{"motion_wiener_gray":true,"motion_exposure_sync":true,"motion_exposure_sec":0.025}'
+        profiles = (valid, '{"motion_wiener_gray":', "[]", '{"motion_wiener_gray":"true"}',
+                    '{"motion_exposure_sec":0.060}', '{"motion_exposure_sec":NaN}', "")
+        ros = {"motion_wiener_gray": False, "motion_exposure_sync": True, "motion_exposure_sec": 0.008}
+        for mode in (None, "0", "1"):
+            for raw in profiles:
+                for explicit in (False, True):
+                    with self.subTest(mode=mode, raw=raw, explicit=explicit), patch.dict(
+                        os.environ, TB4_AUTOPILOT_PARAMS=raw
+                    ), patch.dict(self.fixture.params):
+                        if mode is None:
+                            os.environ.pop("TB4_MOTION_PARAMS_FROM_ENV", None)
+                        else:
+                            os.environ["TB4_MOTION_PARAMS_FROM_ENV"] = mode
+                        n = self.node(**(ros if explicit else {}))
+                        gray = mode == "1" and raw == valid and not explicit
+                        self.assertIs(n.motion_wiener_gray, gray)
+                        self.assertIs(n.motion_exposure_sync, explicit or gray)
+                        self.assertEqual(n.motion_exposure_sec, 0.008 if explicit else 0.025)
+                        self.assertIs(n.restore, motion_rgb.restore_gray if gray else motion_rgb.restore_bgr)
+
+    def test_motion_environment_ignores_only_invalid_fields(self):
+        for seconds in (True, None, -0.001, 0.051, "0.004", float("nan"), float("inf"), 0.004):
+            raw = json.dumps({"motion_wiener_gray": 1, "motion_exposure_sync": True, "motion_exposure_sec": seconds})
+            with self.subTest(seconds=seconds), patch.dict(
                 os.environ, TB4_MOTION_PARAMS_FROM_ENV="1", TB4_AUTOPILOT_PARAMS=raw
-            ), self.assertRaises(ValueError):
-                self.node()
+            ):
+                n = self.node()
+                self.assertFalse(n.motion_wiener_gray)
+                self.assertTrue(n.motion_exposure_sync)
+                self.assertEqual(n.motion_exposure_sec, 0.004 if seconds == 0.004 else 0.0)
 
     def test_fixed_limit_and_frame_values_reach_both_restorers(self):
         for gray in (False, True):

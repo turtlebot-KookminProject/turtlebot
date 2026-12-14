@@ -145,8 +145,13 @@ def _aligned_odom_retry(tr, boolean_odom):
 
 
 def _confirmed_report_estimate(node, mid, tr, diagnostics, reanchor_on, reanchor_tf):
-    """Prefer the live estimate. Only retry damaged inputs on a private copy."""
-    for source in _confirmed_report_inputs(mid, tr, diagnostics, getattr(node, '_boolean_odom_samples', ())):
+    """Current-hypothesis rays survive a rollover of the ordinary observation buffers."""
+    if reanchor_tf is not None and getattr(node, 'report_depth_inv_bias_k', 0.0):
+        corrected = node._report_depth_estimates(tr, reanchor_tf)
+        if corrected is not None:
+            return corrected[0], corrected[1], 'latest_map_to_odom'
+    boolean_odom = getattr(node, '_boolean_odom_samples', ())
+    for source in _confirmed_report_inputs(mid, tr, diagnostics, boolean_odom):
         try:
             pair = node._reanchored_estimates(source, reanchor_tf) if reanchor_tf is not None else None
             if pair is not None and _valid_marker_xyz(pair[0]):
@@ -173,9 +178,9 @@ def _confirmed_report_estimate(node, mid, tr, diagnostics, reanchor_on, reanchor
         return p, estimate, 'tf_point'
     # Only after the live and cleaned map estimates failed, retry odometry on
     # its own merits. Never feed these paired raw placeholders to point_estimate.
-    if reanchor_tf is not None and getattr(node, '_boolean_odom_samples', None):
+    if reanchor_tf is not None:
         try:
-            retry = _aligned_odom_retry(tr, node._boolean_odom_samples)
+            retry = _aligned_odom_retry(tr, boolean_odom)
             pair = node._reanchored_estimates(retry, reanchor_tf) if retry is not None else None
         except (TypeError, ValueError, ArithmeticError):
             pair = None
@@ -2513,13 +2518,12 @@ class Autopilot(Node):
                     else:
                         odom_est = track_est
                         tf_used = 'tf_point'
-            # Both terminal estimators use the same map<-odom snapshot. Exposure rays
-            # are already calibrated at admission, and a fallback never owns them.
-            if (getattr(self, 'report_depth_inv_bias_k', 0.0) and self.finished
-                    and tr['confirmed'] and reanchored is not None):
-                corrected = self._report_depth_estimates(tr, reanchor_tf)
-                if corrected is not None:
-                    p, odom_est = corrected
+                # Standalone T16 retains its original re-anchoring prerequisite.
+                if (getattr(self, 'report_depth_inv_bias_k', 0.0) and self.finished
+                        and tr['confirmed'] and reanchored is not None):
+                    corrected = self._report_depth_estimates(tr, reanchor_tf)
+                    if corrected is not None:
+                        p, odom_est = corrected
             if final and (not _valid_marker_xyz(p) or (not tr['confirmed'] and not _valid_marker_xyz(odom_est))):
                 diagnostics.append({'id': mid, 'field': 'transformed_xyz'})
                 continue

@@ -294,23 +294,32 @@ def test_verified_promotion_survives_cache_and_stays_unconfirmed(saved, reason):
                                         "id": 29, "reason": reason}
 
 
-@pytest.mark.parametrize("fault", ["none", "unconfirmed", "promoted-row", "promotion-event"])
-def test_found_three_only_approves_confirmed_rows(saved, fault):
+@pytest.mark.parametrize("case", [
+    "none", "ordinary", "ordinary-in-csv", "promotion-flag", "promotion-source", "promoted-row", "promotion-event",
+])
+def test_found_three_only_submits_confirmed_rows(saved, case):
     rows, records = promoted_run(saved, "all_targets_found")
     reason = "all_targets_found"
     targets = [{**rows[0], "id": mid} for mid in (1, 2, 3)]
     events = [{**records[0], "id": mid} for mid in (1, 2, 3)] + [records[1]]
-    if fault == "unconfirmed":
+    if case in ("ordinary", "ordinary-in-csv"):
         targets.append(rows[1])
-    if fault == "promoted-row":
+    elif case == "promotion-flag":
+        targets.append({**rows[1], "timeout_promoted": True})
+    elif case == "promotion-source":
+        targets.append({**rows[1], "submission_source": "timeout_fallback_candidate"})
+    elif case == "promoted-row":
         targets.append(rows[2])
-    if fault == "promotion-event":
+    elif case == "promotion-event":
         events.append(records[2])
     final_rows(saved, reason, targets)
+    if case == "ordinary-in-csv":
+        with (saved / "markers.csv").open("a") as stream:
+            stream.write("28,1.02,-3.98\n")
     log(saved / "events.jsonl", events)
     first = ms.snapshot(saved.parent)
     for result in (first, repoll(saved, first)):
-        assert result["submission"]["verified"] is (fault == "none")
+        assert result["submission"]["verified"] is (case in ("none", "ordinary"))
         assert [m["id"] for m in result["markers"]] == [1, 2, 3]
         assert all(m["confirmed"] for m in result["markers"])
 
