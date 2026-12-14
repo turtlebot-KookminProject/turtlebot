@@ -748,6 +748,12 @@ class Autopilot(Node):
             data['time'] = None
         self.events.append(data)
         self.get_logger().info(json.dumps(data))
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_lease_warning_pending', None) is not None):
+            # Never append behind an unfinished lease warning. Its writer restores that line first.
+            from autopilot_package import run_policy
+            run_policy.log_behind_warning(self, data)
+            return
         with (self.out/'events.jsonl').open('a') as f:
             f.write(json.dumps(data)+'\n')
 

@@ -4228,6 +4228,9 @@ class DemoAutopilot(Autopilot):
         super().event(event, **kwargs)
         if getattr(self, "_arrival_relook", None) and event == "navigate" and getattr(self, "cancel_requested", False):
             self._arrival_relook.cancel_dispatch()
+        if getattr(self, "_arrival_relook", None) and event == "navigate":
+            # send() runs next. It may not overwrite a request made while this record was written.
+            self._arrival_relook.after_navigate_log(self, kwargs.get("kind"))
 
     def _evaluate_strikes(self, grid_info=None):
         """Cells the planner still offers from the last scan pose were not deliverable from there."""
@@ -11265,6 +11268,11 @@ class DemoAutopilot(Autopilot):
             self._auto_stop_failure = str(exc)
         if getattr(self, "_nflb_f1_dropped_t", None):
             self._auto_stop_failure = "audit records were dropped"
+        if getattr(self, "run_meta_diagnostics_enabled", False) is True:
+            # results_saved may neither follow nor stand in for a log line the storage still refuses.
+            from autopilot_package import run_policy
+            if not run_policy.settle_lease_warning(self):
+                self._auto_stop_failure = "events.jsonl still lacks the lease warning"
         if getattr(self, "_auto_stop_failure", None):
             self.get_logger().error(f"Auto-stop withheld: {self._auto_stop_failure}")
             return

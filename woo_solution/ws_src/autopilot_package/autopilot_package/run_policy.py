@@ -1,5 +1,6 @@
 """Read-only field diagnostics. Never feed a diagnostic result back into confirmation."""
 
+import errno
 import json
 import logging
 import math
@@ -31,6 +32,10 @@ def _finite_numbers(value):
     return not isinstance(value, (int, float)) or math.isfinite(value)
 
 
+def _line(data):
+    return (json.dumps(data) + "\n").encode()
+
+
 def _lease_reason(path):
     # The producer replaces this file atomically. Never follow a link or wait for a pipe.
     if not stat.S_ISREG(path.lstat().st_mode):
@@ -56,29 +61,58 @@ def _lease_reason(path):
     return reason
 
 
-def _persisted(path, offset, line, *, retry):
-    """Reconcile the failed append in the same serialized callback, never truncate another event."""
+def _rows(data):
+    return [row + b"\n" for row in data.split(b"\n")[:-1]]
+
+
+def _owed(path, offset, queued):
+    """Return the queued lines the log still lacks, after cutting off our own unfinished line.
+
+    Never truncate another event: only a trailing fragment of the next owed line is removed.
+    """
     try:
         with path.open("rb") as stream:
+            offset = min(offset, stream.seek(0, os.SEEK_END))
             stream.seek(offset)
             tail = stream.read()
     except FileNotFoundError:
-        if offset:
-            return False
-        tail = b""
-    if line in tail.splitlines(keepends=True):
-        return True
-    if not retry:
-        return False
+        offset, tail = 0, b""
+    lines = _rows(queued)
+    done = 0
+    for row in _rows(tail):
+        if done < len(lines) and row == lines[done]:
+            done += 1
     fragment = tail.rsplit(b"\n", 1)[-1]
-    if not line.startswith(fragment):
-        return False
-    # event() already appended to memory and sent the ROS log. Resume only its missing bytes.
-    remaining = line[len(fragment):]
-    with path.open("ab") as stream:
-        if stream.write(remaining) != len(remaining):
-            return False
-    return True
+    if fragment and done < len(lines):
+        if not lines[done].startswith(fragment):
+            raise OSError(errno.EIO, "events.jsonl ends with an unfinished line of another event")
+        os.truncate(path, offset + len(tail) - len(fragment))
+    return offset, b"".join(lines[done:])
+
+
+def _restore(node, path, *, write):
+    """True only once the log holds every queued line whole, in order. A failure leaves no fragment of ours."""
+
+    def owed():
+        offset, queued = node._lease_warning_pending
+        offset, missing = _owed(path, offset, queued)
+        node._lease_warning_pending = (offset, queued)
+        return missing
+
+    missing = owed()
+    if not missing or not write:
+        return not missing
+    try:
+        # event() already appended to memory and sent the ROS log. Write only the lines the file lacks.
+        with path.open("ab") as stream:
+            stream.write(missing)
+            stream.flush()
+    except Exception:
+        # A short or failed write must not leave a line that the next event would be joined to.
+        # Conversely a close can fail after every byte arrived. What the file holds decides.
+        if owed():
+            raise
+    return not owed()
 
 
 def consume_lease_warning(node):
@@ -88,9 +122,8 @@ def consume_lease_warning(node):
     node._lease_warning_busy = True
     try:
         path = node.out / "events.jsonl"
-        pending = getattr(node, "_lease_warning_pending", None)
-        if pending is not None:
-            if not _persisted(path, *pending, retry=True):
+        if getattr(node, "_lease_warning_pending", None) is not None:
+            if not _restore(node, path, write=True):
                 return
         else:
             try:
@@ -113,9 +146,9 @@ def consume_lease_warning(node):
             # exception may arrive after the entire line reached the file.
             if len(node.events) <= index or node.events[index]["event"] != LEASE_WARNING:
                 return
-            line = (json.dumps(node.events[index]) + "\n").encode()
-            node._lease_warning_pending = (offset, line)
-            if not _persisted(path, offset, line, retry=False):
+            # From here event() queues every later line behind this one. See log_behind_warning().
+            node._lease_warning_pending = (offset, _line(node.events[index]))
+            if not _restore(node, path, write=False):
                 return
         node._lease_warning_consumed = True
         node._lease_warning_pending = None
@@ -126,10 +159,34 @@ def consume_lease_warning(node):
 
 
 def flush_lease_warning(node):
+    # Both callers run after the stop commands or at teardown. Only from here may a later event
+    # finish the warning line, so that restoring it can never delay cancel, stop and zero velocity.
+    node._lease_warning_released = True
     # One bounded disk retry before another event can follow a partial write.
     consume_lease_warning(node)
     if getattr(node, "_lease_warning_pending", None) is not None:
         consume_lease_warning(node)
+
+
+def settle_lease_warning(node):
+    """Try once more to finish the warning line. False while the log still lacks a queued line."""
+    if getattr(node, "_lease_warning_pending", None) is not None:
+        consume_lease_warning(node)
+    return getattr(node, "_lease_warning_pending", None) is None
+
+
+def log_behind_warning(node, data):
+    """Stand in for the append of event() while the warning line is unfinished.
+
+    Appending here would join this event to the fragment. Queue it instead. The file receives
+    the warning and every queued event as complete lines, in memory order, once it accepts them.
+    """
+    offset, queued = node._lease_warning_pending
+    node._lease_warning_pending = (offset, queued + _line(data))
+    if getattr(node, "_lease_warning_busy", False) or not getattr(node, "_lease_warning_released", False):
+        return
+    if not settle_lease_warning(node):
+        raise OSError(errno.EIO, "events.jsonl still lacks the lease warning and the events after it")
 
 
 def started(node):

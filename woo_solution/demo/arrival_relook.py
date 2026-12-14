@@ -288,9 +288,16 @@ def _owned(node):
     )
 
 
-def _skip_turn(node, seq=None):
-    """End this pose's scan, unless a request (or, given seq, a later dispatch) owns it."""
-    if (seq is None or node._goal_seq == seq) and not node.pending and not _owned(node):
+def _skip_turn(node, seq=None, native=None):
+    """End this pose's scan, unless a request (or, given seq, a later dispatch) owns it.
+
+    A sequence that moved alone is not a dispatch. While the sector list and queue read before
+    our log are still the node's, nobody has planned another scan for this pose.
+    """
+    ours = seq is None or node._goal_seq == seq
+    if not ours and native is not None:
+        ours = node.plan.get("scan_sectors") is native[0] and node.sweep_queue is native[1]
+    if ours and not node.pending and not _owned(node):
         node.need_scan = False
         node.sweep_queue.clear()
         node.plan.update(scan_sectors=[], scan_skipped=True)
@@ -531,13 +538,14 @@ class ArrivalRelook:
             ):
                 return native_delta
             pose = node._pose()
-            native = None
+            native = planned = None
             if native_delta is None:
                 if node._blocked_scan_at_current_pose():
                     return None
                 half = math.degrees(empty_half)
             else:
                 sectors = node.plan["scan_sectors"]
+                planned = sectors, node.sweep_queue
                 low, high = sectors[0]
                 half = (high - low) / 2
                 native = math.radians((low + high) / 2)
@@ -557,7 +565,7 @@ class ArrivalRelook:
             return native_delta
         if not _turn_clear(node, pose) or not s.live(node) or node.now() + duration >= s.started + node.limit:
             if native is not None:
-                _skip_turn(node, s.seq)
+                _skip_turn(node, s.seq, planned)
             return None
         self.looked.add(s.mid)  # before logging, transport or any inline callback
         try:
@@ -584,12 +592,12 @@ class ArrivalRelook:
                 or not s.just_arrived(node)  # the log write above can outlast the window
                 or node.now() + duration >= s.started + node.limit
             ):
-                _skip_turn(node, s.seq)
+                _skip_turn(node, s.seq, planned)
                 return None
             self.turn = _Turn(s, pose, version, delta, duration)
             return delta
         except (*_INVALID, OSError):
-            _skip_turn(node, s.seq)
+            _skip_turn(node, s.seq, planned)
             return None
 
     @contextmanager
@@ -748,6 +756,15 @@ class ArrivalRelook:
                     node.plan.update(shown)
                     _show(node)
 
+    def after_navigate_log(self, node, kind):
+        """Runs before send() writes the sequence, the handles, the wait and the kind.
+
+        Our inspection and navigate logs can run another dispatch. A request that became the
+        owner there, still pending or already accepted, keeps every one of those fields.
+        """
+        if self.dispatch and kind == "approach" and _owned(node):
+            raise _Withdraw
+
     def check_send(self, node, client, goal):
         if self.turn and client is node.spin:
             turn = self.turn
@@ -769,7 +786,8 @@ class ArrivalRelook:
             plan.sent
             or node._inspection_id != s.mid
             or (p.x, p.y) != tuple(plan.xy)
-            # valid() frames the goal along plan.yaw. The request must carry it.
+            # valid() frames the goal along plan.yaw. The request must carry it. NaN compares false.
+            or not all(math.isfinite(v) for v in (q.x, q.y, q.z, q.w))
             or abs(_wrap(2 * math.atan2(q.z, q.w) - plan.yaw)) > 1e-6
             or not plan.valid(node, s, outgoing=True)
             or node._inspection_id != s.mid
