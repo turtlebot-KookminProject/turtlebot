@@ -827,6 +827,9 @@ class Equivalence(unittest.TestCase):
 
     @staticmethod
     def promotion_off(tree, path, removed):
+        from v45_off import V46Off
+
+        tree = V46Off().visit(tree)
         guard = "getattr(self, 'timeout_promote_candidates', False) is True"
         clock_guard = ast.unparse(
             ast.parse(

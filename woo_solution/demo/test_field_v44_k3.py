@@ -36,7 +36,15 @@ def test_whole_modules_off(name):
             return {f.name: ast.dump(f) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
                     and f.name in {"_log_tick_profile", "_tick_once", "cancel", "_nflb_skip_tiny_hop", "send"}}
 
-        assert len(unchanged(raw)) == 5 and unchanged(raw) == unchanged(s3)
+        # Pin the one T43 empty-sector hook to its exact location and body.
+        # No K3 changes to these five functions are permitted, even when enabled.
+        anchor = "                memory = getattr(self, 'visits', None)\n                if memory is not None and hs:"
+        hook = ('                if getattr(self, "_arrival_relook", None) and not hs and '
+                'self._arrival_relook.try_empty(self, half, seq):\n                    return\n')
+        reference = baseline(S3, name).decode()
+        assert reference.count(anchor) == 1
+        expected = ast.parse(reference.replace(anchor, hook + anchor))
+        assert len(unchanged(raw)) == 5 and unchanged(raw) == unchanged(expected)
     disabled = AutoStopOff().visit(V45Off().visit(raw))
     assert ast.dump(disabled) == ast.dump(s3)
     if name in ("demo_autopilot.py", "marker_pulls.py"):

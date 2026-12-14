@@ -1,14 +1,18 @@
 """Lease Create 3 `safety_override=backup_only` for a wired field run and restore on exit."""
 import argparse
+import contextlib
 import json
 import os
 import shlex
 import signal
+import stat
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 from pi_motion_trace import completion_marker
+from run_guard import lease_proof, strict_record
 
 SSH = [
     "ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
@@ -213,6 +217,55 @@ def _write_event(log_file, event, **fields):
     log_file.flush()
 
 
+def _open_log(path):
+    flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK
+    fd = os.open(path, flags, 0o644)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise OSError("lease log must be a private regular file")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+UNACQUIRED = "backup_safety_lease_unacquired"
+
+
+def _publish_unacquired(run_dir, summary):
+    """Leave the warning for the autopilot, the only writer of events.jsonl.
+
+    Other processes append to that file without a lock, so this one never opens it.
+    The record is written to a private file and renamed into place. A failure
+    removes only that private file.
+    """
+    record = {"time": time.time(), "event": UNACQUIRED, **summary}
+    data = (json.dumps(record, allow_nan=False) + "\n").encode()
+    target = run_dir / (UNACQUIRED + ".json")
+    pending = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        fd = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        try:
+            try:
+                written = 0
+                while written < len(data):
+                    count = os.write(fd, data[written:])
+                    if count <= 0:
+                        raise OSError("short lease warning write")
+                    written += count
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+            os.replace(pending, target)
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.unlink(pending)
+            raise
+    except OSError as exc:
+        print(f"WARN: cannot publish {target.name}: {exc}", file=sys.stderr)
+
+
 class LeaseEvidence:
     def __init__(self):
         self.pending = b""
@@ -220,6 +273,7 @@ class LeaseEvidence:
         self.original = None
         self.failed = False
         self.restored = False
+        self.reason = None
 
     @property
     def verified(self):
@@ -234,6 +288,8 @@ class LeaseEvidence:
             self.failed = True
             return
         kind = event.get("event")
+        if kind == "lease_error" and isinstance(event.get("error"), str):
+            self.reason = event["error"][:256]
         old = event.get("restored" if kind == "lease_restored" else "old")
         if old not in ("none", *VALID_MODES) or self.restored:
             self.failed = True
@@ -253,31 +309,36 @@ class LeaseEvidence:
             self.failed = True
 
 
-def _drain_fd(fd, log_file, evidence):
+def _drain_fd(fd, log_file, evidence, *, final=False):
     while True:
         try:
             data = os.read(fd, 4096)
         except BlockingIOError:
+            # A descendant can keep the pipe open after SSH exits. EAGAIN
+            # is not EOF and a pending fragment cannot certify a lease.
+            if final and evidence.pending:
+                _write_event(log_file, "lease_output", text=evidence.pending.decode("utf-8", "replace"))
+                evidence.pending = b""
+                evidence.failed = True
             break
-        except OSError:
+        except OSError as exc:
             evidence.failed = True
+            _write_event(log_file, "lease_output", text=str(exc))
             data = b""
         *lines, evidence.pending = (evidence.pending + data).split(b"\n")
         if not data and evidence.pending:
             lines.append(evidence.pending)
             evidence.pending = b""
         for raw_line in lines:
-            line = raw_line.decode("utf-8", errors="replace").strip()
-            if not line:
-                continue
             try:
-                event = json.loads(line)
-            except ValueError:
-                # SSH diagnostics share stdout. Preserve partial records
-                # without breaking the JSON log or allowing a fresh lease.
-                if evidence.original is not None or line.startswith("{") or "lease_" in line:
-                    evidence.failed = True
-                _write_event(log_file, "lease_output", text=line)
+                line = raw_line.decode("utf-8").strip()
+                event = strict_record(line)
+                if event.get("event") not in ("lease_original", "lease_acquired", "lease_restored",
+                                               "lease_error", "lease_timeout"):
+                    raise ValueError("not a Pi lease event")
+            except (TypeError, ValueError, RecursionError):
+                evidence.failed = True
+                _write_event(log_file, "lease_output", text=raw_line.decode("utf-8", "replace"))
             else:
                 log_file.write(line + "\n")
                 log_file.flush()
@@ -314,7 +375,13 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
     evidence = LeaseEvidence()
     check_deadline = None
 
-    with (run_dir / "backup_safety_lease.log").open("a", buffering=1) as log_file:
+    log_path = run_dir / "backup_safety_lease.log"
+    try:
+        log_fd = _open_log(log_path)
+    except OSError as exc:
+        print(f"WARN: cannot open lease log: {exc}", file=sys.stderr)
+        return 1
+    with os.fdopen(log_fd, "a", buffering=1, encoding="utf-8") as log_file:
         _write_event(log_file, "lease_runner_start", mode=mode, check_seconds=check_seconds)
         try:
             while not ending():
@@ -346,8 +413,10 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
 
                     rc = proc.poll()
                     if rc is not None:
-                        _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                        _drain_fd(proc.stdout.fileno(), log_file, evidence, final=True)
                         _write_event(log_file, "lease_exit", code=rc)
+                        if not evidence.reason or evidence.before_lease:
+                            evidence.reason = f"SSH lease exit {rc}"
                         try:
                             proc.stdin.close()
                         except OSError:
@@ -373,8 +442,13 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                     proc.stdin.close()
                 except OSError:
                     pass
-                deadline = time.monotonic() + 26.0
-                while proc.poll() is None and time.monotonic() < deadline:
+                # Without an original no '+' was sent, and closing stdin
+                # precludes any later acknowledgement. Keep the full restore
+                # grace for every possible mutation.
+                closed_at = time.monotonic()
+                while proc.poll() is None:
+                    if time.monotonic() >= closed_at + (26.0 if evidence.original is not None else 0.75):
+                        break
                     _drain_fd(proc.stdout.fileno(), log_file, evidence)
                     time.sleep(0.05)
                 if proc.poll() is None:
@@ -384,11 +458,29 @@ def main(run_dir: Path, mode: str = "backup_only", check_seconds: float | None =
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
-                _drain_fd(proc.stdout.fileno(), log_file, evidence)
+                _drain_fd(proc.stdout.fileno(), log_file, evidence, final=True)
                 evidence.failed |= proc.poll() != 0
                 proc.stdout.close()
-            _write_event(log_file, "lease_runner_stop", acquired=evidence.acquired, original=evidence.original,
-                         restored_verified=evidence.verified, launch_instance=os.environ.get("TB4_LAUNCH_INSTANCE"))
+            token = os.environ.get("TB4_LAUNCH_INSTANCE")
+            summary = {"acquired": evidence.acquired, "original": evidence.original,
+                       "restored_verified": evidence.verified, "launch_instance": token}
+            if not evidence.acquired and evidence.original is None:
+                # Reuse the failed read/transport evidence. A new SSH session
+                # could block teardown and cannot prove what the old one did.
+                reason = evidence.reason or ("stopped before acquisition" if ending()
+                                             else "no original safety_override readback")
+                candidate = {**summary, "backup_limit_active": True, "robot_safety_override": None,
+                             "unacquired_reason": reason}
+                try:
+                    lease_proof(log_path, token, legacy=token is None,
+                                pending_stop={"event": "lease_runner_stop", **candidate})
+                except (OSError, ValueError, TypeError, KeyError, RecursionError):
+                    summary["never_mutated"] = False
+                else:
+                    summary = candidate
+            _write_event(log_file, "lease_runner_stop", **summary)
+            if summary.get("backup_limit_active"):
+                _publish_unacquired(run_dir, summary)
 
     return 0 if evidence.verified else 1
 

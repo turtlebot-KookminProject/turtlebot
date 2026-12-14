@@ -55,9 +55,8 @@ case "$cmd" in
     CAMERA="$(default_camera)" || exit 2
     "$PY" "$DEMO/preflight.py" --camera "$CAMERA" "$@" ;;
   start)
-    if [[ -e "$RUNS/current.pid" || -f "$RUNS/current/launch_identity.json" ]]; then
-      guard idle || exit 2
-    fi
+    # Only the guard can tell a first run from a lost record. Ask it before the origin reset.
+    guard idle || exit 2
     SPEED=0.30; FULL=false; ACCEPT=false; MAXW=0.5; LIMIT=600; CAMERA=""; RVIZ=true; RECORD=false; MANUAL=false; RESET=true
     CMD_TOPIC=/cmd_vel; TARGETS=3; SCANW=""; PRIOR=false; SCOPE=glass; SCANWALL=true; MPEXTRA=(); VIEWRULES=auto
     STRATEGY_OPTS=()

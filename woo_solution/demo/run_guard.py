@@ -1,14 +1,15 @@
 """Track one field launch across stop calls. Linux signals use pinned pidfds."""
 import fcntl
 import json
+import math
 import os
 import re
 import signal
+import stat
 import subprocess
 import sys
 import time
 import uuid
-from collections import deque
 from pathlib import Path
 
 import psutil
@@ -43,37 +44,255 @@ def start_time(proc):
     return proc.create_time()
 
 
+def _unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
+
+
+def _finite_number(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("non-finite JSON number")
+    return value
+
+
+def strict_record(text):
+    obj = json.loads(text, object_pairs_hook=_unique_object, parse_constant=_finite_number,
+                     parse_float=_finite_number)
+    if not isinstance(obj, dict):
+        raise TypeError("expected a JSON object")
+    return obj
+
+
+def _open_regular(path, flags):
+    fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        # The lease writer refuses an aliased file. Evidence under a second name proves nothing.
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("expected a private regular file")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _present(path):
+    """Whether the name exists at all. A broken link or a special file is present."""
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
+def _launched(runs):
+    """Whether any run folder still holds a record written by a launch or by its lease runner."""
+    return any(_present(run / name) for run in runs.iterdir() if re.fullmatch(r"\d{8}_\d{6}", run.name)
+               for name in ("launch_identity.json", "backup_safety_lease.log"))
+
+
+def _metadata(path):
+    try:
+        with open(path, encoding="utf-8", opener=_open_regular) as stream:
+            return strict_record(stream.read())
+    except (OSError, TypeError, ValueError, RecursionError) as exc:
+        raise Unverified(f"invalid {path.name}") from exc
+
+
+# Only fields emitted by the runner and the Pi protocol may certify a lease.
+_FIELDS = {
+    "lease_runner_start": {"mode", "check_seconds"},
+    "lease_ssh_connected": {"mode"},
+    "lease_error": {"node", "error", "robot_safety_override"},
+    "lease_exit": {"code"},
+    "lease_original": {"node", "old"},
+    "lease_acquired": {"node", "old", "active", "changed"},
+    "lease_check_complete": {"check_seconds"},
+    "lease_restored": {"node", "restored", "verified", "unchanged"},
+    "lease_runner_stop": {"acquired", "original", "restored_verified"},
+}
+_UNACQUIRED_FIELDS = {"backup_limit_active", "robot_safety_override", "unacquired_reason", "never_mutated"}
+_READ_ERRORS = {"motion_control parameter service not found", "motion_control not found",
+                "unexpected safety_override value: None"}
+_MODES = {"backup_only", "full"}
+
+
+def _check_row(row, token, legacy):
+    kind = row["event"]
+    allowed = _FIELDS[kind]
+    if kind == "lease_runner_stop" and row["acquired"] is False:
+        allowed = allowed | _UNACQUIRED_FIELDS
+    if (row.keys() - allowed - {"event", "time", "launch_instance"}
+            or any(isinstance(v, (dict, list)) for v in row.values())
+            or type(row.get("time", 0)) not in (int, float)
+            or type(row.get("code", 0)) is not int
+            or ("active" in row and row["active"] not in _MODES)
+            or ("mode" in row and row["mode"] not in _MODES)
+            or ("node" in row and not isinstance(row["node"], str))
+            or (row.get("check_seconds") is not None and type(row["check_seconds"]) not in (int, float))):
+        raise ValueError("invalid lease record")
+    instance = row.get("launch_instance")
+    if instance is not None:
+        if not isinstance(instance, str) or not instance or instance != token:
+            raise ValueError("wrong lease token")
+    elif not legacy and ("launch_instance" in row or kind == "lease_runner_stop"):
+        raise ValueError("missing lease token")
+
+
+def _prewrite(rows, stop):
+    if (stop["acquired"] is not False or stop["original"] is not None
+            or stop["restored_verified"] is not False or stop.get("never_mutated", True) is not True
+            or stop.get("backup_limit_active", True) is not True):
+        raise ValueError("not an untouched lease")
+    reasons = {"stopped before acquisition", "no original safety_override readback"}
+    phase = "connecting"
+    for row in rows:
+        kind = row["event"]
+        if kind == "lease_ssh_connected" and phase in ("connecting", "retry"):
+            phase = "connecting"
+            continue
+        if kind == "lease_error" and phase == "connecting":
+            phase = "error"
+            if "error" not in row and row.get("robot_safety_override") == "none":
+                continue
+            if row["error"] in _READ_ERRORS:
+                reasons.add(row["error"])
+                continue
+        if kind == "lease_exit" and phase in ("connecting", "error") and row["code"] != 0:
+            phase = "retry" if row["code"] == 255 and phase == "connecting" else "exited"
+            reasons.add(f"SSH lease exit {row['code']}")
+            continue
+        raise ValueError("unverified pre-write history")
+    if "unacquired_reason" in stop and stop["unacquired_reason"] not in reasons:
+        raise ValueError("unverified reason")
+
+
+def _restored(rows, stop, mode):
+    old = stop["original"]
+    if old not in {"none", *_MODES}:
+        raise ValueError("invalid original override")
+
+    # A transport retry is allowed only before the original is recorded.
+    history = iter(rows)
+    row = next(history, {})
+    while row.get("event") == "lease_ssh_connected":
+        row = next(history, {})
+        if row.get("event") == "lease_exit" and row["code"] == 255:
+            row = next(history, {})
+            if row.get("event") != "lease_ssh_connected":
+                raise ValueError("missing reconnect")
+
+    # No lease_original is emitted for an unchanged lease. Older recordings
+    # may only have acquired.old and restored.restored without change flags.
+    acknowledged = row.get("event") == "lease_original"
+    if acknowledged:
+        if row["old"] != old:
+            raise ValueError("conflicting original")
+        row = next(history, {})
+    if row.get("event") != "lease_acquired" or row["old"] != old:
+        raise ValueError("missing or conflicting acquisition")
+    active = row.get("active", mode)
+    changed = old != active if active is not None else acknowledged or old == "none"
+    if ((mode is not None and active != mode) or row.get("changed", changed) is not changed
+            or (acknowledged and not changed) or (row.get("changed") is True and not acknowledged)):
+        raise ValueError("contradictory acquisition")
+
+    row = next(history, {})
+    if row.get("event") == "lease_check_complete":
+        row = next(history, {})
+    unchanged = not changed
+    if (row.get("event") != "lease_restored" or row["verified"] is not True
+            or row["restored"] != old or row.get("unchanged", unchanged) is not unchanged):
+        raise ValueError("missing or conflicting readback")
+    exit_row = next(history, None)
+    if exit_row is not None and (exit_row["event"] != "lease_exit" or exit_row["code"] != 0
+                                 or next(history, None) is not None):
+        raise ValueError("unexpected records after restoration")
+
+
+def lease_proof(log, token, legacy, *, pending_stop=None):
+    """Validate one whole execution. The writer can check its proposed final record."""
+    with open(log, encoding="utf-8", opener=_open_regular) as stream:
+        rows = [strict_record(line) for line in stream]
+    if pending_stop is not None:
+        rows.append(pending_stop)
+    for row in rows:
+        _check_row(row, token, legacy)
+    if not rows or rows[-1]["event"] != "lease_runner_stop":
+        raise ValueError("missing lease stop")
+    stop = rows.pop()
+    restored = stop["acquired"] is True and stop["restored_verified"] is True
+    if not rows:
+        # Historical successful summaries have no trace and may omit original.
+        if not restored or stop.get("original", "none") not in {"none", *_MODES}:
+            raise ValueError("invalid standalone summary")
+        return True, False
+    if (rows[0]["event"] != "lease_runner_start"
+            or any(row["event"] in ("lease_runner_start", "lease_runner_stop") for row in rows[1:])):
+        raise ValueError("expected exactly one lease execution")
+    modes = {row["mode"] for row in rows if "mode" in row}
+    if len(modes) > 1 or len({row["node"] for row in rows if "node" in row}) > 1:
+        raise ValueError("inconsistent lease target")
+    if restored:
+        _restored(rows[1:], stop, next(iter(modes), None))
+        return True, False
+    _prewrite(rows[1:], stop)
+    readings = {row.get("robot_safety_override") for row in [*rows, stop]}
+    if not readings <= {None, "none"}:
+        raise ValueError("unexpected override")
+    return False, "none" in readings
+
+
+def _lease_setting(run, state):
+    """Every existing record of the setting must agree. demo.sh writes it to run_args.json too."""
+    settings = [state["backup_safety_lease"]] if "backup_safety_lease" in state else []
+    path = run / "run_args.json"
+    if not settings or _present(path):
+        recorded = _metadata(path)
+        if not settings or "backup_safety_lease" in recorded:
+            settings.append(recorded["backup_safety_lease"])
+    if any(type(value) is not bool or value is not settings[0] for value in settings):
+        raise ValueError("conflicting lease setting")
+    return settings[0]
+
+
 def require_restored(run, state):
-    # Older guards only recorded the lease setting in run_args, and could mark
-    # a run closed even when the lease runner reported a failed restoration.
     legacy = "backup_safety_lease" not in state
     try:
-        required = (json.loads((run / "run_args.json").read_text())["backup_safety_lease"]
-                    if legacy else state["backup_safety_lease"])
-        if required is False:
-            return
+        required = _lease_setting(run, state)
         log = run / "backup_safety_lease.log"
-        if required is not True or log.is_symlink() or not log.is_file():
-            raise ValueError
-        with log.open("rb") as stream:
-            last = json.loads(deque(stream, maxlen=1).pop())
-        if (last["event"] == "lease_runner_stop" and last["acquired"] is True
-                and last["restored_verified"] is True
-                and (legacy or last["launch_instance"] == state["token"])):
+        if required is False and not _present(log):
             return
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
+        restored, observed_none = lease_proof(log, state.get("token"), legacy)
+        if restored:
+            if not required:
+                raise ValueError("lease activity despite disabled setting")
+            return
+        reading = "recorded safety_override=none" if observed_none else "current value unknown"
+        print(f"WARN: {run.name}: backup safety lease was never acquired (original=null); "
+              f"robot safety_override unchanged by lease ({reading}); allowing next run", file=sys.stderr)
+        return
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
         pass
     raise Unverified(f"{run.name}: backup safety lease restoration unverified; check backup_safety_lease.log")
 
 
 def read_state(runs):
     pid_file = runs / "current.pid"
-    if not pid_file.exists() and not (runs / "current" / "launch_identity.json").is_file():
-        return None
-    run = (runs / "current").resolve(strict=True)
+    current = runs / "current"
+    if not (_present(current) or _present(pid_file) or _launched(runs)):
+        return None  # Nothing was ever launched here.
+    # Any trace of an earlier launch must lead to an identity that can be verified.
+    try:
+        run = current.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise Unverified("current is missing or broken; point it at the last run so that it can be verified") from exc
     if run.parent != runs or not re.fullmatch(r"\d{8}_\d{6}", run.name):
         raise Unverified("current does not point to a field run")
-    state = json.loads((run / "launch_identity.json").read_text())
+    state = _metadata(run / "launch_identity.json")
     if state.get("closed") and not pid_file.exists():
         require_restored(run, state)
         return None

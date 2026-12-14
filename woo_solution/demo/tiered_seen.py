@@ -111,7 +111,7 @@ class Tiers:
             node.event('tiered_stats', tier=self.tier, candidates_t1=self.count[0], candidates_t2=self.count[1],
                        switch_s=self.switch_at, wide_cells=len(self.big.seen), close_cells=len(node.visibility.seen))
 
-    def safe_hops(self, node, robot, poses, key=lambda p: p):
+    def safe_hops(self, node, robot, poses, key=lambda p: p, *, summary=None):
         # Check the chord, not a Nav2 path. Inflate by half a cell diagonal
         # so even corners of confirmed raised cells are covered.
         if (self.tier != 1 and not self.all_tiers) or not self.clearance or not len(poses) or node.raised is None:
@@ -139,7 +139,11 @@ class Tiers:
             diff = delta - t[:,None]*v
             if not np.any(np.einsum('ij,ij->i', diff, diff) <= r2):
                 kept.append(pose)
-        if len(kept) < len(poses):
+        if summary is not None:
+            summary["checked"] += len(poses)
+            summary["rejected"] += len(poses) - len(kept)
+            summary["kept"] += len(kept)
+        elif len(kept) < len(poses):
             node.event('tier1_hop_filter', rejected=len(poses)-len(kept), kept=len(kept))
         if not kept and self.tier == 1:
             self._blocked = True
@@ -162,6 +166,8 @@ class Tiers:
                 node.event('clearance_path_check', checked=1, accepted=int(ok), min_clearance_m=dist,
                            x=goal[0], y=goal[1], reason=reason, tier=self.tier)
                 if ok:
+                    if summary is not None:
+                        summary["probed_accepted"] += 1
                     self.checked_goal, self.blocked_since = goal, None
                     return [pose]
         if self.starve_s and now - self.blocked_since >= self.starve_s:

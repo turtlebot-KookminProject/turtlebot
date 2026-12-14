@@ -537,6 +537,12 @@ class DemoAutopilot(Autopilot):
             self.weak_holder = WeakCueHolder(self)
             self._transit_stamp = None
             self._transit_still = False
+        self.far_bearing_passive_bias = bool(self.declare_parameter("far_bearing_passive_bias", False).value)
+        self.unexplored_region_unblock_retry_once = bool(
+            self.declare_parameter("unexplored_region_unblock_retry_once", False).value)
+        if self.far_bearing_passive_bias:
+            from far_unexplored_guard import PassiveBearings
+            self._far_bearings = PassiveBearings()
         # v3.2 (default off): gate-rejected decodes as one 'go look there' goal per ID; never a confirmation.
         self.marker_hints = None
         if self.declare_parameter('marker_hints', False).value:
@@ -1314,6 +1320,8 @@ class DemoAutopilot(Autopilot):
         #   unless it is the last stop of the tour or a weak-seen verify stop. Five such 0.4-1.0 m hops today
         #   cost 4.8-11.3 s each and none revealed a marker.
         self.nflb_tiny_hop_skip_m = float(self.declare_parameter("nflb_tiny_hop_skip_m", 0.0).value)
+        self.nflb_turn_cost_and_skip_guard = self.declare_parameter("nflb_turn_cost_and_skip_guard", False).value
+        self.nflb_unseen_face_yaw_bias = self.declare_parameter("nflb_unseen_face_yaw_bias", False).value
         self.nflb_local_streak_k = int(self.declare_parameter("nflb_local_streak_k", 0).value)
         escape_streak = self.declare_parameter("nflb_local_escape_streak", 0).value
         if escape_streak:
@@ -1631,6 +1639,12 @@ class DemoAutopilot(Autopilot):
             self._l1_relaxed = set()
         self.flex_idle_coverage = bool(self.declare_parameter("flex_idle_coverage", False).value)
         self.flex_hop_bounds = bool(self.declare_parameter("flex_hop_bounds", False).value)
+        self.tier1_hop_summary_log = bool(self.declare_parameter("tier1_hop_summary_log", False).value)
+        self.arrival_marker_relook_once = bool(self.declare_parameter("arrival_marker_relook_once", False).value)
+        self.relook_reapproach_once = bool(self.declare_parameter("relook_reapproach_once", False).value)
+        if self.arrival_marker_relook_once or self.relook_reapproach_once:
+            from arrival_relook import ArrivalRelook
+            self._arrival_relook = ArrivalRelook()
         self.robot_offline_since = None
         self.exec_beat = self.exec_resume = -1.0
         self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -1917,6 +1931,13 @@ class DemoAutopilot(Autopilot):
         if self.weave or self.abeam_glance or self.transit is not None or self.weak_holder is not None or self.corner_route is not None:
             self.create_subscription(OccupancyGrid, '/global_costmap/costmap',
                                      lambda m: setattr(self, 'sweep_cost', m), latch)
+        if self.unexplored_region_unblock_retry_once:
+            from far_unexplored_guard import RegionGuard
+            self._region_guard = RegionGuard()
+            if not (self.weave or self.abeam_glance or self.transit is not None
+                    or self.weak_holder is not None or self.corner_route is not None):
+                self.create_subscription(OccupancyGrid, '/global_costmap/costmap',
+                                         lambda m: setattr(self, 'sweep_cost', m), latch)
         self.blocked_pub = self.create_publisher(String, "/demo/blocked_zones", latch)
         self.blocked_viz = self.create_publisher(MarkerArray, "/demo/blocked_zones_markers", latch)
         self._install_candidate_filter()
@@ -1974,6 +1995,9 @@ class DemoAutopilot(Autopilot):
         self._active_end_filter = _active_end_filter
 
         def _post_filter_goals(points):
+            if getattr(self, "_region_guard", None):
+                # The idle watchdog may have cleared the native block and the visit list.
+                points = self._region_guard.ordinary(points)
             filtered = self._in_room(self.blocked.filter(points))
             tb = getattr(self, '_temp_blocked', None)
             if callable(tb) and filtered:
@@ -1984,7 +2008,8 @@ class DemoAutopilot(Autopilot):
         def coverage_goals(grid, res, origin, robot, observed, attempted=()):
             memory = getattr(self, 'visits', None)
             sw_fn = DemoAutopilot._end_filter_weights_fn(self, grid, res, origin)
-            if self._prefilter_active() or memory is not None or sw_fn is not None:
+            if (self._prefilter_active() or memory is not None or sw_fn is not None
+                    or getattr(self, "_region_guard", None)):
                 out = self._eligible_first(lambda elig: coverage_view_goals(
                     grid, res, origin, robot, observed, attempted, eligible=elig, memory=memory,
                     score_weights=sw_fn), grid, res, origin)
@@ -2018,7 +2043,8 @@ class DemoAutopilot(Autopilot):
             sg = bool(getattr(self, "global_view_sublinear_gain", False))
             use_tsp_cov = bool(getattr(self, 'tsp_exploration', False)) and bool(getattr(self, 'tsp_coverage', False))
             view_limit = 8 if use_tsp_cov else 5
-            if self._prefilter_active() or memory is not None or sw_fn is not None or cb > 1.0 or sg:
+            if (self._prefilter_active() or memory is not None or sw_fn is not None or cb > 1.0 or sg
+                    or getattr(self, "_region_guard", None)):
                 out = self._eligible_first(lambda elig: camera_view_goals(
                     planner, grid, res, origin, robot, attempted, eligible=elig, limit=view_limit, memory=memory,
                     compact_bonus=cb, sublinear_gain=sg, score_weights=sw_fn), grid, res, origin)
@@ -2115,6 +2141,9 @@ class DemoAutopilot(Autopilot):
                         return False
             return True
 
+        if getattr(self, "_region_guard", None):
+            # Only the one comparison may reopen a reserved region, not this outer-ring retry.
+            points = self._region_guard.ordinary(points)
         for xy in points:
             if not self._allowed(xy)[0] or not (self.blocked.blocks(xy)
                     or any(math.dist(xy, b[:2]) < b[3] for b in active)):
@@ -2142,6 +2171,9 @@ class DemoAutopilot(Autopilot):
         return self.goal_prefilter == "restricted" and self._restricting()
 
     def _eligible_first(self, plan, grid, res, origin):
+        # Reserve before the nearest-five cut, including the relaxed clearance pass.
+        if getattr(self, "_region_guard", None):
+            plan = self._region_guard.before_limit(plan)
         if not self._prefilter_active():
             return plan(None)
         out = plan(self._goal_mask_fn(grid, res, origin, self.scan_clearance, self.virtual_clearance))
@@ -2152,6 +2184,9 @@ class DemoAutopilot(Autopilot):
         return out
 
     def _view_eligible(self, grid, res, origin):
+        if getattr(self, "_region_guard", None):
+            native = self._goal_mask_fn(grid, res, origin, self.scan_clearance, self.virtual_clearance)
+            return self._region_guard.ordinary_mask(native if self._prefilter_active() else None)
         if not self._prefilter_active():
             return None
         return self._goal_mask_fn(grid, res, origin, self.scan_clearance, self.virtual_clearance)
@@ -2612,6 +2647,8 @@ class DemoAutopilot(Autopilot):
         if pull is not None:
             self.pull_choice = pull
             return [pull[1]] + list(points)
+        if getattr(self, "_region_guard", None) and self.perimeter is not None and self.perimeter.active:
+            return self._region_guard.ordinary(points)
         if self.perimeter is not None and self.perimeter.active:
             return points  # use the fallback leg to reveal more LiDAR boundary
         nflb_trig_fn = getattr(self, "_nflb_should_trigger", None)
@@ -2631,7 +2668,13 @@ class DemoAutopilot(Autopilot):
             if nflb_pose is None:
                 nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
             tiny_skips = 0
-            while nflb_pose is not None and tiny_skips < 3 and self._nflb_skip_tiny_hop(nflb_pose, robot):
+            while (nflb_pose is not None and tiny_skips < 3
+                   and not (getattr(self, "nflb_turn_cost_and_skip_guard", False)
+                            and getattr(self, "_nflb_keep_tiny", None) is nflb_pose)
+                   and self._nflb_skip_tiny_hop(nflb_pose, robot)):
+                if getattr(self, "nflb_turn_cost_and_skip_guard", False):
+                    from nflb_yaw_guard import remember_skip
+                    remember_skip(self, nflb_pose)
                 tiny_skips += 1
                 nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
             if nflb_pose is not None:
@@ -2846,6 +2889,8 @@ class DemoAutopilot(Autopilot):
         temp_blocked = getattr(self, "_temp_blocked", None)
         now_t = self.now() if callable(temp_blocked) else 0.0
         views = [v for v in views if not self.blocked.blocks(v[1]) and not (callable(temp_blocked) and temp_blocked(v[1], now_t)) and self._allowed(v[1])[0]]
+        if getattr(self, "_region_guard", None):
+            views = [v for v in views if not self._region_guard.reserved(v[1])]
         end_filter = self._active_end_filter() if callable(getattr(self, "_active_end_filter", None)) else getattr(self, "end_filter", None)
         if end_filter is not None and sw_fn is None and views:
             views = end_filter.filter_soft(views, grid, res, origin, getattr(self, "map_version", None), key=lambda v: v[1])
@@ -2893,6 +2938,11 @@ class DemoAutopilot(Autopilot):
                         deferred_end = endp
                 except Exception:
                     pass
+        if getattr(self, "_region_guard", None):
+            try:
+                self._region_guard.compare(self, grid, res, origin, robot, top_pts)
+            except (TransformException, ValueError, OverflowError):
+                self.event("unexplored_region_skipped", reason="invalid_map_or_tf")
         front_cands = [dict(xy=p, kind='frontier', extra=None) for p in top_pts]
         if len(front_cands) >= 2:
             try:
@@ -2931,6 +2981,8 @@ class DemoAutopilot(Autopilot):
         blocks = [b for b in getattr(self, "_temp_goal_blocks", []) if b[2] > now]
         blocks.append((gx, gy, until, r))
         self._temp_goal_blocks = blocks
+        if getattr(self, "_region_guard", None):
+            self._region_guard.remember_block((gx, gy), until, r)
 
     def _active_temp_zones(self, now):
         blocks = getattr(self, "_temp_goal_blocks", None)
@@ -2944,6 +2996,8 @@ class DemoAutopilot(Autopilot):
         return any(math.hypot(xy[0] - x, xy[1] - y) < r for x, y, _, r in self._active_temp_zones(now))
 
     def _frontier_views(self, grid, res, origin, robot, visited, points):
+        if getattr(self, "_region_guard", None):
+            points = self._region_guard.ordinary(points)
         gv_scan_fn = getattr(self, "_maybe_finish_gv_scan", None)
         if callable(gv_scan_fn):
             gv_scan_fn()
@@ -3105,6 +3159,8 @@ class DemoAutopilot(Autopilot):
                 for idx, v in enumerate(cand):
                     if callable(hb) and idx > 0 and idx % 32 == 0:
                         hb()
+                    if getattr(self, "_region_guard", None) and self._region_guard.reserved(v[1]):
+                        continue
                     if not self.blocked.blocks(v[1]) and not (callable(temp_blocked) and temp_blocked(v[1], now_t)) and self._allowed(v[1])[0]:
                         kept.append(v)
                 cand = kept
@@ -3168,6 +3224,8 @@ class DemoAutopilot(Autopilot):
                     now_t = self.now()
                     kept = []
                     kept_xys = []
+                    if getattr(self, "tier1_hop_summary_log", False):
+                        hop_summary = {"checked": 0, "rejected": 0, "kept": 0, "probed_accepted": 0}
                     for idx, v in enumerate(raw_all):
                         if callable(hb) and idx > 0 and idx % 32 == 0:
                             hb()
@@ -3176,6 +3234,8 @@ class DemoAutopilot(Autopilot):
                         if pre_sep > 0.0 and kept_xys:
                             if any(math.hypot(vx - kx, vy - ky) < pre_sep for kx, ky in kept_xys):
                                 continue
+                        if getattr(self, "_region_guard", None) and self._region_guard.reserved(xy):
+                            continue
                         if self.blocked.blocks(xy) or (callable(temp_blocked) and temp_blocked(xy, now_t)) or not self._allowed(xy)[0]:
                             continue
                         one = [v]
@@ -3186,7 +3246,10 @@ class DemoAutopilot(Autopilot):
                         if not one:
                             continue
                         if tiers:
-                            one = tiers.safe_hops(self, robot, one, key=lambda u: u[1])
+                            if getattr(self, "tier1_hop_summary_log", False):
+                                one = tiers.safe_hops(self, robot, one, key=lambda u: u[1], summary=hop_summary)
+                            else:
+                                one = tiers.safe_hops(self, robot, one, key=lambda u: u[1])
                             if not one:
                                 continue
                             tiers.count[tiers.tier - 1] += 1
@@ -3194,6 +3257,8 @@ class DemoAutopilot(Autopilot):
                         kept_xys.append((vx, vy))
                         if len(kept) >= pool_lim:
                             break
+                    if getattr(self, "tier1_hop_summary_log", False) and hop_summary["rejected"]:
+                        self.event("tier1_hop_filter", **hop_summary)
                     if end_filter is not None and sw_fn is None and kept:
                         kept = end_filter.filter_soft(kept, grid, res, origin, getattr(self, "map_version", None), key=lambda v: v[1])
                     return kept
@@ -3502,6 +3567,13 @@ class DemoAutopilot(Autopilot):
             if bool(getattr(self, 'tsp_exploration', False)):
                 return self._order_frontiers_tsp(grid, res, origin, robot, points, phase="frontier_only")
             return points
+        if getattr(self, "_region_guard", None) and not points and self._region_guard.pending:
+            try:
+                self._region_guard.compare(self, grid, res, origin, robot, points)
+            except (TransformException, ValueError, OverflowError):
+                self.event("unexplored_region_skipped", reason="invalid_map_or_tf")
+            if points:
+                return points
         if memory is not None and not points and self.local_streak >= self.local_max_streak > 0:
             self.local_streak = 0
             self.event('local_view_yield', reason='search_wider_map')
@@ -3831,6 +3903,8 @@ class DemoAutopilot(Autopilot):
                 and abs(sweep.wrap(math.atan2(dy, dx) - yaw)) <= math.radians(25))
 
     def _prioritize_marker(self):
+        if getattr(self, "_arrival_relook", None) and self._arrival_relook.retry(self):
+            return True
         # Preempt exploration only for an observed ID with a reachable viewing pose.
         now = self.now()
         if (not self.marker_pull or self.map_msg is None or self.rec is not None
@@ -3852,6 +3926,8 @@ class DemoAutopilot(Autopilot):
         self._priority_marker = None
         eligible = {mid: t for mid, t in self.tracks.items()
                     if not t["confirmed"] and mid != self.excluded_marker_id and mid not in self.too_high_skip}
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.protect_scan(self, eligible)
         if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
             eligible = {mid: t for mid, t in eligible.items() if not self._height_pending(mid, t)}
         if getattr(self, "toohigh_near_only", False):
@@ -4107,6 +4183,13 @@ class DemoAutopilot(Autopilot):
         return max(math.atan(min(cx, width - cx) / fx) - math.radians(4.0), math.radians(10.0))
 
     def event(self, event, **kwargs):
+        if getattr(self, "_arrival_relook", None) and event == "scan_skipped":
+            self._arrival_relook.discard()
+        if getattr(self, "_region_guard", None) and event == "navigate" and self._region_guard.dispatching:
+            self._region_guard.deferred_event = kwargs
+            return
+        if getattr(self, "_far_bearings", None) and event in ("inspection", "target_confirmed", "marker_pull"):
+            self._far_bearings.discard(kwargs.get("id"))
         if (event == 'scan' and getattr(self, 'scan_policy', None) == 'sector'
                 and (getattr(self, 'perimeter_initial', False) or not self.sweep_initial)):
             return  # actual commands logged by send(), not the legacy request
@@ -4143,6 +4226,8 @@ class DemoAutopilot(Autopilot):
             except TransformException:
                 pass
         super().event(event, **kwargs)
+        if getattr(self, "_arrival_relook", None) and event == "navigate" and getattr(self, "cancel_requested", False):
+            self._arrival_relook.cancel_dispatch()
 
     def _evaluate_strikes(self, grid_info=None):
         """Cells the planner still offers from the last scan pose were not deliverable from there."""
@@ -4437,6 +4522,17 @@ class DemoAutopilot(Autopilot):
             self.event("p3_retrace", id=proposal[1], state="sent" if sent else "rejected_or_blocked")
 
     def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False, position_only=False):
+        if (getattr(self, "_region_guard", None) and not self._region_guard.dispatching
+                and kind == "explore" and self._region_guard.proposed == tuple(xy)):
+            # Run the unchanged dispatch path once, under proposal ownership
+            # until _wrap_send has either handed off the request or vetoed it.
+            with self._region_guard.dispatch(self, xy) as eligible:
+                if eligible:
+                    self.navigate(xy, yaw, kind, near_terminal=near_terminal,
+                                  preserve_viewpoint=True, position_only=position_only)
+            if eligible and not self._region_guard.sent:
+                self._publish_plan()
+            return
         if getattr(self, "_k3", None):
             k3_choice, self._k3.decision = self._k3.decision, None
         if getattr(self, "stale_far_retrace", False):
@@ -4565,6 +4661,10 @@ class DemoAutopilot(Autopilot):
         clb, self.compact_lookback_choice = getattr(self, "compact_lookback_choice", None), None
         if kind == "explore" and clb is not None and np.allclose(clb.xy, xy):
             self._undo_visited()
+            if getattr(self, "_region_guard", None) and self._region_guard.reserved(clb.xy):
+                self.event("compact_lookback_skipped", mode="head_on_view", reason="reserved_region",
+                           x=round(float(clb.xy[0]), 2), y=round(float(clb.xy[1]), 2))
+                return
             if self.blocked.blocks(clb.xy) or self._temp_blocked(clb.xy, self.now()):
                 self.event("compact_lookback_skipped", mode="head_on_view", reason="blocked_zone",
                            x=round(float(clb.xy[0]), 2), y=round(float(clb.xy[1]), 2))
@@ -4663,6 +4763,12 @@ class DemoAutopilot(Autopilot):
         nflb_pose, self._nflb_choice = getattr(self, "_nflb_choice", None), None
         if kind == "explore" and nflb_pose is not None and np.allclose(nflb_pose.xy, xy):
             self._undo_visited()
+            if getattr(self, "_region_guard", None) and self._region_guard.reserved(nflb_pose.xy):
+                if getattr(self, "_nflb", None) is not None:
+                    self._nflb.mark_pose_failed(nflb_pose.xy)
+                self.event("nflb_skipped", reason="reserved_region",
+                           x=round(float(nflb_pose.xy[0]), 2), y=round(float(nflb_pose.xy[1]), 2))
+                return
             if self.blocked.blocks(nflb_pose.xy) or self._temp_blocked(nflb_pose.xy, self.now()):
                 if getattr(self, "_nflb", None) is not None:
                     self._nflb.mark_pose_failed(nflb_pose.xy)
@@ -4799,6 +4905,8 @@ class DemoAutopilot(Autopilot):
         self.sweep_queue.clear()
         stops = []
         near_seq = None
+        if getattr(self, "_far_bearings", None):
+            terminal_selected = False
         self.face_goal = False
         picked = self._face_choices.pop(tuple(xy),None) if not preserve_viewpoint and self.face_coverage and not furniture and kind in ('coverage','explore') else None
         if picked:
@@ -4831,6 +4939,8 @@ class DemoAutopilot(Autopilot):
                     if getattr(self, "scan_order_optimal", False) and len(hs) >= 2:
                         hs = sweep.order_headings(hs[:self._scan_sector_limit()], yaw)
                     yaw = hs[0] if hs else yaw
+                    if getattr(self, "_far_bearings", None):
+                        terminal_selected = bool(hs)
                 drive_by = getattr(self, 'drive_by_mode', 'off') != 'off'
                 if self.weave and not drive_by and not checked:
                     stops = sweep.weave(self.goal_start_xy, xy, self.weave_deg,
@@ -4839,6 +4949,12 @@ class DemoAutopilot(Autopilot):
                 if near_terminal and not drive_by and self.near_sector is not None and self.scan_policy == 'sector' and kind == 'coverage' and not stops:
                     hs, near_seq = self.near_sector.choose(self, grid, xy, terminal_input, half, terminal_rays, hs, 'terminal')
                     yaw = hs[0] if hs else terminal_input
+                    if getattr(self, "_far_bearings", None) and hs:
+                        terminal_selected = True
+        if (getattr(self, "_far_bearings", None) and (frontier_streak_bumped or gv_dispatched)
+                and not (terminal_selected or preserve_viewpoint or checked or stops or near_seq is not None
+                         or furniture or self.face_goal or picked)):
+            yaw = self._far_bearings.yaw(self, xy, yaw)
         self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=float(yaw), kind=kind),
                          waypoints=stops+[(float(xy[0]), float(xy[1]), float(yaw))], scan_sectors=[], scan_skipped=False)
         self._publish_plan()
@@ -6073,6 +6189,8 @@ class DemoAutopilot(Autopilot):
             return
         if self._is_stale_result_future(future):
             return
+        if getattr(self, "_arrival_relook", None):
+            relook_result = self._arrival_relook.owned_result(self, future)
         cur_goal_for_bind = getattr(self, "goal", None)
         prev_active_handle = getattr(self, "_active_goal_handle", None)
         if (getattr(self, "_active_res_future", None) is future
@@ -6230,6 +6348,9 @@ class DemoAutopilot(Autopilot):
             if status == 4 and self.goal_xy is not None and kind in ("explore", "coverage"):
                 self._last_reached_goal = (float(self.goal_xy[0]), float(self.goal_xy[1]), str(kind), float(self.now()))
         if reason and self.goal_xy is not None and not self.finished:
+            if (getattr(self, "_region_guard", None) and marker_view is None
+                    and (kind == "explore" or (kind == "coverage" and gv_cur is not None))):
+                self._region_guard.failed(self.goal_xy, self.now(), self.failed_goal_cooldown_radius_m)
             if not open_spot_plan_fail:
                 self.stuck.failed()
             try:
@@ -6285,6 +6406,8 @@ class DemoAutopilot(Autopilot):
             self._spin_cancel_discard("_cancelled_spin_futures", future)
             if cur_seq is not None:
                 self._spin_cancel_discard("_cancelled_spin_seqs", int(cur_seq), by_identity=False)
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.completed(self, relook_result, status, cancelled or confirm_cancelled or spin_goal_cancelled)
         _prev_obs_len = len(getattr(self, "observed", ()))
         _suppress_base_scan_obs = bool(
             kind == "scan"
@@ -6333,6 +6456,9 @@ class DemoAutopilot(Autopilot):
             if not self.tracks[mid]["confirmed"]:
                 self.observe_until = max(self.observe_until, self.now() + 2.)
                 self.event("marker_priority_dwell", id=mid, seconds=2.)
+                if getattr(self, "run_meta_diagnostics_enabled", False) is True and kind != "approach":
+                    from autopilot_package import run_policy
+                    run_policy.reject_summary(self, mid, "arrival")
         transit = getattr(self, 'transit', None)
         if transit is not None:
             transit.result(self, kind, status, cancelled)
@@ -6663,6 +6789,8 @@ class DemoAutopilot(Autopilot):
                 x, y = float(pt[0]), float(pt[1])
         except (TransformException, ValueError, TypeError, AttributeError):
             return False
+        if getattr(self, "_arrival_relook", None) and not (math.isfinite(x) and math.isfinite(y)):
+            return False  # the relook requires a validated full-disk transform
         origin = (info.origin.position.x, info.origin.position.y, 2.0 * math.atan2(q.z, q.w))
         row, col = world_to_cell((x, y), info.resolution, origin)
         if not (0 <= row < info.height and 0 <= col < info.width):
@@ -6975,6 +7103,9 @@ class DemoAutopilot(Autopilot):
 
     def _mark_compact_lookback_turn_cancel(self, cause):
         """Record cancel cause on the bound M2 turn request/handle at cancel-request time."""
+        if getattr(self, "_arrival_relook", None) and cause == "ordinary":
+            # cancel() also passes here between the navigate log and the parent's flag reset.
+            self._arrival_relook.cancel_dispatch()
         req = getattr(self, "_compact_lookback_turn_req", None)
         if req is None or req.get("cancel_cause") is not None:
             return
@@ -7845,6 +7976,8 @@ class DemoAutopilot(Autopilot):
         xy = (float(pose.xy[0]), float(pose.xy[1]))
         if self.blocked.blocks(xy):
             return False
+        if getattr(self, "_region_guard", None) and self._region_guard.reserved(xy):
+            return False
         temp_blocked = getattr(self, "_temp_blocked", None)
         if callable(temp_blocked) and temp_blocked(xy, float(now_t)):
             return False
@@ -8537,6 +8670,8 @@ class DemoAutopilot(Autopilot):
                 return ok
             for idx in np.flatnonzero(ok):
                 xy = (float(arr[idx, 0]), float(arr[idx, 1]))
+                if getattr(self, "_region_guard", None) and self._region_guard.reserved(xy):
+                    ok[idx] = False
                 if self.blocked.blocks(xy) or (callable(temp_blocked) and temp_blocked(xy, now_t)) or not self._allowed(xy)[0]:
                     ok[idx] = False
             if np.any(ok) and raised is not None and getattr(raised, "cells", None):
@@ -8631,6 +8766,19 @@ class DemoAutopilot(Autopilot):
                     self._k3.probe = head, cost, allowed, rank, promote, budget
 
                 turn_kw["streak_hook"] = bind
+        if getattr(self, "nflb_turn_cost_and_skip_guard", False) or getattr(self, "nflb_unseen_face_yaw_bias", False):
+            from nflb_yaw_guard import make_guard
+            current_yaw = turn_kw.get("robot_yaw")
+            if current_yaw is None and getattr(self, "nflb_turn_cost_and_skip_guard", False):
+                try:
+                    current_yaw = self._pose()[2]
+                except (TransformException, AttributeError, IndexError, TypeError, ValueError):
+                    current_yaw = None
+            guard = make_guard(self, robot, now_t, current_yaw)
+            if guard is not None:
+                turn_kw["yaw_guard"] = guard
+                if guard.turn and f1r_ok is None:
+                    f1r_ok = self._nflb_f1r_candidate_ok(_goal_filter, robot)
         pose = _measured_with_heartbeat(
             self, "nflb_planning",
             lambda: mgr.next_pose(
@@ -8990,6 +9138,10 @@ class DemoAutopilot(Autopilot):
             if not np.any(ok):
                 return ok
             p = np.atleast_2d(np.asarray(pts, float))[:, :2]
+            if getattr(self, "_region_guard", None):
+                ok &= np.array([not self._region_guard.reserved(q) for q in p], bool)
+                if not np.any(ok):
+                    return ok
             if temp_zones:
                 for tx, ty, _, tr in temp_zones:
                     ok &= np.hypot(p[:, 0] - tx, p[:, 1] - ty) >= tr
@@ -9244,6 +9396,8 @@ class DemoAutopilot(Autopilot):
         alt.clear()
         alt_odom_dq.clear()
         self.track_reseeds += 1
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.reseed(self, mid, track)
         self.event("track_reseeded", id=int(mid), moved_m=round(float(np.linalg.norm(new - old)), 2),
                    x=float(new[0]), y=float(new[1]), views=len(cluster))
         self._maybe_retarget_approach(mid, float(np.linalg.norm(new - old)))
@@ -9296,6 +9450,8 @@ class DemoAutopilot(Autopilot):
             marker.id, stamp, self.get_clock().now().nanoseconds, meta, odom_xyz,
             nominal, nominal is not None, lookup)
         record["nominal_map_fallback"] = fallback
+        if getattr(self, "_far_bearings", None) and not fallback:
+            self._far_bearings.exposure_record = record
         if tf_msg is not None:
             record["nominal_map_tf_ns"] = ns(tf_msg.header.stamp)
             tr = tf_msg.transform
@@ -9318,6 +9474,9 @@ class DemoAutopilot(Autopilot):
         if self.finished or self.started is None:
             return
         reanchor_on = bool(getattr(self, "track_odom_reanchor", False))
+        if getattr(self, "_far_bearings", None):
+            far_batch = []
+            previous = {mid: track["stamps"][-1] for mid, track in self.tracks.items() if track.get("stamps")}
         converted = MarkerArray()
         if getattr(self, "track_dead_far_reseed", False):
             invalid_depths = set()
@@ -9390,7 +9549,14 @@ class DemoAutopilot(Autopilot):
                 meta_dirty = True
             if meta_dirty and meta is not None:
                 out.text = json.dumps(meta)
+            if getattr(self, "_arrival_relook", None):
+                self._arrival_relook.sample(self, m, meta, tf_msg, fallback, xyz, odom_for_reanchor,
+                                            corrected=correction is not None)
             converted.markers.append(out)
+            if getattr(self, "_far_bearings", None) and not fallback:
+                verdict, self._far_bearings.exposure_record = self._far_bearings.exposure_record, None
+                if timing is None or verdict is not None:
+                    far_batch.append((out, meta, tf_msg, raw, verdict))
         if converted.markers:
             before_confirmed = {mid for mid, tr in self.tracks.items() if tr.get("confirmed")}
             component = getattr(self, 'arrival_component', None)
@@ -9398,6 +9564,10 @@ class DemoAutopilot(Autopilot):
             if watching:
                 before = component.unconfirmed_stamps(self)
             super().observations(converted)
+            if getattr(self, "_arrival_relook", None):
+                self._arrival_relook.admitted()
+            if getattr(self, "_far_bearings", None):
+                self._far_bearings.accepted(self, far_batch, previous)
             if getattr(self, "track_dead_far_reseed", False) or getattr(self, "stale_far_retrace", False):
                 for m in converted.markers:
                     track = self.tracks.get(m.id)
@@ -9520,6 +9690,10 @@ class DemoAutopilot(Autopilot):
                 self._log_tick_profile(t_prof, counts)
             if getattr(self, "_k3", None):
                 self._k3.after_tick()
+            if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                    and self.started is not None and not getattr(self, "_policy_meta_written", False)):
+                from autopilot_package import run_policy
+                run_policy.started(self)
 
     def _log_tick_profile(self, t_start, counts_before):
         total = time.perf_counter() - t_start
@@ -9934,6 +10108,8 @@ class DemoAutopilot(Autopilot):
                 rej_ttl = min(30.0, max(15.0, base_ttl * 0.25)) if base_ttl > 0.0 else 20.0
                 base_r = float(getattr(self, "failed_goal_cooldown_radius_m", 0.85) or 0.85)
                 rej_r = min(0.75, max(0.50, base_r * 0.5))
+                if getattr(self, "_region_guard", None):
+                    self._region_guard.failed(gxy, now_t, rej_r)
                 try:
                     add_fn(gxy, now_t, radius_m=rej_r, ttl_s=rej_ttl)
                 except TypeError:
@@ -10409,6 +10585,8 @@ class DemoAutopilot(Autopilot):
         self._end_recovery(outcome, pose, now)
 
     def _start_recovery(self, why, pose, now):
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.discard()
         self._reset_idle_evidence()
         if getattr(self, 'transit', None) is not None:
             self.transit.finish(self, self.now(), 'recovery')
@@ -11048,6 +11226,10 @@ class DemoAutopilot(Autopilot):
             self._finish_nflb_f1_audit()
             if getattr(self, "_k3", None):
                 self._k3.finish(self.out)
+        if getattr(self, "run_meta_diagnostics_enabled", False) is True:
+            # Only after the base cancel, stop, zero velocity and terminal submission.
+            from autopilot_package import run_policy
+            run_policy.flush_lease_warning(self)
         if getattr(self, "_auto_stop_delay", 0) and reason in ("all_targets_found", "timeout", "aborted", "clock_stalled"):
             self._arm_auto_stop(reason)
 
@@ -11138,6 +11320,10 @@ class DemoAutopilot(Autopilot):
             except Exception:
                 pass
             tiers.probe = None
+        if getattr(self, "run_meta_diagnostics_enabled", False) is True:
+            # Last check for publication during teardown, including skipped finish().
+            from autopilot_package import run_policy
+            run_policy.flush_lease_warning(self)
         return super().destroy_node()
 
     # --- speed-aware timeouts -----------------------------------------------
@@ -11147,6 +11333,8 @@ class DemoAutopilot(Autopilot):
 
         def send_goal_async(goal, *args, **kwargs):
             self._reset_idle_evidence()
+            if getattr(self, "_arrival_relook", None):
+                self._arrival_relook.check_send(self, client, goal)
             if getattr(self, "toohigh_near_only", False) and client is self.nav:
                 dispatch = getattr(self, "_l1_dispatch", None)
                 # The parent already set pending and read action_start. Unwind
@@ -11154,6 +11342,8 @@ class DemoAutopilot(Autopilot):
                 if dispatch is not None and not self._l1_live(dispatch["eta"]):
                     dispatch["expired"] = TimeoutError("L1 pull deadline")
                     raise dispatch["expired"]
+            if getattr(self, "_region_guard", None) and client is self.nav and self._region_guard.dispatching:
+                self._region_guard.require_current(self, goal)
             if getattr(self, "_k3", None) and client is self.nav and self.action_kind == "approach":
                 # K3 follows this request itself. The parent keeps every ID it reads later.
                 try:
@@ -11164,9 +11354,13 @@ class DemoAutopilot(Autopilot):
                 self._k3.approach_sent(self, fut)
             else:
                 fut = send_before(goal, *args, **kwargs)
+            if getattr(self, "_region_guard", None) and client is self.nav and self._region_guard.dispatching:
+                self._region_guard.sent = True
             if getattr(self, "toohigh_near_only", False) and client is self.nav and dispatch is not None:
                 dispatch["sent"] = True  # a subsequent callback error cannot undo a real request
             self._req_future, self._req_wall, self._req_kind = fut, time.monotonic(), self.action_kind
+            if getattr(self, "_arrival_relook", None):
+                self._arrival_relook.sent(self, fut)
             if getattr(self, "_k3", None) and client is self.nav:
                 # add_done_callback can run accepted() before navigate() returns.
                 self._k3.bind(fut)
@@ -11441,6 +11635,8 @@ class DemoAutopilot(Autopilot):
         # A fresh local costmap can already show that Spin will collide.
         if getattr(self, 'visits', None) is None or not self._blocked_scan_at_current_pose():
             return False
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.discard()
         self.need_scan = False
         self.sweep_queue.clear()
         self.step_left = 0.0
@@ -11454,6 +11650,10 @@ class DemoAutopilot(Autopilot):
     def _sector_turn(self, delta):
         if abs(delta) >= .07 and self._defer_blocked_scan():
             return
+        if getattr(self, "_arrival_relook", None):
+            delta = self._arrival_relook.first_sector(self, delta)
+            if delta is None:
+                return
         if abs(delta) < .07:
             self.need_scan = False
             if (bool(getattr(self, "nflb_settled_arrival_enabled", False))
@@ -11494,6 +11694,10 @@ class DemoAutopilot(Autopilot):
         goal = Spin.Goal()
         goal.target_yaw = float(delta)
         goal.time_allowance.sec = int(max(8, math.ceil(abs(delta)/max(.1,self.scan_w)*1.6+6)))
+        if getattr(self, "_arrival_relook", None) and self._arrival_relook.turn:
+            with self._arrival_relook.turn_state(self):
+                super().send(self.spin, goal, 'scan')
+            return
         super().send(self.spin, goal, 'scan')
 
     def send(self, client, goal, kind, timeout=45.0):
@@ -11548,6 +11752,8 @@ class DemoAutopilot(Autopilot):
                 if self.near_sector is not None:
                     hs, seq = self.near_sector.choose(self, grid, (x,y), h, half, angles, hs, 'sector')
                 self._arrival_scan_kind = None
+                if getattr(self, "_arrival_relook", None) and not hs and self._arrival_relook.try_empty(self, half, seq):
+                    return
                 memory = getattr(self, 'visits', None)
                 if memory is not None and hs:
                     requested = len(hs)

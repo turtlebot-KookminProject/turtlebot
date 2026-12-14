@@ -20,6 +20,12 @@ PY
 }
 run_field "" "$scratch/v45.json"
 run_field v45_all "$scratch/explicit.json"
+run_field v46_all "$scratch/v46.json" 2>"$scratch/v46.log"
+grep -Fq 'unseen face yaw OFF' "$scratch/v46.log"
+run_field v46_all "$scratch/p0.json" TB4_V46_P1_ENABLED=0 TB4_V46_TIER1_HOP_SUMMARY_LOG=0
+run_field v46_all "$scratch/single.json" TB4_V46_P1_ENABLED=0 TB4_V46_FAR_BEARING_PASSIVE_BIAS=1
+if run_field v46_all "$scratch/bad.json" TB4_V46_P1_ENABLED=maybe 2>/dev/null; then exit 1; fi
+if run_field v46_all "$scratch/bad.json" TB4_V46_RELOOK_REAPPROACH_ONCE=2 2>/dev/null; then exit 1; fi
 run_field v45_all "$scratch/disabled.json" TB4_CPP_VIS=0 TB4_TIMEOUT_PROMOTE_CANDIDATES=0
 run_field clean_rp40_v2 "$scratch/v2.json"
 run_field clean_rp40 "$scratch/default.json"
@@ -98,6 +104,19 @@ expected_v45 = dict(expected_v2, track_dead_far_reseed=True, pull_preempt_refund
                     report_depth_inv_bias_k=0.0573, motion_published_retry=True, motion_exposure_sync=True,
                     motion_wiener_gray=True, motion_exposure_sec=0.010, marker_hints=False,
                     nflb_local_escape_streak=5, timeout_promote_candidates=True)
+v46 = json.load(open(f"{d}/v46.json"))
+p1 = ("arrival_marker_relook_once", "relook_reapproach_once", "nflb_turn_cost_and_skip_guard",
+      "far_bearing_passive_bias", "unexplored_region_unblock_retry_once")
+policy = dict(expected_v45, timeout_promote_skip_on_abort=True, run_meta_diagnostics_enabled=True,
+              tier1_hop_summary_log=True, nflb_unseen_face_yaw_bias=False)
+assert v46["params"] == dict(policy, **dict.fromkeys(p1, True))
+assert all(v46["env"][key] == "1" for key in ("TB4_CPP_VIS", "TB4_SLIM_RVIZ", "TB4_LAPTOP_SFX"))
+assert v46["env"]["TB4_FIELD_ARM"] == "v46_all"
+p0 = dict(policy, **dict.fromkeys(p1, False))
+assert json.load(open(f"{d}/p0.json"))["params"] == dict(p0, tier1_hop_summary_log=False)
+assert json.load(open(f"{d}/single.json"))["params"] == dict(p0, far_bearing_passive_bias=True)
+assert v46["args"] == v2["args"]
+assert v46["env"]["TB4_FIELD_ARM_NAME"] == "cand_hc_combo_v113_clean_rp40_v46_all"
 for name, switch in (("v45", "1"), ("explicit", "1"), ("disabled", "0")):
     actual = json.load(open(f"{d}/{name}.json"))
     wanted = dict(expected_v45, timeout_promote_candidates=switch == "1")

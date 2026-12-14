@@ -589,6 +589,10 @@ class Autopilot(Node):
         self.timeout_promote_candidates = self.declare_parameter(
             'timeout_promote_candidates', os.getenv('TB4_TIMEOUT_PROMOTE_CANDIDATES', '0') == '1').value
         self.requested = self.get_parameter('autostart').value
+        self.timeout_promote_skip_on_abort = self.declare_parameter('timeout_promote_skip_on_abort', False).value
+        self.run_meta_diagnostics_enabled = self.declare_parameter('run_meta_diagnostics_enabled', False).value
+        if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+            self.field_arm = self.declare_parameter('field_arm', '').value
         self.adaptive = self.get_parameter('mission_mode').value == 'adaptive'
         self.marker_reacquire = self.declare_parameter('marker_reacquire', False).value
         self.structure_pair_retire = self.declare_parameter('structure_pair_retire', False).value
@@ -2235,6 +2239,11 @@ class Autopilot(Node):
                 sweep = getattr(self, 'sweep_queue', ())
                 self._structure_action = _StructureAction(request, self._dispatch_pair, sweep[0] if sweep else None)
         request.add_done_callback(self.accepted)
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and not getattr(self, '_in_tick', False) and not getattr(self, '_policy_meta_written', False)):
+            # Standalone node. Demo flushes after the first tick, outside its profiler.
+            from autopilot_package import run_policy
+            run_policy.started(self)
 
     def accepted(self, future):
         try:
@@ -2325,11 +2334,17 @@ class Autopilot(Node):
                     max_att_r = len(APPROACH_RETRY_BEARINGS) if cycle_on_r else 3
                     if self._hyp_approach_attempts(ap_tr) >= max_att_r:
                         self._mark_close_approach_failed(ap_mid)
+            if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+                arrival_hypothesis = getattr(self, '_approach_hypothesis', None)
             self._approach_hypothesis = None
             self._approach_goal_xy = None
             self.observe_until = self.now()+2.
             self.need_scan=True
             self.force_scan=True
+            if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                    and status == 4 and not cancelled and not self.finished):
+                from autopilot_package import run_policy
+                run_policy.approach_arrived(self, arrival_hypothesis)
         elif kind == 'structure_view':
             self.observe_until=self.now()+1.2
         elif kind == 'scan':
@@ -2565,7 +2580,8 @@ class Autopilot(Node):
                     diagnostics.append({'id': mid, 'field': 'target_metadata'})
                     targets.pop()
         if (getattr(self, 'timeout_promote_candidates', False) is True and final and self.finished
-                and reason in ('timeout', 'aborted')):
+                and reason in ('timeout', 'aborted')
+                and not (getattr(self, 'timeout_promote_skip_on_abort', False) is True and reason == 'aborted')):
             from osp_tb4.core import marker_preview_pixel
 
             # A confirmed track still occupies its slot if its final TF lookup failed.
@@ -2678,6 +2694,9 @@ class Autopilot(Node):
                 self.event('timeout_candidate_promoted', reason=reason, id=t['id'],
                            x=t['x'], y=t['y'], z=t['z'], closest_m=t['closest_m'],
                            observations=t['observations'], quality_observations=t['quality_observations'])
+        if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+            from autopilot_package import run_policy
+            run_policy.finished(self, reason)
 
     def _structure_tier_clear(self, robot, pts):
         """Return boolean mask of structure viewpoints whose destination clears active raised obstacles."""
@@ -2700,6 +2719,21 @@ class Autopilot(Node):
         diff = obs[None, :, :] - pts[:, None, :]
         d2 = np.einsum('ijk,ijk->ij', diff, diff)
         return ~np.any(d2 <= radius ** 2, axis=1)
+
+    @staticmethod
+    def _close_gate_fallback(tr, cur_gen, now, ready_at, fallback_s):
+        """Read the exemption for a synchronized, parent-ready hypothesis."""
+        reason_fb = None
+        failed_same_hyp = (
+            bool(tr.get('close_approach_failed', False))
+            and (tr.get('close_approach_failed_gen') is None
+                 or int(tr.get('close_approach_failed_gen')) == cur_gen)
+        )
+        if failed_same_hyp:
+            reason_fb = 'approach_unreachable'
+        elif now - float(ready_at) >= fallback_s:
+            reason_fb = 'timeout'
+        return reason_fb
 
     def tick(self):
         now = self.now()
@@ -2755,16 +2789,7 @@ class Autopilot(Node):
                               'parent_confirm_gen', 'parent_confirm_anchor'):
                         tr.pop(k, None)
                     continue
-                reason_fb = None
-                failed_same_hyp = (
-                    bool(tr.get('close_approach_failed', False))
-                    and (tr.get('close_approach_failed_gen') is None
-                         or int(tr.get('close_approach_failed_gen')) == cur_gen)
-                )
-                if failed_same_hyp:
-                    reason_fb = 'approach_unreachable'
-                elif now - float(ready_at) >= fallback_s:
-                    reason_fb = 'timeout'
+                reason_fb = self._close_gate_fallback(tr, cur_gen, now, ready_at, fallback_s)
                 if reason_fb is not None:
                     self._confirm_track(
                         mid, tr, int(cur_parent_obs),

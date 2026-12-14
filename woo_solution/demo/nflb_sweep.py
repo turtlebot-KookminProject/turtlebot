@@ -5293,6 +5293,7 @@ class NflbSweepPlanner:
         candidate_ok_fn: Optional[Callable[[NflbPose], bool]] = None,
         robot_yaw: Optional[float] = None,
         streak_hook=None,
+        yaw_guard=None,
     ) -> Optional[NflbPose]:
         """Return next pose in the persistent Open-TSP tour, replanning ONLY when necessary.
 
@@ -5448,6 +5449,8 @@ class NflbSweepPlanner:
             return free_mask_cache
 
         def _is_pose_valid(pose_chk: NflbPose) -> bool:
+            if yaw_guard is not None and not yaw_guard.valid_pose(pose_chk):
+                return False
             fm = _get_free_mask()
             if not np.any(fm):
                 return False
@@ -5517,6 +5520,8 @@ class NflbSweepPlanner:
 
         def _head_cost_s(pose_c: NflbPose) -> tuple[float, bool]:
             """Exact current-graph travel+stop cost from `robot_xy` to `pose_c`; `(inf, False)` if disconnected."""
+            if yaw_guard is not None and not yaw_guard.valid_pose(pose_c):
+                return float("inf"), False
             d_geo = _geo_leg_m((rx, ry), pose_c.xy)
             if math.isfinite(d_geo):
                 return float(self.stop_fixed_s + self.travel_s_per_m * d_geo), True
@@ -6712,6 +6717,15 @@ class NflbSweepPlanner:
             self._empty_plan_cache = None
         else:
             self._empty_plan_cache = (empty_key, (float(now_s) if now_s is not None else None))
+        if yaw_guard is not None and selected_pose is not None:
+            # Price alternatives to the validated O1/F1 head. Keep reachability,
+            # rank recovery and hard budget feasibility on the current graph.
+            selected_pose = yaw_guard.select(
+                self, selected_pose, _head_cost_s, _f1r_pose_ok, _tier_rank, _f1r_take_head,
+                eff_bud, remaining_time_s, grid, resolution, origin, scene_grid, raised_z_min, raw_mk,
+                half_fov_rad, camera_k, width_px, height_px, heartbeat,
+                can_switch=candidate_ok_fn is not None or (goal_filter_fn is None and post_select_filter_fn is None),
+            )
         if streak_hook is not None and selected_pose is not None:
             def promote(idx, seconds):
                 candidate = self.tour[idx]
@@ -6799,6 +6813,7 @@ class NflbSweepPlanner:
         camera_k=None,
         width_px: Optional[int] = None,
         height_px: Optional[int] = None,
+        yaw_bias=None,
     ) -> float:
         """C3(a): Choose `goal.yaw` inside the stop's 100%-readable single-heading interval
         (with `inner_margin_rad` = 5 deg inner FOV margin) minimizing approach + departure turn.
@@ -6973,6 +6988,8 @@ class NflbSweepPlanner:
             cand_key = (round(turn_obj, 6), round(abs(float(wrap_angle(yaw_c - mid_wrap))), 6))
             ranked_cands.append((cand_key, yaw_c))
         ranked_cands.sort(key=lambda item: item[0])
+        if yaw_bias is not None:
+            ranked_cands = yaw_bias(ranked_cands)
 
         for _cand_key, yaw_c in ranked_cands:
             cam_c = _camera_xy_for_yaw((px_r, py_r), yaw_c)
