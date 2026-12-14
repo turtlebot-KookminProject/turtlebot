@@ -21,7 +21,7 @@ for f in wireless/evidence_20261116_run{1,2,3,4}/map.yaml wireless/evidence_2026
   mkdir -p "$(dirname "$STAGE/$NAME/demo/$f")"; cp "$DEMO/$f" "$STAGE/$NAME/demo/$f"
 done
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$SRC/osp_tb4" "$SRC/autopilot_package" "$STAGE/$NAME/ws_src/"
-cp "$ROOT/install_laptop.sh" "$ROOT/install_mac.sh" "$ROOT/field.sh" "$ROOT/sim_mac.sh" "$ROOT/fastdds_wired_peers.xml" "$STAGE/$NAME/"
+cp "$ROOT/install_laptop.sh" "$ROOT/install_mac.sh" "$ROOT/field.sh" "$ROOT/mac_field.sh" "$ROOT/sim_mac.sh" "$ROOT/fastdds_wired_peers.xml" "$STAGE/$NAME/"
 mkdir -p "$STAGE/$NAME/macos"
 rsync -a --exclude __pycache__ --exclude '*.pyc' "$ROOT/macos/jepa_view/" "$STAGE/$NAME/macos/jepa_view/"
 cp "$ROOT/macos/"{pixi.toml,pixi.lock,fastdds_wired.xml,fastdds_localhost.xml} "$STAGE/$NAME/macos/"

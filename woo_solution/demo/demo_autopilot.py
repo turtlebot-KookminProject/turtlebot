@@ -4835,7 +4835,8 @@ class DemoAutopilot(Autopilot):
         return best
 
     def _publish_plan(self):
-        self.plan_pub.publish(String(data=json.dumps(self.plan)))
+        if os.environ.get('TB4_DASH_TELEMETRY') != '0' and self.plan_pub.get_subscription_count():
+            self.plan_pub.publish(String(data=json.dumps(self.plan)))
 
     def _novel(self, grid, xy):
         angles, pts = self.visibility.surfaces(*grid, np.asarray(xy))
@@ -5138,6 +5139,8 @@ class DemoAutopilot(Autopilot):
         Direct `_publish_virtual` calls (contact / obstacle cleanup) never do audit I/O."""
         self._publish_virtual()
         self._flush_nflb_f1_events()
+        if getattr(self, "_mac_preview", None):
+            self._mac_preview.tick(self)
 
     def _publish_virtual(self):
         if not self.virtual:
@@ -8947,20 +8950,23 @@ class DemoAutopilot(Autopilot):
 
     def _publish_blocked(self):
         data = self.blocked.as_dict()
-        self.blocked_pub.publish(String(data=json.dumps(data)))
-        arr = MarkerArray()
-        for i, z in enumerate(data["zones"]):
-            m = Marker()
-            m.header.frame_id = "map"
-            m.header.stamp = self.get_clock().now().to_msg()
-            m.ns, m.id, m.type, m.action = "blocked_zones", i, Marker.CYLINDER, Marker.ADD
-            m.pose.position.x, m.pose.position.y, m.pose.position.z = float(z["x"]), float(z["y"]), 0.02
-            m.pose.orientation.w = 1.0
-            m.scale.x = m.scale.y = 2.0 * float(z["radius_m"])
-            m.scale.z = 0.04
-            m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.2, 0.2, 0.25
-            arr.markers.append(m)
-        self.blocked_viz.publish(arr)
+        # These are latched. Preserve late joiners in the standard profile.
+        if os.environ.get("TB4_DASH_TELEMETRY") != "0":
+            self.blocked_pub.publish(String(data=json.dumps(data)))
+        if os.environ.get("TB4_SLIM_RVIZ") != "1" or self.blocked_viz.get_subscription_count():
+            arr = MarkerArray()
+            for i, z in enumerate(data["zones"]):
+                m = Marker()
+                m.header.frame_id = "map"
+                m.header.stamp = self.get_clock().now().to_msg()
+                m.ns, m.id, m.type, m.action = "blocked_zones", i, Marker.CYLINDER, Marker.ADD
+                m.pose.position.x, m.pose.position.y, m.pose.position.z = float(z["x"]), float(z["y"]), 0.02
+                m.pose.orientation.w = 1.0
+                m.scale.x = m.scale.y = 2.0 * float(z["radius_m"])
+                m.scale.z = 0.04
+                m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.2, 0.2, 0.25
+                arr.markers.append(m)
+            self.blocked_viz.publish(arr)
         tmp_zones = self.out / "blocked_zones.tmp.json"
         tmp_zones.write_text(json.dumps(data, indent=2))
         tmp_zones.replace(self.out / "blocked_zones.json")
@@ -11481,6 +11487,9 @@ def main():
     rclpy.init()
     node = DemoAutopilot()
     try:
+        if os.environ.get("TB4_MAC_REVIEW") == "1":
+            from mac_preview import Preview
+            node._mac_preview = Preview()
         if delay := float(os.environ.get("TB4_AUTO_STOP_AFTER_DONE_S") or 0):
             from uuid import UUID
 

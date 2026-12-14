@@ -199,10 +199,13 @@ def setup(context):
     backup_lease = (os.environ.get('TB4_WIRED') == '1'
                     and os.environ.get('TB4_BACKUP_OVERRIDE', '1') != '0')
     if backup_lease:
+        # Manual Mac stop also needs the runner's 26 s restoration window.
         lease_mode = os.environ.get('TB4_BACKUP_OVERRIDE_MODE', 'backup_only')
         actions.append(ExecuteProcess(
             cmd=[os.environ.get('TB4_DEMO_PYTHON', 'python3'), str(HERE / 'backup_safety_lease.py'),
-                 out, lease_mode], output='log', sigterm_timeout='30' if auto_stop_delay else '12', sigkill_timeout='4'))
+                 out, lease_mode], output='log',
+                 sigterm_timeout='30' if auto_stop_delay or os.environ.get('TB4_MAC_REVIEW') == '1' else '12',
+                 sigkill_timeout='4'))
     autopilot_remaps = ([(src, "/demo/depth_for_autopilot" if src == "/oakd/stereo/image_raw" else dst)
                          for src, dst in camera_remaps]
                         if depth_local_relay else camera_remaps)
@@ -271,7 +274,9 @@ def setup(context):
         # Parallels' virtual GPU fails RViz's GLSL 1.20 shaders (black view); TB4_RVIZ_SOFTWARE=1 uses Mesa llvmpipe.
         soft = {"LIBGL_ALWAYS_SOFTWARE": "1"} if os.environ.get("TB4_RVIZ_SOFTWARE") == "1" else None
         actions.append(Node(package="rviz2", executable="rviz2", name="rviz2",
-                            arguments=["-d", str(HERE / "demo.rviz")], output="log", additional_env=soft))
+                            arguments=["-d", str(HERE / ("demo_slim.rviz" if os.environ.get("TB4_SLIM_RVIZ") == "1"
+                                                         else "demo.rviz"))],
+                            output="log", additional_env=soft))
     if get("record") == "true":
         record_camera = os.environ.get("TB4_RECORD_CAMERA", "0") == "1"
         bag_qos = HERE / "bag_qos.yaml"

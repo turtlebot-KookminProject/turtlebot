@@ -34,6 +34,9 @@ class DetectorTest(unittest.TestCase):
 
         modules = {name: Mock() for name in ('rclpy', 'rclpy.qos', 'cv_bridge', 'sensor_msgs.msg',
                                              'visualization_msgs.msg', 'tf2_ros')}
+        # OpenCV 5 reports an empty array instead of None for a blank frame.
+        # Real MarkerArray().markers starts empty, unlike a truthy Mock.
+        modules['visualization_msgs.msg'].MarkerArray.side_effect = lambda: SimpleNamespace(markers=[])
         modules['rclpy.node'] = SimpleNamespace(Node=Node)
         with patch.dict(sys.modules, modules):
             self.detector = runpy.run_module('osp_tb4.aruco_depth')['ArucoDepth']
@@ -103,6 +106,8 @@ class DetectorTest(unittest.TestCase):
         with patch.dict(sys.modules, {'std_msgs.msg': SimpleNamespace(Header=type('Header', (), {}))}):
             node = self.detector()
         node.info(SimpleNamespace(k=[1000., 0., 640., 0., 1000., 360., 0., 0., 1.]))
+        node.tf.lookup_transform.return_value.transform = SimpleNamespace(
+            translation=SimpleNamespace(x=0., y=0., z=0.), rotation=SimpleNamespace(x=0., y=0., z=0., w=1.))
         jpeg = cv2.imencode('.jpg', np.full((720, 1280, 3), 255, np.uint8))[1].tobytes()
         depth = SimpleNamespace(header=header(), height=360, width=640, encoding='16UC1')
         node.bridge.imgmsg_to_cv2.return_value = np.zeros((360, 640), np.uint16)

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TB4 · 현장 관제</title>
+<style nonce="@NONCE@">
+:root{color-scheme:dark;--line:#354048;--muted:#aabac2;--mint:#83e9c2;--ink:#10171d;--panel:#19232b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:#eff7fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-variant-numeric:tabular-nums}
+main,header{max-width:1190px;margin:auto;padding:0 22px}
+header,.line,nav{display:flex;align-items:center;gap:10px}
+header{padding-block:14px;position:sticky;top:0;background:var(--ink);z-index:2;border-bottom:1px solid var(--line)}
+h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:-.4px}h2{font-size:16px}
+small,#link,th,time{color:var(--muted);font-size:13px;font-weight:500}
+#link,.push{margin-left:auto}#link[data-ok=true],.mint{color:var(--mint)}#link[data-ok=false],.error{color:#ffabab}
+button{background:#28353f;color:inherit;border:1px solid #465864;border-radius:8px;font:inherit;font-weight:600;padding:10px 14px;cursor:pointer}
+button:hover{filter:brightness(1.25)}button:disabled{opacity:.48;cursor:wait}
+#emergency{background:#bd293e;color:white;border-color:#f96172;min-width:112px;font-size:17px}
+#go{background:var(--mint);color:#10362b;border-color:var(--mint)}
+#stop{color:#ffbc9b;border-color:#996c59}
+nav{flex-wrap:wrap;margin:16px 0 8px;gap:8px}
+#reply{min-height:32px;font-size:14px}
+section{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;min-width:0}
+.stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;margin-bottom:14px;align-items:center}
+.stats div+div{padding-left:24px;border-left:1px solid var(--line)}
+strong{display:block;font-size:clamp(22px,3vw,36px);font-weight:650;line-height:1.3}
+#stage{font-size:clamp(18px,2.1vw,26px)}
+#review{padding:11px 14px;background:#573d1c;color:#ffe1a9;border-radius:8px;margin-bottom:14px}
+.columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(350px,1fr);gap:14px;margin-bottom:20px}
+aside{display:grid;gap:14px;grid-template-rows:auto 1fr}
+#plot{display:block;margin-top:14px;background:#11191e;border-radius:8px;width:100%;height:clamp(355px,54vh,640px)}
+table{width:100%;text-align:right;border-collapse:collapse;margin-top:10px}td,th{padding:8px 2px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}td{font-size:14px}#events{list-style:none;margin:12px 0 0;padding:0;max-height:32vh;overflow:auto}
+li{display:flex;gap:15px;padding:6px 0;border-top:1px solid var(--line)}time{font-family:ui-monospace,monospace}
+@media(max-width:830px){.columns{grid-template-columns:1fr}#plot{height:38vh}main,header{padding-inline:12px}.stats div+div{padding-left:10px}section{padding:12px}button{padding:9px 11px}h1{font-size:16px}}
+</style>
+</head>
+<body>
+<header><h1>TB4 · 현장 관제</h1><span id="link">연결 확인 중</span>
+<button data-action="estop" id="emergency">비상정지</button><button data-action="release">해제</button></header>
+<main>
+<nav aria-label="임무 제어">
+<button data-action="start">연습 준비</button><button data-action="start-real">실기 준비</button>
+<button data-action="go" id="go">출발</button><button data-action="abort">중단·저장</button>
+<button data-action="stop" id="stop">전체 종료</button>
+<button data-action="status">상태 확인</button><button data-action="cam">카메라 설정</button>
+<button data-action="undock">도크 이탈</button><button data-action="test-sound">효과음 테스트</button>
+</nav>
+<p role="status" id="reply">출발 전 노트북에서 RViz 지도와 로봇 위치를 확인하세요.</p>
+<div id="review" hidden>평가 대기 중입니다. 노트북 RViz에서 지도와 마커 ID·위치를 보여 준 뒤 전체 종료를 누르세요.</div>
+<section class="stats">
+<div><small>임무 상태</small><strong id="stage">—</strong><small id="run"></small></div>
+<div><small>남은 시간 · 600초</small><strong id="clock">10:00</strong></div>
+<div><small>확정 마커</small><strong id="count" class="mint">0 / 3</strong></div>
+</section>
+<div class="columns">
+<section><div class="line"><h2>지도</h2><small class="push">🔵 로봇　🟠 확정 ID</small></div>
+<canvas id="plot" width="900" height="600" aria-label="지도와 로봇·마커 위치"></canvas></section>
+<aside>
+<section><h2>마커 기록 <small>map 좌표 · m</small></h2>
+<table><thead><tr><th>ID</th><th>X</th><th>Y</th><th>확정 시각</th><th>찍힘</th></tr></thead><tbody id="markers"></tbody></table></section>
+<section><h2>임무 · 마커 · 안전 기록</h2><ul id="events"></ul></section>
+</aside>
+</div></main>
+<script nonce="@NONCE@">
+'use strict';
+const el=id=>document.getElementById(id), auth={'X-TB4-Token':'@TOKEN@'};
+const stamp=t=>Number.isFinite(t)?new Date(t*1000).toLocaleTimeString('ko-KR',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+const coord=v=>Number.isFinite(v)?v.toFixed(2):'—';
+const names={idle:'준비 전',waiting:'출발 대기',running:'탐색 중',finished:'임무 종료',all_targets_found:'3개 완료',aborted:'중단',timeout:'시간 종료',clock_stalled:'시계 멈춤',interrupted:'중단됨',started:'출발',target_confirmed:'마커 확정',results_saved:'저장 완료',approach_confirm_cancelled:'확정 후 접근 종료',marker_pull:'마커 접근',marker_pull_result:'접근 결과',robot_offline:'로봇 연결 끊김',robot_online:'로봇 연결 복구',bump:'접촉',recovery_start:'복구 시작',recovery_end:'복구 종료',estop:'비상정지',estop_release:'비상정지 해제'};
+let key='', map=null, bitmap=null, latest=null, lastView='', lastLog='';
+const canvas=el('plot'), ctx=canvas.getContext('2d');
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.textAlign='center';ctx.font='bold 14px system-ui';
+  if(!map||!bitmap){ctx.fillStyle='#aabac2';ctx.fillText('지도 수신 대기',w/2,h/2);return;}
+  const s=Math.min((w-32)/map.width,(h-32)/map.height);
+  const left=(w-s*map.width)/2,top=(h-s*map.height)/2;
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(bitmap,left,top,map.width*s,map.height*s);
+  const [ox,oy,a]=map.origin;
+  function point(p){
+    const x=(p.x-ox)*s/map.resolution,y=(p.y-oy)*s/map.resolution;
+    return [left+x*Math.cos(a)+y*Math.sin(a),top+map.height*s+x*Math.sin(a)-y*Math.cos(a)];
+  }
+  ctx.lineWidth=2;ctx.strokeStyle='#18232c';
+  for(const m of latest.markers){
+    if(!Number.isFinite(m.x)||!Number.isFinite(m.y))continue;
+    const [x,y]=point(m);ctx.fillStyle='#ffa536';ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fill();ctx.stroke();
+    const tx=Math.min(w-20,Math.max(20,x)),ty=y>30?y-17:y+19;
+    ctx.fillStyle='#18232c';ctx.fillRect(tx-20,ty-10,40,20);ctx.fillStyle='white';ctx.fillText(String(m.id),tx,ty+5);
+  }
+  if(latest.robot){
+    const [x,y]=point(latest.robot);ctx.save();ctx.translate(x,y);ctx.rotate(a-latest.robot.yaw);
+    ctx.fillStyle='#1680ff';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-8);ctx.lineTo(-5,0);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  }
+}
+function render(data){
+  latest=data;
+  const m=data.mission,seconds=Math.ceil(Math.max(0,m.time_limit_sec-m.elapsed_sec));
+  el('stage').textContent=(data.closed?'종료됨 · ':'')+(names[m.reason]||names[m.state]||'미확인');
+  el('run').textContent=data.run||'';
+  el('review').hidden=m.state!=='finished'||data.closed;
+  el('clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+  el('count').textContent=data.markers.length+' / 3';
+  const log=JSON.stringify([data.events,data.markers]);
+  if(lastLog!==log){
+    lastLog=log;el('markers').replaceChildren();
+    for(let i=0;i<Math.max(3,data.markers.length);i++){
+      const t=data.markers[i],tr=document.createElement('tr');
+      const values=t?[t.id,coord(t.x),coord(t.y),stamp(t.confirmed_at),'✓ 확정']:['—','—','—','—','대기'];
+      for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      if(t)tr.lastChild.className='mint';el('markers').append(tr);
+    }
+    el('events').replaceChildren();
+    for(const row of [...data.events].reverse()){
+      const li=document.createElement('li'),time=document.createElement('time');time.textContent=stamp(row.time);
+      li.append(time,(names[row.event]||row.event)+(row.id!=null?' · ID '+row.id:'')+(names[row.reason]?' · '+names[row.reason]:''));
+      if(row.event==='estop')li.className='error';el('events').append(li);
+    }
+  }
+  if(!data.map_key){key='';map=bitmap=null;}
+  if(data.map){
+    key=data.map_key;map=data.map;bitmap=null;
+    const image=new Image();
+    image.onload=()=>{if(map===data.map){bitmap=image;draw();}};
+    image.onerror=()=>{if(map===data.map){key='';map=null;draw();}};
+    image.src='data:image/png;base64,'+map.png;
+  }
+  const view=JSON.stringify([key,data.markers,data.robot]);
+  if(lastView!==view){lastView=view;draw();}
+}
+async function poll(){
+  try{
+    const res=await fetch('/state',{headers:{...auth,'X-Map-Key':key}});
+    if(!res.ok)throw Error();
+    render(await res.json());el('link').textContent='● 노트북 연결';el('link').dataset.ok=true;
+  }catch{el('link').textContent='연결 끊김 · 갱신 중지';el('link').dataset.ok=false;}
+  setTimeout(poll,1000);
+}
+const confirmText={go:'로봇이 이동합니다. 노트북 RViz와 주변을 확인했습니까?',release:'비상정지를 해제하면 주행을 재개할 수 있습니다. 해제합니까?',undock:'로봇이 후진하고 회전합니다. 도크를 이탈합니까?',abort:'임무를 중단하고 현재 결과를 저장합니까?',stop:'노트북 RViz도 닫힙니다. 평가자 확인과 결과 저장을 마쳤습니까?',cam:'로봇 카메라를 재설정합니까?', 'start-real':'실기 모드로 스택을 준비합니까?'};
+for(const b of document.querySelectorAll('[data-action]')){
+  b.onclick=async()=>{
+    const action=b.dataset.action;
+    if(confirmText[action]&&!window.confirm(confirmText[action]))return;
+    b.disabled=true;const out=el('reply');out.className='';out.textContent=b.textContent+' 요청 중…';
+    try{
+      const response=await fetch('/control/'+action,{method:'POST',headers:auth});
+      const result=await response.json();
+      out.textContent=result.message||'요청이 거부되었습니다.';out.className=result.ok?'mint':'error';
+    }catch{out.textContent='응답 미확인 · 재시도 전 상태를 확인하세요.';out.className='error';}
+    finally{b.disabled=false;}
+  };
+}
+window.addEventListener('resize',draw);draw();poll();
+</script>
+</body></html>

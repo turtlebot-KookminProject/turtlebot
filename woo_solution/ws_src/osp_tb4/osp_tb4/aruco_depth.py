@@ -348,6 +348,12 @@ class ArucoDepth(Node):
                 return
         optical_up=transform_point([0.,0.,1.],[0.,0.,0.],[-q.x,-q.y,-q.z,q.w])
         hint_pub = getattr(self, 'hint_pub', None)
+        publish_debug = os.environ.get('TB4_DASH_TELEMETRY') != '0' and self.debug.get_subscription_count()
+
+        def annotate(corners, ids):
+            annotated = image.copy()
+            cv2.aruco.drawDetectedMarkers(annotated, corners, ids)
+            return annotated
 
         def hint(c, mid, reason):
             # Every rejected decode (not only the first per ID); filtering/consistency live in the autopilot.
@@ -363,8 +369,7 @@ class ArucoDepth(Node):
         def validate(corners, ids, gray, rejected_ids, reject_prefix):
             out = MarkerArray()
             qualified_quads = [] if self.weak_cue_pub is not None else None
-            annotated = image.copy()
-            cv2.aruco.drawDetectedMarkers(annotated, corners, ids)
+            annotated = annotate(corners, ids) if publish_debug else None
             for c, mid in zip(corners, ids.flatten()):
                 geometry = marker_geometry(c,depth,dk,scale)
                 quiet_sides=quiet_zone_sides(c,gray)
@@ -445,6 +450,9 @@ class ArucoDepth(Node):
                     self._metric_inc('provisional')
                 if float(p[2]) < self.best_depth.get(int(mid), float('inf')):
                     self.best_depth[int(mid)] = float(p[2])
+                    # Best-depth stills are evidence even when nobody is watching.
+                    if annotated is None:
+                        annotated = annotate(corners, ids)
                     cv2.imwrite(str(self.output_dir/f'detection_{mid}.png'), annotated)
                 if int(mid) not in self.seen:
                     self.seen.add(int(mid))
@@ -503,9 +511,10 @@ class ArucoDepth(Node):
             return
         out, annotated, qualified_quads = result
         self.pub.publish(out)
-        debug = self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8')
-        debug.header = header
-        self.debug.publish(debug)
+        if publish_debug:
+            debug = self.bridge.cv2_to_imgmsg(annotated, encoding='bgr8')
+            debug.header = header
+            self.debug.publish(debug)
         if qualified_quads is not None:
             self._publish_weak_cue(header, gray, corners, rejected, qualified_quads)
 

@@ -25,7 +25,36 @@ HASHES = {
 AUTO_HELPERS = {"_auto_stop_result_stamps", "_arm_auto_stop", "_complete_auto_stop"}
 
 
-class AutoStopOff(ast.NodeTransformer):
+class MacOff(ast.NodeTransformer):
+    """Unwrap only the display-only paths, with the legacy viewer subscribed."""
+    def visit_If(self, node):
+        test = ast.unparse(node.test)
+        if test in {"os.environ.get('TB4_DASH_TELEMETRY') != '0' and self.plan_pub.get_subscription_count()",
+                    "os.environ.get('TB4_DASH_TELEMETRY') != '0'",
+                    "os.environ.get('TB4_SLIM_RVIZ') != '1' or self.blocked_viz.get_subscription_count()"}:
+            assert not node.orelse
+            return node.body
+        if test == "os.environ.get('TB4_MAC_REVIEW') == '1'":
+            assert ast.unparse(node) == (
+                "if os.environ.get('TB4_MAC_REVIEW') == '1':\n"
+                "    from mac_preview import Preview\n    node._mac_preview = Preview()")
+            return []
+        if test == "getattr(self, '_mac_preview', None)":
+            assert ast.unparse(node) == "if getattr(self, '_mac_preview', None):\n    self._mac_preview.tick(self)"
+            return []
+        return self.generic_visit(node)
+
+    def visit_IfExp(self, node):
+        test = ast.unparse(node.test)
+        if test == "os.environ.get('TB4_SLIM_RVIZ') == '1'":
+            assert ast.literal_eval(node.body) == "demo_slim.rviz"
+            return node.orelse
+        if test == "auto_stop_delay or os.environ.get('TB4_MAC_REVIEW') == '1'":
+            node.test = node.test.values[0]
+        return self.generic_visit(node)
+
+
+class AutoStopOff(MacOff):
     """Fold only known false conditions and remove the three now-unreferenced helpers."""
     def visit_If(self, node):
         cond = node.test
@@ -36,7 +65,7 @@ class AutoStopOff(ast.NodeTransformer):
             and ast.unparse(node.test.value) == "float(os.environ.get('TB4_AUTO_STOP_AFTER_DONE_S') or 0)"
         ):
             return [self.visit(s) for s in node.orelse]
-        return self.generic_visit(node)
+        return super().visit_If(node)
 
     def visit_ExceptHandler(self, node):
         self.generic_visit(node)
@@ -45,7 +74,8 @@ class AutoStopOff(ast.NodeTransformer):
         return node
 
     def visit_IfExp(self, node):
-        if ast.unparse(node.test) == "auto_stop_delay":
+        node = super().visit_IfExp(node)
+        if isinstance(node, ast.IfExp) and ast.unparse(node.test) == "auto_stop_delay":
             return self.visit(node.orelse)
         return self.generic_visit(node)
 
