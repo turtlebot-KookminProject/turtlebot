@@ -41,8 +41,8 @@ def ssh(command, timeout):
 
 
 def profile():
-    values = (os.getenv("TB4_MAC_RUNTIME", "docker"), os.getenv("TB4_SLIM_RVIZ", "0"),
-              os.getenv("TB4_LAPTOP_SFX", "0"))
+    values = (os.getenv("TB4_MAC_RUNTIME", "docker"), os.getenv("TB4_SLIM_RVIZ", "1"),
+              os.getenv("TB4_LAPTOP_SFX", "1"))
     if values[0] not in ("native", "docker") or any(v not in ("0", "1") for v in values[1:]):
         raise ValueError("invalid profile")
     return values

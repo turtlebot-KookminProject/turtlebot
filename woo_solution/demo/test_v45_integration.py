@@ -2,6 +2,9 @@
 
 import json
 import math
+import os
+import subprocess
+from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
@@ -333,3 +336,52 @@ def test_unlogged_promotion_and_missing_confirmation_fail_after_cache_hit(run):
     csv.write_text("".join(line for line in csv.read_text().splitlines(True) if not line.startswith("27,")))
     missing = mac_snapshot.snapshot(run.parent, good["map_key"], good["log_key"])
     assert not missing["submission"]["verified"] and missing["submission"]["missing_ids"] == [27]
+
+
+@pytest.mark.parametrize("cpp, promote_candidates", [(None, None), ("0", "1"), ("1", "0")])
+def test_v45_all_arm_source(cpp, promote_candidates):
+    env = {
+        "PATH": os.environ["PATH"],
+        "TB4_RGB_RES": "720",
+        "TB4_RESEARCH_PROFILE": "R720ShortLocalNearPublishedGuard",
+    }
+    if cpp is not None:
+        env["TB4_CPP_VIS"] = cpp
+    if promote_candidates is not None:
+        env["TB4_TIMEOUT_PROMOTE_CANDIDATES"] = promote_candidates
+    script = r"""
+        source ./improved_profile.bash 2>/dev/null
+        source ./field_arm_v45_all.bash
+        printf '%s\n' "$TB4_FIELD_ARM_NAME" "$TB4_AUTOPILOT_PARAMS" "$TB4_CPP_VIS" \
+            "$TB4_TIMEOUT_PROMOTE_CANDIDATES" "$TB4_ROBOT_RADIUS" "$TB4_INFLATION_RADIUS" \
+            "$TB4_RGB_RES" "$TB4_RESEARCH_PROFILE" "${TB4_IMPROVED_RUN[*]}"
+    """
+    result = subprocess.run(
+        ["bash", "-ec", script], cwd=Path(__file__).resolve().parent, env=env,
+        check=True, capture_output=True, text=True, timeout=10,
+    )
+    name, raw, vis, promotion, radius, inflation, rgb, profile, args = result.stdout.splitlines()
+    assert name == "cand_hc_combo_v113_clean_rp40_v45_all"
+    assert len(result.stderr.splitlines()) == 1 and name in result.stderr
+    assert (vis, promotion) == (cpp or "1", promote_candidates or "1")
+    assert (radius, inflation, rgb, profile) == ("0.22", "0.40", "720", env["TB4_RESEARCH_PROFILE"])
+    assert "--max-w 0.40 --scan-w 0.40" in args
+    params = json.loads(raw)
+    for switch in (
+        "track_dead_far_reseed", "pull_preempt_refund", "stale_far_retrace", "toohigh_near_only",
+        "flex_hop_bounds", "flex_idle_coverage", "motion_published_retry", "motion_exposure_sync",
+        "motion_wiener_gray",
+    ):
+        assert params[switch] is True
+    assert params["timeout_promote_candidates"] is (promotion == "1")
+    assert params["marker_hints"] is False
+    assert params["report_depth_inv_bias_k"] == 0.0573
+    assert params["motion_exposure_sec"] == 0.010
+    assert params["nflb_local_escape_streak"] == 5
+
+
+def test_v45_arm_selector_offline(tmp_path):
+    subprocess.run(
+        ["bash", "test_field_arm.bash"], cwd=Path(__file__).resolve().parent,
+        env={"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path)}, check=True, timeout=30,
+    )

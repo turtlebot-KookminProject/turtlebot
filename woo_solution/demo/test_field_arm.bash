@@ -1,40 +1,31 @@
 #!/usr/bin/env bash
-# Offline: bash demo/test_field_arm.bash
-# Runs the real field.sh start-real (cleanup, dashboard and preflight off; demo.sh replaced by a capture stub) and checks:
-#   0. default arm (v2 tree) == clean_rp40_v2: the clean_rp40 values below plus exactly the v2_overrides keys of
-#      field_arms/cand_hc_combo_v113_clean_rp40_v2.json; Nav2/SLAM env identical to clean_rp40 except exactly the
-#      "v2_extra_env" keys (v3.2 obstacle margin); run arguments identical;
-#   1. TB4_FIELD_ARM=clean_rp40 == the sim runner's mapping (run_isaac_1128.py:300-332) of field_arms/cand_hc_combo_v113_clean_rp40.json:
-#      TB4_AUTOPILOT_PARAMS = improved_profile.bash params + {"mac_aruco_nano": true} + arm overrides,
-#      every arm extra_env value exported, --speed 0.306 --max-w 0.40 --scan-w 0.40;
-#   2. TB4_FIELD_ARM=field7 == the 11/28 run-7 values (8365d91 improved_profile.bash output, --scan-w 0.30, no arm env);
-#      the expected JSON is passed as F7_PARAMS by the caller or taken from field_arm_field7.bash.
+# Offline only. Extract the actual arm selector, never execute field.sh, demo.sh or startup.
 set -euo pipefail
 demo=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$demo/.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-home="$scratch/home"
-mkdir -p "$home/tb4_demo/demo"
-cp "$root/field.sh" "$home/tb4_demo/field.sh"
-cp "$demo/improved_profile.bash" "$demo/field_arm_clean_rp40.bash" "$demo/field_arm_clean_rp40_v2.bash" \
-  "$demo/field_arm_field7.bash" "$home/tb4_demo/demo/"
-cat > "$home/tb4_demo/demo/demo.sh" <<'STUB'
-#!/usr/bin/env bash
-python3 - "$@" > "$TB4_TEST_CAPTURE" <<'PY'
+sed -n '/^    case "[$]{TB4_FIELD_ARM:-/,/^    esac$/p' "$root/field.sh" > "$scratch/arm_case.bash"
+[[ -s "$scratch/arm_case.bash" ]] || exit 1
+run_field() {
+  local arm=$1 capture=$2
+  shift 2
+  env -i PATH="$PATH" HOME="$scratch" TB4_TEST_CAPTURE="$capture" TB4_RGB_RES=720 \
+    TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard ${arm:+TB4_FIELD_ARM="$arm"} "$@" \
+    bash -e -c 'cd "$1"; source ./improved_profile.bash 2>/dev/null; source "$2"; python3 - "${TB4_IMPROVED_RUN[@]}" > "$TB4_TEST_CAPTURE"' _ "$demo" "$scratch/arm_case.bash" <<'PY'
 import json, os, sys
 print(json.dumps({"args": sys.argv[1:], "params": json.loads(os.environ["TB4_AUTOPILOT_PARAMS"]),
                   "env": {k: v for k, v in os.environ.items() if k.startswith("TB4_")}}, sort_keys=True))
 PY
-STUB
-chmod +x "$home/tb4_demo/demo/demo.sh"
-run_field() {  # $1 = TB4_FIELD_ARM value ('' = unset), $2 = capture file
-  env -i PATH="$PATH" HOME="$home" TB4_TEST_CAPTURE="$2" TB4_NO_CLEANUP=1 TB4_NO_DASH=1 TB4_NO_RVIZ=1 \
-    TB4_FASTDDS_PROFILE=/dev/null ${1:+TB4_FIELD_ARM=$1} bash "$home/tb4_demo/field.sh" start-real
 }
-run_field "" "$scratch/v2.json"
+run_field "" "$scratch/v45.json"
+run_field v45_all "$scratch/explicit.json"
+run_field v45_all "$scratch/disabled.json" TB4_CPP_VIS=0 TB4_TIMEOUT_PROMOTE_CANDIDATES=0
+run_field clean_rp40_v2 "$scratch/v2.json"
 run_field clean_rp40 "$scratch/default.json"
 run_field field7 "$scratch/field7.json"
+run_field profile "$scratch/profile_arm.json"
+if run_field unknown "$scratch/rejected.json" 2>/dev/null; then exit 1; fi
 TB4_RGB_RES=720 TB4_RESEARCH_PROFILE=R720ShortLocalNearPublishedGuard \
   bash -c 'source "$1/improved_profile.bash" 2>/dev/null; printf %s "$TB4_AUTOPILOT_PARAMS"' _ "$demo" > "$scratch/profile.json"
 # 11/28 run-7 values: F7_PARAMS from the caller (e.g. generated from 8365d91), else the value recorded in field_arm_field7.bash
@@ -97,13 +88,34 @@ if env_diff != sorted(["TB4_AUTOPILOT_PARAMS", "TB4_FIELD_ARM", "TB4_FIELD_ARM_N
     errors.append(("v2 vs clean_rp40 env", env_diff))
 if v2["args"] != cap["args"]:
     errors.append(("v2 vs clean_rp40 args", v2["args"], cap["args"]))
-if v2["env"].get("TB4_FIELD_ARM_NAME") != arm2["arm"] or "TB4_FIELD_ARM" in v2["env"]:
-    errors.append(("v2 default", v2["env"].get("TB4_FIELD_ARM_NAME")))
+if v2["env"].get("TB4_FIELD_ARM_NAME") != arm2["arm"] or v2["env"].get("TB4_FIELD_ARM") != "clean_rp40_v2":
+    errors.append(("explicit v2", v2["env"].get("TB4_FIELD_ARM_NAME")))
+profile = json.load(open(f"{d}/profile_arm.json"))
+if profile["env"].get("TB4_FIELD_ARM_NAME") != "improved_profile_only" or profile["params"] != base:
+    errors.append(("profile", "profile branch differs from improved_profile.bash"))
+expected_v45 = dict(expected_v2, track_dead_far_reseed=True, pull_preempt_refund=True,
+                    stale_far_retrace=True, toohigh_near_only=True, flex_hop_bounds=True, flex_idle_coverage=True,
+                    report_depth_inv_bias_k=0.0573, motion_published_retry=True, motion_exposure_sync=True,
+                    motion_wiener_gray=True, motion_exposure_sec=0.010, marker_hints=False,
+                    nflb_local_escape_streak=5, timeout_promote_candidates=True)
+for name, switch in (("v45", "1"), ("explicit", "1"), ("disabled", "0")):
+    actual = json.load(open(f"{d}/{name}.json"))
+    wanted = dict(expected_v45, timeout_promote_candidates=switch == "1")
+    if actual["params"] != wanted or actual["args"] != v2["args"]:
+        errors.append((name, "unexpected v45 parameters or changed run arguments"))
+    expected_env = dict(v2["env"], TB4_FIELD_ARM_NAME="cand_hc_combo_v113_clean_rp40_v45_all",
+                        TB4_FIELD_ARM="v45_all", TB4_CPP_VIS=switch, TB4_TIMEOUT_PROMOTE_CANDIDATES=switch,
+                        TB4_TEST_CAPTURE=f"{d}/{name}.json", TB4_AUTOPILOT_PARAMS=actual["env"]["TB4_AUTOPILOT_PARAMS"])
+    if name == "v45":
+        del expected_env["TB4_FIELD_ARM"]
+        default = actual
+    if actual["env"] != expected_env:
+        errors.append((name, "unexpected arm environment", sorted(set(actual["env"].items()) ^ set(expected_env.items()))))
 print(json.dumps({"v2_arm": v2["env"].get("TB4_FIELD_ARM_NAME"), "v2_minus_clean_rp40": {k: v2["params"].get(k) for k in v2_diff},
                   "v2_env_minus_clean_rp40": {k: v2["env"].get(k) for k in v2_env}}, indent=1))
-print(json.dumps({"default_arm": cap["env"].get("TB4_FIELD_ARM_NAME"), "params_keys": len(cap["params"]),
+print(json.dumps({"default_arm": default["env"].get("TB4_FIELD_ARM_NAME"), "params_keys": len(default["params"]),
                   "override_keys": len(over), "extra_env_keys": len(arm["extra_env"]),
-                  "args_default": cap["args"], "args_field7": f7["args"], "errors": errors}, indent=1))
+                  "args_default": default["args"], "args_field7": f7["args"], "errors": errors}, indent=1))
 sys.exit(1 if errors else 0)
 PY
 echo "test_field_arm: PASS"

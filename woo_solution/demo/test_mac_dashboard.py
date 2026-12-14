@@ -102,6 +102,20 @@ def test_state_map_cache_and_untrusted_key(web, monkeypatch):
     assert server.snapshots.latest["map_key"] == key
 
 
+@pytest.mark.parametrize(("overrides", "expected"), [
+    ({}, ("docker", "1", "1")),
+    ({"TB4_SLIM_RVIZ": "0"}, ("docker", "0", "1")),
+    ({"TB4_LAPTOP_SFX": "0"}, ("docker", "1", "0")),
+    ({"TB4_SLIM_RVIZ": "0", "TB4_LAPTOP_SFX": "0"}, ("docker", "0", "0")),
+])
+def test_profile_defaults_and_explicit_opt_out(monkeypatch, overrides, expected):
+    for name in ("TB4_MAC_RUNTIME", "TB4_SLIM_RVIZ", "TB4_LAPTOP_SFX"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in overrides.items():
+        monkeypatch.setenv(name, value)
+    assert dash.profile() == expected
+
+
 def test_mux_cli_mock_ssh(tmp_path):
     executable = tmp_path / "ssh"
     executable.write_text("#!" + sys.executable + """
@@ -123,7 +137,7 @@ else:
     executable.chmod(0o700)
     for name in ("bash", "dirname", "python3"):
         (tmp_path / name).symlink_to(sys.executable if name == "python3" else "/usr/bin/" + name)
-    env = {"HOME": str(tmp_path), "PATH": str(tmp_path), "TB4_SLIM_RVIZ": "1", "TB4_LAPTOP_SFX": "1"}
+    env = {"HOME": str(tmp_path), "PATH": str(tmp_path)}
     cli = Path(dash.__file__).parents[1] / "mac_field.sh"
     for action in dash.ACTIONS:
         result = subprocess.run([cli, action], env=env, timeout=5, capture_output=True, check=True)

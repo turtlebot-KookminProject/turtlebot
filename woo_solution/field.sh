@@ -11,7 +11,7 @@
 # TB4_NO_CLEANUP=1 skips it.
 #   start      = 연습모드 (studio practice): the shared improved profile plus glass/mirror protection.
 #   start-real = 실기모드 (the graded run): the same profile without glass/mirror protection.
-#   (start-demo was removed on 2026-11-20; only these two modes remain.)
+#   TB4_FIELD_ARM defaults to v45_all. Select clean_rp40_v2, clean_rp40, field7 or profile to use an earlier arm.
 # Only `undock` and `go` move the robot. start/start-real print the read-only preflight but start even on NOT READY.
 # No command guard or collision monitor (removed 2026-11-20): Nav2 drives /cmd_vel through demo_relay.py, whose only
 # stop is the operator's estop. Practice mode starts at once and adds the glass wall when the studio map locks.
@@ -32,18 +32,15 @@ case "${1:-}" in
   start|start-real)
     export TB4_RESEARCH_PROFILE="${TB4_RESEARCH_PROFILE-R720ShortLocalNearPublishedGuard}"
     source ./improved_profile.bash
-    # 2026-12-12 field arm. Default: hill-climb arm cand_hc_combo_v113_clean_rp40 (demo/field_arm_clean_rp40.bash, same
-    # mapping as the sim runner). TB4_FIELD_ARM=field7: the 11/28 run-7 parameter values on this code
-    # (demo/field_arm_field7.bash); the field-proven 11/28 code itself is commit 8365d91 (FIELD_TEST_20261212_ko.md).
-    # TB4_FIELD_ARM=profile: improved_profile.bash alone (offline tests).
-    # v2 tree (woo/field-v2-20261212): default clean_rp40_v2 = clean_rp40 + start escape + stall attribution
-    # (demo/field_arm_clean_rp40_v2.bash); TB4_FIELD_ARM=clean_rp40 runs the 12/12 arm unchanged on this code.
-    case "${TB4_FIELD_ARM:-clean_rp40_v2}" in
+    # v45_all layers the integrated policy onto clean_rp40_v2. Keep the legacy arms explicit.
+    # field7 reproduces the 11/28 parameters. profile uses improved_profile.bash alone.
+    case "${TB4_FIELD_ARM:-v45_all}" in
+      v45_all) source ./field_arm_v45_all.bash || exit 2 ;;
       clean_rp40_v2) source ./field_arm_clean_rp40_v2.bash || exit 2 ;;
       clean_rp40) source ./field_arm_clean_rp40.bash || exit 2 ;;
       field7) source ./field_arm_field7.bash || exit 2 ;;
       profile) export TB4_FIELD_ARM_NAME=improved_profile_only ;;
-      *) echo "TB4_FIELD_ARM must be clean_rp40_v2, clean_rp40, field7 or profile" >&2; exit 2 ;;
+      *) echo "TB4_FIELD_ARM must be v45_all, clean_rp40_v2, clean_rp40, field7 or profile" >&2; exit 2 ;;
     esac
     if [[ $1 == start && ( ${TB4_RESEARCH_PROFILE:-} == R720Outline || ${TB4_RESEARCH_PROFILE:-} == R720OutlineBounded || ${TB4_RESEARCH_PROFILE:-} == R720OpticalAlignment || ${TB4_RESEARCH_PROFILE:-} == R720OpticalShortLocal || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNear || ${TB4_RESEARCH_PROFILE:-} == R720ShortLocalNearPublishedRetry ) ]]; then
       echo "$TB4_RESEARCH_PROFILE requires no prior. Use start-real for Outline or unset TB4_RESEARCH_PROFILE for glass practice." >&2
