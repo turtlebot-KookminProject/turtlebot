@@ -176,6 +176,14 @@ def setup(context):
                        "weak_visual_cue": weak_visual_cue, "box_corner_probe": corner or outline,
                        "marker_hints": marker_hints,
                        "rgb_compressed": transport == "rgbjpeg"}
+    exposure_sync = bool_param("motion_exposure_sync", pop=True)
+    wiener_gray = bool_param("motion_wiener_gray", pop=True)
+    if exposure_sync or wiener_gray:
+        detector_params["motion_exposure_sync"] = exposure_sync
+        detector_params["motion_wiener_gray"] = wiener_gray
+        if "motion_exposure_sec" in extra_ap:
+            exposure = extra_ap.pop("motion_exposure_sec")
+            detector_params["motion_exposure_sec"] = exposure if type(exposure) is float else 0.0
     if aruco_tf_timeout is not None:
         detector_params["tf_lookup_timeout_s"] = float(aruco_tf_timeout)
     if eagle_eye:

@@ -152,6 +152,10 @@ from tsp_planner import deduplicate_candidates, plan_tsp_order
 from prior_room import PriorRoom  # noqa: E402
 from room_end_filter import RoomEndFilter  # noqa: E402
 
+if os.environ.get("TB4_CPP_VIS") == "1":
+    import cpp_visibility
+    cpp_visibility.install()
+
 NAV_KINDS = ("explore", "coverage", "structure_view")
 ROBOT_OFFLINE_S = 2.0   # no /odom for this long: the robot is not reporting, so goals and failures mean nothing
 EXEC_STALL_S = 0.5      # heartbeat gap that means this node's executor was busy, not that /odom stopped
@@ -1310,6 +1314,18 @@ class DemoAutopilot(Autopilot):
         #   unless it is the last stop of the tour or a weak-seen verify stop. Five such 0.4-1.0 m hops today
         #   cost 4.8-11.3 s each and none revealed a marker.
         self.nflb_tiny_hop_skip_m = float(self.declare_parameter("nflb_tiny_hop_skip_m", 0.0).value)
+        self.nflb_local_streak_k = int(self.declare_parameter("nflb_local_streak_k", 0).value)
+        escape_streak = self.declare_parameter("nflb_local_escape_streak", 0).value
+        if escape_streak:
+            # The v45 switch requests the active K3 policy. Legacy K3 defaults to shadow.
+            if type(escape_streak) is not int or escape_streak != 5 or self.nflb_local_streak_k not in (0, 5):
+                raise ValueError("nflb_local_escape_streak requires a five-stop window")
+            self.nflb_local_streak_k = escape_streak
+        if self.nflb_local_streak_k:
+            from nflb_escape import LocalStreak
+
+            mode = self.declare_parameter("nflb_local_streak_mode", "active" if escape_streak else "shadow").value
+            self._k3 = LocalStreak(self.nflb_local_streak_k, mode, out=self.out)
         if not math.isfinite(self.nflb_tiny_hop_skip_m) or not (0.0 <= self.nflb_tiny_hop_skip_m <= 2.0):
             raise ValueError("nflb_tiny_hop_skip_m must be finite and within 0.0-2.0")
         # 2026-12-12 v3.2 (field runs 134003-143343): the stepped FULL scan (initial 360) turned 393-396 deg in the
@@ -1613,6 +1629,8 @@ class DemoAutopilot(Autopilot):
         self.toohigh_near_only = bool(self.declare_parameter("toohigh_near_only", False).value)
         if self.toohigh_near_only:
             self._l1_relaxed = set()
+        self.flex_idle_coverage = bool(self.declare_parameter("flex_idle_coverage", False).value)
+        self.flex_hop_bounds = bool(self.declare_parameter("flex_hop_bounds", False).value)
         self.robot_offline_since = None
         self.exec_beat = self.exec_resume = -1.0
         self.create_timer(0.1, self._exec_heartbeat, clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -1972,7 +1990,13 @@ class DemoAutopilot(Autopilot):
                     score_weights=sw_fn), grid, res, origin)
             else:
                 out = coverage(grid, res, origin, robot, observed, attempted)
-            out = _post_filter_goals(out)
+            if getattr(self, "flex_idle_coverage", False) and len(self.trail.points) >= 5:
+                candidates = out
+                out = _post_filter_goals(candidates)
+                if not out and len(candidates):
+                    out = self._idle_coverage_retry(candidates, grid, res, origin, robot)
+            else:
+                out = _post_filter_goals(out)
             end_filter = self._active_end_filter()
             if end_filter is not None and sw_fn is None and len(out):
                 out = end_filter.filter_soft(out, grid, res, origin, getattr(self, "map_version", None))
@@ -2025,6 +2049,92 @@ class DemoAutopilot(Autopilot):
 
         v13.coverage_goals = lambda *a, **k: coverage_goals(*a, **k)
         self.visibility.goals = lambda *a, **k: viewpoint_goals(*a, **k)
+
+    def _idle_coverage_retry(self, points, grid, res, origin, robot):
+        """Only the outer ring of an old, non-contact failure, for this final list only."""
+        from collections import Counter
+        now = self.now()
+        if (self.started is None or self.finished or self.last_nav is None or self.idle_escapes
+                or getattr(self, "_idle_coverage_used", False) or not now < self.started + self.limit
+                or not 4. <= now - self.last_nav < self.idle_sec or len(self.trail.points) < 5
+                or self.raised is None or self.bumps or self._bumper_pressed(now)
+                or self._unlocated_bump is not None or self._bumper_cancel_hold
+                or type(self.guard_radial) not in (float, int) or not .35 <= self.guard_radial < math.inf
+                or self._collision is None or not 0 <= now - self._collision.stamp <= 1.):
+            return []
+        try:
+            pose = self._pose()
+        except TransformException:
+            return []
+        if not self._idle_evidence_live(pose, now) or not (math.dist(robot[:2], pose[:2]) <= .10):
+            return []
+        # Protect the entire segment from both TF samples. Only the outer
+        # ring of an old, non-repeated failure is eligible for a retry.
+        starts = [np.asarray(robot[:2], float)]
+        if not np.array_equal(starts[0], pose[:2]):
+            starts.append(np.asarray(pose[:2], float))
+        disks = [(x, y, .65) for x, y, count in self.blocked.failed_regions if count >= 2]
+        if self.bumper_escape:
+            disks.extend((x, y, r) for (x, y), r in self.bumper_escape.hits.items())
+        occurrences = Counter(z[:2] for z in self.blocked.zones)
+        soft = {}
+        for z in self.blocked.zones:
+            x, y, reason, radius = z
+            t = self.blocked.zone_times.get(z)
+            if (reason in ("timeout", "no_progress") and t is not None and 15. <= now - t < math.inf
+                    and occurrences[z[:2]] == 1):
+                soft[z[:2]] = t
+                radius = min(radius, .65)
+            disks.append((x, y, radius))
+        if not soft:
+            return []
+        active = [b for b in self._temp_goal_blocks if b[2] > now]
+        for x, y, until, radius in active:
+            t = soft.get((x, y))
+            if (t is not None and radius == self.failed_goal_cooldown_radius_m
+                    and abs(until - t - self.failed_goal_cooldown_s) <= .1):
+                radius = min(radius, .65)
+            disks.append((x, y, radius))
+
+        def clear_segment(start, end):
+            if not self.blocked.approach_mask([end], start)[0]:
+                return False
+            delta = end - start
+            length2 = delta @ delta
+            for x, y, radius in disks:
+                offset = np.asarray((x, y)) - start
+                dot = offset @ delta
+                if offset @ offset < radius * radius:
+                    # Already inside: distance must never decrease and the goal must exit.
+                    if dot > 0 or math.dist(end, (x, y)) < radius:
+                        return False
+                else:
+                    t = max(0., min(1., dot / length2)) if length2 else 0.
+                    nearest = offset - t * delta
+                    if nearest @ nearest < radius * radius:
+                        return False
+            return True
+
+        for xy in points:
+            if not self._allowed(xy)[0] or not (self.blocked.blocks(xy)
+                    or any(math.dist(xy, b[:2]) < b[3] for b in active)):
+                continue
+            clear = [clear_segment(start, xy) for start in starts]
+            if not all(clear):
+                if any(clear):
+                    # Conflicting poses invalidate this retry list. Let the next tick replan.
+                    return []
+                continue
+            # Check both corridors in one map lookup, including tier 2.
+            scene = self.raised.augment(grid, res, origin, key=self.map_version)
+            chords = np.vstack([np.linspace(start, xy, 1 + math.ceil(math.dist(start, xy) / (.5 * res)))
+                                for start in starts])
+            if self._goal_mask(chords, np.where(scene < 0, 100, scene), res, origin,
+                               max(.34, self.scan_clearance), max(.34, self.virtual_clearance)).all():
+                self._idle_coverage_used = True
+                self.event("idle_coverage_candidate", x=float(xy[0]), y=float(xy[1]))
+                return [xy]
+        return []
 
     def _prefilter_active(self):
         if self.goal_prefilter == "all":
@@ -2514,6 +2624,10 @@ class DemoAutopilot(Autopilot):
                         nflb_pose = consume_fn(robot, self.now(), grid=grid, res=res, origin=origin)
                     except TypeError:
                         nflb_pose = consume_fn(robot, self.now())
+            if getattr(self, "_k3", None) and nflb_pose is not None:
+                # C5 validates the cached head only. Do not reuse stale alternative costs
+                # or discard the accepted head to force a second plan.
+                self._k3.probe = None
             if nflb_pose is None:
                 nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
             tiny_skips = 0
@@ -2521,6 +2635,8 @@ class DemoAutopilot(Autopilot):
                 tiny_skips += 1
                 nflb_pose = self._nflb_pick_pose(grid, res, origin, robot)
             if nflb_pose is not None:
+                if getattr(self, "_k3", None):
+                    nflb_pose = self._k3.choose(self, nflb_pose, robot)
                 self._nflb_choice = nflb_pose
                 return [np.asarray(nflb_pose.xy)] + list(points)
         gv_guard_fn = getattr(self, "_gv_consecutive_guard_active", None)
@@ -4008,6 +4124,9 @@ class DemoAutopilot(Autopilot):
         if event == 'inspection':
             # The native planner emits this immediately before sending its approach.
             self._inspection_id = kwargs['id']
+            if getattr(self, "_k3", None):
+                # A new inspection supersedes even a request for the same ID.
+                self._k3.new_inspection()
         if event == 'mac_view_requested':
             self._reset_idle_evidence()
         if event == 'scan_skipped' and self.idle_escapes == 1:
@@ -4318,6 +4437,8 @@ class DemoAutopilot(Autopilot):
             self.event("p3_retrace", id=proposal[1], state="sent" if sent else "rejected_or_blocked")
 
     def navigate(self, xy, yaw, kind, *, near_terminal=True, preserve_viewpoint=False, position_only=False):
+        if getattr(self, "_k3", None):
+            k3_choice, self._k3.decision = self._k3.decision, None
         if getattr(self, "stale_far_retrace", False):
             # Take the proposal once, before any early return or synchronous error.
             proposal = getattr(self, "_retrace_goal", None)
@@ -4365,6 +4486,8 @@ class DemoAutopilot(Autopilot):
                     withdraw()
                 if getattr(self, "stale_far_retrace", False) and kind == "approach":
                     self._retrace_result(xy, sent=False, proposal=proposal)
+                if getattr(self, "_k3", None) and kind == "approach":
+                    self._k3.approach_unsent(self)
                 return
             # Keep the validated departure point; resume view detours once away.
             preserve_viewpoint = True
@@ -4384,6 +4507,8 @@ class DemoAutopilot(Autopilot):
                 withdraw()
             if getattr(self, "stale_far_retrace", False) and kind == "approach":
                 self._retrace_result(xy, sent=False, proposal=proposal)
+            if getattr(self, "_k3", None) and kind == "approach":
+                self._k3.approach_unsent(self)
             return
         self.goal_xy = (float(xy[0]), float(xy[1]))
         if getattr(self, "_gv_active", None) is not None:
@@ -4606,7 +4731,9 @@ class DemoAutopilot(Autopilot):
                 except (TransformException, AttributeError, ValueError, TypeError):
                     pass
                 nav_kw["path_m"] = eff_pm
-            if nav_kw:
+            if getattr(self, "_k3", None):
+                self._k3.dispatch(super().navigate, nflb_pose, self._nflb_dispatched, k3_choice, nav_kw)
+            elif nav_kw:
                 super().navigate(nflb_pose.xy, nflb_pose.yaw, "coverage", **nav_kw)
             else:
                 super().navigate(nflb_pose.xy, nflb_pose.yaw, "coverage")
@@ -5139,6 +5266,8 @@ class DemoAutopilot(Autopilot):
         Direct `_publish_virtual` calls (contact / obstacle cleanup) never do audit I/O."""
         self._publish_virtual()
         self._flush_nflb_f1_events()
+        if getattr(self, "_k3", None):
+            self._k3.flush(self.out)
         if getattr(self, "_mac_preview", None):
             self._mac_preview.tick(self)
 
@@ -8488,6 +8617,20 @@ class DemoAutopilot(Autopilot):
                 ryaw_l3 = float("nan")
             if math.isfinite(ryaw_l3):
                 turn_kw["robot_yaw"] = ryaw_l3
+        if getattr(self, "_k3", None):
+            self._k3.probe = None
+            if len(self._k3.stops) == self.nflb_local_streak_k:
+                # Defer the probe until after the last tiny-hop skip, without calling the
+                # stateful post-select filters, changing F1r inputs or planning twice.
+                def bind(head, cost, valid, rank, promote, budget):
+                    def allowed(other):
+                        return valid(other) and (
+                            f1r_ok is not None or self._nflb_f1r_candidate_ok(_goal_filter, robot)(other)
+                        )
+
+                    self._k3.probe = head, cost, allowed, rank, promote, budget
+
+                turn_kw["streak_hook"] = bind
         pose = _measured_with_heartbeat(
             self, "nflb_planning",
             lambda: mgr.next_pose(
@@ -9080,6 +9223,7 @@ class DemoAutopilot(Autopilot):
         # Bind R1 fallback state to the new track hypothesis: clear parent readiness,
         # close_approach_failed, close-obs counters, and bump generation (keeping any in-flight
         # _approach_hypothesis bound to the OLD generation so a late abort is ignored).
+        # Each new hypothesis also drops the parent's report-only depth samples.
         Autopilot._reset_r1_fallback_state(self, track, clear_close_obs=True, new_anchor=new)
         if getattr(self, "track_dead_far_reseed", False) or getattr(self, "toohigh_near_only", False):
             track["_reseed_after_skip"] = (mid in getattr(self, "too_high_skip", ())
@@ -9374,6 +9518,8 @@ class DemoAutopilot(Autopilot):
             self._tick_beat0 = None
             if prof:
                 self._log_tick_profile(t_prof, counts)
+            if getattr(self, "_k3", None):
+                self._k3.after_tick()
 
     def _log_tick_profile(self, t_start, counts_before):
         total = time.perf_counter() - t_start
@@ -10900,6 +11046,8 @@ class DemoAutopilot(Autopilot):
             # v11a.13 F1r: audit records are written only after the base stop / zero / cancel, and a failed
             # write can never block shutdown (`_finish_nflb_f1_audit` never raises).
             self._finish_nflb_f1_audit()
+            if getattr(self, "_k3", None):
+                self._k3.finish(self.out)
         if getattr(self, "_auto_stop_delay", 0) and reason in ("all_targets_found", "timeout", "aborted", "clock_stalled"):
             self._arm_auto_stop(reason)
 
@@ -10964,6 +11112,9 @@ class DemoAutopilot(Autopilot):
         self._auto_stop_done.set_result(True)
 
     def destroy_node(self):
+        if getattr(self, "_k3", None):
+            # main() skips finish() when the ROS context has already shut down.
+            self._k3.finish(self.out)
         faulthandler.cancel_dump_traceback_later()
         hang_file = getattr(self, "_hang_file", None)
         if hang_file is not None:
@@ -11003,10 +11154,22 @@ class DemoAutopilot(Autopilot):
                 if dispatch is not None and not self._l1_live(dispatch["eta"]):
                     dispatch["expired"] = TimeoutError("L1 pull deadline")
                     raise dispatch["expired"]
-            fut = send_before(goal, *args, **kwargs)
+            if getattr(self, "_k3", None) and client is self.nav and self.action_kind == "approach":
+                # K3 follows this request itself. The parent keeps every ID it reads later.
+                try:
+                    fut = send_before(goal, *args, **kwargs)
+                except Exception:
+                    self._k3.approach_unsent(self)
+                    raise
+                self._k3.approach_sent(self, fut)
+            else:
+                fut = send_before(goal, *args, **kwargs)
             if getattr(self, "toohigh_near_only", False) and client is self.nav and dispatch is not None:
                 dispatch["sent"] = True  # a subsequent callback error cannot undo a real request
             self._req_future, self._req_wall, self._req_kind = fut, time.monotonic(), self.action_kind
+            if getattr(self, "_k3", None) and client is self.nav:
+                # add_done_callback can run accepted() before navigate() returns.
+                self._k3.bind(fut)
             if client is not None and client is getattr(self, "spin", None):
                 gv = getattr(self, "_gv_active", None)
                 if gv is not None and gv.get("phase") == "scan":
@@ -11026,6 +11189,8 @@ class DemoAutopilot(Autopilot):
 
     def accepted(self, future):
         if future in self._abandoned:
+            if getattr(self, "_k3", None):
+                self._k3.resolve(future, False)
             self._abandoned.discard(future)
             if getattr(self, "_compact_lookback_nav_req", None) is not None and self._compact_lookback_nav_req.get("req_future") is future:
                 self._fail_compact_lookback_request("head_on_view", "abandoned")
@@ -11065,6 +11230,8 @@ class DemoAutopilot(Autopilot):
             handle = future.result()
         except Exception:  # noqa: BLE001 - v13 accepted() reports it
             handle = None
+        if getattr(self, "_k3", None):
+            self._k3.resolve(future, handle is not None and handle.accepted)
         # Bind M2 nav/turn, frontier_streak, global_view nav/scan, and active goal strictly to their handle & result future!
         clb_matched = []
         for mode_k, attr_k in (("head_on_view", "_compact_lookback_nav_req"),
@@ -11200,6 +11367,8 @@ class DemoAutopilot(Autopilot):
         if waited < self.goal_response_timeout:
             return False
         self._abandoned.add(fut)
+        if getattr(self, "_k3", None):
+            self._k3.resolve(fut, False)
         self.pulls.active = None
         self._req_future = None
         self.pending, self.goal = False, None

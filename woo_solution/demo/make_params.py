@@ -510,6 +510,9 @@ def nav_params(speed, max_w, scan_w=None, virtual=True, robot_radius=DEFAULT_ROB
 
     v = params("velocity_smoother")
     w_acc = 2.2 if max_w > 0.45 else (1.8 if adaptive_velocity else 1.5)
+    # Keep C's acceleration limit when testing the higher rot080 speed cap.
+    if os.environ.get("TB4_ROT080_KEEP_C_ACCEL") == "1":
+        w_acc = min(w_acc, 1.8)
     lin_acc = (0.35 if speed <= 0.25 else 0.65) if adaptive_velocity else (0.25 if speed <= 0.25 else 0.45)
     lin_dec = (-0.6 if speed <= 0.25 else -0.95) if adaptive_velocity else (-0.5 if speed <= 0.25 else -0.9)
     vel_timeout = _env_float("TB4_VELOCITY_TIMEOUT")

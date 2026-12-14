@@ -53,6 +53,44 @@ def _inverse(width):
     return ((1+reg)*h/(h*h+reg)).astype(np.float32), size, pad
 
 
+def predicted_width_px(k, yaw_rate_z, exposure_s):
+    """Bound the 720p retry to one 20 Hz exposure and the tested turn envelope."""
+    for value in (yaw_rate_z, exposure_s):
+        if not isinstance(value, (float, int, np.floating)) or isinstance(value, bool):
+            return None
+    if not (0 < exposure_s <= .05 and 0 < abs(yaw_rate_z) <= 1.0):
+        return None
+    k = np.asarray(k)
+    if k.shape != (3, 3) or k.dtype.kind not in 'fiu' or not np.isfinite(k).all() or min(k[0, 0], k[1, 1]) <= 0:
+        return None
+    width = float(k[0, 0]) * abs(float(yaw_rate_z)) * float(exposure_s)
+    return width if 4 <= width <= 32 else None
+
+
+def restore_gray(gray, k, *, yaw_rate_z, exposure_s):
+    """Use capture metadata directly for a hint-only retry on the original luma."""
+    if not isinstance(gray, np.ndarray) or gray.dtype != np.uint8 or gray.shape != (HEIGHT, WIDTH):
+        return None, {'status': 'unsupported_image'}
+    width = predicted_width_px(k, yaw_rate_z, exposure_s)
+    if width is None:
+        return None, {'status': 'gyro_gate'}
+
+    # Integrate a centered box over pixel bins, including the two partial ends.
+    # Its real, even transfer function also handles non-integral blur widths.
+    pad = 32
+    size = cv2.getOptimalDFTSize(WIDTH + 2 * pad)
+    kernel = np.clip(width / 2 + .5 - np.abs(np.arange(-16, 17)), 0, 1)
+    transfer = np.fft.fft(np.roll(np.pad(kernel / kernel.sum(), (0, size - len(kernel))), -16)).real
+    reg = .0016
+    gain = ((1 + reg) * transfer / (transfer * transfer + reg)).astype(np.float32)
+    rows = cv2.copyMakeBorder(gray, 0, 0, pad, size - WIDTH - pad, cv2.BORDER_REFLECT_101).astype(np.float32)
+    spectrum = cv2.dft(rows, flags=cv2.DFT_ROWS | cv2.DFT_COMPLEX_OUTPUT)
+    spectrum *= gain[None, :, None]
+    restored = cv2.idft(spectrum, flags=cv2.DFT_ROWS | cv2.DFT_SCALE | cv2.DFT_REAL_OUTPUT)
+    pixels = np.rint(restored[:, pad:pad + WIDTH]).clip(0, 255).astype(np.uint8)
+    return pixels, {'status': 'retry', 'width_px': width, 'gyro_width_px': width}
+
+
 def restore_bgr(bgr, k, *, yaw_rate_z=None, exposure_s=.025):
     """Call once after an empty native RGB-D result. Return (BGR8 or None, receipt).
 

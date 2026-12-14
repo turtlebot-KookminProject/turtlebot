@@ -96,11 +96,15 @@ class Equivalence(unittest.TestCase):
         if subprocess.run(["git", "cat-file", "-e", C], cwd=HERE, capture_output=True).returncode:
             self.skipTest("baseline git object unavailable")
         from test_teardown_auto import AutoStopOff
+        from v45_off import S3, V45Off
 
-        for f in ("demo_autopilot.py", "marker_pulls.py"):
-            base = subprocess.check_output(["git", "show", f"{C}:woo_solution/demo/{f}"], cwd=HERE)
-            tree = Off().visit(AutoStopOff().visit(ast.parse((HERE / f).read_text())))
-            self.assertEqual(ast.dump(ast.parse(base)), ast.dump(tree), f)
+        for f in ("demo_autopilot.py", "marker_pulls.py", "tiered_seen.py", "nflb_sweep.py", "make_params.py"):
+            tree = AutoStopOff().visit(V45Off().visit(ast.parse((HERE / f).read_text())))
+            for rev in (S3, C):
+                if rev == C and f in ("demo_autopilot.py", "marker_pulls.py"):
+                    tree = Off().visit(tree)
+                base = subprocess.check_output(["git", "show", f"{rev}:woo_solution/demo/{f}"], cwd=HERE)
+                self.assertEqual(ast.dump(ast.parse(base)), ast.dump(tree), (f, rev))
 
     def test_declarations_and_arm(self):
         tree = ast.parse((HERE / "demo_autopilot.py").read_text())

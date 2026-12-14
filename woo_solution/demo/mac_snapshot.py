@@ -12,6 +12,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from typing import NamedTuple
 
 REQUIRED = ("map.pgm", "map.yaml", "markers.json", "markers.csv", "mission.json", "events.jsonl")
 LOG_TAIL = 64 * 1024
@@ -19,7 +20,9 @@ LOG_LIMIT = 16 * 1024 * 1024
 MAP_LIMIT = 4 * 1024 * 1024
 PNG_EDGE = 512
 MISSION_REASONS = {"all_targets_found", "aborted", "timeout", "clock_stalled", "interrupted"}
+PROMOTION_REASONS = {"timeout", "aborted"}
 EVENTS = {
+    "timeout_candidate_promoted",
     "started", "finished", "results_saved", "target_confirmed", "approach_confirm_cancelled",
     "marker_pull", "marker_pull_result", "robot_offline", "robot_online", "bump",
     "recovery_start", "recovery_end", "estop", "estop_release",
@@ -225,20 +228,48 @@ def read_map(run, previous, finished, stamps, invalid, *, render=True):
     return None, None, None
 
 
-def confirmed(rows):
+class Submitted(NamedTuple):
+    confirmed: dict
+    promoted: dict
+
+    def csv(self):
+        return {**self.confirmed, **{mid: xyz[:2] for mid, xyz in self.promoted.items()}}
+
+
+def promotion_xyz(row):
+    # CSV carries only XY. If the writer includes Z, compare it in both
+    # JSON files and the event too, without accepting non-finite values.
+    x, y, z = (number(row.get(field)) for field in ("x", "y", "z"))
+    if x is None or y is None or ("z" in row and z is None):
+        return None
+    return x, y, z
+
+
+def submitted(rows, reason):
     if not isinstance(rows, list):
         return None
-    points = {}
-    seen = set()
+    confirmed, promoted, seen = {}, {}, set()
     for row in rows:
         if (not isinstance(row, dict) or not marker_id(row.get("id")) or row["id"] in seen
-                or type(row.get("confirmed")) is not bool
+                or type(row.get("confirmed")) is not bool or type(row.get("timeout_promoted", False)) is not bool
                 or number(row.get("x")) is None or number(row.get("y")) is None):
             return None
-        seen.add(row["id"])
-        if row["confirmed"]:
-            points[row["id"]] = (row["x"], row["y"])
-    return points
+        mid = row["id"]
+        seen.add(mid)
+        if row.get("timeout_promoted"):
+            xyz = promotion_xyz(row)
+            if (reason not in PROMOTION_REASONS or row["confirmed"] or xyz is None
+                    or row.get("submission_source", "timeout_fallback_candidate") != "timeout_fallback_candidate"):
+                return None
+            promoted[mid] = xyz
+        elif row.get("submission_source") == "timeout_fallback_candidate":
+            return None
+        elif row["confirmed"]:
+            confirmed[mid] = (row["x"], row["y"])
+        elif reason == "all_targets_found":
+            return None
+        # Unselected observations in partial reports are not submission rows.
+    return Submitted(confirmed, promoted)
 
 
 def csv_points(path):
@@ -247,27 +278,33 @@ def csv_points(path):
         rows = csv.reader(data.splitlines(), strict=True)
         if next(rows, None) != ["id", "x", "y"]:
             return None
-        return confirmed([{"id": int(i), "x": float(x), "y": float(y), "confirmed": True}
-                          for i, x, y in rows])
+        points = {}
+        for raw_id, raw_x, raw_y in rows:
+            mid, x, y = int(raw_id), number(float(raw_x)), number(float(raw_y))
+            if not marker_id(mid) or mid in points or x is None or y is None:
+                return None
+            points[mid] = (x, y)
+        return points
     except (OSError, ValueError, csv.Error):
         return None
 
 
 def verified_log(run, stamp, reason, previous, reported):
-    """Bind the full log's confirmations to the Mac's existing 64-hex cache key."""
-    if not stamp or stamp[2] > LOG_LIMIT or not reason:
-        return None, set()
+    """Bind confirmations and promotion coordinates to one full-log digest."""
+    ids, promoted = set(), {}
+    if not stamp or stamp[2] > LOG_LIMIT:
+        return None, ids, promoted
 
-    def key(ids):
-        return hashlib.sha256(repr((run.name, stamp, reason, sorted(ids))).encode()).hexdigest()
+    def key(confirmed_ids, candidates):
+        evidence = (run.name, stamp, reason, sorted(confirmed_ids), sorted(candidates.items()))
+        return hashlib.sha256(repr(evidence).encode()).hexdigest()
 
-    # Recover a previously checked ID set only if its digest matches. A changed
-    # report, including one which dropped all IDs, cannot erase the log evidence.
-    if previous:
-        for candidate in (set(reported or ()), set()):
-            if key(candidate) == previous:
-                return previous, candidate
-    ids = set()
+    # Reconstruct both roles from the current report only on an exact cache
+    # match. Even a coordinated change to all three output files must rescan.
+    if previous and reported is not None:
+        for candidate in (set(reported.confirmed), set()):
+            if key(candidate, reported.promoted) == previous:
+                return previous, candidate, reported.promoted
     try:
         with regular_file(run / "events.jsonl") as stream:
             remaining = stamp[2]
@@ -275,51 +312,77 @@ def verified_log(run, stamp, reason, previous, reported):
             while remaining:
                 line = stream.readline(min(remaining, 256 * 1024))
                 if not line.endswith(b"\n"):
-                    return None, ids
+                    return None, ids, promoted
                 remaining -= len(line)
                 row = json.loads(line)
                 if (not isinstance(row, dict) or not isinstance(row.get("event"), str)
                         or not row["event"] or number(row.get("time")) is None):
-                    return None, ids
+                    return None, ids, promoted
+                mid = row.get("id")
                 if row["event"] == "target_confirmed":
-                    if not marker_id(row.get("id")):
-                        return None, ids
-                    ids.add(row["id"])
-                if row["event"] == "finished":
-                    if finished or row.get("reason") != reason:
-                        return None, ids
+                    if not marker_id(mid):
+                        return None, ids, promoted
+                    ids.add(mid)
+                elif row["event"] == "finished":
+                    if finished or reason is None or row.get("reason") != reason:
+                        return None, ids, promoted
                     finished = True
-            return (key(ids) if finished else None), ids
+                elif row["event"] == "timeout_candidate_promoted":
+                    # The writer emits promotion evidence only after finish()
+                    # has written the report, marker lists and official map.
+                    xyz = promotion_xyz(row)
+                    if (not finished or reason not in PROMOTION_REASONS or row.get("reason") != reason
+                            or not marker_id(mid) or mid in promoted or xyz is None):
+                        return None, ids, promoted
+                    promoted[mid] = xyz
+            valid = finished and ids.isdisjoint(promoted)
+            return (key(ids, promoted) if valid else None), ids, promoted
     except (OSError, ValueError, RecursionError):
-        return None, ids
+        return None, ids, promoted
 
 
 def submission(run, stamps, invalid, report, markers, source, previous_log):
-    expected = confirmed(report.get("targets"))
     reason = known(report.get("reason"), MISSION_REASONS)
+    expected = submitted(report.get("targets"), reason)
     if (report.get("state") != "finished" or not reason or report.get("frame") != "map"
-            or expected is None or (reason == "all_targets_found" and len(expected) < 3)
+            or expected is None or (reason == "all_targets_found" and len(expected.confirmed) < 3)
             or (number(report.get("time_limit_sec")) or 0) <= 0
             or number(report.get("elapsed_sec")) is None or report["elapsed_sec"] < 0):
         invalid.add("mission.json")
-    log_key, logged = None, set()
+    log_key, logged, promoted = None, set(), {}
     if reason and report.get("state") == "finished":
-        log_key, logged = verified_log(run, stamps["events.jsonl"], reason, previous_log, expected)
+        log_key, logged, promoted = verified_log(run, stamps["events.jsonl"], reason, previous_log, expected)
         if log_key is None:
             invalid.add("events.jsonl")
+    elif not report and (stamps["markers.json"] or stamps["markers.csv"]):
+        # Lost mission.json: recover confirmations through finish for diagnostics
+        # only. With no mission reason the log cannot certify a result or cache key.
+        _, logged, _ = verified_log(run, stamps["events.jsonl"], None, None, None)
 
-    # All three files derive from report(). A failed transform can omit the
-    # same confirmed ID from every one of them, even when coordinates agree.
+    # Confirmed IDs must remain confirmed even when all three lists were
+    # derived from the same damaged report. Promotions require exact evidence.
     missing_ids = set()
-    for name, points in (("mission.json", expected), ("markers.json", confirmed(markers)),
-                         ("markers.csv", csv_points(run / "markers.csv"))):
-        if points is None:
+    for name, rows in (("mission.json", expected), ("markers.json", submitted(markers, reason))):
+        if rows is None:
             invalid.add(name)
+            if not stamps[name] or (name == "mission.json" and "targets" not in report):
+                missing_ids.update(logged)
             continue
+        absent = logged.difference(rows.confirmed)
+        missing_ids.update(absent)
+        if absent or rows.promoted != promoted or (expected is not None and rows != expected):
+            invalid.add(name)
+
+    points = csv_points(run / "markers.csv")
+    if points is None:
+        invalid.add("markers.csv")
+        if not stamps["markers.csv"]:
+            missing_ids.update(logged)
+    else:
         absent = logged.difference(points)
         missing_ids.update(absent)
-        if absent or (expected is not None and points != expected):
-            invalid.add(name)
+        if absent or (expected is not None and points != expected.csv()):
+            invalid.add("markers.csv")
     missing = []
     for name in REQUIRED:
         now = signature(run / name)
@@ -372,7 +435,9 @@ def snapshot(runs, previous=None, previous_log=None, *, render=True):
     if all(v is not None for v in point.values()):
         result["robot"] = point
     mission_events = event_tail(run / "events.jsonl", LOG_TAIL)
-    events = mission_events + event_tail(run / "operator_events.jsonl", 8192)
+    # Only the mission writer can attest to marker confirmations or promotions.
+    operator = event_tail(run / "operator_events.jsonl", 8192)
+    events = mission_events + [e for e in operator if e["event"] in ("estop", "estop_release")]
     events.sort(key=lambda e: e["time"])
     result["events"] = events[-30:]
     confirmed_at = {e["id"]: e["time"] for e in events if e["event"] == "target_confirmed" and "id" in e}
@@ -381,7 +446,9 @@ def snapshot(runs, previous=None, previous_log=None, *, render=True):
     targets = report.get("targets") or markers
     if isinstance(targets, list):
         for t in targets:
-            if not isinstance(t, dict) or t.get("confirmed") is not True or not marker_id(t.get("id")):
+            if (not isinstance(t, dict) or t.get("confirmed") is not True or not marker_id(t.get("id"))
+                    or t.get("timeout_promoted", False) is not False
+                    or t.get("submission_source") == "timeout_fallback_candidate"):
                 continue
             mid = t["id"]
             stamp = number(saved_times.get(str(mid))) if isinstance(saved_times, dict) else None
@@ -405,6 +472,12 @@ def snapshot(runs, previous=None, previous_log=None, *, render=True):
         proof["invalid"].append(f"확정 ID {ids} 누락")
     if current_run(runs) != run:
         result["submission"]["verified"] = False
+    if proof["verified"]:
+        # Never display an unaudited fallback as a confirmed detection.
+        for row in report["targets"]:
+            if row.get("timeout_promoted") is True:
+                result["markers"].append({"id": row["id"], "x": row["x"], "y": row["y"],
+                                          "confirmed": False, "timeout_promoted": True, "confirmed_at": None})
     return result
 
 

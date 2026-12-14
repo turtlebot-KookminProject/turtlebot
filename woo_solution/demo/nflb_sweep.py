@@ -5292,6 +5292,7 @@ class NflbSweepPlanner:
         remaining_time_s: Optional[float] = None,
         candidate_ok_fn: Optional[Callable[[NflbPose], bool]] = None,
         robot_yaw: Optional[float] = None,
+        streak_hook=None,
     ) -> Optional[NflbPose]:
         """Return next pose in the persistent Open-TSP tour, replanning ONLY when necessary.
 
@@ -6711,6 +6712,58 @@ class NflbSweepPlanner:
             self._empty_plan_cache = None
         else:
             self._empty_plan_cache = (empty_key, (float(now_s) if now_s is not None else None))
+        if streak_hook is not None and selected_pose is not None:
+            def promote(idx, seconds):
+                candidate = self.tour[idx]
+                if self.yaw_departure_opt_enabled and self.heading_set_cover_enabled:
+                    yaw = self.optimize_stop_yaw(
+                        candidate, approach_from_xy=robot_xy, next_xy=self.next_tour_xy(exclude_pose=candidate),
+                        half_fov_rad=half_fov_rad, grid=grid, resolution=resolution, origin=origin,
+                        raised_z_min=raised_z_min, camera_k=camera_k, width_px=width_px, height_px=height_px,
+                    )
+                    if not math.isfinite(yaw):
+                        raise ValueError("invalid K3 heading")
+                    candidate = replace(candidate, yaw=float(yaw))
+                # Preview the same budget rechaining as F1r. No tour or cost changes
+                # escape this call until the corresponding goal has been accepted.
+                fields = ("last_head_cost_s", "last_tour_est_s", "last_best_effort", "last_pose_is_tail",
+                          "last_prefix_len", "last_tail_len", "active_tier")
+                before = {key: getattr(self, key) for key in fields}
+                original, poses = self.tour, tuple(self.tour)
+                self.tour = original.copy()
+                try:
+                    if eff_bud is not None:
+                        self.tour[idx] = candidate
+                        chosen = _f1r_take_head(idx, seconds)
+                        self.last_prefix_len = sum(not p.is_tail for p in self.tour)
+                        self.last_tail_len = len(self.tour) - self.last_prefix_len
+                    else:
+                        chosen = candidate
+                        self.tour.pop(idx)
+                        self.tour.insert(0, chosen)
+                        self.last_head_cost_s = seconds
+                    self.active_tier = int(chosen.tier)
+                    proposed = self.tour
+                    after = {key: getattr(self, key) for key in fields}
+                finally:
+                    self.tour = original
+                    for key, value in before.items():
+                        setattr(self, key, value)
+
+                def commit():
+                    # A late acceptance must never replace a newer plan.
+                    if (self.tour is original and len(original) == len(poses)
+                            and all(a is b for a, b in zip(original, poses, strict=True))):
+                        self.tour = proposed
+                        for key, value in after.items():
+                            setattr(self, key, value)
+
+                return chosen, commit
+
+            streak_budget = eff_bud
+            if self.last_call_enabled and self.last_f1_events and eff_bud is not None:
+                streak_budget = min(eff_bud, float(remaining_time_s) - self.last_call_margin_s)
+            streak_hook(selected_pose, _head_cost_s, _f1r_pose_ok, _tier_rank, promote, streak_budget)
         return selected_pose
 
     def next_tour_xy(

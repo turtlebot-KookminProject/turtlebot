@@ -23,6 +23,7 @@ nav{flex-wrap:wrap;margin:16px 0 8px;gap:8px}
 #reply{min-height:32px;font-size:14px}
 #submission{margin-bottom:12px;overflow-wrap:anywhere;font-weight:600}
 .warning{color:#ffe1a9}
+.promoted{color:#86d8ff}
 section{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px;min-width:0}
 .stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;margin-bottom:14px;align-items:center}
 .stats div+div{padding-left:24px;border-left:1px solid var(--line)}
@@ -55,10 +56,10 @@ li{display:flex;gap:15px;padding:6px 0;border-top:1px solid var(--line)}time{fon
 <section class="stats">
 <div><small>임무 상태</small><strong id="stage">—</strong><small id="run"></small></div>
 <div><small>남은 시간 · 600초</small><strong id="clock">10:00</strong></div>
-<div><small>확정 마커</small><strong id="count" class="mint">0 / 3</strong></div>
+<div><small>확정 마커</small><strong id="count" class="mint">0 / 3</strong><small class="promoted" id="promoted" hidden></small></div>
 </section>
 <div class="columns">
-<section><div class="line"><h2>지도</h2><small id="source"></small><small class="push">🔵 로봇　🟠 확정 ID</small></div>
+<section><div class="line"><h2>지도</h2><small id="source"></small><small class="push">🔵 로봇　🟠 확정 ID　<span class="promoted">◇ 승격 후보</span></small></div>
 <canvas id="plot" width="900" height="600" aria-label="지도와 로봇·마커 위치"></canvas></section>
 <aside>
 <section><h2>마커 기록 <small>map 좌표 · m</small></h2>
@@ -71,8 +72,9 @@ li{display:flex;gap:15px;padding:6px 0;border-top:1px solid var(--line)}time{fon
 const el=id=>document.getElementById(id), auth={'X-TB4-Token':'@TOKEN@'};
 const stamp=t=>Number.isFinite(t)?new Date(t*1000).toLocaleTimeString('ko-KR',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
 const coord=v=>Number.isFinite(v)?v.toFixed(2):'—';
-const names={idle:'준비 전',waiting:'출발 대기',running:'탐색 중',finished:'임무 종료',all_targets_found:'3개 완료',aborted:'중단',timeout:'시간 종료',clock_stalled:'시계 멈춤',interrupted:'중단됨',started:'출발',target_confirmed:'마커 확정',results_saved:'기록 이벤트',approach_confirm_cancelled:'확정 후 접근 종료',marker_pull:'마커 접근',marker_pull_result:'접근 결과',robot_offline:'로봇 연결 끊김',robot_online:'로봇 연결 복구',bump:'접촉',recovery_start:'복구 시작',recovery_end:'복구 종료',estop:'비상정지',estop_release:'비상정지 해제'};
+const names={idle:'준비 전',waiting:'출발 대기',running:'탐색 중',finished:'임무 종료',all_targets_found:'3개 완료',aborted:'중단',timeout:'시간 종료',clock_stalled:'시계 멈춤',interrupted:'중단됨',started:'출발',target_confirmed:'마커 확정',timeout_candidate_promoted:'후보 승격',results_saved:'기록 이벤트',approach_confirm_cancelled:'확정 후 접근 종료',marker_pull:'마커 접근',marker_pull_result:'접근 결과',robot_offline:'로봇 연결 끊김',robot_online:'로봇 연결 복구',bump:'접촉',recovery_start:'복구 시작',recovery_end:'복구 종료',estop:'비상정지',estop_release:'비상정지 해제'};
 let key='', map=null, bitmap=null, latest=null, lastView='', lastLog='';
+const promoted=t=>t.confirmed===false&&t.timeout_promoted===true;
 const canvas=el('plot'), ctx=canvas.getContext('2d');
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
@@ -89,9 +91,16 @@ function draw(){
   ctx.lineWidth=2;ctx.strokeStyle='#18232c';
   for(const m of latest.markers){
     if(!Number.isFinite(m.x)||!Number.isFinite(m.y))continue;
-    const [x,y]=point(m);ctx.fillStyle='#ffa536';ctx.beginPath();ctx.arc(x,y,6,0,2*Math.PI);ctx.fill();ctx.stroke();
+    const [x,y]=point(m);
+    ctx.beginPath();
+    if(promoted(m)){
+      ctx.fillStyle='#86d8ff';ctx.moveTo(x,y-8);ctx.lineTo(x+8,y);ctx.lineTo(x,y+8);ctx.lineTo(x-8,y);ctx.closePath();
+    }else{
+      ctx.fillStyle='#ffa536';ctx.arc(x,y,6,0,2*Math.PI);
+    }
+    ctx.fill();ctx.stroke();
     const tx=Math.min(w-20,Math.max(20,x)),ty=y>30?y-17:y+19;
-    ctx.fillStyle='#18232c';ctx.fillRect(tx-20,ty-10,40,20);ctx.fillStyle='white';ctx.fillText(String(m.id),tx,ty+5);
+    ctx.fillStyle='#18232c';ctx.fillRect(tx-20,ty-10,40,20);ctx.fillStyle=promoted(m)?'#86d8ff':'white';ctx.fillText((promoted(m)?'◇':'')+m.id,tx,ty+5);
   }
   if(latest.robot){
     const [x,y]=point(latest.robot);ctx.save();ctx.translate(x,y);ctx.rotate(a-latest.robot.yaw);
@@ -136,21 +145,27 @@ function render(data){
   el('run').textContent=data.run||'';
   if(data.review&&m.state!=='finished')el('stage').textContent='종료 기록 확인 필요';
   el('clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-  el('count').textContent=data.markers.length+' / 3';
+  const candidates=data.markers.filter(promoted).length;
+  el('count').textContent=(data.markers.length-candidates)+' / 3';
+  el('promoted').hidden=!candidates;
+  el('promoted').textContent='승격 후보 '+candidates+'개 · 미확정';
   const log=JSON.stringify([data.events,data.markers]);
   if(lastLog!==log){
     lastLog=log;el('markers').replaceChildren();
     for(let i=0;i<Math.max(3,data.markers.length);i++){
       const t=data.markers[i],tr=document.createElement('tr');
-      const values=t?[t.id,coord(t.x),coord(t.y),stamp(t.confirmed_at),'✓ 확정']:['—','—','—','—','대기'];
+      const fallback=t&&promoted(t);
+      const values=t?[t.id,coord(t.x),coord(t.y),fallback?'—':stamp(t.confirmed_at),fallback?'◇ 승격 후보':'✓ 확정']:['—','—','—','—','대기'];
       for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
-      if(t)tr.lastChild.className='mint';el('markers').append(tr);
+      if(t)tr.lastChild.className=fallback?'promoted':'mint';el('markers').append(tr);
     }
     el('events').replaceChildren();
     for(const row of [...data.events].reverse()){
       const li=document.createElement('li'),time=document.createElement('time');time.textContent=stamp(row.time);
       li.append(time,(names[row.event]||row.event)+(row.id!=null?' · ID '+row.id:'')+(names[row.reason]?' · '+names[row.reason]:''));
-      if(row.event==='estop')li.className='error';el('events').append(li);
+      if(row.event==='estop')li.className='error';
+      if(row.event==='timeout_candidate_promoted')li.className='promoted';
+      el('events').append(li);
     }
   }
   if(!data.map_key){key='';map=bitmap=null;}

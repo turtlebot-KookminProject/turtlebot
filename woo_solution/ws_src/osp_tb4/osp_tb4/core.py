@@ -1158,7 +1158,26 @@ class VisibilityPlanner:
         return [xy for _, xy in sorted(candidates, key=lambda item: item[0], reverse=True)[:5]]
 
 
-def annotated_map_image(grid, resolution, origin, targets):
+def marker_preview_pixel(grid, resolution, origin, xy, padding=64, *, confirmed=False):
+    """A confirmed point may lie in the preview border. A fallback must be on the map."""
+    try:
+        row, col = world_to_cell(xy, resolution, origin)
+    except (TypeError, ValueError, ArithmeticError):
+        return None
+    height, width = grid.shape
+    if not confirmed and not (0 <= row < height and 0 <= col < width):
+        return None
+    x = padding + 4 * col + 2
+    y = padding + 4 * (height - row) - 2
+    # Leave room for the label anchor (x+8, y-8) and the circle.
+    if not (0 <= x < width * 4 + 2 * padding and 0 <= y < height * 4 + 2 * padding):
+        return None
+    if max(x, y) > 2**31 - 9:
+        return None
+    return x, y
+
+
+def annotated_map_image(grid, resolution, origin, targets, *, strict=False):
     import cv2
     image = cv2.cvtColor(occupancy_to_pgm(grid), cv2.COLOR_GRAY2BGR)
     image = cv2.resize(image, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
@@ -1166,10 +1185,18 @@ def annotated_map_image(grid, resolution, origin, targets):
     image = cv2.copyMakeBorder(image, padding, padding, padding, padding,
                               cv2.BORDER_CONSTANT, value=(245,245,245))
     for target in targets:
-        if not target.get('confirmed', False):
-            continue
-        row, col = world_to_cell([target['x'], target['y']], resolution, origin)
-        at = (int((col+.5)*4)+padding, int((grid.shape[0]-row-.5)*4)+padding)
+        if strict or target.get('timeout_promoted') is True:
+            if not target.get('confirmed', False) and target.get('timeout_promoted') is not True:
+                continue
+            at = marker_preview_pixel(grid, resolution, origin, (target['x'], target['y']), padding,
+                                      confirmed=target.get('confirmed') is True)
+            if at is None:
+                continue
+        else:
+            if not target.get('confirmed', False):
+                continue
+            row, col = world_to_cell([target['x'], target['y']], resolution, origin)
+            at = (int((col+.5)*4)+padding, int((grid.shape[0]-row-.5)*4)+padding)
         cv2.circle(image, at, 7, (35,160,35), -1)
         cv2.putText(image, f"ID {target['id']}", (at[0]+8, at[1]-8),
                     cv2.FONT_HERSHEY_SIMPLEX, .6, (25,105,25), 2)

@@ -7,6 +7,7 @@ The original packages and Apache-2.0 notices are retained in third_party/.
 import csv
 import json
 import math
+import os
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -35,6 +36,229 @@ from osp_tb4.core import (frontier_goals, approach_goal, corners_in_frame_mask, 
                           snap_target_to_surface, MIN_CONFIRM_EDGE_PX, observation_standoff,
                           needs_inspection, structure_viewpoints, cauchy_irls_point, weighted_unit_normal)
 from osp_tb4.readiness import LifecycleReadiness
+
+
+def _finite_marker_number(value):
+    # Check before float(), median or a transform can coerce bools and strings.
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _valid_marker_xyz(point):
+    return (isinstance(point, (tuple, list, np.ndarray)) and
+            (not isinstance(point, np.ndarray) or point.shape == (3,)) and
+            len(point) == 3 and all(_finite_marker_number(v) for v in point))
+
+
+def _boolean_odom_sample(node, raw):
+    """Preserve the live estimate but remember this input only while its sample exists."""
+    from weakref import WeakValueDictionary
+
+    point = np.asarray(raw, dtype=float)
+    if not hasattr(node, '_boolean_odom_samples'):
+        node._boolean_odom_samples = WeakValueDictionary()
+    node._boolean_odom_samples[id(point)] = point
+    return point
+
+
+def _final_track_issue(tr, boolean_odom):
+    if not _finite_marker_number(tr.get('closest')) or tr['closest'] < 0:
+        return 'closest_m'
+    # Check every buffer used by point_estimate and by map<-odom re-anchoring.
+    for prefix in ('', 'odom_'):
+        for name in ('points', 'quality_points', 'clean_quality_points', 'close_points', 'still_close_points'):
+            key = prefix + name
+            points = tr.get(key, ())
+            if not isinstance(points, (list, tuple, deque, np.ndarray)) or any(
+                    not _valid_marker_xyz(p) for p in points):
+                return key
+            if prefix and any(id(p) in boolean_odom for p in points):
+                return 'obs_odom_xyz'
+    stamps = tr.get('stamps')
+    if not stamps or not all(_finite_marker_number(v) for v in (stamps[0], stamps[-1])):
+        return 'stamps'
+    return None
+
+
+def _confirmed_report_inputs(mid, tr, diagnostics, boolean_odom):
+    """Keep raw map samples, but never re-anchor with a bool coerced to 0 or 1."""
+    first = dict(tr)
+    clean = dict(tr)
+    changed = False
+    has_sample = False
+    for prefix in ('', 'quality_', 'clean_quality_', 'close_', 'still_close_'):
+        key = prefix + 'points'
+        points = tr.get(key, ())
+        odom = tr.get('odom_' + key, ())
+        bad = [i for i, p in enumerate(points) if not _valid_marker_xyz(p)]
+        has_sample = has_sample or len(bad) < len(points)
+        if bad:
+            changed = True
+            diagnostics.append({'id': mid, 'field': key, 'bad_indices': bad})
+            # Keep associated weights and odom samples aligned with the remaining points.
+            weights = prefix or 'point_'
+            for k in (key, 'odom_' + key, weights + 'ranges', weights + 'reproj'):
+                if k in tr and len(tr[k]) == len(points):
+                    clean[k] = [p for i, p in enumerate(tr[k]) if i not in bad]
+        if len(odom):
+            if any(id(p) in boolean_odom for p in odom):
+                # Missing alignment selects the stored map estimate without truncating its buffers.
+                first['odom_' + key] = []
+            invalid = [i for i, p in enumerate(odom)
+                       if i not in bad and (not _valid_marker_xyz(p) or id(p) in boolean_odom)]
+            if invalid:
+                changed = True
+                diagnostics.append({'id': mid, 'field': 'odom_' + key, 'bad_indices': invalid})
+                # Fall back to the stored map estimate instead of a corrupted transform.
+                clean['odom_' + key] = []
+    yield first
+    if not changed or not has_sample:
+        return
+    if not len(clean['points']) and len(clean['quality_points']):
+        clean['points'] = clean['quality_points']
+        clean['odom_points'] = clean.get('odom_quality_points', ())
+        clean['point_ranges'] = clean.get('quality_ranges', ())
+        clean['point_reproj'] = clean.get('quality_reproj', ())
+    yield clean
+
+
+def _aligned_odom_retry(tr, boolean_odom):
+    """Keep finite odometry even when the paired raw map history has rolled over to NaNs."""
+    source = dict(tr)
+    for prefix in ('', 'quality_', 'clean_quality_', 'close_', 'still_close_'):
+        key = prefix + 'points'
+        odom = tr.get('odom_' + key, ())
+        points = tr.get(key, ())
+        if len(odom) != len(points):
+            return None  # no reliable association between observations and their weights
+        keep = [i for i, p in enumerate(odom) if id(p) not in boolean_odom and _valid_marker_xyz(p)]
+        if len(keep) != len(odom):
+            weights = prefix or 'point_'
+            for field in (key, 'odom_' + key, weights + 'ranges', weights + 'reproj'):
+                if field in tr and len(tr[field]) == len(odom):
+                    source[field] = [tr[field][i] for i in keep]
+    return source
+
+
+def _confirmed_report_estimate(node, mid, tr, diagnostics, reanchor_on, reanchor_tf):
+    """Prefer the live estimate. Only retry damaged inputs on a private copy."""
+    for source in _confirmed_report_inputs(mid, tr, diagnostics, getattr(node, '_boolean_odom_samples', ())):
+        try:
+            pair = node._reanchored_estimates(source, reanchor_tf) if reanchor_tf is not None else None
+            if pair is not None and _valid_marker_xyz(pair[0]):
+                return pair[0], pair[1], 'latest_map_to_odom'
+            # A broken odom estimate must not hide a usable stored map estimate.
+            estimate = node.point_estimate(source)
+            if not _valid_marker_xyz(estimate):
+                continue
+            p = node.tf_point(estimate)
+            if not _valid_marker_xyz(p):
+                continue
+        except TransformException:
+            break
+        except (TypeError, ValueError, ArithmeticError):
+            continue
+        # Optional odometry metadata cannot veto an already valid map position.
+        try:
+            odom = node._odom_point_estimate(source) if reanchor_on else None
+        except (TypeError, ValueError, ArithmeticError):
+            diagnostics.append({'id': mid, 'field': 'odom_xyz'})
+            odom = None
+        if odom is not None:
+            return p, odom, 'stored_map_fallback'
+        return p, estimate, 'tf_point'
+    # Only after the live and cleaned map estimates failed, retry odometry on
+    # its own merits. Never feed these paired raw placeholders to point_estimate.
+    if reanchor_tf is not None and getattr(node, '_boolean_odom_samples', None):
+        try:
+            retry = _aligned_odom_retry(tr, node._boolean_odom_samples)
+            pair = node._reanchored_estimates(retry, reanchor_tf) if retry is not None else None
+        except (TypeError, ValueError, ArithmeticError):
+            pair = None
+        if pair is not None and all(_valid_marker_xyz(p) for p in pair):
+            return pair[0], pair[1], 'latest_map_to_odom'
+    diagnostics.append({'id': mid, 'field': 'no_finite_estimate'})
+    return None
+
+
+def _final_tracks(tracks, diagnostics, boolean_odom):
+    for mid, tr in tracks.items():
+        if tr['confirmed']:
+            yield mid, tr
+            continue
+        if type(mid) is not int or not 0 <= mid < 2**31:
+            diagnostics.append({'id': None, 'field': 'id'})
+            continue
+        issue = _final_track_issue(tr, boolean_odom)
+        if issue:
+            diagnostics.append({'id': mid, 'field': issue})
+            continue
+        yield mid, tr
+
+
+def _sanitize_report_metadata(data, fields, diagnostics, mid=None):
+    """Isolate malformed metadata without throwing away valid marker coordinates."""
+    for field in fields:
+        try:
+            json.dumps(data[field], allow_nan=False)
+        except (TypeError, ValueError, OverflowError):
+            diagnostics.append({'id': mid, 'field': field})
+            data[field] = None
+
+
+def _write_submission_image(node, filename, image, reason):
+    path = str(node.out / filename)
+    try:
+        saved = cv2.imwrite(path, image)
+    except (OSError, cv2.error):
+        saved = False
+    if not saved:
+        from errno import EIO
+
+        node._failed_submission_image = filename
+        message = f'cv2.imwrite failed for {path}'
+        node.get_logger().error(message)
+        node.event('submission_image_write_failed', file=filename, reason=reason)
+        raise OSError(EIO, message, filename)
+
+
+def _timeout_rank(t):
+    return (-t['quality_observations'], -t['observations'], t['closest_m'], t['id'])
+
+
+def _timeout_candidates(targets, target_count, confirmed_ids=()):
+    """Select final map estimates only. Never promote or mutate a live track."""
+    confirmed = set(confirmed_ids)
+    confirmed.update(t['id'] for t in targets if t.get('confirmed') is True)
+    if type(target_count) is not int or target_count <= len(confirmed):
+        return []
+    used = {0, 341, 682, 1023, *confirmed}
+
+    def eligible(t):
+        mid = t.get('id')
+        if (t.get('confirmed') is not False or type(mid) is not int
+                or mid < 0 or mid in used):
+            return False
+        for key in ('quality_observations', 'observations'):
+            count = t.get(key)
+            if type(count) is not int or count < 1:
+                return False
+        if not all(_finite_marker_number(t.get(k)) for k in ('x', 'y', 'z', 'closest_m')):
+            return False
+        return t['closest_m'] >= 0 and -0.7 <= t['z'] <= 1.1
+
+    selected = []
+    for t in sorted(filter(eligible, targets), key=_timeout_rank):
+        if t['id'] not in used:
+            selected.append(t)
+            used.add(t['id'])
+            if len(selected) == target_count - len(confirmed):
+                break
+    return selected
 
 
 def _check_confirmed_alias(node, mid):
@@ -357,6 +581,8 @@ class Autopilot(Node):
         self.out.mkdir(parents=True, exist_ok=True)
         self.limit = self.get_parameter('time_limit').value
         self.target_count = self.get_parameter('target_count').value
+        self.timeout_promote_candidates = self.declare_parameter(
+            'timeout_promote_candidates', os.getenv('TB4_TIMEOUT_PROMOTE_CANDIDATES', '0') == '1').value
         self.requested = self.get_parameter('autostart').value
         self.adaptive = self.get_parameter('mission_mode').value == 'adaptive'
         self.marker_reacquire = self.declare_parameter('marker_reacquire', False).value
@@ -405,6 +631,7 @@ class Autopilot(Node):
         self._approach_confirm_cancelled_seq = None
         self._approach_confirm_cancelled_id = None
         self.track_odom_reanchor = bool(self.declare_parameter('track_odom_reanchor', False).value)
+        self._declare_report_depth()
         self.approach_standoff_max_m = float(self.declare_parameter('approach_standoff_max_m', 1.3).value)
         if not math.isfinite(self.approach_standoff_max_m) or self.approach_standoff_max_m < 0.8:
             raise ValueError('approach_standoff_max_m must be finite and >= 0.8')
@@ -507,6 +734,9 @@ class Autopilot(Node):
 
     def event(self, event, **kwargs):
         data = dict(time=self.now(), event=event, **kwargs)
+        if (getattr(self, 'timeout_promote_candidates', False) is True and getattr(self, 'finished', False)
+                and not _finite_marker_number(data['time'])):
+            data['time'] = None
         self.events.append(data)
         self.get_logger().info(json.dumps(data))
         with (self.out/'events.jsonl').open('a') as f:
@@ -926,8 +1156,23 @@ class Autopilot(Node):
         res.success, res.message = not self.finished, 'Start requested; waiting for map and Nav2 readiness'
         return res
 
+    def _finish_from_callback(self, reason):
+        try:
+            self.finish(reason)
+        except OSError as exc:
+            if getattr(self, 'timeout_promote_candidates', False) is True:
+                failed = getattr(self, '_failed_submission_image', None)
+                if failed and exc.filename == failed:
+                    return
+            raise
+
     def abort_service(self, req, res):
-        self.finish('aborted')
+        self._finish_from_callback('aborted')
+        if getattr(self, 'timeout_promote_candidates', False) is True:
+            failed = getattr(self, '_failed_submission_image', None)
+            if failed:
+                res.success, res.message = False, f'Stopped but failed to save {failed}'
+                return res
         res.success, res.message = True, 'Stopped and saved current results'
         return res
 
@@ -1003,6 +1248,79 @@ class Autopilot(Node):
             if track_odom:
                 odom_dq.append(odom_xyz)
 
+    def _declare_report_depth(self):
+        """Opt-in, camera-specific inverse-depth offset in 1/m. Never used for control."""
+        k = self.declare_parameter('report_depth_inv_bias_k', 0.0).value
+        z_max = self.declare_parameter('report_depth_max_z_m', 2.05).value
+        n_min = self.declare_parameter('report_depth_min_n', 4).value
+        n_max = self.declare_parameter('report_depth_max_n', 60).value
+        valid = (type(k) is float and -0.15 <= k <= 0.15
+                 and type(z_max) is float and math.isfinite(z_max) and z_max > 0.15
+                 and type(n_min) is int and type(n_max) is int and 4 <= n_min <= n_max <= 60)
+        self.report_depth_inv_bias_k = k if valid else 0.0
+        self.report_depth_max_z_m = z_max
+        self.report_depth_min_n = n_min
+        self.report_depth_max_n = n_max
+
+    @staticmethod
+    def _report_depth_pose(pose):
+        if not isinstance(pose, (list, tuple)) or len(pose) != 2:
+            return None
+        try:
+            t, q = (np.asarray(v, dtype=float) for v in pose)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if (t.shape != (3,) or q.shape != (4,) or not np.isfinite(t).all()
+                or not np.isfinite(q).all() or abs(float(q @ q) - 1.) > 1e-5):
+            return None
+        return t, q
+
+    def _store_report_depth(self, tr, metadata, stamp):
+        """Retain the closest accepted rays in a separate, bounded report buffer."""
+        src = metadata.get('exposure')
+        ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+        if (not isinstance(src, dict) or src.get('camera_tf_exact') is not True
+                or any(src.get(key) != ns for key in ('rgb_ns', 'depth_ns', 'camera_tf_ns'))):
+            return
+        xyz = src.get('xyz')
+        depth = metadata.get('depth_z_m')
+        if (not isinstance(xyz, (list, tuple)) or len(xyz) != 3
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (depth, *xyz))):
+            return
+        try:
+            ray = np.asarray(xyz, dtype=float)
+        except (TypeError, ValueError, OverflowError):
+            return
+        if ray.shape != (3,) or not np.isfinite(ray).all():
+            return
+        z = float(ray[2])
+        if not 0.15 < z <= self.report_depth_max_z_m or z != depth:
+            return
+        denom = 1. + self.report_depth_inv_bias_k * z
+        camera = self._report_depth_pose(src.get('odom_camera'))
+        if camera is None or not math.isfinite(denom) or denom <= 0.5:
+            return
+        # Correct in the optical frame, before adding camera translation.
+        point = transform_point(ray / denom, *camera)
+        if not np.isfinite(point).all():
+            return
+        samples = tr.setdefault('_report_depth_samples', [])
+        samples.append((z, point))
+        samples.sort(key=lambda item: item[0])
+        del samples[self.report_depth_max_n:]
+
+    def _report_depth_estimates(self, tr, snapshot):
+        samples = tr.get('_report_depth_samples', ())
+        if len(samples) < self.report_depth_min_n:
+            return None
+        pose = self._report_depth_pose(snapshot)
+        if pose is None:
+            return None
+        ranges, odom = zip(*samples)
+        mapped = [transform_point(p, *pose) for p in odom]
+        result = cauchy_irls_point(mapped, ranges), cauchy_irls_point(odom, ranges)
+        return result if np.isfinite(result).all() else None
+
     def observations(self, msg):
         if self.finished or self.started is None:
             return
@@ -1043,7 +1361,11 @@ class Autopilot(Node):
                 raw_odom = metadata.get('obs_odom_xyz') if isinstance(metadata, dict) else None
                 if (isinstance(raw_odom, (list, tuple)) and len(raw_odom) == 3
                         and all(isinstance(v, (int, float)) and math.isfinite(v) for v in raw_odom)):
-                    odom_pt = np.asarray(raw_odom, dtype=float)
+                    if (getattr(self, 'timeout_promote_candidates', False) is True
+                            and any(isinstance(v, bool) for v in raw_odom)):
+                        odom_pt = _boolean_odom_sample(self, raw_odom)
+                    else:
+                        odom_pt = np.asarray(raw_odom, dtype=float)
                 else:
                     odom_pt = xyz.copy()
             tr['points'].append(xyz)
@@ -1080,6 +1402,8 @@ class Autopilot(Node):
                 edge=metadata.get('minimum_edge_px',0.)
                 if (isinstance(edge,(int,float)) and math.isfinite(edge) and edge>=MIN_CONFIRM_EDGE_PX
                         and metadata.get('quiet_zone_passed',False)):
+                    if getattr(self, 'report_depth_inv_bias_k', 0.0):
+                        self._store_report_depth(tr, metadata, m.header.stamp)
                     if self.marker_reacquire and not tr['quality_stamps']:
                         # The demo may have reseeded this ID at a different measured position.
                         for key in ('reacquire_views', 'reacquire_after', 'reacquire_turned',
@@ -1204,6 +1528,9 @@ class Autopilot(Node):
 
     def _reset_r1_fallback_state(self, tr, *, clear_close_obs=True, new_anchor=None, reset_approach_cap=True):
         """Reset R1 fallback readiness, approach-failure flag, and close-obs counters for a new hypothesis."""
+        if getattr(self, 'report_depth_inv_bias_k', 0.0):
+            # A jump is detected after admission. Drop the triggering ray as well.
+            tr.pop('_report_depth_samples', None)
         for k in (
             'parent_confirm_ready_at', 'parent_confirm_obs',
             'parent_confirm_gen', 'parent_confirm_anchor',
@@ -2132,7 +2459,8 @@ class Autopilot(Node):
                 tr_map[k] = [transform_point(op, t_mo, q_mo) for op in obuf]
         return self.point_estimate(tr_map), self.point_estimate(tr_odom)
 
-    def report(self, reason=None):
+    def report(self, reason=None, *, final=False):
+        final = final and self.finished and getattr(self, 'timeout_promote_candidates', False) is True
         grid_data = self.grid_info() if self.map_msg is not None else None
         # Take ONE consistent map<-odom TF snapshot for BOTH R2a target re-anchoring
         # and the recorded `map_to_odom` transform metadata (R2a snapshot consistency).
@@ -2146,33 +2474,73 @@ class Autopilot(Node):
             )
         except (TransformException, AttributeError):
             map_to_odom_snapshot = None
+        if final:
+            diagnostics = []
+            report_tracks = _final_tracks(self.tracks, diagnostics, getattr(self, '_boolean_odom_samples', ()))
+            if reason == 'all_targets_found':
+                report_tracks = ((mid, tr) for mid, tr in report_tracks if tr['confirmed'])
+            if map_to_odom_snapshot and not all(math.isfinite(v) for part in map_to_odom_snapshot for v in part):
+                diagnostics.append({'id': None, 'field': 'map_to_odom'})
+                map_to_odom_snapshot = None
         reanchor_on = bool(getattr(self, 'track_odom_reanchor', False))
         reanchor_tf = map_to_odom_snapshot if reanchor_on else None
         targets = []
-        for mid, tr in sorted(self.tracks.items()):
-            reanchored = self._reanchored_estimates(tr, reanchor_tf) if reanchor_tf is not None else None
-            if reanchored is not None:
-                p, odom_est = reanchored
-                tf_used = 'latest_map_to_odom'
-            else:
-                try:
-                    track_est = self.point_estimate(tr)
-                    p = self.tf_point(track_est)
-                except TransformException:
+        for mid, tr in sorted(report_tracks if final else self.tracks.items()):
+            if final and tr['confirmed']:
+                result = _confirmed_report_estimate(self, mid, tr, diagnostics, reanchor_on, reanchor_tf)
+                if result is None:
                     continue
-                indep_odom = self._odom_point_estimate(tr) if reanchor_on else None
-                if indep_odom is not None:
-                    odom_est = indep_odom
-                    tf_used = 'stored_map_fallback'
+                p, odom_est, tf_used = result
+                reanchored = (p, odom_est) if tf_used == 'latest_map_to_odom' else None
+            else:
+                reanchored = self._reanchored_estimates(tr, reanchor_tf) if reanchor_tf is not None else None
+                if reanchored is not None:
+                    p, odom_est = reanchored
+                    tf_used = 'latest_map_to_odom'
                 else:
-                    odom_est = track_est
-                    tf_used = 'tf_point'
+                    try:
+                        track_est = self.point_estimate(tr)
+                        if final and not _valid_marker_xyz(track_est):
+                            diagnostics.append({'id': mid, 'field': 'track_estimate'})
+                            continue
+                        p = self.tf_point(track_est)
+                    except TransformException:
+                        continue
+                    indep_odom = self._odom_point_estimate(tr) if reanchor_on else None
+                    if indep_odom is not None:
+                        odom_est = indep_odom
+                        tf_used = 'stored_map_fallback'
+                    else:
+                        odom_est = track_est
+                        tf_used = 'tf_point'
+            # Both terminal estimators use the same map<-odom snapshot. Exposure rays
+            # are already calibrated at admission, and a fallback never owns them.
+            if (getattr(self, 'report_depth_inv_bias_k', 0.0) and self.finished
+                    and tr['confirmed'] and reanchored is not None):
+                corrected = self._report_depth_estimates(tr, reanchor_tf)
+                if corrected is not None:
+                    p, odom_est = corrected
+            if final and (not _valid_marker_xyz(p) or (not tr['confirmed'] and not _valid_marker_xyz(odom_est))):
+                diagnostics.append({'id': mid, 'field': 'transformed_xyz'})
+                continue
             px, py = float(p[0]), float(p[1])
             if not tr['confirmed'] and grid_data is not None:
                 grid, res, origin = grid_data
-                rr, cc = world_to_cell((px, py), res, origin)
+                if final:
+                    # Finite metres can still overflow when divided by the map resolution.
+                    try:
+                        with np.errstate(over='raise', invalid='raise', divide='raise'):
+                            rr, cc = world_to_cell((px, py), res, origin)
+                    except (ArithmeticError, ValueError):
+                        diagnostics.append({'id': mid, 'field': 'map_cell'})
+                        continue
+                else:
+                    rr, cc = world_to_cell((px, py), res, origin)
                 if not (0 <= rr < grid.shape[0] and 0 <= cc < grid.shape[1]) or grid[rr, cc] < 0:
                     snapped = snap_target_to_surface(grid, res, origin, (px, py), max_snap=1.0)
+                    if final and not all(_finite_marker_number(v) for v in snapped):
+                        diagnostics.append({'id': mid, 'field': 'snapped_xy'})
+                        continue
                     px, py = float(snapped[0]), float(snapped[1])
             targets.append(dict(id=mid, x=px, y=py, z=float(p[2]),
                                 confirmed=tr['confirmed'], observations=len(tr['points']), closest_m=tr['closest'],
@@ -2181,20 +2549,46 @@ class Autopilot(Node):
                                 reanchored=bool(reanchored is not None),
                                 transform_used=tf_used,
                                 observation_span_sec=tr['stamps'][-1]-tr['stamps'][0]))
+            if final and tr['confirmed']:
+                _sanitize_report_metadata(targets[-1], ('closest_m', 'odom_xyz', 'observation_span_sec'),
+                                          diagnostics, mid)
+            if final and not tr['confirmed']:
+                # Do not let invalid derived metadata suppress other targets or the whole report.
+                try:
+                    targets[-1]['closest_m'] = float(tr['closest'])
+                    json.dumps(targets[-1], allow_nan=False)
+                except (TypeError, ValueError, OverflowError):
+                    diagnostics.append({'id': mid, 'field': 'target_metadata'})
+                    targets.pop()
+        if (getattr(self, 'timeout_promote_candidates', False) is True and final and self.finished
+                and reason in ('timeout', 'aborted')):
+            from osp_tb4.core import marker_preview_pixel
+
+            # A confirmed track still occupies its slot if its final TF lookup failed.
+            confirmed_ids = (mid for mid, tr in self.tracks.items() if tr['confirmed'])
+            # A failed snap returns its input. Require an actual map cell before ranking.
+            visible = [t for t in targets if not t['confirmed'] and grid_data is not None and
+                       marker_preview_pixel(*grid_data, (t['x'], t['y'])) is not None]
+            for t in _timeout_candidates(visible, self.target_count, confirmed_ids):
+                t.update(timeout_promoted=True, submission_source='timeout_fallback_candidate')
         data = dict(state='finished' if self.finished else ('running' if self.started is not None else 'waiting'),
                     reason=reason, elapsed_sec=0. if self.started is None else self.now()-self.started,
                     time_limit_sec=self.limit, targets=targets, frame='map')
         data['navigation_states']=dict(self.navigation_readiness.states)
+        if final:
+            _sanitize_report_metadata(data, ('elapsed_sec', 'time_limit_sec', 'navigation_states'), diagnostics)
+        if final and diagnostics:
+            data['target_diagnostics'] = diagnostics
         if map_to_odom_snapshot is not None:
             t_snap, q_snap = map_to_odom_snapshot
             data['map_to_odom'] = dict(xyz=list(t_snap), quaternion_xyzw=list(q_snap))
         temporary = self.out/'mission.json.tmp'
-        temporary.write_text(json.dumps(data, indent=2))
+        temporary.write_text(json.dumps(data, indent=2, allow_nan=not final))
         temporary.replace(self.out/'mission.json')
-        self.status_pub.publish(String(data=json.dumps(data)))
+        self.status_pub.publish(String(data=json.dumps(data, allow_nan=not final)))
         array = MarkerArray()
         for t in targets:
-            if t['observations'] < 5:
+            if t['observations'] < 5 and t.get('timeout_promoted') is not True and not (final and t['confirmed']):
                 continue
             for ns, typ in [('targets', Marker.SPHERE), ('labels', Marker.TEXT_VIEW_FACING)]:
                 m = Marker()
@@ -2207,7 +2601,20 @@ class Autopilot(Node):
                 m.color.r, m.color.g, m.color.a = (0.1 if t['confirmed'] else 1.), .9, 1.
                 m.text = f"ID {t['id']} ({t['x']:.2f}, {t['y']:.2f})"
                 array.markers.append(m)
+        if getattr(self, 'timeout_promote_candidates', False) is True:
+            published = {m.id for m in array.markers}
+            previous = getattr(self, '_published_report_ids', set())
+            if final:
+                for mid in sorted(previous - published):
+                    for ns in ('targets', 'labels'):
+                        m = Marker()
+                        m.header.frame_id, m.header.stamp = 'map', self.get_clock().now().to_msg()
+                        m.ns, m.id, m.action = ns, mid, Marker.DELETE
+                        array.markers.append(m)
         self.markers.publish(array)
+        if getattr(self, 'timeout_promote_candidates', False) is True:
+            # Omission from an intermediate array does not remove markers in existing subscribers.
+            self._published_report_ids = published if final else previous | published
         return data
 
     def finish(self, reason):
@@ -2227,24 +2634,46 @@ class Autopilot(Node):
         np.savez_compressed(self.out/'visibility_memory.npz',
                             seen_xy=np.asarray(list(self.visibility.seen),dtype=int).reshape(-1,2),
                             cell_size=self.visibility.cell_size)
-        report = self.report(reason)
+        if getattr(self, 'timeout_promote_candidates', False) is True:
+            report = self.report(reason, final=True)
+        else:
+            report = self.report(reason)
         with (self.out/'markers.csv').open('w', newline='') as f:
             writer = csv.writer(f)
             writer.writerow(['id', 'x', 'y'])
             for target in report['targets']:
                 if target['confirmed']:
                     writer.writerow([target['id'], target['x'], target['y']])
-        (self.out/'markers.json').write_text(json.dumps(report['targets'], indent=2))
+            if getattr(self, 'timeout_promote_candidates', False) is True:
+                promoted = sorted((t for t in report['targets'] if t.get('timeout_promoted') is True),
+                                  key=_timeout_rank)
+                for target in promoted:
+                    writer.writerow([target['id'], target['x'], target['y']])
+        (self.out/'markers.json').write_text(json.dumps(
+            report['targets'], indent=2, allow_nan=getattr(self, 'timeout_promote_candidates', False) is not True))
         if self.map_msg is not None:
             grid, res, origin = self.grid_info()
             image = occupancy_to_pgm(grid)
-            cv2.imwrite(str(self.out/'map.pgm'), image)
+            if getattr(self, 'timeout_promote_candidates', False) is True:
+                _write_submission_image(self, 'map.pgm', image, reason)
+            else:
+                cv2.imwrite(str(self.out/'map.pgm'), image)
             (self.out/'map.yaml').write_text(
                 f'image: map.pgm\nmode: trinary\nresolution: {res}\norigin: {origin}\n'
                 'negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n')
             from osp_tb4.core import annotated_map_image
-            preview = annotated_map_image(grid, res, origin, report['targets'])
-            cv2.imwrite(str(self.out/'map_with_markers.png'), preview)
+            preview = annotated_map_image(grid, res, origin, report['targets'],
+                                          strict=getattr(self, 'timeout_promote_candidates', False) is True)
+            if getattr(self, 'timeout_promote_candidates', False) is True:
+                _write_submission_image(self, 'map_with_markers.png', preview, reason)
+            else:
+                cv2.imwrite(str(self.out/'map_with_markers.png'), preview)
+        if getattr(self, 'timeout_promote_candidates', False) is True:
+            # Log only submissions whose report, publications and file writes succeeded.
+            for t in promoted:
+                self.event('timeout_candidate_promoted', reason=reason, id=t['id'],
+                           x=t['x'], y=t['y'], z=t['z'], closest_m=t['closest_m'],
+                           observations=t['observations'], quality_observations=t['quality_observations'])
 
     def _structure_tier_clear(self, robot, pts):
         """Return boolean mask of structure viewpoints whose destination clears active raised obstacles."""
@@ -2279,13 +2708,13 @@ class Autopilot(Node):
             self.report()
             self.last_status=now
         if self.started is not None and time.monotonic()-self.clock_wall > 10:
-            self.finish('clock_stalled')
+            self._finish_from_callback('clock_stalled')
             return
         try:
             robot = self.robot()
         except TransformException:
             if self.started is not None and now-self.started >= self.limit:
-                self.finish('timeout')
+                self._finish_from_callback('timeout')
             return
         if self.started is None:
             if not (self.requested and self.map_msg and self.navigation_readiness.ready
@@ -2296,7 +2725,7 @@ class Autopilot(Node):
             self.stop.publish(Bool(data=False))
             self.event('started')
         if now-self.started >= self.limit:
-            self.finish('timeout')
+            self._finish_from_callback('timeout')
             return
         # R1 starvation fallback: if a track's CURRENT hypothesis meets the parent confirm rule
         # and either close approach to this hypothesis failed/was unreachable or
@@ -2463,7 +2892,7 @@ class Autopilot(Node):
             self._final_still_hold_until = None
             self._final_still_hold_cap = None
             self._final_refine_until = None
-            self.finish('all_targets_found')
+            self._finish_from_callback('all_targets_found')
             return
         if now-self.last_status > 2:
             self.report()

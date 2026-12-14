@@ -11,3 +11,4 @@ seongmin_solution/ros2_ws/log/
 seongmin_solution/*.tar.gz
 woo_solution/demo/mac_aruco/libnano.so
 woo_solution/demo/mac_aruco/libnano.dylib
+woo_solution/demo/cpp_visibility/libvisibility.so

@@ -43,7 +43,28 @@ class ArucoDepth(Node):
         self._odom_lock = Lock()
         self._last_motion_retry = -float('inf')
         self.motion_retry_min_interval = float(self.declare_parameter('motion_retry_min_interval_s', 0.20).value)
-        self.motion_exposure_sec = float(self.declare_parameter('motion_exposure_sec', 0.025).value)
+        # The pinned mart launcher forwards the retry switch but leaves the
+        # other detector settings in the profile JSON. Explicit ROS values win.
+        motion_defaults = {}
+        if os.environ.get('TB4_MOTION_PARAMS_FROM_ENV') == '1':
+            motion_defaults = json.loads(os.environ.get('TB4_AUTOPILOT_PARAMS') or '{}')
+            if not isinstance(motion_defaults, dict) or any(
+                    type(motion_defaults.get(key, False)) is not bool
+                    for key in ('motion_wiener_gray', 'motion_exposure_sync')):
+                raise ValueError('invalid motion flags in TB4_AUTOPILOT_PARAMS')
+            seconds = motion_defaults.get('motion_exposure_sec', 0.0)
+            if type(seconds) is not float or not 0.0 <= seconds <= 0.05:
+                raise ValueError('invalid motion_exposure_sec in TB4_AUTOPILOT_PARAMS')
+        self.motion_wiener_gray = self.declare_parameter(
+            'motion_wiener_gray', motion_defaults.get('motion_wiener_gray', False)).value
+        self.motion_exposure_sync = self.declare_parameter(
+            'motion_exposure_sync', motion_defaults.get('motion_exposure_sync', False)).value or self.motion_wiener_gray
+        if self.motion_exposure_sync:
+            # No implicit 25 ms measurement. An explicit setting can mirror the K1 AE limit.
+            self.motion_exposure_sec = self.declare_parameter(
+                'motion_exposure_sec', motion_defaults.get('motion_exposure_sec', 0.0)).value
+        else:
+            self.motion_exposure_sec = float(self.declare_parameter('motion_exposure_sec', 0.025).value)
         tf_timeout_default = 0.05
         env_tf_to = os.environ.get('TB4_ARUCO_TF_TIMEOUT_S', '').strip()
         if env_tf_to:
@@ -59,6 +80,9 @@ class ArucoDepth(Node):
         if self.declare_parameter('motion_published_retry', False).value:
             from .motion_rgb import restore_bgr
             self.restore = restore_bgr
+            if self.motion_wiener_gray:
+                from .motion_rgb import restore_gray
+                self.restore = restore_gray
             try:
                 from nav_msgs.msg import Odometry
                 self.create_subscription(Odometry, '/odom', self._on_odom, qos_profile_sensor_data)
@@ -127,7 +151,17 @@ class ArucoDepth(Node):
 
     def _on_odom(self, msg):
         ts_ns = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
-        wz = float(msg.twist.twist.angular.z)
+        if self.motion_exposure_sync:
+            try:
+                value = msg.twist.twist.angular.z
+            except AttributeError:
+                value = None
+            # Bounded comparison rejects NaN, infinities and huge ints before float conversion.
+            valid = isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < abs(value) <= 1.0
+            # Keep the timestamp so nearest-sample matching cannot reuse an older valid rate.
+            wz = float(value) if valid else None
+        else:
+            wz = float(msg.twist.twist.angular.z)
         with self._odom_lock:
             self._odom_rates.append((ts_ns, time.monotonic(), wz))
 
@@ -143,6 +177,8 @@ class ArucoDepth(Node):
             if stamped:
                 diff_ns, _, wz = min(stamped, key=lambda item: (item[0], item[1]))
                 return wz if diff_ns <= max_ns else None
+        if self.motion_exposure_sync:
+            return None  # Receipt time alone cannot associate motion with an exposure.
         now = time.monotonic()
         _, mono, wz = samples[-1]
         return wz if now - mono <= max_age else None
@@ -161,7 +197,7 @@ class ArucoDepth(Node):
                 self._depth_relay_pub.publish(msg)
         self.receive('depth', msg.header, msg)
 
-    def rgb(self, msg):
+    def rgb(self, msg, *, exposure_s=None):
         self._metric_inc('rgb_received')
         if self.rgb_compressed:
             try:
@@ -176,6 +212,11 @@ class ArucoDepth(Node):
             image = msg  # Keep raw conversion deferred until an exact pair is available.
             height, width = msg.height, msg.width
         self._metric_set(rgb_width=width, rgb_height=height)
+        if self.motion_exposure_sync and exposure_s is not None:
+            # A camera adapter or replay can supply seconds with this very RGB
+            # capture. Carry them through exact pairing and the Nano queue.
+            self.receive('rgb', msg.header, (msg.header, image, exposure_s))
+            return
         self.receive('rgb', msg.header, (msg.header, image))
 
     def receive(self, kind, header, payload):
@@ -284,9 +325,39 @@ class ArucoDepth(Node):
                 return tf
             raise exc
 
+    def _motion_hints(self, header, image, gray, depth, exposure_s, detect, hint):
+        """Isolate restored decodes from observations, phone history and quality samples."""
+        from .motion_rgb import predicted_width_px
+        yaw = self._yaw_rate_at(header.stamp, max_age=.05)
+        if predicted_width_px(self.k, yaw, exposure_s) is None:
+            self._metric_inc('motion_rgb_metadata_skip')
+            return
+        if time.monotonic() - self._last_motion_retry < self.motion_retry_min_interval:
+            self._metric_inc('motion_rgb_throttled')
+            return
+        if np.count_nonzero(np.isfinite(depth) & (depth > .15) & (depth < 10.)) < 9:
+            return
+        source = gray if self.motion_wiener_gray else image
+        restored, gate = self.restore(source, self.k, yaw_rate_z=yaw, exposure_s=exposure_s)
+        self._last_motion_retry = time.monotonic()
+        self._metric_inc('motion_rgb_' + gate['status'])
+        if restored is None:
+            return
+        pixels = restored if self.motion_wiener_gray else cv2.cvtColor(restored, cv2.COLOR_BGR2GRAY)
+        corners, ids, _ = detect(pixels)
+        if ids is not None:
+            self._metric_inc('motion_rgb_hint_candidates', len(ids))
+            if self.hint_pub is not None:
+                for c, mid in zip(corners, ids.flatten()):
+                    hint(c, mid, 'motion_rgb')
+
     def process_pair(self,rgb,dep,arrival_now_s=None):
         if self.k is None:return
-        header, image = rgb
+        if getattr(self, 'motion_exposure_sync', False):
+            header, image = rgb[:2]
+            exposure_s = rgb[2] if len(rgb) == 3 else self.motion_exposure_sec
+        else:
+            header, image = rgb
         timestamp = stamp_seconds(header.stamp)
         if arrival_now_s is None:
             arrival_now_s = self._clock_now_seconds()
@@ -326,6 +397,8 @@ class ArucoDepth(Node):
                     cv2.aruco.detectMarkers(pixels, self.dictionary, parameters=self.params))
 
         corners, ids, rejected = detect(gray)
+        if getattr(self, 'motion_exposure_sync', False) and ids is not None and len(ids) == 0:
+            ids = None  # OpenCV 5 returns an empty array for a miss.
         can_retry = self.restore is not None and image.shape == (720, 1280, 3)
         if ids is None and not can_retry:
             if self.weak_cue_pub is not None:
@@ -462,7 +535,10 @@ class ArucoDepth(Node):
         result = None
         if ids is not None:
             result = validate(corners, ids, gray, self.rejected, 'candidate_rejected')
-        if can_retry and (result is None or not result[0].markers):
+        if getattr(self, 'motion_exposure_sync', False):
+            if can_retry and ids is None:
+                self._motion_hints(header, image, gray, depth, exposure_s, detect, hint)
+        elif can_retry and (result is None or not result[0].markers):
             # The native depth lift needs nine valid pixels even for one candidate.
             usable = np.isfinite(depth) & (depth > .15) & (depth < 10.)
             if np.count_nonzero(usable) >= 9:

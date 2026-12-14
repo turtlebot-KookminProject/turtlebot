@@ -243,3 +243,200 @@ def test_empty_confirmations_are_valid_only_for_partial_mission(saved):
     write(saved / "mission.json", report)
     log(saved / "events.jsonl", [{"event": "finished", "reason": "all_targets_found", "time": 42}])
     assert not ms.snapshot(saved.parent)["submission"]["verified"]
+
+
+def final_rows(run, reason, rows):
+    write(run / "mission.json", {"state": "finished", "reason": reason, "targets": rows,
+                                 "elapsed_sec": 42., "time_limit_sec": 600., "frame": "map"})
+    write(run / "markers.json", rows)
+    (run / "markers.csv").write_text(
+        "id,x,y\n" + "".join(f"{r['id']},{r['x']},{r['y']}\n" for r in rows
+                             if r["confirmed"] or r.get("timeout_promoted") is True)
+    )
+
+
+def promoted_run(run, reason):
+    rows = [
+        {"id": 27, "x": 1.01, "y": -3.97, "confirmed": True},
+        {"id": 28, "x": 1.02, "y": -3.98, "confirmed": False},
+        {"id": 29, "x": 1.06, "y": -3.99, "z": 0.5, "confirmed": False,
+         "timeout_promoted": True, "submission_source": "timeout_fallback_candidate"},
+    ]
+    records = [
+        {"event": "target_confirmed", "time": 10, "id": 27},
+        {"event": "finished", "time": 42, "reason": reason},
+        {"event": "timeout_candidate_promoted", "time": 42, "reason": reason, "id": 29,
+         "x": 1.06, "y": -3.99, "z": 0.5, "observations": 15},
+    ]
+    final_rows(run, reason, rows)
+    log(run / "events.jsonl", records)
+    return rows, records
+
+
+def repoll(run, first):
+    return ms.snapshot(run.parent, first["map_key"], first.get("log_key"))
+
+
+@pytest.mark.parametrize("reason", ["timeout", "aborted"])
+def test_verified_promotion_survives_cache_and_stays_unconfirmed(saved, reason):
+    promoted_run(saved, reason)
+    first = ms.snapshot(saved.parent)
+    cached = repoll(saved, first)
+    assert first["log_key"] == cached["log_key"] and cached["map"] is None
+    for result in (first, cached):
+        assert result["submission"] == {"verified": True, "missing": [], "invalid": []}
+        assert result["markers"] == [
+            {"id": 27, "x": 1.01, "y": -3.97, "confirmed": True, "confirmed_at": 10},
+            {"id": 29, "x": 1.06, "y": -3.99, "confirmed": False, "confirmed_at": None,
+             "timeout_promoted": True},
+        ]
+        assert result["events"][-1] == {"event": "timeout_candidate_promoted", "time": 42,
+                                        "id": 29, "reason": reason}
+
+
+@pytest.mark.parametrize("fault", ["none", "unconfirmed", "promoted-row", "promotion-event"])
+def test_found_three_only_approves_confirmed_rows(saved, fault):
+    rows, records = promoted_run(saved, "all_targets_found")
+    reason = "all_targets_found"
+    targets = [{**rows[0], "id": mid} for mid in (1, 2, 3)]
+    events = [{**records[0], "id": mid} for mid in (1, 2, 3)] + [records[1]]
+    if fault == "unconfirmed":
+        targets.append(rows[1])
+    if fault == "promoted-row":
+        targets.append(rows[2])
+    if fault == "promotion-event":
+        events.append(records[2])
+    final_rows(saved, reason, targets)
+    log(saved / "events.jsonl", events)
+    first = ms.snapshot(saved.parent)
+    for result in (first, repoll(saved, first)):
+        assert result["submission"]["verified"] is (fault == "none")
+        assert [m["id"] for m in result["markers"]] == [1, 2, 3]
+        assert all(m["confirmed"] for m in result["markers"])
+
+
+@pytest.mark.parametrize("fault", [
+    "no-event", "operator-only", "wrong-reason", "before-finish", "duplicate-event",
+    "event-id", "event-x", "event-z", "not-finite", "confirmed-id", "same-id", "bool-flag",
+    "json-coordinate", "csv-coordinate", "coordinated-xy", "wrong-role", "both-roles", "missing-promotion",
+])
+def test_forged_promotions_rejected_on_cached_and_fresh_reads(saved, fault):
+    rows, events = promoted_run(saved, "timeout")
+    first = ms.snapshot(saved.parent)
+    assert first["submission"]["verified"]
+    if fault in ("no-event", "operator-only"):
+        removed = events.pop()
+        if fault == "operator-only":
+            log(saved / "operator_events.jsonl", [removed])
+    elif fault == "wrong-reason":
+        events[-1]["reason"] = "aborted"
+    elif fault == "before-finish":
+        events[1], events[2] = events[2], events[1]
+    elif fault == "duplicate-event":
+        events.append(events[-1])
+    elif fault in ("event-id", "event-x", "event-z"):
+        events[-1][fault.split("-")[1]] += 1
+    elif fault == "not-finite":
+        events[-1]["y"] = float("inf")
+    elif fault == "confirmed-id":
+        events.insert(0, {**events[0], "id": 29})
+    elif fault == "same-id":
+        rows[-1]["id"] = 27
+        final_rows(saved, "timeout", rows)
+    elif fault == "bool-flag":
+        rows[-1]["timeout_promoted"] = 1
+        final_rows(saved, "timeout", rows)
+    elif fault == "json-coordinate":
+        rows[-1]["y"] = -3.98
+        write(saved / "markers.json", rows)
+    elif fault == "csv-coordinate":
+        path = saved / "markers.csv"
+        path.write_text(path.read_text().replace("-3.99", "-3.98"))
+    elif fault == "coordinated-xy":
+        rows[-1]["x"] = 1.07
+        final_rows(saved, "timeout", rows)
+    elif fault == "both-roles":
+        rows[-1]["confirmed"] = True
+        final_rows(saved, "timeout", rows)
+    elif fault == "wrong-role":
+        final_rows(saved, "timeout", [rows[0], {"id": 29, "x": 1.06, "y": -3.99, "confirmed": True}])
+    else:
+        final_rows(saved, "timeout", rows[:-1])
+    if events != [json.loads(line) for line in (saved / "events.jsonl").read_text().splitlines()]:
+        log(saved / "events.jsonl", events)
+    for result in (repoll(saved, first), ms.snapshot(saved.parent)):
+        assert result["submission"]["verified"] is False
+        assert not any(t.get("timeout_promoted") for t in result["markers"])
+        if fault == "operator-only":
+            assert not any(e["event"] == "timeout_candidate_promoted" for e in result["events"])
+        if fault == "both-roles":
+            assert not any(t["id"] == 29 for t in result["markers"])
+
+
+@pytest.mark.parametrize("name", ["mission.json", "markers.json", "markers.csv", "all"])
+def test_promotion_cannot_hide_missing_confirmed_id(saved, name):
+    rows, events = promoted_run(saved, "aborted")
+    events[1:1] = [{"event": "metric", "time": 30, "padding": "x" * 70000}]
+    log(saved / "events.jsonl", events)
+    first = ms.snapshot(saved.parent)
+    assert first["submission"]["verified"] and not any(e["event"] == "target_confirmed" for e in first["events"])
+    if name == "mission.json":
+        write(saved / name, {**ms.read_dict(saved / name), "targets": rows[1:]})
+    elif name == "markers.json":
+        write(saved / name, rows[1:])
+    elif name == "markers.csv":
+        (saved / name).write_text("id,x,y\n29,1.06,-3.99\n")
+    else:
+        final_rows(saved, "aborted", rows[1:])
+    for result in (repoll(saved, first), ms.snapshot(saved.parent)):
+        assert result["submission"]["verified"] is False
+        assert result["submission"]["missing_ids"] == [27]
+
+
+def test_promotion_cache_binds_ids_and_coordinates_beyond_tail(saved, monkeypatch):
+    rows, events = promoted_run(saved, "timeout")
+    events.append({"event": "metric", "time": 43, "padding": "x" * 70000})
+    log(saved / "events.jsonl", events)
+    first = ms.snapshot(saved.parent)
+    assert first["submission"]["verified"] and not first["events"]
+    loads = ms.json.loads
+
+    def watch(line):
+        assert b"timeout_candidate_promoted" not in line
+        return loads(line)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ms.json, "loads", watch)
+        assert repoll(saved, first)["submission"]["verified"]
+    for field, value in (("id", 30), ("x", 1.07), ("z", 0.6)):
+        # The same role, ID and coordinates must be recovered on a cache hit.
+        changed = [*rows[:-1], {**rows[-1], field: value}]
+        final_rows(saved, "timeout", changed)
+        assert not repoll(saved, first)["submission"]["verified"]
+    final_rows(saved, "timeout", rows)
+    assert repoll(saved, first)["submission"]["verified"]
+
+
+@pytest.mark.parametrize(("name", "bad"), [
+    ("map.yaml", MAP_YAML.replace("image: ", "image:").encode()),
+    ("map.yaml", (MAP_YAML + "unexpected: [\n").encode()),
+    ("map.pgm", b"P5\n2 1\n255\n\xfe"),
+])
+def test_promotion_does_not_override_map_validation(saved, name, bad):
+    promoted_run(saved, "timeout")
+    first = ms.snapshot(saved.parent)
+    assert first["submission"]["verified"]
+    (saved / name).write_bytes(bad)
+    bad_result = repoll(saved, first)
+    assert bad_result["map_source"] == "preview"
+    assert not bad_result["submission"]["verified"] and name in bad_result["submission"]["invalid"]
+
+
+@pytest.mark.parametrize("name", ["markers.csv", "markers.json", "mission.json"])
+def test_missing_list_names_confirmed_ids_even_with_promotions(saved, name):
+    promoted_run(saved, "timeout")
+    first = ms.snapshot(saved.parent)
+    (saved / name).unlink()
+    proof = repoll(saved, first)["submission"]
+    assert not proof["verified"] and proof["missing"] == [name]
+    assert proof["missing_ids"] == [27]

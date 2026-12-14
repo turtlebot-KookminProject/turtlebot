@@ -126,6 +126,14 @@ class Tiers:
         kept = []
         for pose in poses:
             v = np.asarray(key(pose), float)[:2] - start
+            if (getattr(node, "flex_hop_bounds", False) and len(poses) == 1 and len(delta) >= 256
+                    and len(node.trail.points) >= 5):
+                # The hub planner probes one chord at a time. No centre outside its
+                # padded bounding box can hit. Keep the full set for path validation.
+                pad = math.sqrt(r2) + 1e-6
+                x, y = delta.T
+                delta = delta[(x >= min(0., v[0]) - pad) & (x <= max(0., v[0]) + pad)
+                              & (y >= min(0., v[1]) - pad) & (y <= max(0., v[1]) + pad)]
             vv = v @ v
             t = np.clip((delta[:,0]*v[0]+delta[:,1]*v[1])/vv, 0, 1) if vv else np.zeros(len(delta))
             diff = delta - t[:,None]*v

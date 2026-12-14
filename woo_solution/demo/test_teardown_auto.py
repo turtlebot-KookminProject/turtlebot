@@ -15,6 +15,7 @@ from unittest.mock import Mock
 import cv2
 import numpy as np
 import pytest
+from v45_off import V45Off
 
 HERE = Path(__file__).resolve().parent
 BASE = "71fcc77e857c6e8acaab0e14e98615ae8fca3c78"
@@ -96,7 +97,7 @@ def test_whole_file_off_equivalence(filename):
             pytest.skip("provide T13_BASELINE_DIR in a source export")
         old = git.stdout
     assert hashlib.sha256(old).hexdigest() == HASHES[filename]
-    normalized = AutoStopOff().visit(ast.parse((HERE / filename).read_bytes()))
+    normalized = AutoStopOff().visit(V45Off().visit(ast.parse((HERE / filename).read_bytes())))
     assert ast.dump(normalized) == ast.dump(ast.parse(old))
 
 
