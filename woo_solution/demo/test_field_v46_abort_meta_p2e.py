@@ -1032,6 +1032,7 @@ def test_t51fix4_send_rechecks_after_clock_callback(lease_demo):
 def test_control_fix4_release_evidence_and_late_cancel_retry(lease_demo):
     n, warning = lease_demo
     publish_warning(warning)
+    n._req_kind = "scan"
     n.goal = None
     _tick4_interrupt(n, "zero")
     run_policy.observe_stop(n, SimpleNamespace(data=True))
@@ -1045,11 +1046,115 @@ def test_control_fix4_release_evidence_and_late_cancel_retry(lease_demo):
     handle.cancel_goal_async.side_effect = [RuntimeError("late"), None]
     n.accepted(later)
     assert n._req_future is pending and n.pending
+    n._req_kind = "coverage"
     n.tick()
+    assert n.late_cancelled == names(rows(n)).count("late_goal_cancelled") == 1
+    assert LEASE_EVENT not in names(rows(n))
     n.accepted(later)
     assert handle.cancel_goal_async.call_count == 2
     assert _abort_reply(n).success is True
     assert n.stop.publish.call_count == 2 and n.velocity.publish.call_count == 2
     response = n.start_service(None, SimpleNamespace())
     assert response.success is False
+    _check_late_record(n, 0, 1)
+    whole(n)
+
+
+def _check_late_record(n, start, at_metrics):
+    assert n.late_cancelled == 1
+    for records in (n.events[start:], rows(n)[start:]):
+        assert [e["kind"] for e in records if e["event"] == "late_goal_cancelled"] == ["scan"]
+        assert [e["late_goals_cancelled"] for e in records if e["event"] == "demo_metrics"] == [at_metrics]
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("submitted", [False, True])
+@pytest.mark.parametrize("abandoned", [False, True])
+@pytest.mark.parametrize("route", ["tick", "abort"])
+@pytest.mark.parametrize("failures", [0, 1, 2], ids=["immediate", "retry1", "retry2"])
+@pytest.mark.parametrize("write_error", [False, True])
+def test_t51fix5_late_retry(abort_run, monkeypatch, auto, submitted, abandoned, route, failures, write_error):
+    n, _, _ = abort_run
+    start, active = len(n.events), Mock()
+    n.goal, n.action_kind = active, "coverage"
+    n.cancel.side_effect = lambda: type(n).cancel(n)
+    if submitted:
+        assert _abort_reply(n).success is True
+    else:
+        _tick4_interrupt(n, "zero")
+    active.cancel_goal_async.assert_called_once_with()
+    future, handle = Mock(), Mock(accepted=True)
+    n._req_kind, n._req_future = "scan", Mock() if abandoned else future
+    n._abandoned = {future} if abandoned else set()
+    future.result.return_value = handle
+    handle.cancel_goal_async.side_effect = [RuntimeError("late")] * failures + [None]
+    opened, cuts = Path.open, []
+
+    def intercept(path, mode="r", *args, **kwargs):
+        stream = opened(path, mode, *args, **kwargs)
+        if path == n.out / "events.jsonl" and mode == "a" and not cuts:
+            write = stream.write
+
+            def cut(raw):
+                if "late_goal_cancelled" in raw:
+                    cuts.append(write(raw[:11]))
+                    raise OSError(errno.EIO, "late event")
+                return write(raw)
+
+            stream.write = cut
+        return stream
+
+    if write_error:
+        monkeypatch.setattr(Path, "open", intercept)
+    if submitted and write_error and not failures:
+        with pytest.raises(OSError, match="late event"):
+            n.accepted(future)
+    else:
+        n.accepted(future)
+    n._req_kind = "approach"
+    for _ in range(failures):
+        assert n.late_cancelled == 0
+        if route == "tick":
+            n.tick()
+        else:
+            _abort_reply(n)
+    assert n.late_cancelled == 1
+    if not write_error:
+        assert names(rows(n)[start:]).count("late_goal_cancelled") == 1
+    # Replayed callbacks and both retry paths must not resubmit a successful cancel.
+    n.accepted(future)
+    n.tick()
+    assert _abort_reply(n).success is True
+    assert handle.cancel_goal_async.call_count == failures + 1
+    active.cancel_goal_async.assert_called_once_with()
+    # Metrics are a snapshot. An earlier completed submission must stay unchanged.
+    _check_late_record(n, start, int(not submitted))
+    assert cuts == ([11] if write_error else [])
+    assert n.create_timer.call_count == int(auto)
+    destroy(n, monkeypatch)
+    _check_late_record(n, start, int(not submitted))
+    whole(n)
+
+
+@pytest.mark.parametrize("route", ["tick", "abort"])
+def test_t51fix5_independent_late_handles(lease_demo, route):
+    n, warning = lease_demo
+    publish_warning(warning)
+    assert _abort_reply(n).success is True
+    scan, nav = Mock(), Mock()
+    for request, kind, faults in ((scan, "scan", 1), (nav, "coverage", 2)):
+        n._req_kind = kind
+        request.result.return_value.accepted = True
+        request.result.return_value.cancel_goal_async.side_effect = [RuntimeError(kind)] * faults + [None]
+        n.accepted(request)
+    for expected in (["scan"], ["scan", "coverage"]):
+        if route == "tick":
+            n.tick()
+        else:
+            _abort_reply(n)
+        assert n.late_cancelled == len(expected)
+        assert [e["kind"] for e in rows(n) if e["event"] == "late_goal_cancelled"] == expected
+    n.accepted(scan)
+    n.accepted(nav)
+    assert [req.result.return_value.cancel_goal_async.call_count for req in (scan, nav)] == [2, 3]
     whole(n)

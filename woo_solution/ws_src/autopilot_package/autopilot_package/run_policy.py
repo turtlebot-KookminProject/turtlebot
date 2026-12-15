@@ -19,6 +19,7 @@ def terminal_reason(node, reason):
         node._terminal_reason = reason
         node._terminal_handles = {}
         node._terminal_cancelled = set()
+        node._terminal_late_kinds = {}
     return node._terminal_reason
 
 
@@ -37,9 +38,17 @@ def cancel_targets(node, late=None):
             handle.cancel_goal_async()
         except Exception as exc:
             node._terminal_cancelled.remove(key)
+            if late is not None:
+                logger.exception("Late goal cancellation deferred to the next stop attempt")
+                return
             # A stale handle must not prevent cancellation of a replacement.
             logger.debug("Goal cancellation still outstanding", exc_info=True)
             failure = exc
+        else:
+            # Journal errors must never undo a successfully dispatched cancellation.
+            if key in node._terminal_late_kinds:
+                node.late_cancelled = getattr(node, "late_cancelled", 0) + 1
+                node.event("late_goal_cancelled", kind=node._terminal_late_kinds.pop(key))
     if failure is not None:
         raise failure
 
@@ -58,13 +67,9 @@ def late_request(node, future):
         return
     if handle is None or not handle.accepted or id(handle) in node._terminal_cancelled:
         return
-    try:
-        cancel_targets(node, handle)
-    except Exception:
-        logger.exception("Late goal cancellation deferred to the next stop attempt")
-        return
-    node.late_cancelled = getattr(node, "late_cancelled", 0) + 1
-    node.event("late_goal_cancelled", kind=getattr(node, "_req_kind", getattr(node, "action_kind", None)))
+    if id(handle) not in node._terminal_handles:
+        node._terminal_late_kinds[id(handle)] = getattr(node, "_req_kind", None) or getattr(node, "action_kind", None)
+    cancel_targets(node, handle)
 
 
 def maintain_stop(node):
@@ -111,6 +116,9 @@ def stop_once(node):
                     node._stop_vel_sent = True
     finally:
         node._terminal_stopping = False
+        # A failed sibling must not strand successful cancellations or advance the lease warning.
+        if getattr(node, "_lease_warning_pending", None) is not None:
+            consume_lease_warning(node, queued_only=True)
 
 
 def abort(node, response):
@@ -300,14 +308,14 @@ def _drain(node):
         node._lease_warning_queued = False
 
 
-def consume_lease_warning(node):
+def consume_lease_warning(node, *, queued_only=False):
     """Retain a validated reason even when the log cannot be opened or stat'ed."""
     if getattr(node, "_lease_warning_busy", False):
         return
     node._lease_warning_busy = True
     try:
-        if not (getattr(node, "_lease_warning_consumed", False)
-                or getattr(node, "_lease_warning_queued", False)):
+        if not queued_only and not (getattr(node, "_lease_warning_consumed", False)
+                                    or getattr(node, "_lease_warning_queued", False)):
             reason = getattr(node, "_lease_warning_due", None)
             if reason is None:
                 try:
