@@ -2,10 +2,10 @@
   "release_tag": "field-runs-20261128-raw",
   "asset_name": "20261128_raw_frames_npy_png.tar.zst",
   "download_url": "https://github.com/turtlebot-KookminProject/turtlebot/releases/download/field-runs-20261128-raw/20261128_raw_frames_npy_png.tar.zst",
-  "bytes": 86450919,
-  "sha256": "9bc564c99b57338d14514213dcc8619536f1aa9dc37cdc3400332f1569df9dce",
+  "bytes": 69197309,
+  "sha256": "15c0597ee2bbc97076e45d6ccc9b967dbc6d5d04d5b845a7c689ac81ee94612e",
   "file_count": 150,
-  "raw_total_bytes": 147444795,
+  "raw_total_bytes": 138652566,
   "files": [
     {
       "path": "20261128_102440/candidate_rejected_0.npy",
@@ -13,7 +13,7 @@
     },
     {
       "path": "20261128_102440/candidate_rejected_0.png",
-      "bytes": 1133497
+      "bytes": 751201
     },
     {
       "path": "20261128_102440/candidate_rejected_1023.npy",
@@ -29,7 +29,7 @@
     },
     {
       "path": "20261128_102440/candidate_rejected_2.png",
-      "bytes": 1044674
+      "bytes": 838254
     },
     {
       "path": "20261128_102440/candidate_rejected_341.npy",
@@ -45,7 +45,7 @@
     },
     {
       "path": "20261128_102440/candidate_rejected_42.png",
-      "bytes": 1148725
+      "bytes": 784839
     },
     {
       "path": "20261128_102440/candidate_rejected_512.npy",
@@ -69,7 +69,7 @@
     },
     {
       "path": "20261128_102440/candidate_rejected_7.png",
-      "bytes": 1074746
+      "bytes": 671098
     },
     {
       "path": "20261128_102440/motion_rgb_original_7.npy",
@@ -85,7 +85,7 @@
     },
     {
       "path": "20261128_102440/motion_rgb_rejected_0.png",
-      "bytes": 936924
+      "bytes": 707262
     },
     {
       "path": "20261128_102440/motion_rgb_rejected_1023.npy",
@@ -125,7 +125,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_1023.png",
-      "bytes": 1001419
+      "bytes": 783322
     },
     {
       "path": "20261128_105738/candidate_rejected_340.npy",
@@ -133,7 +133,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_340.png",
-      "bytes": 1366184
+      "bytes": 912031
     },
     {
       "path": "20261128_105738/candidate_rejected_341.npy",
@@ -141,7 +141,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_341.png",
-      "bytes": 1029937
+      "bytes": 789555
     },
     {
       "path": "20261128_105738/candidate_rejected_42.npy",
@@ -157,7 +157,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_5.png",
-      "bytes": 1002583
+      "bytes": 587183
     },
     {
       "path": "20261128_105738/candidate_rejected_511.npy",
@@ -165,7 +165,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_511.png",
-      "bytes": 1333581
+      "bytes": 857456
     },
     {
       "path": "20261128_105738/candidate_rejected_682.npy",
@@ -173,7 +173,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_682.png",
-      "bytes": 1414759
+      "bytes": 1013595
     },
     {
       "path": "20261128_105738/candidate_rejected_687.npy",
@@ -181,7 +181,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_687.png",
-      "bytes": 1333377
+      "bytes": 986109
     },
     {
       "path": "20261128_105738/candidate_rejected_7.npy",
@@ -189,7 +189,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_7.png",
-      "bytes": 1325628
+      "bytes": 929780
     },
     {
       "path": "20261128_105738/candidate_rejected_768.npy",
@@ -205,7 +205,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_84.png",
-      "bytes": 1372511
+      "bytes": 978476
     },
     {
       "path": "20261128_105738/candidate_rejected_85.npy",
@@ -213,7 +213,7 @@
     },
     {
       "path": "20261128_105738/candidate_rejected_85.png",
-      "bytes": 884251
+      "bytes": 684270
     },
     {
       "path": "20261128_105738/motion_rgb_rejected_0.npy",
@@ -237,7 +237,7 @@
     },
     {
       "path": "20261128_113512/candidate_rejected_1023.png",
-      "bytes": 961439
+      "bytes": 704104
     },
     {
       "path": "20261128_113512/candidate_rejected_16.npy",
@@ -245,7 +245,7 @@
     },
     {
       "path": "20261128_113512/candidate_rejected_16.png",
-      "bytes": 1282685
+      "bytes": 818514
     },
     {
       "path": "20261128_113512/candidate_rejected_23.npy",
@@ -341,7 +341,7 @@
     },
     {
       "path": "20261128_115015/candidate_rejected_0.png",
-      "bytes": 1317794
+      "bytes": 968586
     },
     {
       "path": "20261128_115015/candidate_rejected_1.npy",
@@ -349,7 +349,7 @@
     },
     {
       "path": "20261128_115015/candidate_rejected_1.png",
-      "bytes": 965943
+      "bytes": 664755
     },
     {
       "path": "20261128_115015/candidate_rejected_1023.npy",
@@ -357,7 +357,7 @@
     },
     {
       "path": "20261128_115015/candidate_rejected_1023.png",
-      "bytes": 1299812
+      "bytes": 954894
     },
     {
       "path": "20261128_115015/candidate_rejected_20.npy",
@@ -389,7 +389,7 @@
     },
     {
       "path": "20261128_115015/candidate_rejected_341.png",
-      "bytes": 1322505
+      "bytes": 971675
     },
     {
       "path": "20261128_115015/candidate_rejected_42.npy",
@@ -437,7 +437,7 @@
     },
     {
       "path": "20261128_120555/candidate_rejected_0.png",
-      "bytes": 1344012
+      "bytes": 988797
     },
     {
       "path": "20261128_120555/candidate_rejected_1023.npy",
@@ -445,7 +445,7 @@
     },
     {
       "path": "20261128_120555/candidate_rejected_1023.png",
-      "bytes": 1342043
+      "bytes": 988849
     },
     {
       "path": "20261128_120555/candidate_rejected_23.npy",
@@ -493,7 +493,7 @@
     },
     {
       "path": "20261128_120555/candidate_rejected_85.png",
-      "bytes": 989120
+      "bytes": 723191
     },
     {
       "path": "20261128_120555/motion_rgb_rejected_0.npy",
@@ -501,7 +501,7 @@
     },
     {
       "path": "20261128_120555/motion_rgb_rejected_0.png",
-      "bytes": 1050848
+      "bytes": 756414
     },
     {
       "path": "20261128_120555/motion_rgb_rejected_1023.npy",
@@ -533,7 +533,7 @@
     },
     {
       "path": "20261128_125514/candidate_rejected_2.png",
-      "bytes": 1216532
+      "bytes": 889090
     },
     {
       "path": "20261128_125514/candidate_rejected_7.npy",
@@ -607,5 +607,6 @@
       "path": "20261128_135916/motion_rgb_rejected_7.png",
       "bytes": 1001113
     }
-  ]
+  ],
+  "privacy_note": "2026-12-16: people visible in 26 PNG frames were pixelated and the release asset was replaced; .npy depth arrays are unchanged."
 }

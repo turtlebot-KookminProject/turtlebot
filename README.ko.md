@@ -75,7 +75,9 @@
 | `woo/field-test-20261212-clean-rp40` | `9eb05c0` | 2026-12-12 실기 시험본 |
 | `ryeol/first-pass-observation` | `48c668c` | 첫 통과 관측 원본 브랜치 |
 
-릴리스 `field-runs-20261128-raw`(2026-12-02)에는 2026-11-28 실기 원본 mcap 7개와 `20261128_raw_frames_npy_png.tar.zst`가 올라가 있다.
+2026-12-16에 위 `woo/*` 브랜치마다 실기 카메라 사진 속 사람만 모자이크하는 커밋을 하나씩 덧붙였다(예: `woo/field-v46-unified`의 `a7e556b`). 표의 커밋은 코드 커밋이며 그대로다.
+
+릴리스 `field-runs-20261128-raw`(2026-12-02)에는 2026-11-28 실기 원본 mcap 7개와 `20261128_raw_frames_npy_png.tar.zst`가 올라가 있다. mcap에는 카메라 영상 토픽이 없다. 압축 파일 속 PNG 26장에 찍힌 사람은 2026-12-16에 모자이크했다. 현재 압축 파일 정보는 `woo_solution/field_runs/20261128/raw_frames_manifest.json`에 있다.
 
 ## 🎯 결과
 

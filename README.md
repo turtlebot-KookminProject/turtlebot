@@ -75,7 +75,9 @@ The final demonstration code was not merged into `main`. To use the final code, 
 | `woo/field-test-20261212-clean-rp40` | `9eb05c0` | `2026-12-12` field test build |
 | `ryeol/first-pass-observation` | `48c668c` | Original first-pass observation branch |
 
-Release `field-runs-20261128-raw` (`2026-12-02`) contains 7 raw mcap files from the `2026-11-28` field runs and `20261128_raw_frames_npy_png.tar.zst`.
+On `2026-12-16`, one commit that only pixelates people in field-run camera images was added on top of each `woo/*` branch above (for example `a7e556b` on `woo/field-v46-unified`). The commits listed in the table are the code commits and are unchanged.
+
+Release `field-runs-20261128-raw` (`2026-12-02`) contains 7 raw mcap files from the `2026-11-28` field runs and `20261128_raw_frames_npy_png.tar.zst`. The mcap files carry no camera image topics. People visible in 26 PNG frames of the archive were pixelated on `2026-12-16`, and `woo_solution/field_runs/20261128/raw_frames_manifest.json` describes the current archive.
 
 ## 🎯 Results
 
