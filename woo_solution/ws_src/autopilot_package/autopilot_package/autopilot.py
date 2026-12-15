@@ -747,13 +747,13 @@ class Autopilot(Node):
                 and not _finite_marker_number(data['time'])):
             data['time'] = None
         self.events.append(data)
-        self.get_logger().info(json.dumps(data))
         if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
-                and getattr(self, '_lease_warning_pending', None) is not None):
-            # Never append behind an unfinished lease warning. Its writer restores that line first.
+                and (getattr(self, '_terminal_log', False) or getattr(self, '_lease_warning_released', False)
+                     or getattr(self, '_lease_warning_pending', None) is not None)):
             from autopilot_package import run_policy
-            run_policy.log_behind_warning(self, data)
+            run_policy.log_terminal_event(self, data)
             return
+        self.get_logger().info(json.dumps(data))
         with (self.out/'events.jsonl').open('a') as f:
             f.write(json.dumps(data)+'\n')
 
@@ -2650,6 +2650,8 @@ class Autopilot(Node):
         self.cancel()
         self.stop.publish(Bool(data=True))
         self.velocity.publish(Twist())
+        if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+            self._terminal_log = True
         self.event('finished', reason=reason)
         (self.out/'planner_metrics.json').write_text(json.dumps(dict(
             mission_mode='adaptive' if self.adaptive else 'baseline',

@@ -72,121 +72,151 @@ def _owed(path, offset, queued):
     """
     try:
         with path.open("rb") as stream:
-            offset = min(offset, stream.seek(0, os.SEEK_END))
-            stream.seek(offset)
+            if offset:
+                stream.seek(offset - 1)
+                if stream.read(1) != b"\n":
+                    raise OSError(errno.EIO, "events.jsonl append offset is no longer a line boundary")
             tail = stream.read()
     except FileNotFoundError:
-        offset, tail = 0, b""
+        if offset:
+            raise
+        tail = b""
     lines = _rows(queued)
     done = 0
     for row in _rows(tail):
         if done < len(lines) and row == lines[done]:
             done += 1
     fragment = tail.rsplit(b"\n", 1)[-1]
-    if fragment and done < len(lines):
-        if not lines[done].startswith(fragment):
+    if fragment:
+        if done == len(lines) or not lines[done].startswith(fragment):
             raise OSError(errno.EIO, "events.jsonl ends with an unfinished line of another event")
-        os.truncate(path, offset + len(tail) - len(fragment))
-    return offset, b"".join(lines[done:])
+        start = offset + len(tail) - len(fragment)
+        # Recheck on the descriptor we truncate. A completed row is never a fragment.
+        with path.open("r+b") as stream:
+            stream.seek(start)
+            if stream.read() != fragment:
+                raise OSError(errno.EIO, "events.jsonl changed during recovery")
+            stream.truncate(start)
+    return b"".join(lines[done:])
 
 
-def _restore(node, path, *, write):
-    """True only once the log holds every queued line whole, in order. A failure leaves no fragment of ours."""
-
-    def owed():
-        offset, queued = node._lease_warning_pending
-        offset, missing = _owed(path, offset, queued)
+def _drain(node):
+    """Write the pending suffix once. Only the bytes read back can retire the obligation."""
+    path = node.out / "events.jsonl"
+    offset, queued = node._lease_warning_pending
+    if offset is None:
+        # No append was attempted yet. A stat error must leave that fact intact.
+        try:
+            offset = path.stat().st_size
+        except FileNotFoundError:
+            offset = 0
+        # A callback during stat() can have added more events to the same batch.
+        queued = node._lease_warning_pending[1]
         node._lease_warning_pending = (offset, queued)
-        return missing
-
-    missing = owed()
-    if not missing or not write:
-        return not missing
-    try:
-        # event() already appended to memory and sent the ROS log. Write only the lines the file lacks.
-        with path.open("ab") as stream:
-            stream.write(missing)
-            stream.flush()
-    except Exception:
-        # A short or failed write must not leave a line that the next event would be joined to.
-        # Conversely a close can fail after every byte arrived. What the file holds decides.
-        if owed():
+    missing = _owed(path, offset, queued)
+    if missing:
+        # json.dumps escapes non-ASCII characters, so byte and text lengths agree.
+        raw = missing.decode("ascii")
+        try:
+            with path.open("a") as stream:
+                if stream.write(raw) != len(raw):
+                    raise OSError(errno.EIO, "events.jsonl short write")
+                stream.flush()
+        except OSError:
+            # Even close() may fail after a successful write. Keep the pending
+            # bytes for reconciliation and remove only our own torn suffix.
+            _owed(path, offset, queued)
             raise
-    return not owed()
+        if _owed(path, offset, queued):
+            raise OSError(errno.EIO, "events.jsonl append not verified")
+    if node._lease_warning_pending != (offset, queued):
+        # A reentrant event joined the queue during I/O.
+        raise OSError(errno.EIO, "events.jsonl has additional pending records")
+    node._lease_warning_pending = None
+    if getattr(node, "_lease_warning_queued", False):
+        node._lease_warning_consumed = True
+        node._lease_warning_queued = False
 
 
 def consume_lease_warning(node):
-    """Consume a valid sidecar once, keeping a failed event stable across retries."""
-    if getattr(node, "_lease_warning_consumed", False) or getattr(node, "_lease_warning_busy", False):
+    """Retain a validated reason even when the log cannot be opened or stat'ed."""
+    if getattr(node, "_lease_warning_busy", False):
         return
     node._lease_warning_busy = True
     try:
-        path = node.out / "events.jsonl"
-        if getattr(node, "_lease_warning_pending", None) is not None:
-            if not _restore(node, path, write=True):
-                return
-        else:
-            try:
-                reason = _lease_reason(node.out / (LEASE_WARNING + ".json"))
-            except (OSError, ValueError, OverflowError, RecursionError):
-                return
+        if not (getattr(node, "_lease_warning_consumed", False)
+                or getattr(node, "_lease_warning_queued", False)):
+            reason = getattr(node, "_lease_warning_due", None)
             if reason is None:
-                return
-            try:
-                offset = path.stat().st_size
-            except FileNotFoundError:
-                offset = 0
-            index = len(node.events)
-            try:
-                node.event(LEASE_WARNING, unacquired_reason=reason, backup_limit_active=True,
-                           acquired=False, original=None, robot_safety_override=None)
-            except Exception:
-                logger.exception("Could not record the lease warning")
-            # A short write may also return normally. Conversely a close or logger
-            # exception may arrive after the entire line reached the file.
-            if len(node.events) <= index or node.events[index]["event"] != LEASE_WARNING:
-                return
-            # From here event() queues every later line behind this one. See log_behind_warning().
-            node._lease_warning_pending = (offset, _line(node.events[index]))
-            if not _restore(node, path, write=False):
-                return
-        node._lease_warning_consumed = True
-        node._lease_warning_pending = None
+                try:
+                    reason = _lease_reason(node.out / (LEASE_WARNING + ".json"))
+                except (OSError, ValueError, OverflowError, RecursionError):
+                    reason = None
+            if reason is not None:
+                node._lease_warning_due = reason
+                if getattr(node, "_lease_warning_pending", None) is None:
+                    node._lease_warning_pending = (None, b"")
+                try:
+                    node.event(LEASE_WARNING, unacquired_reason=reason, backup_limit_active=True,
+                               acquired=False, original=None, robot_safety_override=None)
+                except Exception:
+                    logger.exception("Could not record the lease warning")
+                if not getattr(node, "_lease_warning_queued", False):
+                    return
+        # Teardown also owes ordinary rows, even after a successful warning.
+        if getattr(node, "_lease_warning_pending", None) is not None:
+            _drain(node)
     except Exception:
-        logger.exception("Could not record the lease warning")
+        logger.exception("Could not record the lease warning or subsequent events")
     finally:
         node._lease_warning_busy = False
 
 
 def flush_lease_warning(node):
-    # Both callers run after the stop commands or at teardown. Only from here may a later event
-    # finish the warning line, so that restoring it can never delay cancel, stop and zero velocity.
+    # Called after the stop commands or at teardown. Bound the immediate retry.
     node._lease_warning_released = True
-    # One bounded disk retry before another event can follow a partial write.
     consume_lease_warning(node)
     if getattr(node, "_lease_warning_pending", None) is not None:
         consume_lease_warning(node)
 
 
 def settle_lease_warning(node):
-    """Try once more to finish the warning line. False while the log still lacks a queued line."""
+    """True only when there is no outstanding terminal record."""
     if getattr(node, "_lease_warning_pending", None) is not None:
         consume_lease_warning(node)
     return getattr(node, "_lease_warning_pending", None) is None
 
 
-def log_behind_warning(node, data):
-    """Stand in for the append of event() while the warning line is unfinished.
-
-    Appending here would join this event to the fragment. Queue it instead. The file receives
-    the warning and every queued event as complete lines, in memory order, once it accepts them.
-    """
-    offset, queued = node._lease_warning_pending
-    node._lease_warning_pending = (offset, queued + _line(data))
-    if getattr(node, "_lease_warning_busy", False) or not getattr(node, "_lease_warning_released", False):
+def log_terminal_event(node, data):
+    """Queue before I/O, including ordinary rows after an already settled warning."""
+    pending = getattr(node, "_lease_warning_pending", None)
+    offset, queued = pending or (None, b"")
+    line = _line(data)
+    node._lease_warning_pending = (offset, queued + line)
+    if data["event"] == LEASE_WARNING:
+        node._lease_warning_queued = True
+        node._lease_warning_due = None
+    node.get_logger().info(line[:-1].decode("ascii"))
+    if getattr(node, "_lease_warning_busy", False):
         return
-    if not settle_lease_warning(node):
-        raise OSError(errno.EIO, "events.jsonl still lacks the lease warning and the events after it")
+    released = getattr(node, "_lease_warning_released", False)
+    if pending and not released:
+        # An early warning must not trigger disk retries before the stop sequence.
+        return
+    node._lease_warning_busy = True
+    try:
+        _drain(node)
+        if data["event"] == "results_saved":
+            node._results_saved_verified = True
+    except OSError as exc:
+        if released:
+            if pending:
+                raise OSError(errno.EIO, "events.jsonl still has pending records") from exc
+            raise
+        # Do not interrupt the base submission. flush_lease_warning will retry.
+        logger.exception("Terminal event deferred until after submission")
+    finally:
+        node._lease_warning_busy = False
 
 
 def started(node):

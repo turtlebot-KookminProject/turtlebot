@@ -230,6 +230,30 @@ class _Inspection:
         return yaw, delta, target
 
 
+class _ScanPlan:
+    """An in-place refill can even install the same headings for a different scan."""
+
+    def __init__(self, node):
+        self.generation = node._arrival_relook.scan_generation
+        self.queue = node.sweep_queue
+        self.headings = tuple(self.queue)
+        self.plan = node.plan
+        self.sectors = self.plan.get("scan_sectors")
+        self.bounds = tuple(map(tuple, self.sectors or ()))
+        self.skipped = self.plan.get("scan_skipped")
+
+    def matches(self, node):
+        return (
+            node._arrival_relook.scan_generation == self.generation
+            and node.sweep_queue is self.queue
+            and tuple(self.queue) == self.headings
+            and node.plan is self.plan
+            and self.plan.get("scan_sectors") is self.sectors
+            and tuple(map(tuple, self.sectors or ())) == self.bounds
+            and self.plan.get("scan_skipped") == self.skipped
+        )
+
+
 @dataclass
 class _Turn:
     inspection: _Inspection
@@ -237,6 +261,7 @@ class _Turn:
     version: int
     delta: float
     duration: float
+    scan: _ScanPlan
     cancelled: bool = False
     entered: bool = False
     sent: bool = False
@@ -267,6 +292,7 @@ class _Turn:
                 and s.just_arrived(node)
                 and node.now() + self.duration < s.started + node.limit
                 and not self.cancelled
+                and self.scan.matches(node)
             )
         except (*_INVALID, RuntimeError):
             return False
@@ -288,19 +314,13 @@ def _owned(node):
     )
 
 
-def _skip_turn(node, seq=None, native=None):
-    """End this pose's scan, unless a request (or, given seq, a later dispatch) owns it.
-
-    A sequence that moved alone is not a dispatch. While the sector list and queue read before
-    our log are still the node's, nobody has planned another scan for this pose.
-    """
-    ours = seq is None or node._goal_seq == seq
-    if not ours and native is not None:
-        ours = node.plan.get("scan_sectors") is native[0] and node.sweep_queue is native[1]
-    if ours and not node.pending and not _owned(node):
+def _skip_turn(node, scan):
+    """A sequence change alone leaves our wait to clear. A new scan owns its own wait."""
+    if scan.matches(node) and not node.pending and not _owned(node):
         node.need_scan = False
         node.sweep_queue.clear()
         node.plan.update(scan_sectors=[], scan_skipped=True)
+        node._arrival_relook.scan_generation += 1
         _show(node)
 
 
@@ -315,9 +335,25 @@ def _refused(node, mid, exc):
 class ArrivalRelook:
     def __init__(self):
         self.current = self.dispatch = self.turn = None
+        self.scan_generation = 0
         self.reseeds = {}
         self.looked = set()
         self.retried = set()
+
+    def new_scan(self, node):
+        self.scan_generation += 1
+        return _ScanPlan(node)
+
+    def before_navigation(self, node, kind):
+        """The pose lookup in navigate() can re-enter before the native queue clear."""
+        if self.dispatch and kind == "approach" and not self.dispatch[1].scan.matches(node):
+            raise _Withdraw
+
+    def navigation_plan(self, node, kind):
+        """Capture navigate's own cleared queue and sectors before its first publication."""
+        self.scan_generation += 1
+        if self.dispatch and kind == "approach":
+            self.dispatch[1].scan = _ScanPlan(node)
 
     def reseed(self, node, mid, track):
         self.reseeds[mid] = (_generation(track), node.now())
@@ -494,9 +530,12 @@ class ArrivalRelook:
         """Called only for an empty native plan, before visit filtering or skip bookkeeping."""
         if not node.arrival_marker_relook_once or node.sweep_queue:
             return False
+        original = _ScanPlan(node)
+        busy = node.pending or _owned(node)
         delta = self.first_sector(node, None, half)
         if delta is None:
-            return False
+            # Native skip bookkeeping would clear a replacement scan's wait.
+            return not original.matches(node) or (not busy and (node.pending or _owned(node)))
         node.scan_is_full = False
         if seq is not None:
             node.near_sector.dispatch = seq
@@ -513,16 +552,26 @@ class ArrivalRelook:
         """None denotes no native slot. Never turn a native dwell into a spin."""
         if self.turn:
             # try_empty has passed through the native preflight a second time.
-            s = self.turn.inspection
-            if not self.turn.cancelled and s.live(node) and node.need_scan and native_delta == self.turn.delta:
+            turn = self.turn
+            if (
+                not turn.cancelled
+                and turn.inspection.live(node)
+                and node.need_scan
+                and native_delta == turn.delta
+                and turn.scan.matches(node)
+            ):
                 return native_delta
             self.turn = None
-            _skip_turn(node, s.seq)
+            _skip_turn(node, turn.scan)
             return None
+        if native_delta is not None:
+            # The native sector queue is now complete, before any relook preflight.
+            self.scan_generation += 1
         s = self.current
         if not s or s.arrived is None or s.scan_start is not None:
             return native_delta
         self.current = None  # only this first sector decision, even on empty/dwell
+        planned = _ScanPlan(node)
         try:
             if (
                 (native_delta is not None and not 0.07 <= abs(native_delta) <= math.pi)
@@ -538,14 +587,13 @@ class ArrivalRelook:
             ):
                 return native_delta
             pose = node._pose()
-            native = planned = None
+            native = None
             if native_delta is None:
                 if node._blocked_scan_at_current_pose():
                     return None
                 half = math.degrees(empty_half)
             else:
                 sectors = node.plan["scan_sectors"]
-                planned = sectors, node.sweep_queue
                 low, high = sectors[0]
                 half = (high - low) / 2
                 native = math.radians((low + high) / 2)
@@ -563,9 +611,14 @@ class ArrivalRelook:
                 return native_delta
         except _INVALID:
             return native_delta
-        if not _turn_clear(node, pose) or not s.live(node) or node.now() + duration >= s.started + node.limit:
+        if (
+            not _turn_clear(node, pose)
+            or not s.live(node)
+            or node.now() + duration >= s.started + node.limit
+            or not planned.matches(node)
+        ):
             if native is not None:
-                _skip_turn(node, s.seq, planned)
+                _skip_turn(node, planned)
             return None
         self.looked.add(s.mid)  # before logging, transport or any inline callback
         try:
@@ -577,11 +630,14 @@ class ArrivalRelook:
                 native_yaw_rad=native,
                 reason="unconfirmed_arrival_empty" if native is None else "unconfirmed_arrival",
             )
+            if not planned.matches(node):
+                return None
             sector = [math.degrees(yaw) - half, math.degrees(yaw) + half]
             if native is None:
                 node.plan.update(scan_sectors=[sector], scan_skipped=False)
             else:
                 sectors[0] = sector
+            planned = self.new_scan(node)
             node._publish_plan()
             if (
                 node._blocked_scan_at_current_pose()
@@ -591,13 +647,14 @@ class ArrivalRelook:
                 or node.map_version != version
                 or not s.just_arrived(node)  # the log write above can outlast the window
                 or node.now() + duration >= s.started + node.limit
+                or not planned.matches(node)
             ):
-                _skip_turn(node, s.seq, planned)
+                _skip_turn(node, planned)
                 return None
-            self.turn = _Turn(s, pose, version, delta, duration)
+            self.turn = _Turn(s, pose, version, delta, duration, planned)
             return delta
         except (*_INVALID, OSError):
-            _skip_turn(node, s.seq, planned)
+            _skip_turn(node, planned)
             return None
 
     @contextmanager
@@ -631,7 +688,7 @@ class ArrivalRelook:
                     node._goal_seq = s.seq
                 vars(node).update(saved)
                 node.cancel_requested |= cancelled
-                _skip_turn(node)
+                _skip_turn(node, turn.scan)
             self.turn = None
         if refused is not None:
             _refused(node, s.mid, refused)
@@ -729,9 +786,11 @@ class ArrivalRelook:
                     saved.pop("_goal_seq")  # rewind only from our own number
                 if getattr(node, "_inspection_id", None) != s.mid:
                     saved.pop("_inspection_id")
-                if node.rec is None:
+                owns_scan = plan.scan.matches(node)
+                if node.rec is None and owns_scan:
                     node.sweep_queue[:] = queue
-                else:
+                    self.scan_generation += 1
+                elif node.rec is not None:
                     # Recovery owns its own waypoint and queue.
                     for key in ("goal_xy", "goal_start_xy", "last_nav"):
                         saved.pop(key)
@@ -750,7 +809,7 @@ class ArrivalRelook:
                         k3.approach = approach
                     if k3.decision is None:
                         k3.decision = decision
-                if node.plan != shown:
+                if owns_scan and node.plan != shown:
                     # Native navigate has already shown the goal that never left.
                     node.plan.clear()
                     node.plan.update(shown)
@@ -762,7 +821,7 @@ class ArrivalRelook:
         Our inspection and navigate logs can run another dispatch. A request that became the
         owner there, still pending or already accepted, keeps every one of those fields.
         """
-        if self.dispatch and kind == "approach" and _owned(node):
+        if self.dispatch and kind == "approach" and (_owned(node) or not self.dispatch[1].scan.matches(node)):
             raise _Withdraw
 
     def check_send(self, node, client, goal):
@@ -807,6 +866,7 @@ class _Plan:
     version: int
     eta: float
     stamp: float
+    scan: _ScanPlan
     entered: bool = False
     sent: bool = False
     cancelled: bool = False
@@ -885,6 +945,7 @@ class _Plan:
                 and not s.expired(node)
                 and 0 <= node.now() - self.stamp <= 2
                 and node.now() + self.eta < s.started + node.limit
+                and self.scan.matches(node)
             )
         except _INVALID:
             return False
@@ -902,6 +963,7 @@ class _Plan:
 
 
 def _plan(node, s):
+    scan = _ScanPlan(node)
     if (
         not node.adaptive
         or not node.approach_confirm_range_cap
@@ -969,5 +1031,5 @@ def _plan(node, s):
     eta = node._l1_pull_eta(*grid, robot, xy) + turn / min(0.4, node.max_w) + 2.0
     if not 0 < eta < node.started + node.limit - node.now():
         return None
-    plan = _Plan(np.asarray(xy), yaw, bearing, pose, p.copy(), normal.copy(), version, eta, s.fresh.stamp)
+    plan = _Plan(np.asarray(xy), yaw, bearing, pose, p.copy(), normal.copy(), version, eta, s.fresh.stamp, scan)
     return plan if plan.valid(node, s) else None

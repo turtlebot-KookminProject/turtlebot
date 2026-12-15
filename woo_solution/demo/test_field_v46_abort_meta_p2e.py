@@ -1,11 +1,12 @@
 """T42-R2 P2-E reproductions: no event may be joined to an unfinished lease warning line.
 
-Tests named test_p2e_* fail on d9f70854. Tests named test_control_* hold on both versions.
+Tests named test_p2e_* fail on d9f70854, test_t51fix_* on c2e78ab1.
 """
 
 import errno
 import json
 import logging
+import os
 import resource
 import signal
 from pathlib import Path
@@ -83,11 +84,11 @@ def destroy(n, monkeypatch):
     n.destroy_node()
 
 
-def late_accept(n):
+def late_accept(n, kind="approach"):
     """Nav2 accepts a request the node had given up on. accepted() cancels it and logs late_goal_cancelled."""
     future, handle = Mock(), Mock(accepted=True)
     future.result.return_value = handle
-    n._abandoned, n._req_kind = {future}, "approach"
+    n._abandoned, n._req_kind = {future}, kind
     n.accepted(future)
     return handle
 
@@ -269,10 +270,221 @@ def test_control_diagnostics_off_appends_directly(lease_demo, monkeypatch):
     n.run_meta_diagnostics_enabled = False
     n._lease_warning_pending = (0, b'{"never": "read"}\n')
     monkeypatch.setattr(run_policy, "_lease_reason", Mock(side_effect=AssertionError))
-    monkeypatch.setattr(run_policy, "log_behind_warning", Mock(side_effect=AssertionError), raising=False)
+    monkeypatch.setattr(run_policy, "log_terminal_event", Mock(side_effect=AssertionError), raising=False)
     n.event("probe")
     assert rows(n) == n.events
     n.finish("aborted")
     destroy(n, monkeypatch)
     assert rows(n) == n.events and LEASE_EVENT not in names(n.events)
     assert mac_snapshot.snapshot(n.out.parent)["submission"]["verified"]
+
+
+def _terminal_case(n, name, monkeypatch):
+    """Use the archived map, estimates and pre-finish journal in the field suite."""
+    from test_field_v44_timeout_promote import row, terminal
+
+    path = n.out.parent / name
+    if path != n.out:
+        current = n.out.parent / "current"
+        current.unlink()
+        n.out = n.out.rename(path)
+        current.symlink_to(path)
+    reason = "aborted" if name.endswith("212530") else "all_targets_found"
+    if os.getenv("T51_FIX_RUNS"):
+        import cv2
+        import numpy as np
+        import yaml
+
+        src = Path(os.environ["T51_FIX_RUNS"]) / name
+        mission = json.loads((src / "mission.json").read_bytes())
+        assert mission["reason"] == reason
+        targets = json.loads((src / "markers.json").read_bytes())
+        meta = yaml.safe_load((src / "map.yaml").read_text())
+        image = cv2.imread(str(src / "map.pgm"), cv2.IMREAD_GRAYSCALE)
+        grid = np.flipud(np.where(image > 240, 0, np.where(image < 30, 100, -1))).astype(np.int8)
+        n.grid_info = lambda: (grid, meta["resolution"], meta["origin"])
+        lines = (src / "events.jsonl").read_bytes().splitlines(keepends=True)
+        events = [json.loads(line) for line in lines]
+        n.events = events[:names(events).index("finished")]
+        (path / "events.jsonl").write_bytes(b"".join(lines[:len(n.events)]))
+        n.started = next(e["time"] for e in n.events if e["event"] == "started")
+        n.now = lambda: n.started + mission["elapsed_sec"]
+    else:
+        targets = [] if reason == "aborted" else [row(i, confirmed=True, x=2.0 + k) for k, i in enumerate((1, 723, 817))]
+        for t in targets:
+            n.event("target_confirmed", id=t["id"])
+    n.tracks = terminal(path, targets).tracks
+    if os.getenv("TB4_V46_BRIDGE_ARCHIVE"):
+        from test_v46_lease_bridge import field5, produce
+
+        produce(path, field5(), monkeypatch)
+    else:
+        publish_warning(path / (LEASE_EVENT + ".json"))
+    return reason
+
+
+@pytest.mark.parametrize("name", ["20261214_212530", "20261214_213440"])
+@pytest.mark.parametrize("target", ["results_saved", "late_goal_cancelled"])
+@pytest.mark.parametrize("extra", [1, 11, 54])
+def test_t51fix_rlimit_after_warning(lease_demo, monkeypatch, file_size_limit, name, target, extra):
+    """A real EFBIG after a successful warning must not corrupt the next late cancellation."""
+    assert signal.getsignal(signal.SIGXFSZ) is signal.SIG_IGN
+    n, _ = lease_demo
+    reason = _terminal_case(n, name, monkeypatch)
+    log, record, cuts = n.out / "events.jsonl", n.event, []
+
+    def bounded(event, **fields):
+        if event != target or cuts:
+            return record(event, **fields)
+        assert rows(n) == n.events and n.events[-1]["event"] == LEASE_EVENT
+        resource.setrlimit(resource.RLIMIT_FSIZE, (log.stat().st_size + extra, file_size_limit[1]))
+        try:
+            record(event, **fields)
+        except OSError as exc:
+            cuts.append(exc.errno)
+            raise
+        finally:
+            resource.setrlimit(resource.RLIMIT_FSIZE, file_size_limit)
+
+    n.event = bounded
+    if target == "results_saved":
+        auto_stop(n)
+    n.finish(reason)
+    if target == "late_goal_cancelled":
+        with pytest.raises(OSError):
+            late_accept(n)
+    else:
+        n.create_timer.assert_not_called()
+    assert cuts == [errno.EFBIG]
+    late_accept(n, "coverage").cancel_goal_async.assert_called_once_with()
+    assert names(n.events)[-3:] == [LEASE_EVENT, target, "late_goal_cancelled"]
+    assert n.events[-1]["kind"] == "coverage"
+    whole(n)
+    destroy(n, monkeypatch)
+    whole(n)
+
+
+@pytest.mark.parametrize("target", ["results_saved", "late_goal_cancelled", "action_result"])
+@pytest.mark.parametrize("fault", ["eio", "short", "false_full_count", "after_warning_retry"])
+def test_t51fix_destroy_recovers_last_event(lease_demo, monkeypatch, target, fault):
+    n, warning = lease_demo
+    publish_warning(warning)
+    if target == "results_saved":
+        auto_stop(n)
+    if fault == "after_warning_retry":
+        first = storage(monkeypatch, n, refused=0)
+    opened, writes = Path.open, []
+
+    def intercept(path, mode="r", *args, **kwargs):
+        handle = opened(path, mode, *args, **kwargs)
+        if path.name == "events.jsonl" and "a" in mode and n.events[-1]["event"] == target and not writes:
+            write = handle.write
+
+            def cut(raw):
+                writes.append(write(raw[:11]))
+                if fault == "short":
+                    return writes[0]
+                if fault == "false_full_count":
+                    return len(raw)  # Only a read-back can detect this loss.
+                raise OSError(errno.EIO, "injected write failure")
+
+            handle.write = cut
+        return handle
+
+    monkeypatch.setattr(Path, "open", intercept)
+    assert n.abort_service(None, SimpleNamespace()).success
+    if target == "results_saved":
+        n.create_timer.assert_not_called()
+    else:
+        try:
+            if target == "late_goal_cancelled":
+                late_accept(n)
+            else:
+                n.event(target, kind="coverage", status=5)
+        except OSError:
+            pass  # A synchronous caller can receive the error. The log still owes this line.
+    if fault == "after_warning_retry":
+        assert first == ["partial"]
+    assert writes == [11] and names(n.events)[-2:] == [LEASE_EVENT, target]
+    n.now = lambda: 700.  # Restoration must use the original serialized event.
+    destroy(n, monkeypatch)
+    whole(n)
+
+
+@pytest.mark.parametrize("failure", ["once", "until_destroy", "permanent"])
+def test_t51fix_warning_owed_before_stat(lease_demo, monkeypatch, failure):
+    n, warning = lease_demo
+    publish_warning(warning, unacquired_reason="first publication")
+    auto_stop(n)
+    order, errors = [], []
+    for key, method in (("cancel", n.cancel), ("stop", n.stop.publish), ("zero", n.velocity.publish)):
+        method.side_effect = lambda *_, name=key: order.append(name)
+    read, stat = run_policy._lease_reason, Path.stat
+
+    def parse(path):
+        reason = read(path)
+        if reason:
+            order.append("parsed")
+            path.unlink()  # Only the consumer's pending record can retain this payload.
+        return reason
+
+    def unavailable(path, *args, **kwargs):
+        if path == n.out / "events.jsonl" and "parsed" in order and (failure != "once" or not errors):
+            errors.append(errno.EIO)
+            raise OSError(errno.EIO, "events.jsonl stat")
+        return stat(path, *args, **kwargs)
+
+    with monkeypatch.context() as broken:
+        broken.setattr(run_policy, "_lease_reason", parse)
+        broken.setattr(Path, "stat", unavailable)
+        assert n.abort_service(None, SimpleNamespace()).success
+        assert errors and order == ["cancel", "stop", "zero", "parsed"]
+        assert n.stop.publish.call_args.args[0].data is True
+        twist = n.velocity.publish.call_args.args[0]
+        assert all(getattr(v, axis) == 0 for v in (twist.linear, twist.angular) for axis in "xyz")
+        if failure != "once":
+            n.create_timer.assert_not_called()
+            assert "results_saved" not in names(n.events)
+        if failure == "permanent":
+            destroy(n, monkeypatch)
+    if failure == "permanent":
+        assert "results_saved" not in names(rows(n)) and LEASE_EVENT not in names(rows(n))
+        assert getattr(n, "_lease_warning_pending", None) is not None
+        n.create_timer.assert_not_called()
+        return
+    destroy(n, monkeypatch)
+    whole(n)
+    assert next(e for e in n.events if e["event"] == LEASE_EVENT)["unacquired_reason"] == "first publication"
+    expected = [LEASE_EVENT, "results_saved"] if failure == "once" else [LEASE_EVENT]
+    assert names(n.events)[-len(expected):] == expected
+    assert n.create_timer.call_count == int(failure == "once")
+
+
+def test_t51fix_recover_without_sidecar_preserves_other_complete_rows(lease_demo, monkeypatch):
+    n, _ = lease_demo
+    n.finish("aborted")
+    log = n.out / "events.jsonl"
+    before = log.read_bytes()
+    original = Path.open
+
+    def fail(path, mode="r", *args, **kwargs):
+        stream = original(path, mode, *args, **kwargs)
+        if path == log and "a" in mode:
+            write = stream.write
+
+            def cut(raw):
+                write(raw[:11])
+                raise OSError(errno.EIO, "torn last record")
+
+            stream.write = cut
+        return stream
+
+    with monkeypatch.context() as broken:
+        broken.setattr(Path, "open", fail)
+        with pytest.raises(OSError):
+            n.event("action_result", kind="coverage", status=5)
+    other = b'{"event":"external"}\n'
+    with log.open("ab") as stream:
+        stream.write(other)
+    destroy(n, monkeypatch)
+    assert log.read_bytes() == before + other + (json.dumps(n.events[-1]) + "\n").encode()

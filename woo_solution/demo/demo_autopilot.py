@@ -4219,6 +4219,8 @@ class DemoAutopilot(Autopilot):
                 self._reset_idle_evidence()
         if event == 'scan_skipped' and hasattr(self,'plan'):
             self.plan.update(scan_sectors=[], scan_skipped=True)
+            if getattr(self, "_arrival_relook", None):
+                self._arrival_relook.scan_generation += 1
             self._publish_plan()
         if event == "scan_skipped" and getattr(self, "strike_limit", 0) > 0:
             try:
@@ -4905,6 +4907,8 @@ class DemoAutopilot(Autopilot):
                 self._gv_consecutive = 0
                 frontier_streak_bumped = True
         self._arrival_scan_kind = None
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.before_navigation(self, kind)
         self.sweep_queue.clear()
         stops = []
         near_seq = None
@@ -4960,6 +4964,8 @@ class DemoAutopilot(Autopilot):
             yaw = self._far_bearings.yaw(self, xy, yaw)
         self.plan.update(goal=dict(x=float(xy[0]), y=float(xy[1]), yaw=float(yaw), kind=kind),
                          waypoints=stops+[(float(xy[0]), float(xy[1]), float(yaw))], scan_sectors=[], scan_skipped=False)
+        if getattr(self, "_arrival_relook", None):
+            self._arrival_relook.navigation_plan(self, kind)
         self._publish_plan()
         if stops:
             route = self.plan['waypoints']
@@ -7633,6 +7639,8 @@ class DemoAutopilot(Autopilot):
                 legs = [("scan", float(h)) for h in headings]
                 self.sweep_queue.clear()
                 self.sweep_queue.extend(legs)
+                if getattr(self, "_arrival_relook", None):
+                    self._arrival_relook.scan_generation += 1
                 if l2_stop is not None:
                     self._nflb_l2_merge = dict(stop=l2_stop, legs=legs[n_arr:])
                 self._nflb_sweep_active = True
@@ -11272,7 +11280,8 @@ class DemoAutopilot(Autopilot):
             # results_saved may neither follow nor stand in for a log line the storage still refuses.
             from autopilot_package import run_policy
             if not run_policy.settle_lease_warning(self):
-                self._auto_stop_failure = "events.jsonl still lacks the lease warning"
+                self._auto_stop_failure = "events.jsonl still has pending records"
+            self._results_saved_verified = False
         if getattr(self, "_auto_stop_failure", None):
             self.get_logger().error(f"Auto-stop withheld: {self._auto_stop_failure}")
             return
@@ -11280,6 +11289,10 @@ class DemoAutopilot(Autopilot):
             self.event("results_saved", reason=reason, run_id=self.out.name, grace_sec=self._auto_stop_delay)
         except OSError as exc:
             self.get_logger().error(f"Auto-stop withheld: results_saved write failed: {exc}")
+            return
+        if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                and not getattr(self, "_results_saved_verified", False)):
+            self.get_logger().error("Auto-stop withheld: results_saved not verified")
             return
         self._auto_stop_timer = self.create_timer(
             self._auto_stop_delay, self._complete_auto_stop, clock=Clock(clock_type=ClockType.STEADY_TIME))

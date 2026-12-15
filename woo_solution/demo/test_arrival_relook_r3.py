@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import arrival_relook
 import pytest
 from test_arrival_relook import demo, respond, retry, sink
-from test_arrival_relook_review import SLOTS, priority, ready
+from test_arrival_relook_review import SLOTS, interrupt, priority, ready
 
 COVERAGE = ((0.32, 0.15), 0.25)
 
@@ -130,7 +130,7 @@ def test_control_same_rotation_with_both_signs_is_sent():
 
 
 def spin(n, slots, change, *, at="log"):
-    """Plan the arrival scan. `change` runs once, inside the relook log or right after its clearance check."""
+    """Plan the arrival scan and inject one inline callback during the requested phase."""
     fired, clear = [], arrival_relook._turn_clear
 
     def log(node, name, **kw):
@@ -141,10 +141,18 @@ def spin(n, slots, change, *, at="log"):
 
     def clearance(node, pose):
         free = clear(node, pose)
-        if at == "clearance" and not fired:
+        if (at == "clearance" or (at == "final" and node.pending)) and not fired:
             fired.append(None)
             change(node)
         return free
+
+    def published():
+        if not fired and any(name == "arrival_marker_relook" for name, _ in n.events):
+            fired.append(None)
+            change(n)
+
+    if at == "publish":
+        n._publish_plan.side_effect = published
 
     with patch.object(demo.Autopilot, "event", log), patch.object(demo.sweep, "headings", return_value=slots), \
             patch.object(arrival_relook, "_turn_clear", clearance):
@@ -156,6 +164,77 @@ def spin(n, slots, change, *, at="log"):
 
 def bump(node):
     node._goal_seq += 1
+
+
+def requeue(node, headings):
+    """Use the production queue writer, including its in-place clear and extend."""
+    queue = node.sweep_queue
+    node._nflb = NS(arrival_scan_headings=lambda *a, **kw: list(headings))
+    node.nflb_near_stop_merge_enabled = False
+    assert node._compute_nflb_arrival_headings(None) == list(headings)
+    assert node.sweep_queue is queue
+
+
+@pytest.mark.parametrize("at", ["clearance", "log", "publish", "final"])
+@pytest.mark.parametrize("slots", SLOTS)
+def test_t51fix_turn_withdrawal_keeps_replanned_nflb_queue(at, slots):
+    n = ready()
+
+    def replan(node):
+        bump(node)
+        requeue(node, (0.56, 1.23))
+
+    assert not spin(n, slots, replan, at=at)
+    assert n.need_scan and n._nflb_sweep_active and not n.plan.get("scan_skipped")
+    assert n.sweep_queue == [("scan", 0.56), ("scan", 1.23)]
+    assert not n.pending and len(n.requests) == 1 and n._arrival_relook.turn is None
+    assert (n._arrival_relook.looked == {817}) is (at != "clearance")
+
+
+@pytest.mark.parametrize("mode", ["identical", "inplace", "no_sequence_change"])
+def test_t51fix_turn_generation_and_snapshot_are_both_required(mode):
+    n = ready()
+    n._nflb_sweep_active = True
+    yaw = -2.7 if mode == "identical" else 0.56
+
+    def replan(node):
+        if mode != "no_sequence_change":
+            bump(node)
+        if mode == "inplace":
+            node.sweep_queue[:] = [("scan", yaw)]
+        else:
+            requeue(node, (yaw,))
+
+    assert not spin(n, SLOTS[1], replan)
+    assert n.need_scan and n._nflb_sweep_active and n.sweep_queue == [("scan", yaw)]
+    assert len(n.requests) == 1 and not n.plan.get("scan_skipped")
+
+
+@pytest.mark.parametrize("mode", ["nflb", "replace", "inplace", "no_sequence_change"])
+def test_t51fix_navigate_withdrawal_keeps_new_scan(mode):
+    n = priority(SLOTS[1])
+    approach, queued = n._k3.approach, [("scan", 0.56), ("scan", 1.23)]
+    assert n.sweep_queue == [("scan", -2.7)]
+
+    def replan(node):
+        if mode != "no_sequence_change":
+            bump(node)
+        node.need_scan = True
+        if mode == "replace":
+            node.sweep_queue = queued.copy()
+            node.plan.update(scan_sectors=[[10.0, 66.0]], scan_skipped=False)
+        elif mode == "inplace":
+            node.sweep_queue[:] = queued
+        else:
+            requeue(node, (0.56, 1.23))
+
+    assert not interrupt(n, replan)
+    assert n.need_scan and n.sweep_queue == queued and not n.pending and len(n.requests) == 2
+    if mode == "replace":
+        assert n.plan["scan_sectors"] == [[10.0, 66.0]]
+    elif mode != "inplace":
+        assert n._nflb_sweep_active
+    assert n._stale[817] == 0 and n._k3.approach is approach and n._arrival_relook.retried == {817}
 
 
 @pytest.mark.parametrize("at", ["log", "clearance"])
