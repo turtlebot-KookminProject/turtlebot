@@ -9690,6 +9690,11 @@ class DemoAutopilot(Autopilot):
             self._last_confirmed_visit_n = len(conf_tracks)
 
     def tick(self):
+        if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                and getattr(self, "_terminal_reason", None) is not None):
+            from autopilot_package import run_policy
+            run_policy.maintain_stop(self)
+            return
         self._tick_beat0 = getattr(self, "exec_beat", -1.0)
         self._tick_stall_logged = False
         self._in_tick = True
@@ -10728,6 +10733,9 @@ class DemoAutopilot(Autopilot):
             r["sweep_veto"] = True
 
     def _send_recovery(self, v=0.0, w=0.0):
+        if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                and getattr(self, "_terminal_reason", None) is not None):
+            v = w = 0.0
         m = TwistStamped()
         m.header.stamp = self.get_clock().now().to_msg()
         m.header.frame_id = "base_link"
@@ -11169,6 +11177,7 @@ class DemoAutopilot(Autopilot):
     def finish(self, reason):
         if getattr(self, "run_meta_diagnostics_enabled", False) is True:
             from autopilot_package import run_policy
+            reason = run_policy.terminal_reason(self, reason)
             if getattr(self, "_terminal_stopping", False):
                 return
             # An already finished session loaded for teardown has no in-process
@@ -11429,6 +11438,11 @@ class DemoAutopilot(Autopilot):
             self.visited.pop()
 
     def accepted(self, future):
+        if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                and getattr(self, "_terminal_reason", None) is not None):
+            from autopilot_package import run_policy
+            run_policy.late_request(self, future)
+            return
         if future in self._abandoned:
             if getattr(self, "_k3", None):
                 self._k3.resolve(future, False)

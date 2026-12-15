@@ -743,3 +743,313 @@ def test_t51fix3_resume_submission(abort_run, monkeypatch, auto, failures, filen
     assert restored.success is True, restored
     _saved_once(n, start, auto, monkeypatch)
     assert [m.call_count for m in (n.cancel, n.stop.publish, n.velocity.publish)] == [1, 1, 1]
+
+
+@pytest.fixture(scope="module", params=[
+    ("20261214_212530", (468, 357), 167091), ("20261214_213440", (511, 263), 134408),
+], ids=["212530", "213440"])
+def limit_scene(request):
+    """Without archives, reproduce both the PGM size and the PNG's position between the limits."""
+    from bisect import bisect_left
+
+    import cv2
+    import numpy as np
+    from osp_tb4.core import annotated_map_image
+
+    name, shape, size = request.param
+    if os.getenv("T51_FIX_RUNS"):
+        return name, size, None
+    grid = np.zeros(shape, dtype=np.int8)
+    noise = np.random.default_rng(51).choice([-1, 0, 100], size=shape).astype(np.int8)
+
+    def preview_size(rows):
+        grid.fill(0)
+        grid[:rows] = noise[:rows]
+        preview = annotated_map_image(grid, 0.1, [0.0, 0.0, 0.0], [])
+        ok, png = cv2.imencode(".png", preview)
+        assert ok
+        return png.size
+
+    rows = bisect_left(range(shape[0] + 1), 102_000, key=preview_size)
+    assert 94_000 < preview_size(rows) < 117_000
+    return name, size, grid
+
+
+@pytest.fixture
+def limit_run(lease_demo, limit_scene, monkeypatch, auto):
+    from test_v46_integration import enable, params
+
+    n, _ = lease_demo
+    name, size, grid = limit_scene
+    _terminal_case(n, name, monkeypatch)
+    if grid is not None:
+        n.grid_info = lambda: (grid, 0.1, [0.0, 0.0, 0.0])
+    enable(n, params(TB4_CPP_VIS=os.getenv("TB4_CPP_VIS", "0")))
+    auto_stop(n)
+    if not auto:
+        n._auto_stop_delay = 0
+    return n, size
+
+
+def _abort_at_limit(n, limit, original):
+    assert signal.getsignal(signal.SIGXFSZ) is signal.SIG_IGN
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limit, original[1]))
+    try:
+        return _abort_reply(n)
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, original)
+
+
+def _image_refused(n, reply, filename, start):
+    assert reply.success is False and filename in reply.message, reply
+    assert not getattr(n, "_submission_done", False)
+    assert "results_saved" not in names(n.events[start:])
+    n.create_timer.assert_not_called()
+
+
+def _check_complete_pgm(n, size, start, auto, monkeypatch):
+    import cv2
+    import numpy as np
+    from osp_tb4.core import occupancy_to_pgm
+
+    pgm = n.out / "map.pgm"
+    assert pgm.stat().st_size == size
+    assert np.array_equal(cv2.imread(str(pgm), cv2.IMREAD_UNCHANGED), occupancy_to_pgm(n.grid_info()[0]))
+    _saved_once(n, start, auto, monkeypatch)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("cut", [None, 1, 54, 4096], ids=["120k", "minus1", "minus54", "minus4096"])
+def test_t51fix4_partial_pgm_retry(limit_run, file_size_limit, auto, cut, monkeypatch):
+    n, size = limit_run
+    start = len(n.events)
+    first = _abort_at_limit(n, 94_000, file_size_limit)
+    partial = _abort_at_limit(n, 120_000 if cut is None else size - cut, file_size_limit)
+    state = (n._submission_done, n.create_timer.call_count, "results_saved" in names(n.events[start:]))
+    restored = _abort_reply(n)
+    assert partial.success is False and "map.pgm" in partial.message, (first, partial, restored)
+    assert first.success is False and "map.pgm" in first.message
+    assert state == (False, 0, False) and restored.success is True
+    _check_complete_pgm(n, size, start, auto, monkeypatch)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_control_fix4_exact_pgm_size(limit_run, file_size_limit, auto, monkeypatch):
+    n, size = limit_run
+    start = len(n.events)
+    assert _abort_at_limit(n, 94_000, file_size_limit).success is False
+    n.create_timer.assert_not_called()
+    assert _abort_at_limit(n, size, file_size_limit).success is True
+    _check_complete_pgm(n, size, start, auto, monkeypatch)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("filename,damage", [
+    ("map_with_markers.png", "signature"), ("map_with_markers.png", "iend"),
+    ("map_with_markers.png", "shape"), ("map_with_markers.png", "pixel"), ("map.pgm", "pixel"),
+])
+def test_t51fix4_corrupt_image_retry(abort_run, auto, filename, damage, monkeypatch):
+    import cv2
+
+    n, _, small_grid = abort_run
+    n.grid_info = small_grid
+    start, write = len(n.events), cv2.imwrite
+
+    def corrupt(path, image):
+        if Path(path).name != filename:
+            return write(path, image)
+        if damage == "shape":
+            return write(path, image[:-1])
+        if damage == "pixel":
+            altered = image.copy()
+            altered[0, 0] = 0 if image.flat[0] else 254
+            return write(path, altered)
+        path = Path(path)
+        if damage == "signature":
+            # The wrong container still decodes to exactly the intended pixels.
+            ok, bmp = cv2.imencode(".bmp", image)
+            assert ok
+            path.write_bytes(bmp.tobytes())
+        else:
+            assert write(str(path), image)
+            path.write_bytes(path.read_bytes()[:-12])  # Remove the entire IEND chunk.
+        return True
+
+    with monkeypatch.context() as broken:
+        broken.setattr(cv2, "imwrite", corrupt)
+        _image_refused(n, _abort_reply(n), filename, start)
+    assert _abort_reply(n).success is True
+    _saved_once(n, start, auto, monkeypatch)
+
+
+
+def _tick4_interrupt(n, stage):
+    n.cancel.side_effect = lambda: type(n).cancel(n)
+    method = {"stop": n.stop.publish, "zero": n.velocity.publish}.get(stage)
+    if method is None:
+        method = n.goal.cancel_goal_async
+
+    def fail_once(*_):
+        method.side_effect = None
+        raise RuntimeError(stage)
+
+    method.side_effect = fail_once
+    reply = _abort_reply(n)
+    assert reply.success is False and not getattr(n, "_submission_done", False), reply
+
+
+@pytest.mark.parametrize("stage", ["stop", "zero"])
+@pytest.mark.parametrize("accept_before_retry", [True, False])
+def test_t51fix4_tick_blocks_planned_spin_and_cancels_late_handle(lease_demo, stage, accept_before_retry):
+    n, warning = lease_demo
+    publish_warning(warning)
+    n.now = lambda: 97.
+    n._pose = lambda: (0., 0., -0.81)
+    n.tracks, n.action_kind, n.sweep_queue = {}, "coverage", []
+    n.hang_after = n.observe_until = n.map_version = 0
+    n.scan_w, n.camera_width_px, n.camera_height_px = 0.4, 1280, 720
+    n.pending = n.abeam_glance = n.perimeter_scan = n.nflb_fast_scan_turn_enabled = False
+    n._req_future = n.goal = n.rec = n.robot_offline_since = n.nav_down_since = None
+    n.furniture_dwell = n.furniture_goal = n.perimeter_goal = None
+    n._watch_dead_end = n._robot_offline = lambda: False
+    n.nav, n.spin, n._abandoned = Mock(), Mock(), set()
+    n.nav.server_is_ready.return_value = True
+    n._nflb = SimpleNamespace(arrival_scan_headings=Mock(return_value=[-1.6]), replan_count=0, seen_face_bins=())
+    assert n._compute_nflb_arrival_headings(None) == [-1.6]
+    assert n.sweep_queue == [("scan", -1.6)]
+    _tick4_interrupt(n, stage)
+    n.tick()
+
+    # A previously sent request can still deliver an accepted handle even when
+    # this tick was correctly suppressed. Exercise the real acceptance callback.
+    future, handle = n.spin.send_goal_async.return_value, Mock(accepted=True)
+    future.result.return_value = handle
+    if accept_before_retry:
+        n.accepted(future)
+    assert _abort_reply(n).success is True
+    if not accept_before_retry:
+        n.accepted(future)
+    assert _abort_reply(n).success is True
+    n.spin.send_goal_async.assert_not_called()
+    handle.cancel_goal_async.assert_called_once_with()
+    whole(n)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_t51fix4_requested_start_keeps_stop_asserted(abort_run, auto, monkeypatch):
+    n, _, _ = abort_run
+    start, now = len(n.events), n.now()
+    n.now = lambda: now
+    n.started, n.goal, n.tracks = None, None, {}
+    n.requested = n.navigation_readiness.ready = True
+    n.nav, n.spin = Mock(), Mock()
+    n.nav.server_is_ready.return_value = n.spin.server_is_ready.return_value = True
+    n.robot = lambda: (0., 0.)
+    n.last_clock, n.last_status, n.observe_until = -1., now, now + 1.
+    n.marker_reacquire = n.pending = False
+    _tick4_interrupt(n, "zero")
+    Autopilot.tick(n)
+    assert _abort_reply(n).success is True
+    _saved_once(n, start, auto, monkeypatch)
+    assert n.started is None and "started" not in names(n.events[start:])
+    assert [call.args[0].data for call in n.stop.publish.call_args_list] == [True]
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("stage", ["goal", "stop", "zero"])
+def test_t51fix4_deadline_keeps_212530_aborted(abort_run, auto, stage, monkeypatch):
+    from test_field_v44_timeout_promote import read_outputs, row, terminal
+
+    n, _, _ = abort_run
+    if not os.getenv("T51_FIX_RUNS"):
+        n.tracks = terminal(n.out, [row(817), row(723)]).tracks
+    assert {817, 723} <= n.tracks.keys() and n.timeout_promote_candidates
+    start, deadline = len(n.events), n.started + n.limit
+    n.goal, n.last_clock = Mock(), -1.
+    n.robot = lambda: (0., 0.)
+    n.now = lambda: deadline - .05
+    _tick4_interrupt(n, stage)
+    n.now = lambda: deadline + .05
+    Autopilot.tick(n)
+    assert _abort_reply(n).success is True
+    _saved_once(n, start, auto, monkeypatch)
+    markers, csv, events, _ = read_outputs(n)
+    assert json.loads((n.out / "mission.json").read_text())["reason"] == "aborted"
+    assert [e["reason"] for e in events[start:] if e["event"] == "finished"] == ["aborted"]
+    assert not csv and not any(m.get("timeout_promoted") for m in markers)
+    assert "timeout_candidate_promoted" not in names(events[start:])
+
+
+def test_t51fix4_retry_cancels_replacement_goal_once(lease_demo):
+    n, warning = lease_demo
+    publish_warning(warning)
+    old, replacement = Mock(), Mock()
+    n.goal = old
+    _tick4_interrupt(n, "zero")
+    old.cancel_goal_async.assert_called_once_with()
+    n.goal = replacement
+    assert _abort_reply(n).success is True
+    assert _abort_reply(n).success is True
+    old.cancel_goal_async.assert_called_once_with()
+    replacement.cancel_goal_async.assert_called_once_with()
+    whole(n)
+
+
+def test_t51fix4_cancel_replacement_even_if_old_cancel_failed(lease_demo):
+    n, warning = lease_demo
+    publish_warning(warning)
+    old, new = Mock(), Mock()
+    n.goal = old
+    _tick4_interrupt(n, "goal")
+    old.cancel_goal_async.side_effect = RuntimeError("old request")
+    n.goal = new
+    failed = _abort_reply(n)
+    assert failed.success is False
+    new.cancel_goal_async.assert_called_once_with()
+    old.cancel_goal_async.side_effect = None
+    assert _abort_reply(n).success is True
+    assert old.cancel_goal_async.call_count == 3
+    new.cancel_goal_async.assert_called_once_with()
+    whole(n)
+
+
+def test_t51fix4_send_rechecks_after_clock_callback(lease_demo):
+    n, warning = lease_demo
+    publish_warning(warning)
+    clock, client = n.now, Mock()
+
+    def interrupt():
+        n.now = clock
+        assert _abort_reply(n).success is True
+        return clock()
+
+    n.now = interrupt
+    Autopilot.send(n, client, object(), "coverage")
+    client.send_goal_async.assert_not_called()
+    assert not n.pending and n.cancel_requested
+
+
+def test_control_fix4_release_evidence_and_late_cancel_retry(lease_demo):
+    n, warning = lease_demo
+    publish_warning(warning)
+    n.goal = None
+    _tick4_interrupt(n, "zero")
+    run_policy.observe_stop(n, SimpleNamespace(data=True))
+    n.stop.publish.assert_called_once()
+    run_policy.observe_stop(n, SimpleNamespace(data=False))
+    assert [c.args[0].data for c in n.stop.publish.call_args_list] == [True, True]
+    later, pending = Mock(), Mock()
+    n._req_future, n.pending = pending, True
+    handle = later.result.return_value
+    handle.accepted = True
+    handle.cancel_goal_async.side_effect = [RuntimeError("late"), None]
+    n.accepted(later)
+    assert n._req_future is pending and n.pending
+    n.tick()
+    n.accepted(later)
+    assert handle.cancel_goal_async.call_count == 2
+    assert _abort_reply(n).success is True
+    assert n.stop.publish.call_count == 2 and n.velocity.publish.call_count == 2
+    response = n.start_service(None, SimpleNamespace())
+    assert response.success is False
+    whole(n)

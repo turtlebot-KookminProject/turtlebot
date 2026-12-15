@@ -724,6 +724,9 @@ class Autopilot(Node):
         latch = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                            reliability=ReliabilityPolicy.RELIABLE)
         self.stop = self.create_publisher(Bool, '/mission/stop', latch)
+        if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+            from autopilot_package import run_policy
+            self.create_subscription(Bool, '/mission/stop', lambda msg: run_policy.observe_stop(self, msg), latch)
         self.status_pub = self.create_publisher(String, '/mission/status', latch)
         self.markers = self.create_publisher(MarkerArray, '/aruco_average_positions', latch)
         self.velocity = self.create_publisher(Twist, '/cmd_vel', 10)
@@ -1168,6 +1171,10 @@ class Autopilot(Node):
         return position, normal, standoff, bearing
 
     def start_service(self, req, res):
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            res.success, res.message = False, 'Mission termination already requested'
+            return res
         self.requested = True
         res.success, res.message = not self.finished, 'Start requested; waiting for map and Nav2 readiness'
         return res
@@ -2203,6 +2210,11 @@ class Autopilot(Node):
 
     def cancel(self):
         self.cancel_requested = True
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            from autopilot_package import run_policy
+            run_policy.cancel_targets(self)
+            return
         if self.goal:
             self.goal.cancel_goal_async()
 
@@ -2239,9 +2251,16 @@ class Autopilot(Node):
                 break
 
     def send(self, client, goal, kind, timeout=45.):
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            return
         self.pending, self.action_kind = True, kind
         self.action_start, self.cancel_requested = self.now(), False
         self.action_timeout = timeout
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            self.pending, self.cancel_requested = False, True
+            return
         request = client.send_goal_async(goal)
         if getattr(self, 'structure_pair_retire', False):
             self._structure_action = None
@@ -2256,6 +2275,11 @@ class Autopilot(Node):
             run_policy.started(self)
 
     def accepted(self, future):
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            from autopilot_package import run_policy
+            run_policy.late_request(self, future)
+            return
         try:
             handle = future.result()
         except Exception as exc:
@@ -2694,6 +2718,8 @@ class Autopilot(Node):
                 _write_submission_image(self, 'map.pgm', image, reason)
             else:
                 cv2.imwrite(str(self.out/'map.pgm'), image)
+            if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+                run_policy.verify_image(self, 'map.pgm', image, reason)
             (self.out/'map.yaml').write_text(
                 f'image: map.pgm\nmode: trinary\nresolution: {res}\norigin: {origin}\n'
                 'negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n')
@@ -2704,6 +2730,8 @@ class Autopilot(Node):
                 _write_submission_image(self, 'map_with_markers.png', preview, reason)
             else:
                 cv2.imwrite(str(self.out/'map_with_markers.png'), preview)
+            if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+                run_policy.verify_image(self, 'map_with_markers.png', preview, reason)
         if getattr(self, 'timeout_promote_candidates', False) is True:
             # Log only submissions whose report, publications and file writes succeeded.
             for t in promoted:
@@ -2753,6 +2781,11 @@ class Autopilot(Node):
         return reason_fb
 
     def tick(self):
+        if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                and getattr(self, '_terminal_reason', None) is not None):
+            from autopilot_package import run_policy
+            run_policy.maintain_stop(self)
+            return
         now = self.now()
         if now != self.last_clock:
             self.last_clock, self.clock_wall = now, time.monotonic()
@@ -2774,6 +2807,9 @@ class Autopilot(Node):
         if self.started is None:
             if not (self.requested and self.map_msg and self.navigation_readiness.ready
                     and self.nav.server_is_ready() and self.spin.server_is_ready()):
+                return
+            if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
+                    and getattr(self, '_terminal_reason', None) is not None):
                 return
             self.started = now
             self.navigation_readiness.enabled=False

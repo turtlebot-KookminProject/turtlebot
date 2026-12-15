@@ -13,6 +13,76 @@ LEASE_WARNING = "backup_safety_lease_unacquired"
 MAX_WARNING_BYTES = 16 * 1024
 
 
+def terminal_reason(node, reason):
+    """Latch the first exit before any command, callback or submission can fail."""
+    if getattr(node, "_terminal_reason", None) is None:
+        node._terminal_reason = reason
+        node._terminal_handles = {}
+        node._terminal_cancelled = set()
+    return node._terminal_reason
+
+
+def cancel_targets(node, late=None):
+    """Keep failed cancellations retryable even when another request takes ownership."""
+    for handle in (late, getattr(node, "goal", None), getattr(node, "_active_goal_handle", None)):
+        if handle is not None:
+            node._terminal_handles[id(handle)] = handle
+    failure = None
+    for key, handle in tuple(node._terminal_handles.items()):
+        if key in node._terminal_cancelled or (late is not None and handle is not late):
+            continue
+        # Reserve through synchronous callbacks. Keep the handle alive to prevent id reuse.
+        node._terminal_cancelled.add(key)
+        try:
+            handle.cancel_goal_async()
+        except Exception as exc:
+            node._terminal_cancelled.remove(key)
+            # A stale handle must not prevent cancellation of a replacement.
+            logger.debug("Goal cancellation still outstanding", exc_info=True)
+            failure = exc
+    if failure is not None:
+        raise failure
+
+
+def late_request(node, future):
+    """Retire a pending or abandoned request without installing a new navigation owner."""
+    current = getattr(node, "_req_future", None)
+    if current is None or current is future:
+        node._req_future = None
+        node.pending = False
+    getattr(node, "_abandoned", set()).discard(future)
+    try:
+        handle = future.result()
+    except Exception:
+        logger.exception("Terminal request did not return a goal")
+        return
+    if handle is None or not handle.accepted or id(handle) in node._terminal_cancelled:
+        return
+    try:
+        cancel_targets(node, handle)
+    except Exception:
+        logger.exception("Late goal cancellation deferred to the next stop attempt")
+        return
+    node.late_cancelled = getattr(node, "late_cancelled", 0) + 1
+    node.event("late_goal_cancelled", kind=getattr(node, "_req_kind", getattr(node, "action_kind", None)))
+
+
+def maintain_stop(node):
+    """Retry outstanding safety commands without restarting the planner or the writer."""
+    if getattr(node, "_terminal_stopping", False):
+        return
+    try:
+        stop_once(node)
+    except Exception:
+        logger.exception("Terminal command still pending")
+
+
+def observe_stop(node, msg):
+    if not msg.data and getattr(node, "_terminal_reason", None) is not None:
+        node._stop_pub_sent = False
+        maintain_stop(node)
+
+
 def stop_once(node):
     """Attempt all three stages, retrying only commands that did not complete."""
     from geometry_msgs.msg import Twist
@@ -29,6 +99,7 @@ def stop_once(node):
             if not node._stop_cancelled:
                 node.cancel()
                 node._stop_cancelled = True
+            cancel_targets(node)
         finally:
             try:
                 if not node._stop_pub_sent:
@@ -50,10 +121,13 @@ def abort(node, response):
         return response
     node._abort_active = True
     try:
+        if getattr(node, "_submission_done", False):
+            stop_once(node)
         node._finish_from_callback("aborted")
     except Exception as exc:
         logger.exception("Abort failed during stop or submission")
-        response.message = f"Stop or submission failed ({type(exc).__name__}). Results not saved"
+        failed = getattr(node, "_failed_submission_image", None) or "results"
+        response.message = f"Stop or submission failed ({type(exc).__name__}). Could not save {failed}"
         return response
     finally:
         node._abort_active = False
@@ -67,6 +141,7 @@ def abort(node, response):
 
 def begin_submission(node, reason):
     """Keep the mission terminal and its reason stable across interrupted file writes."""
+    reason = terminal_reason(node, reason)
     stop_once(node)
     node._failed_submission_image = None
     if not hasattr(node, "_submission_reason"):
@@ -74,6 +149,30 @@ def begin_submission(node, reason):
         node.event("finished", reason=reason)
         node._submission_reason = reason
     return node._submission_reason
+
+
+def verify_image(node, filename, image, reason):
+    """OpenCV can report success after a short PGM write. Verify the closed file."""
+    import cv2
+    import numpy as np
+
+    path = node.out / filename
+    try:
+        raw = path.read_bytes()
+        if filename == "map.pgm":
+            height, width = image.shape
+            header = f"P5\n{width} {height}\n255\n".encode("ascii")
+            valid = (raw.startswith(header) and len(raw) == len(header) + width * height
+                     and raw[len(header):] == image.tobytes())
+        else:
+            valid = (raw.startswith(b"\x89PNG\r\n\x1a\n") and raw.endswith(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82")
+                     and np.array_equal(cv2.imread(str(path), cv2.IMREAD_UNCHANGED), image))
+    except (OSError, cv2.error):
+        valid = False
+    if not valid:
+        node._failed_submission_image = filename
+        node.event("submission_image_write_failed", file=filename, reason=reason)
+        raise OSError(errno.EIO, "Incomplete or inconsistent submission image", filename)
 
 
 def _unique_fields(pairs):
