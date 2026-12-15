@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>TB4·OPS / 실기 콘솔 · @@PROFILE@@</title>
+<style nonce="@@NONCE@@">
+:root {
+  --bg:#050505; --card:#111; --line:#2b2b2b; --sub:#a3a3a3; --text:#f5f5f5;
+  --green:#48db82; --amber:#fbbf58; --red:#ff958e;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--text); background:var(--bg);
+}
+* { box-sizing:border-box }
+body { margin:0; height:100vh; height:100dvh; display:grid; grid-template-columns:minmax(0,1fr) clamp(336px,26vw,404px); overflow:hidden }
+iframe { display:block; width:100%; height:100%; border:0; background:var(--bg) }
+aside { min-height:0; overflow:auto; border-left:1px solid var(--line); background:#0b0b0b; overscroll-behavior:contain }
+.top { position:sticky; top:0; z-index:2; background:#0b0b0b; border-bottom:1px solid var(--line) }
+header,.line { display:flex; align-items:center; justify-content:space-between; gap:8px }
+header { min-height:56px; padding:0 14px; border-bottom:1px solid var(--line) }
+h1,h2,p { margin:0 }
+h1 { font:700 14px var(--mono); letter-spacing:.1em }
+h2 { font-size:14px; font-weight:650 }
+.mono,time,strong,b,td { font-family:var(--mono); font-weight:500 }
+.tag { font:600 12px var(--mono); border:1px solid #444; background:#191919; padding:4px 7px; border-radius:2px }
+.muted,small,dt,th { color:var(--sub); font-size:12px; font-weight:450 }
+.ok { color:var(--green) }
+.warn { color:var(--amber) }
+.bad { color:var(--red) }
+#link { display:flex; gap:6px; align-items:center; font-size:12px; font-weight:600 }
+#link::before { content:""; width:7px; height:7px; background:currentColor }
+main { display:grid; gap:10px; padding:12px }
+section { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:4px; padding:12px }
+.safety,.pair,.trio { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+.safety { grid-template-columns:1.25fr 1fr; padding:10px 12px }
+.trio { grid-template-columns:1fr 1fr 1fr; margin-bottom:7px }
+button { cursor:pointer; color:var(--text); background:#1b1b1b; border:1px solid #404040; border-radius:3px; min-height:42px;
+  font-family:inherit; font-size:14px; line-height:1.3; font-weight:600; padding:7px 3px; word-break:keep-all; touch-action:manipulation }
+button:hover:enabled { background:#2a2a2a; border-color:#777 }
+button:focus-visible { outline:2px solid white; outline-offset:3px }
+button:disabled { opacity:.42; cursor:wait }
+[data-action='go'] { font-weight:750 }
+/* Only the step that fits the current state is lit. Nothing is pressed automatically. */
+button.next { border-color:#f5f5f5; box-shadow:inset 0 0 0 1px #f5f5f5 }
+[data-action='go'].next { background:#f1f1f1; color:#080808 }
+[data-action='go'].next:hover:enabled { background:white }
+[data-action='release'].next { background:var(--amber); color:#111; border-color:var(--amber); box-shadow:none }
+[data-action='release'].next:hover:enabled { background:#ffd27f }
+[data-action='stop'].next { background:#0d2416; color:#dcfce7; border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green) }
+[data-action='stop'].next:hover:enabled { background:#123620 }
+[data-action='estop'] { display:flex; align-items:center; justify-content:center; gap:7px;
+  background:#911f25; border-color:#ef4444; color:white; font-size:16px; font-weight:750; min-height:46px }
+[data-action='estop']:hover:enabled { background:#be232a }
+.stop-sign { flex:none; width:14px; height:14px; font-size:0;
+  border-radius:50%; border:2px solid currentColor; position:relative }
+.stop-sign::after { content:""; position:absolute; inset:calc(50% - 1px) 1px auto; height:2px; background:currentColor }
+[data-action='abort'] { color:#ffdb9c }
+button:active:enabled { box-shadow:inset 0 0 0 2px currentColor }
+#emergency:not(:empty) { margin:0 12px 10px; padding:8px 10px; border:1px solid; border-left-width:4px;
+  border-radius:3px; font-weight:650; line-height:1.45; word-break:keep-all }
+#emergency.bad { color:#ffe1df; background:#2a0c0d; border-color:#ef4444 }
+#emergency.warn { color:#ffeac2; background:#261b06; border-color:#f59e0b }
+#prompt { position:absolute; inset:100% 8px auto; padding:14px 16px 16px; background:#171717; border:1px solid #8a8a8a;
+  border-top:3px solid #f5f5f5; box-shadow:0 18px 44px #000e; border-radius:4px; word-break:keep-all }
+#prompt:focus { outline:none }
+#promptText { margin:9px 0; line-height:1.6; white-space:pre-line; font-size:14px }
+#prompt button { margin:12px 0 0; width:100%; min-height:48px; background:#f1f1f1; color:#080808; border-color:#f1f1f1;
+  font-weight:750; box-shadow:none; transition:opacity .12s }
+#prompt button:hover:enabled { background:white }
+#prompt button::before { content:"확인 · " }
+#prompt button.arming { opacity:.38; cursor:progress }
+#prompt small { display:block; margin-top:8px }
+#prompt.danger { border-color:var(--red); border-top-color:#ef4444; background:#260d0d }
+#prompt.danger h2 { color:var(--red) }
+#prompt.danger button { background:#b91c1c; color:white; border-color:#ef4444 }
+#prompt.danger button:hover:enabled { background:#d42020 }
+.mission { display:grid; gap:10px }
+#folder { font-size:12.5px }
+.timing { display:flex; align-items:end; justify-content:space-between; gap:8px }
+#remaining { display:block; font-size:clamp(34px,2.9vw,43px); font-weight:650; letter-spacing:-.055em; line-height:1.12 }
+.phase { text-align:right; padding-bottom:2px }
+#phase { font-size:16px; font-weight:650 }
+#flow { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin:0; padding:0; list-style:none; font-size:11.5px; text-align:center }
+#flow li { padding:5px 2px 3px; border-top:3px solid #333; color:#8a8a8a; white-space:nowrap }
+#flow li.past { border-top-color:#1f7a43; color:#b9d9c4 }
+#flow li.now { border-top-color:#f5f5f5; color:white; font-weight:700; background:#1b1b1b }
+progress { display:block; height:4px; width:100%; border:0; border-radius:0; appearance:none; background:#303030; color:var(--text) }
+progress::-webkit-progress-bar { background:#303030 }
+progress::-webkit-progress-value { background:#efefef }
+progress::-moz-progress-bar { background:#efefef }
+.tally { border-top:1px solid var(--line); padding-top:9px }
+#count { font-size:16px; font-weight:650 }
+#ids { display:flex; flex-wrap:wrap; gap:5px; font-size:12px }
+#ids span { font-family:var(--mono); background:#191919; border:1px solid #343434; border-radius:2px; padding:3px 6px }
+#notice { padding:9px 2px 0; min-height:28px; font-size:12.5px; overflow-wrap:anywhere; word-break:keep-all }
+.proof { padding:10px 11px; border-left:3px solid currentColor; overflow-wrap:anywhere; word-break:keep-all }
+#details { font-size:12px; color:#d4d4d4; margin-top:4px }
+#details:empty { display:none }
+#review { margin-top:7px; border-top:1px solid #333; padding-top:7px; color:#f8fafc; font-weight:550 }
+.history { padding:10px 12px }
+table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; text-align:right; white-space:nowrap }
+th,td { padding:6px 2px; border-bottom:1px solid var(--line) }
+th:first-child,td:first-child { text-align:left; padding-left:0 }
+td:nth-child(2) { white-space:normal; overflow-wrap:anywhere; max-width:90px }
+td:nth-child(3) { font-family:inherit }
+th:last-child,td:last-child { padding-right:0 }
+tr:last-child td { border-bottom:0 }
+tr[aria-current="true"] { background:#1e1e1e }
+.empty { text-align:center!important; color:var(--sub); padding:12px 0 }
+@media (max-width:920px) {
+  body { grid-template-columns:minmax(0,1fr) 318px }
+  main { padding:8px; gap:8px }
+  .safety { padding:8px }
+  header { min-height:46px; padding:0 10px }
+}
+@media (max-width:670px) {
+  body { display:flex; flex-direction:column-reverse; overflow:auto; height:auto }
+  aside { overflow:visible; border-left:0 }
+  iframe { height:90vh; flex-shrink:0; border-top:1px solid var(--line) }
+}
+</style>
+</head>
+<body>
+<iframe title="TB4·OPS 실시간 모니터링" src="/dash/" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+<aside aria-label="Mac 실기 조작">
+  <div class="top">
+    <header>
+      <h1>CONTROL</h1>
+      <span class="tag" id="profile" title="다음 실기 준비 설정">@@PROFILE@@</span>
+      <span id="link" class="muted" role="status">연결 대기</span>
+    </header>
+    <div class="safety">
+      <button type="button" data-action="estop"><span class="stop-sign" aria-hidden="true">⛔</span> 비상정지</button>
+      <button type="button" data-action="release" disabled>비상정지 해제</button>
+    </div>
+    <p role="alert" id="emergency"></p>
+    <div id="prompt" role="alertdialog" aria-labelledby="promptHeading" aria-describedby="promptText" tabindex="-1" hidden>
+      <h2 id="promptHeading">조작 확인</h2>
+      <p id="promptText"></p>
+      <small>취소하려면 바깥을 누르거나 Esc를 누르세요.</small>
+    </div>
+  </div>
+  <main>
+    <section class="mission" aria-label="임무 현황">
+      <ol id="flow" aria-label="진행 단계"><li>준비</li><li>출발 대기</li><li>주행</li><li>평가·종료</li></ol>
+      <div class="line"><span class="muted">실행 폴더</span><span id="folder" class="mono">—</span></div>
+      <div class="timing">
+        <div><small>남은 시간 · 600초</small><time id="remaining">--:--</time></div>
+        <div class="phase"><div id="phase">상태 확인 중</div><small id="elapsed">—</small></div>
+      </div>
+      <progress id="progress" max="600" value="0" aria-label="임무 남은 시간"></progress>
+      <div class="line tally"><h2>확정 마커</h2><small>◇ 승격 후보</small><strong id="count">0 / 3</strong></div>
+      <div id="ids" class="muted">확정 기록 대기</div>
+    </section>
+    <div aria-label="수동 제어" role="group">
+      <div class="trio">
+        <button type="button" data-action="undock">도크 이탈</button>
+        <button type="button" data-action="start-real">실기 준비</button>
+        <button type="button" data-action="go">출발</button>
+      </div>
+      <div class="pair">
+        <button type="button" data-action="abort">임무 중단 · 저장</button>
+        <button type="button" data-action="stop">전체 종료</button>
+      </div>
+      <p role="status" id="notice" class="muted">도크 이탈과 출발은 각각 직접 누르세요.</p>
+    </div>
+    <section id="proof" class="proof warn" aria-live="polite">
+      <h2 id="saved">저장 미확인</h2>
+      <p id="details">공식 제출 파일 확인 대기</p>
+      <p id="review" hidden>평가 대기 · RViz 유지<br>평가자 확인 후 전체 종료를 누르세요.</p>
+    </section>
+    <section class="history">
+      <div class="line"><h2>당일 회차</h2><small id="day"></small></div>
+      <table aria-label="오늘의 회차별 결과">
+        <thead><tr><th>시각</th><th>설정</th><th>상태</th><th>경과</th><th>확정</th></tr></thead>
+        <tbody id="runs"><tr><td class="empty" colspan="5">회차 확인 중</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+</aside>
+<script nonce="@@NONCE@@">
+"use strict";
+const byId = id => document.getElementById(id);
+const controls = [...document.querySelectorAll("button[data-action]")];
+const pending = new Set();
+const runPattern = /^[0-9]{8}_[0-9]{6}$/;
+const fill = (id, text, color) => {
+  const node = byId(id);
+  node.textContent = text;
+  if (color !== undefined) node.className = color;
+};
+const reasons = {all_targets_found:"발견 완료", timeout:"시간 종료", aborted:"중단", interrupted:"중단", clock_stalled:"시계 정지"};
+const states = {waiting:"출발 대기", running:"주행 중", finished:"임무 종료", idle:"대기"};
+const phaseName = task => reasons[task.reason] || states[task.state] || "확인 중";
+const seconds = n => Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+const two = n => String(n).padStart(2,"0");
+const clock = n => two(Math.floor(n/60)) + ":" + two(n%60);
+let online = false, run = null, verified = false, lastSeen = 0;
+let revision = 0, timer, stateRequest, rowsKey = "", emergencyRevision = 0, commandRevision = 0;
+let stopEpoch = Number("@@STOP_EPOCH@@"), estopGen = Number("@@ESTOP_GEN@@");
+let prepareGen = Number("@@PREPARE_GEN@@");
+let identity = "", requireIdentity = prepareGen > 0, releaseBlocked = true;
+let safetyRev = -1, uncertainThrough = -1;
+let phaseKey = "", latched = false;
+const flowSteps = ["prep","wait","run","done"];
+const unknownText = "비상정지 상태 미확인 · 필요 시 비상정지를 다시 누르세요.";
+const uncertaintyKey = "tb4.release.@@SESSION_ID@@";
+try {
+  const stored = sessionStorage.getItem(uncertaintyKey);
+  if (stored !== null && Number.isSafeInteger(Number(stored))) uncertainThrough = Number(stored);
+} catch {} // A disabled session store must never block an emergency.
+const retiredRuns = new Set(), retiredIdentities = new Set();
+const normalRequests = new Set(), emergencies = new Set();
+
+function showProof(proof, review) {
+  const files = k => Array.isArray(proof?.[k]) ? proof[k].join(", ") : "";
+  const missing = files("missing"), invalid = files("invalid"), ids = files("missing_ids");
+  verified = Boolean(online && run && review && (!requireIdentity || identity) &&
+    proof?.verified === true && !missing && !invalid && !ids);
+  const details = [];
+  if (!online) details.push("Gram 연결을 확인하세요.");
+  else if (!run) details.push("실행 폴더 대기");
+  else if (!review) details.push("임무 종료 후 공식 파일을 검사합니다.");
+  else if (!verified) {
+    if (missing) details.push("누락 " + missing);
+    if (invalid) details.push("실패 " + invalid);
+    if (ids) details.push("확정 ID 누락 " + ids);
+    if (!details.length) details.push("제출 파일 검증 중");
+  }
+  byId("proof").className = "proof " + (verified ? "ok" : review && online ? "bad" : "warn");
+  fill("saved", verified ? "제출 파일 저장 완료" : "저장 미확인" + (review && details.length && (missing || invalid || ids) ? " · 누락/실패" : ""));
+  fill("details", details.join(" / "));
+}
+
+// A visual hint only: it never sends, enables or confirms anything by itself.
+function nextStep() {
+  if (pending.size || emergencies.size || !online) return "";
+  if (latched) return releaseBlocked ? "" : "release";
+  if (releaseBlocked || !run) return "";
+  if (phaseKey === "wait") return "go";
+  if (phaseKey === "done" && verified) return "stop";
+  return "";
+}
+function showFlow() {
+  const at = phaseKey === "closed" ? flowSteps.length : flowSteps.indexOf(phaseKey);
+  byId("flow").querySelectorAll("li").forEach((li, i) => {
+    li.className = at < 0 ? "" : i < at ? "past" : i === at ? "now" : "";
+    if (i === at) li.setAttribute("aria-current","step");
+    else li.removeAttribute("aria-current");
+  });
+}
+
+function showMarkers(markers) {
+  const confirmed = markers.filter(m => m.confirmed === true && !m.timeout_promoted);
+  const promoted = markers.filter(m => m.confirmed === false && m.timeout_promoted === true);
+  fill("count", confirmed.length + " / 3", confirmed.length ? "ok" : "");
+  const chips = [...confirmed, ...promoted].map(m => {
+    const chip = document.createElement("span");
+    chip.className = m.confirmed ? "ok" : "warn";
+    chip.textContent = (m.confirmed ? "ID " : "◇ ") + m.id;
+    return chip;
+  });
+  byId("ids").replaceChildren(...chips);
+  if (!chips.length) fill("ids", "확정 기록 대기");
+}
+
+function showRuns(today, rows) {
+  const key = JSON.stringify([today, rows, run]);
+  if (key === rowsKey) return;
+  rowsKey = key;
+  fill("day", /^[0-9]{8}$/.test(today) ? today.slice(0,4)+"."+today.slice(4,6)+"."+today.slice(6) : "");
+  const body = document.createDocumentFragment();
+  const records = rows.filter(r => runPattern.test(r.run) && r.run.startsWith(today+"_"));
+  records.sort((a,b) => b.run.localeCompare(a.run));
+  for (const r of records) {
+    const tr = document.createElement("tr");
+    if (r.run === run) tr.setAttribute("aria-current","true");
+    const count = (r.confirmed ?? 0) + (r.promoted ? " ◇"+r.promoted : "");
+    const values = [r.run.slice(9,11)+":"+r.run.slice(11,13), r.arm || "—", phaseName(r), clock(seconds(r.elapsed_sec)), count];
+    for (const value of values) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.append(td);
+    }
+    tr.title = r.run;
+    body.append(tr);
+  }
+  if (!records.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.className = "empty";
+    td.colSpan = 5;
+    td.textContent = "오늘 기록된 회차가 없습니다.";
+    tr.append(td);
+    body.append(tr);
+  }
+  byId("runs").replaceChildren(body);
+}
+
+function cancelRead() {
+  clearTimeout(timer);
+  ++revision;
+  if (stateRequest) stateRequest.abort();
+}
+
+function clearRun() {
+  cancelPrompt();
+  run = null;
+  identity = "";
+  verified = false;
+  lastSeen = 0;
+  phaseKey = "prep";
+  fill("phase","새 실행 확인 중","warn");
+  fill("folder","—");
+  fill("remaining","--:--");
+  fill("elapsed","실행 대기");
+  byId("progress").value = 0;
+  byId("review").hidden = true;
+  showMarkers([]);
+  showProof(null,false);
+  fill("details","새 실행 폴더와 제출 파일을 확인하고 있습니다.");
+  for (const row of byId("runs").querySelectorAll("[aria-current]")) row.removeAttribute("aria-current");
+  rowsKey = "";
+}
+
+function beginPreparation() {
+  cancelRead();
+  retireRun();
+}
+function retireRun() {
+  if (run) retiredRuns.add(run);
+  if (identity) retiredIdentities.add(identity);
+  requireIdentity = true;
+  clearRun();
+}
+
+function persistUncertainty(gen) {
+  try {
+    if (gen < 0) sessionStorage.removeItem(uncertaintyKey);
+    else sessionStorage.setItem(uncertaintyKey, String(gen));
+  } catch {}
+}
+function unknownSafety(gen) {
+  uncertainThrough = Math.max(uncertainThrough,gen);
+  persistUncertainty(uncertainThrough);
+  releaseBlocked = true;
+  if (confirmation?.button.dataset.action === "release") cancelPrompt();
+  fill("emergency",unknownText,"bad");
+  syncControls();
+}
+
+function observeFences(data, safetyReply = false) {
+  if (Number.isSafeInteger(data?.prepare_gen) && data.prepare_gen > prepareGen) {
+    prepareGen = data.prepare_gen;
+    retireRun();
+  }
+  if (Number.isSafeInteger(data?.stop_epoch) && data.stop_epoch > stopEpoch) {
+    stopEpoch = data.stop_epoch;
+    cancelPrompt();
+  }
+  if (!Number.isSafeInteger(data?.estop_gen) || data.estop_gen < estopGen ||
+      !Number.isSafeInteger(data.safety_rev) || data.safety_rev < safetyRev) return;
+  if (data.estop_gen > estopGen) {
+    estopGen = data.estop_gen;
+    cancelPrompt();
+    if (byId("notice").dataset.action === "release") fill("notice","");
+  }
+  if (!safetyReply && (emergencies.size || pending.has("release"))) return;
+  safetyRev = data.safety_rev;
+  const stopped = data.estop_latched === true && data.estop_unknown === false;
+  latched = stopped;
+  if (stopped && estopGen > uncertainThrough && uncertainThrough >= 0) {
+    uncertainThrough = -1;
+    persistUncertainty(-1);
+  }
+  releaseBlocked = uncertainThrough >= 0 || data.estop_unknown !== false ||
+    (estopGen > 0 && data.estop_latched == null);
+  if (releaseBlocked && confirmation?.button.dataset.action === "release") cancelPrompt();
+  fill("emergency", releaseBlocked ? unknownText : stopped ? "비상정지 발행 · 실제 정지를 확인하세요." : "", "bad");
+  syncControls();
+}
+
+function showState(data) {
+  renderState(data);
+  showFlow();
+  syncControls();
+}
+function renderState(data) {
+  if (Number.isSafeInteger(data?.prepare_gen) && data.prepare_gen < prepareGen) return;
+  observeFences(data);
+  online = data?.online === true;
+  fill("link", online ? "Gram 연결" : "오프라인", online ? "ok" : "bad");
+  if (!online) {
+    phaseKey = "";
+    fill("phase","연결 끊김","bad");
+    fill("remaining","--:--");
+    fill("elapsed","실시간 상태 미확인");
+    byId("progress").value = 0;
+    byId("review").hidden = true;
+    fill("folder",run ? run+" · 이전" : "—");
+    fill("ids","실시간 기록 미확인");
+    fill("count","— / 3","");
+    showProof(null,false);
+    return;
+  }
+  const nextRun = runPattern.test(data.run) ? data.run : null;
+  const nextIdentity = /^[a-f0-9]{64}$/.test(data.run_identity) ? data.run_identity : "";
+  if (pending.has("start-real") || data.awaiting_run || retiredRuns.has(nextRun) || retiredIdentities.has(nextIdentity)
+      || (requireIdentity && (!nextRun || !nextIdentity))) {
+    if (run || verified) clearRun();
+    phaseKey = "prep";
+    return;
+  }
+  if (run !== nextRun || identity !== nextIdentity) cancelPrompt();
+  lastSeen = Date.now();
+  run = nextRun;
+  identity = nextIdentity;
+  const task = data.mission || {};
+  const elapsed = seconds(task.elapsed_sec), left = Math.max(0,600-elapsed);
+  const review = data.review === true || task.state === "finished";
+  phaseKey = data.closed ? "closed" : review ? "done" : task.state === "running" ? "run" :
+    task.state === "waiting" ? "wait" : "prep";
+  fill("folder",run || "—");
+  fill("phase",data.closed ? "전체 종료" : phaseName(task), data.closed ? "" :
+    task.state === "running" || task.reason === "all_targets_found" ? "ok" : review && task.reason ? "warn" : "");
+  fill("remaining",run ? clock(left) : "--:--");
+  fill("elapsed",run ? elapsed+"초 경과" : "실행 대기");
+  byId("progress").value = run ? left : 0;
+  showMarkers(data.markers || []);
+  showProof(data.submission,review);
+  byId("review").hidden = !review || !!data.closed;
+  showRuns(data.today, data.rows || []);
+}
+
+async function refresh() {
+  cancelRead();
+  const version = revision;
+  const req = new AbortController();
+  stateRequest = req;
+  try {
+    const data = await readPool.read("/_ctl/state", req);
+    if (version === revision) showState(data);
+  } catch {
+    if (version === revision) showState(null);
+  } finally {
+    if (version === revision) timer = setTimeout(refresh,1000);
+  }
+}
+
+function question(action) {
+  const questions = {
+    undock:"다른 속도 발행자가 없고 도킹 중이며 뒤쪽과 회전 공간이 비어 있습니까? 로봇이 뒤로 나온 뒤 회전합니다. 도크에서 이탈할까요?",
+    "start-real":"다른 조작자와 속도 발행자가 없고 센서 점검이 끝났습니까? @@PROFILE@@ 설정으로 실기를 준비할까요?",
+    go:"출발 위치와 주변 안전, RViz와 출발 대기 상태를 확인했습니까? 지금 주행을 시작할까요?",
+    abort:"현재 임무를 중단하고 제출 파일 저장을 요청할까요? RViz는 유지됩니다.",
+    release:"로봇 주변과 진행 방향이 안전합니까? 비상정지를 해제하면 주행이 재개될 수 있습니다."
+  };
+  if (action !== "stop") return questions[action];
+  const risks = [];
+  if (!online || Date.now()-lastSeen>6000) risks.push("오프라인 또는 상태 갱신 지연");
+  if (!verified) risks.push("제출 파일 저장 미확인");
+  if (pending.has("abort")) risks.push("임무 중단과 저장 진행 중");
+  if (pending.has("start-real")) risks.push("실기 준비 진행 중");
+  const warning = risks.length ? "⚠ " + risks.join(" / ") + "\n저장이 중단되거나 평가 자료를 잃을 수 있습니다.\n\n" : "";
+  return warning+"평가자가 RViz 지도와 제출 파일을 확인했습니까? RViz를 닫고 전체 종료할까요?";
+}
+
+// A browser modal would block the emergency control. Move only the selected
+// control into a nonmodal prompt, keeping exactly seven controls on the page.
+const promptBox = byId("prompt");
+let confirmation = null;
+function cancelPrompt() {
+  if (!confirmation) return;
+  const {button, slot} = confirmation;
+  slot.replaceWith(button);
+  promptBox.hidden = true;
+  confirmation = null;
+}
+function confirmAction(button) {
+  const action = button.dataset.action;
+  const text = question(action);
+  if (confirmation?.button === button && confirmation.run === run && confirmation.identity === identity
+      && confirmation.text === text && confirmation.stopEpoch === stopEpoch && confirmation.estopGen === estopGen
+      && confirmation.prepareGen === prepareGen) {
+    // Do not turn a double click or held key into consent.
+    if (performance.now() < confirmation.after) return false;
+    const accepted = confirmation;
+    cancelPrompt();
+    return accepted;
+  }
+  cancelPrompt();
+  const slot = document.createElement("span");
+  button.replaceWith(slot);
+  confirmation = {button, slot, text, run, identity, stopEpoch, estopGen, prepareGen, after:performance.now()+400};
+  fill("promptHeading",button.textContent+" 확인");
+  fill("promptText",text);
+  promptBox.classList.toggle("danger",text.startsWith("⚠"));
+  promptBox.append(button);
+  // The second press is ignored for 400 ms; show that instead of looking unresponsive.
+  button.classList.add("arming");
+  setTimeout(() => button.classList.remove("arming"), 400);
+  promptBox.hidden = false;
+  promptBox.focus();
+  return false;
+}
+document.addEventListener("click", event => {
+  if (confirmation && !promptBox.contains(event.target)) cancelPrompt();
+},true);
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && confirmation) {
+    const {button} = confirmation;
+    cancelPrompt();
+    button.focus();
+  }
+});
+window.addEventListener("blur",cancelPrompt);
+
+function syncControls() {
+  const next = nextStep();
+  for (const button of controls) {
+    const a = button.dataset.action;
+    button.disabled = a === "estop" ? false : a === "stop" ? pending.has("stop") :
+      pending.size > 0 || (a === "release" && (releaseBlocked || emergencies.size > 0));
+    button.classList.toggle("next", a === next && !button.disabled);
+  }
+}
+async function send(button) {
+  const action = button.dataset.action;
+  const emergency = action === "estop";
+  if (button.disabled) return;
+  const intent = emergency ? null : confirmAction(button);
+  if (!emergency && !intent) return;
+  const seq = emergency ? ++emergencyRevision : ++commandRevision;
+  const priorEmergency = emergencyRevision;
+  const latest = () => emergency ? seq === emergencyRevision : seq === commandRevision &&
+    (action === "stop" || intent.stopEpoch === stopEpoch) &&
+    (action !== "release" || (priorEmergency === emergencyRevision && intent.estopGen === estopGen));
+  const output = emergency ? "emergency" : "notice";
+  const headers = {"Content-Type":"application/json","X-TB4-Token":"@@CSRF@@"};
+  const controller = emergency ? null : new AbortController();
+  const release = action === "release";
+  const sameRelease = () => release && priorEmergency === emergencyRevision && intent.estopGen === estopGen;
+  const priorStatus = byId("emergency").textContent;
+  let deadline;
+  if (emergency) {
+    emergencies.add(seq);
+    cancelPrompt();
+    cancelRead();
+    readPool.cancel();
+    for (const req of normalRequests) req.abort();
+    if (byId("notice").dataset.action === "release") fill("notice","");
+  } else {
+    normalRequests.add(controller);
+    if (action === "start-real") beginPreparation();
+    headers["X-TB4-Stop-Epoch"] = String(intent.stopEpoch);
+    if (release) {
+      headers["X-TB4-Estop-Gen"] = String(intent.estopGen);
+      cancelRead();
+      persistUncertainty(intent.estopGen);
+      fill("emergency","비상정지 해제 결과 확인 중…","warn");
+      deadline = setTimeout(() => controller.abort(),35000);
+    }
+    if (action === "stop") headers["X-TB4-Prepare-Gen"] =
+      intent.text.startsWith("⚠") && !verified ? "unverified" : String(intent.prepareGen);
+    byId("notice").dataset.action = action;
+    pending.add(action);
+  }
+  syncControls();
+  fill(output,button.textContent+" 요청 중…","warn");
+  try {
+    // A separate loopback origin has its own browser connection pool. Never
+    // queue an emergency behind a general request or automatically retry it.
+    const response = await fetch(emergency ? "@@ESTOP_URL@@" : "/_ctl/"+action,{
+      method:"POST",cache:"no-store",redirect:"error",credentials:"omit",
+      headers,body:"{}",signal:controller?.signal,priority:emergency ? "high" : "auto"
+    });
+    // The console rejects 400/403 before dispatch. Every other missing or
+    // ambiguous acknowledgement needs a fresh, positively confirmed stop.
+    if (sameRelease() && [400,403].includes(response.status)) {
+      persistUncertainty(-1);
+      fill("emergency",priorStatus,"bad");
+      if (latest()) fill("notice","해제 요청이 발송 전에 거절됐습니다.","warn");
+      return;
+    }
+    const result = await response.json();
+    if (!latest() && !sameRelease()) return;
+    if (release || emergency) {
+      const explicit = response.ok && Number.isSafeInteger(result?.safety_rev) &&
+        result.safety_rev >= safetyRev && Number.isSafeInteger(result.estop_gen) &&
+        result.estop_gen >= estopGen && result.estop_unknown === false;
+      const accepted = explicit && result.ok === true && result.estop_latched === emergency &&
+        (emergency || result.estop_gen === intent.estopGen);
+      const rejected = explicit && release && result.ok === false && result.preflight_rejected === true;
+      if (!accepted && !rejected) {
+        unknownSafety(estopGen);
+        if (release && latest()) fill("notice","해제 결과 미확인 · 다시 해제하지 마세요.","bad");
+        return;
+      }
+      persistUncertainty(-1);
+    }
+    observeFences(result, emergency || release);
+    if (!latest()) return;
+    const ok = response.ok && result.ok === true;
+    if (action === "abort" && result.submission && intent.run && intent.run === run && intent.identity === identity)
+      showProof(result.submission,true);
+    fill(output, result.message || (ok ? "요청 처리 완료" : "응답을 확인하세요."),ok && !emergency ? "ok" : "bad");
+  } catch {
+    if (sameRelease() || (emergency && latest())) unknownSafety(estopGen);
+    if (!emergency && latest()) fill(output,"응답 미확인 · 재요청 전 현장에서 정지와 실행 상태를 확인하세요.","bad");
+  } finally {
+    clearTimeout(deadline);
+    if (emergency) emergencies.delete(seq);
+    else {
+      normalRequests.delete(controller);
+      pending.delete(action);
+    }
+    syncControls();
+    if (!emergencies.size) refresh();
+  }
+}
+for (const button of controls) button.addEventListener("click", () => send(button));
+refresh();
+</script>
+</body>
+</html>
