@@ -549,7 +549,42 @@ class ArrivalRelook:
         return True
 
     def first_sector(self, node, native_delta, empty_half=None):
-        """None denotes no native slot. Never turn a native dwell into a spin."""
+        """Commit either angle only while the same idle dispatch still owns the scan."""
+        previous = self.turn
+        if previous is None and native_delta is not None:
+            # The native sector queue is complete, before any relook preflight.
+            self.scan_generation += 1
+        seq = node._goal_seq
+        request, handle = node._req_future, node._active_goal_handle
+        planned = previous.scan if previous else _ScanPlan(node)
+        choice = self._choose_sector(node, native_delta, empty_half, planned)
+        # Even a failed pose/TF lookup can have dispatched another request.
+        # A successful replacement owns the sector it just published.
+        scan = choice.scan if isinstance(choice, _Turn) else planned
+        if self.turn is not previous:
+            return None
+        self.turn = None
+        # A lone, unchanged reference from before entry is not a new dispatch.
+        # A pending request, accepted goal or result always owns the transport.
+        if (
+            not scan.matches(node)
+            or node.pending
+            or node.goal is not None
+            or node._active_res_future is not None
+            or node._req_future is not request
+            or node._active_goal_handle is not handle
+        ):
+            return None
+        if node._goal_seq != seq:
+            _skip_turn(node, scan)
+            return None
+        if isinstance(choice, _Turn):
+            self.turn = choice
+            return choice.delta
+        return choice
+
+    def _choose_sector(self, node, native_delta, empty_half, planned):
+        """Propose a checked relook, the native angle, or no spin."""
         if self.turn:
             # try_empty has passed through the native preflight a second time.
             turn = self.turn
@@ -560,18 +595,13 @@ class ArrivalRelook:
                 and native_delta == turn.delta
                 and turn.scan.matches(node)
             ):
-                return native_delta
-            self.turn = None
+                return turn
             _skip_turn(node, turn.scan)
             return None
-        if native_delta is not None:
-            # The native sector queue is now complete, before any relook preflight.
-            self.scan_generation += 1
         s = self.current
         if not s or s.arrived is None or s.scan_start is not None:
             return native_delta
         self.current = None  # only this first sector decision, even on empty/dwell
-        planned = _ScanPlan(node)
         try:
             if (
                 (native_delta is not None and not 0.07 <= abs(native_delta) <= math.pi)
@@ -651,8 +681,7 @@ class ArrivalRelook:
             ):
                 _skip_turn(node, planned)
                 return None
-            self.turn = _Turn(s, pose, version, delta, duration, planned)
-            return delta
+            return _Turn(s, pose, version, delta, duration, planned)
         except (*_INVALID, OSError):
             _skip_turn(node, planned)
             return None

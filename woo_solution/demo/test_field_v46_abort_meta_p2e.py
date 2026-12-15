@@ -488,3 +488,150 @@ def test_t51fix_recover_without_sidecar_preserves_other_complete_rows(lease_demo
         stream.write(other)
     destroy(n, monkeypatch)
     assert log.read_bytes() == before + other + (json.dumps(n.events[-1]) + "\n").encode()
+
+
+@pytest.fixture
+def abort_run(lease_demo, monkeypatch, auto):
+    """Replay 212530 through the approved arm and the real offline T39 producer."""
+    from test_v46_integration import enable, params
+
+    n, _ = lease_demo
+    small_grid = n.grid_info
+    _terminal_case(n, "20261214_212530", monkeypatch)
+    enable(n, params(TB4_CPP_VIS=os.getenv("TB4_CPP_VIS", "0")))
+    auto_stop(n)
+    if not auto:
+        n._auto_stop_delay = 0
+    order, record = [], n.event
+    for key, method in (("cancel", n.cancel), ("stop", n.stop.publish), ("zero", n.velocity.publish)):
+        method.side_effect = lambda *_, name=key: order.append(name)
+
+    def observe(event, **fields):
+        order.append(event)
+        return record(event, **fields)
+
+    n.event = observe
+    return n, order, small_grid
+
+
+def _first_abort(n, order):
+    # Turn a propagated storage error into evidence of the first call's command order.
+    errors = []
+    try:
+        reply = n.abort_service(None, SimpleNamespace())
+    except OSError as exc:
+        errors.append(exc.errno)
+    assert order[:3] == ["cancel", "stop", "zero"], (order, errors)
+    assert not errors and reply.success and n.finished
+    assert n.stop.publish.call_args.args[0].data is True
+    twist = n.velocity.publish.call_args.args[0]
+    assert all(getattr(v, axis) == 0 for v in (twist.linear, twist.angular) for axis in "xyz")
+
+
+def _check_repeated_abort(n, start, monkeypatch, armed):
+    first = n.events[start:]
+    assert names(first)[:2] == ["demo_metrics", "finished"]
+    assert first[0]["scan_angular"] == n.scan_w and first[0]["blocked_zones"] == len(n.blocked.zones)
+    assert first[1]["reason"] == "aborted"
+    assert names(first)[-1] == ("results_saved" if armed else LEASE_EVENT)
+    assert n.abort_service(None, SimpleNamespace()).success
+    destroy(n, monkeypatch)
+    assert [m.call_count for m in (n.cancel, n.stop.publish, n.velocity.publish)] == [1, 1, 1]
+    assert n.create_timer.call_count == int(armed)
+    assert n.events[start:] == first
+    whole(n)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("extra", [0, 1, 11, 54])
+def test_t51fix2_limit_before_abort(abort_run, file_size_limit, monkeypatch, extra):
+    """A real process-wide limit from before abort_service through its return, with no write stub."""
+    n, order, small_grid = abort_run
+    assert signal.getsignal(signal.SIGXFSZ) is signal.SIG_IGN
+    # The original PGM exceeds the entire 212530 journal. Isolate the log fault
+    # from an independent image failure; the metrics-only cases use the original map.
+    n.grid_info = small_grid
+    if not os.getenv("T51_FIX_RUNS"):
+        n.event("fixture_history", text="x" * 16384)
+        order.clear()
+    log = n.out / "events.jsonl"
+    before, start = log.read_bytes(), len(n.events)
+    try:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (len(before) + extra, file_size_limit[1]))
+        _first_abort(n, order)
+        assert log.read_bytes() == before
+        assert "results_saved" not in names(n.events[start:])
+        n.create_timer.assert_not_called()
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, file_size_limit)
+    _check_repeated_abort(n, start, monkeypatch, armed=False)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("fault", [0, 1, 11, 54, "eio", "short", "healthy"])
+def test_t51fix2_metrics_only(abort_run, file_size_limit, monkeypatch, auto, fault):
+    """A transient error may release the timer only after the entire batch is readable."""
+    n, order, _ = abort_run
+    log = n.out / "events.jsonl"
+    start, hits = len(n.events), []
+    opened, record = Path.open, n.event
+
+    def bounded(event, **fields):
+        if event != "demo_metrics":
+            return record(event, **fields)
+        hits.append(event)
+        try:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (log.stat().st_size + fault, file_size_limit[1]))
+            return record(event, **fields)
+        finally:
+            resource.setrlimit(resource.RLIMIT_FSIZE, file_size_limit)
+
+    def faulty(path, mode="r", *args, **kwargs):
+        handle = opened(path, mode, *args, **kwargs)
+        if path == log and "a" in mode and not hits and n.events[-1]["event"] == "demo_metrics":
+            write = handle.write
+
+            def cut(raw):
+                hits.append(write(raw[:11]))
+                if fault == "short":
+                    return hits[0]
+                raise OSError(errno.EIO, "demo_metrics")
+
+            handle.write = cut
+        return handle
+
+    def arm(*args, **kwargs):
+        assert names(n.events)[-2:] == [LEASE_EVENT, "results_saved"]
+        assert rows(n) == n.events
+        return Mock()
+
+    n.create_timer.side_effect = arm
+    if isinstance(fault, int):
+        n.event = bounded
+    elif fault != "healthy":
+        monkeypatch.setattr(Path, "open", faulty)
+    _first_abort(n, order)
+    assert len(hits) == int(fault != "healthy")
+    whole(n)
+    _check_repeated_abort(n, start, monkeypatch, armed=auto)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+def test_t51fix2_cancel_direct_turn_once(abort_run, monkeypatch, auto):
+    """The real cancel path also retires the NFLB turn timer and velocity brake."""
+    n, order, _ = abort_run
+    start = len(n.events)
+    n.goal, n._nflb_direct_turn = None, {"active": True}
+    n._nflb_sweep_active = True
+    n._nflb_turn_timer = timer = Mock()
+    n.recovery_pub = None
+
+    def cancel():
+        order.append("cancel")
+        type(n).cancel(n)
+
+    n.cancel.side_effect = cancel
+    _first_abort(n, order)
+    assert n._nflb_direct_turn is None and not n._nflb_sweep_active
+    timer.cancel.assert_called_once_with()
+    _check_repeated_abort(n, start, monkeypatch, armed=auto)

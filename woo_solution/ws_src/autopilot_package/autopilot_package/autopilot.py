@@ -748,7 +748,8 @@ class Autopilot(Node):
             data['time'] = None
         self.events.append(data)
         if (getattr(self, 'run_meta_diagnostics_enabled', False) is True
-                and (getattr(self, '_terminal_log', False) or getattr(self, '_lease_warning_released', False)
+                and (getattr(self, '_terminal_stopping', False) or getattr(self, '_terminal_log', False)
+                     or getattr(self, '_lease_warning_released', False)
                      or getattr(self, '_lease_warning_pending', None) is not None)):
             from autopilot_package import run_policy
             run_policy.log_terminal_event(self, data)
@@ -2647,11 +2648,13 @@ class Autopilot(Node):
         if self.finished:
             return
         self.finished = True
-        self.cancel()
-        self.stop.publish(Bool(data=True))
-        self.velocity.publish(Twist())
         if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
-            self._terminal_log = True
+            from autopilot_package import run_policy
+            run_policy.stop_once(self)
+        else:
+            self.cancel()
+            self.stop.publish(Bool(data=True))
+            self.velocity.publish(Twist())
         self.event('finished', reason=reason)
         (self.out/'planner_metrics.json').write_text(json.dumps(dict(
             mission_mode='adaptive' if self.adaptive else 'baseline',

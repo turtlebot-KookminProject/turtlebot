@@ -84,7 +84,14 @@ class PolicyOff(ast.NodeTransformer):
         conjunction = isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And)
         if ast.unparse(test.values[0] if conjunction else test) == (
                 "getattr(self, 'run_meta_diagnostics_enabled', False) is True"):
-            assert not node.orelse
+            if node.orelse:
+                # Only the terminal stop has an OFF branch. Compare its actual
+                # three statements with each baseline, never synthesize a stop.
+                assert not conjunction and [ast.unparse(s) for s in node.body] == [
+                    "from autopilot_package import run_policy", "run_policy.stop_once(self)"]
+                assert [ast.unparse(s) for s in node.orelse] == [
+                    "self.cancel()", "self.stop.publish(Bool(data=True))", "self.velocity.publish(Twist())"]
+                return node.orelse
             return None
         if conjunction and ast.unparse(test.values[-1]) == (
                 "not (getattr(self, 'timeout_promote_skip_on_abort', False) is True and reason == 'aborted')"):

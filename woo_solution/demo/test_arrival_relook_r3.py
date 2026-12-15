@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 import arrival_relook
 import pytest
-from test_arrival_relook import demo, respond, retry, sink
+from test_arrival_relook import demo, respond, retry, sector, sink
 from test_arrival_relook_review import SLOTS, interrupt, priority, ready
 
 COVERAGE = ((0.32, 0.15), 0.25)
@@ -290,3 +290,111 @@ def test_control_scan_planned_again_during_the_turn_log_is_not_ended():
     assert not spin(n, SLOTS[1], replan)
     assert n.need_scan and n.sweep_queue is again and n.sweep_queue == [("scan", 1.5)]
     assert n.plan["scan_sectors"] == [[10.0, 66.0], [58.0, 114.0]] and not n.plan["scan_skipped"]
+
+
+EARLY_TF = ("tf_exception", "stale", "center", "budget")
+
+
+def early_sector(n, at, change):
+    """Re-enter only inside first_sector, after the native planner's pose and costmap queries."""
+    callbacks(n)
+    if at == "center":
+        n.pose = (*n.pose[:2], -0.22)
+    first, pose, lookup = n._arrival_relook.first_sector, n._pose, n.tf.lookup_transform
+    fired = []
+
+    def read_pose():
+        if at == "pose" and not fired:
+            fired.append(at)
+            change(n)
+        return pose()
+
+    def read_tf(parent, child, stamp):
+        if at == "pose" or fired or (parent, child) != ("map", "odom"):
+            return lookup(parent, child, stamp)
+        fired.append(at)
+        change(n)
+        if at == "tf_exception":
+            raise demo.TransformException("map to odom unavailable")
+        tf = lookup(parent, child, stamp)
+        if at == "stale":
+            tf.header.stamp.sec -= 1
+        if at == "budget":
+            n.limit = n.now() - n.started + 5.0
+        return tf
+
+    def call(*args, **kwargs):
+        with patch.object(n, "_pose", read_pose), patch.object(n.tf, "lookup_transform", read_tf):
+            return first(*args, **kwargs)
+
+    with patch.object(n._arrival_relook, "first_sector", call):
+        angles = sector(n, SLOTS[1])
+    assert fired == [at]
+    return angles
+
+
+@pytest.mark.parametrize("at", ["pose", *EARLY_TF])
+@pytest.mark.parametrize("advance", [False, True], ids=["same_seq", "new_seq"])
+def test_t51fix2_early_return_preserves_nflb(at, advance):
+    n = ready()
+    seq = n._goal_seq
+
+    def replace(node):
+        if advance:
+            bump(node)
+        requeue(node, (0.56, 1.23))
+
+    assert not early_sector(n, at, replace)
+    assert n._goal_seq == seq + int(advance) and not n.pending and len(n.requests) == 1
+    assert n.need_scan and n._nflb_sweep_active and not n.plan["scan_skipped"]
+    assert n.sweep_queue == [("scan", 0.56), ("scan", 1.23)]
+    assert n._arrival_relook.turn is None and not n._arrival_relook.looked
+
+
+@pytest.mark.parametrize("at", ["pose", *EARLY_TF])
+@pytest.mark.parametrize("accepted", [False, True], ids=["pending", "accepted"])
+def test_t51fix2_early_return_preserves_coverage(at, accepted):
+    n = ready()
+    installed = {}
+
+    def navigate(node):
+        node.navigate(*COVERAGE, "coverage")
+        if accepted:
+            respond(node)
+        installed.update(state(node))
+
+    assert not early_sector(n, at, navigate)
+    assert [kind for kind, *_ in n.requests] == ["approach", "coverage"]
+    assert installed["pending"] is not accepted and state(n) == installed
+    assert n.action_kind == "coverage" and n._arrival_relook.turn is None
+    if accepted:
+        assert n.goal is n._active_goal_handle is not None and n._active_res_future is not None
+    else:
+        assert n._req_future is n.requests[-1][2]
+
+
+@pytest.mark.parametrize("at", EARLY_TF)
+def test_t51fix2_early_return_sequence_only_ends_wait(at):
+    n = ready()
+    seq = n._goal_seq
+    assert not early_sector(n, at, bump)
+    assert n._goal_seq == seq + 1 and not n.pending and len(n.requests) == 1
+    assert not n.need_scan and not n.sweep_queue and n.plan["scan_skipped"]
+    assert n.plan["scan_sectors"] == [] and n._arrival_relook.turn is None
+
+
+@pytest.mark.parametrize("at", EARLY_TF)
+def test_control_fix2_unchanged_owner_still_sends_native_sector(at):
+    n = ready()
+    assert early_sector(n, at, lambda _: None) == pytest.approx([-1.78 if at == "center" else -1.19])
+    assert n.sweep_queue == [("scan", -2.7)] and not n._arrival_relook.looked
+
+
+@pytest.mark.parametrize("field", ["pending", "_req_future", "goal", "_active_goal_handle", "_active_res_future"])
+def test_t51fix2_early_return_partial_owner(field):
+    n = ready()
+    owner = True if field == "pending" else Mock()
+    seq = n._goal_seq
+    assert not early_sector(n, "tf_exception", lambda node: setattr(node, field, owner))
+    assert getattr(n, field) is owner and n._goal_seq == seq and len(n.requests) == 1
+    assert n.need_scan and n.sweep_queue == [("scan", -2.7)]

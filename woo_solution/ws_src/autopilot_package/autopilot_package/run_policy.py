@@ -1,4 +1,4 @@
-"""Read-only field diagnostics. Never feed a diagnostic result back into confirmation."""
+"""Field diagnostics and terminal writes. Never feed diagnostics back into confirmation."""
 
 import errno
 import json
@@ -11,6 +11,28 @@ from copy import deepcopy
 logger = logging.getLogger(__name__)
 LEASE_WARNING = "backup_safety_lease_unacquired"
 MAX_WARNING_BYTES = 16 * 1024
+
+
+def stop_once(node):
+    """Stop before demo telemetry. The base writer can also be used on its own."""
+    if getattr(node, "_terminal_log", False):
+        return
+    from geometry_msgs.msg import Twist
+    from std_msgs.msg import Bool
+
+    # A synchronous cancellation callback can report events or request another abort.
+    node._terminal_stopping = True
+    try:
+        try:
+            node.cancel()
+        finally:
+            try:
+                node.stop.publish(Bool(data=True))
+            finally:
+                node.velocity.publish(Twist())
+        node._terminal_log = True
+    finally:
+        node._terminal_stopping = False
 
 
 def _unique_fields(pairs):
@@ -196,6 +218,8 @@ def log_terminal_event(node, data):
     if data["event"] == LEASE_WARNING:
         node._lease_warning_queued = True
         node._lease_warning_due = None
+    if getattr(node, "_terminal_stopping", False):
+        return
     node.get_logger().info(line[:-1].decode("ascii"))
     if getattr(node, "_lease_warning_busy", False):
         return

@@ -7749,6 +7749,11 @@ class DemoAutopilot(Autopilot):
 
     def _send_nflb_zero_brake(self):
         brake = getattr(self, "_brake_velocity", None)
+        if (getattr(self, "run_meta_diagnostics_enabled", False) is True
+                and getattr(self, "_terminal_stopping", False)):
+            # cancel() is retiring a direct turn. stop_once publishes this zero
+            # after the stop latch. Keep the separate recovery brake below.
+            brake = None
         if callable(brake):
             brake()
         if getattr(self, "recovery_pub", None) is not None and callable(getattr(self, "_send_recovery", None)):
@@ -11162,8 +11167,16 @@ class DemoAutopilot(Autopilot):
                    **({"quick": True} if r.get("quick") else {}))
 
     def finish(self, reason):
+        if getattr(self, "run_meta_diagnostics_enabled", False) is True:
+            from autopilot_package import run_policy
+            if self.finished or getattr(self, "_terminal_log", False) or getattr(self, "_terminal_stopping", False):
+                if (getattr(self, "_lease_warning_released", False)
+                        and getattr(self, "_lease_warning_pending", None) is not None):
+                    run_policy.flush_lease_warning(self)
+                return
+            run_policy.stop_once(self)
         if getattr(self, "_auto_stop_delay", 0):
-            # Only the base finish commits the stop. An earlier logging error is retryable.
+            # With diagnostics off, a logging failure before the base finish is retryable.
             if self.finished:
                 return
             self._auto_stop_failure = None
