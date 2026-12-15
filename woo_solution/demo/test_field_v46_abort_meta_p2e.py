@@ -635,3 +635,111 @@ def test_t51fix2_cancel_direct_turn_once(abort_run, monkeypatch, auto):
     assert n._nflb_direct_turn is None and not n._nflb_sweep_active
     timer.cancel.assert_called_once_with()
     _check_repeated_abort(n, start, monkeypatch, armed=auto)
+
+
+def _abort_reply(n):
+    """Keep probing after a callback exception, distinct from an explicit failure reply."""
+    try:
+        return n.abort_service(None, SimpleNamespace())
+    except (OSError, RuntimeError) as exc:
+        return SimpleNamespace(success=None, message=repr(exc))
+
+
+def _saved_once(n, start, auto, monkeypatch):
+    assert n.finished and getattr(n, "_submission_done", False)
+    assert n._stop_cancelled and n._stop_pub_sent and n._stop_vel_sent
+    assert _abort_reply(n).success is True
+    whole(n)
+    destroy(n, monkeypatch)
+    whole(n)
+    emitted = names(n.events[start:])
+    assert emitted.count("demo_metrics") == emitted.count("finished") == 1
+    assert emitted.count("results_saved") == n.create_timer.call_count == int(auto)
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("fault", ["eio", "runtime"])
+def test_t51fix3_logger_once(abort_run, monkeypatch, auto, fault):
+    n, order, _ = abort_run
+    start, hits = len(n.events), []
+
+    def info(message, *args, **kwargs):
+        if not hits and "demo_metrics" in message:
+            hits.append(message)
+            if fault == "eio":
+                raise OSError(errno.EIO, "logger")
+            raise RuntimeError("logger")
+
+    n.get_logger.return_value.info.side_effect = info
+    first = _abort_reply(n)
+    second = _abort_reply(n)
+    assert len(hits) == 1 and order[:3] == ["cancel", "stop", "zero"]
+    assert first.success is True and second.success is True, (first, second)
+    _saved_once(n, start, auto, monkeypatch)
+    assert [m.call_count for m in (n.cancel, n.stop.publish, n.velocity.publish)] == [1, 1, 1]
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("fault", ["goal", "stop", "zero"])
+def test_t51fix3_resume_stop_stage(abort_run, monkeypatch, auto, fault):
+    n, _, _ = abort_run
+    start, attempts, delivered = len(n.events), [], []
+    stages = ["goal", "stop", "zero"]
+
+    def send(stage):
+        attempts.append(stage)
+        if stage == fault and attempts.count(stage) == 1:
+            raise RuntimeError(stage)
+        delivered.append(stage)
+
+    n.goal = Mock()
+    n.goal.cancel_goal_async.side_effect = lambda: send("goal")
+    n.cancel.side_effect = lambda: type(n).cancel(n)
+    n.stop.publish.side_effect = lambda msg: send("stop")
+    n.velocity.publish.side_effect = lambda msg: send("zero")
+    first = _abort_reply(n)
+    flags = [getattr(n, k, False) for k in ("_stop_cancelled", "_stop_pub_sent", "_stop_vel_sent")]
+    assert attempts == stages and delivered == [s for s in stages if s != fault]
+    assert not getattr(n, "_submission_done", False) and not n.create_timer.called
+    second = _abort_reply(n)
+    assert attempts == [*stages, fault] and sorted(delivered) == sorted(stages)
+    assert flags == [s != fault for s in stages]
+    assert first.success is False and second.success is True, (first, second)
+    _saved_once(n, start, auto, monkeypatch)
+    assert attempts == [*stages, fault] and n.cancel.call_count == 1 + int(fault == "goal")
+    assert n.stop.publish.call_args.args[0].data is True
+    twist = n.velocity.publish.call_args.args[0]
+    assert all(getattr(v, axis) == 0 for v in (twist.linear, twist.angular) for axis in "xyz")
+
+
+@pytest.mark.parametrize("auto", [False, True])
+@pytest.mark.parametrize("failures", [1, 2])
+@pytest.mark.parametrize("filename", ["mission.json.tmp", "markers.csv", "markers.json"])
+def test_t51fix3_resume_submission(abort_run, monkeypatch, auto, failures, filename):
+    n, _, _ = abort_run
+    start, opened, writes = len(n.events), Path.open, []
+
+    def limited(path, mode="r", *args, **kwargs):
+        stream = opened(path, mode, *args, **kwargs)
+        if path == n.out / filename and "w" in mode:
+            write = stream.write
+
+            def cut(raw):
+                writes.append(write(raw[:3]))
+                raise OSError(errno.EIO, filename)
+
+            stream.write = cut
+        return stream
+
+    with monkeypatch.context() as broken:
+        broken.setattr(Path, "open", limited)
+        replies = []
+        for _ in range(failures):
+            replies.append(_abort_reply(n))
+            assert not getattr(n, "_submission_done", False)
+            assert "results_saved" not in names(n.events[start:]) and not n.create_timer.called
+    restored = _abort_reply(n)
+    assert writes == [3] * failures and all(r.success is False and r.message for r in replies), replies
+    assert restored.success is True, restored
+    _saved_once(n, start, auto, monkeypatch)
+    assert [m.call_count for m in (n.cancel, n.stop.publish, n.velocity.publish)] == [1, 1, 1]

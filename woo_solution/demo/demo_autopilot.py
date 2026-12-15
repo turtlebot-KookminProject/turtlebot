@@ -11169,10 +11169,23 @@ class DemoAutopilot(Autopilot):
     def finish(self, reason):
         if getattr(self, "run_meta_diagnostics_enabled", False) is True:
             from autopilot_package import run_policy
-            if self.finished or getattr(self, "_terminal_log", False) or getattr(self, "_terminal_stopping", False):
+            if getattr(self, "_terminal_stopping", False):
+                return
+            # An already finished session loaded for teardown has no in-process
+            # submission to resume. A live attempt explicitly sets this to False.
+            if getattr(self, "_submission_done", self.finished):
                 if (getattr(self, "_lease_warning_released", False)
                         and getattr(self, "_lease_warning_pending", None) is not None):
                     run_policy.flush_lease_warning(self)
+                return
+            if self.finished:
+                # Retry only the base submission. Keep the original trail and
+                # pre-save timestamps and do not emit demo_metrics again.
+                reason = getattr(self, "_submission_reason", reason)
+                super().finish(reason)
+                run_policy.flush_lease_warning(self)
+                if getattr(self, "_auto_stop_delay", 0) and reason in ("all_targets_found", "timeout", "aborted", "clock_stalled"):
+                    self._arm_auto_stop(reason)
                 return
             run_policy.stop_once(self)
         if getattr(self, "_auto_stop_delay", 0):

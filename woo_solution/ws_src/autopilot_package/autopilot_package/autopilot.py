@@ -1183,6 +1183,9 @@ class Autopilot(Node):
             raise
 
     def abort_service(self, req, res):
+        if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
+            from autopilot_package import run_policy
+            return run_policy.abort(self, res)
         self._finish_from_callback('aborted')
         if getattr(self, 'timeout_promote_candidates', False) is True:
             failed = getattr(self, '_failed_submission_image', None)
@@ -2645,17 +2648,19 @@ class Autopilot(Node):
         return data
 
     def finish(self, reason):
-        if self.finished:
-            return
-        self.finished = True
         if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
             from autopilot_package import run_policy
-            run_policy.stop_once(self)
+            if getattr(self, '_submission_done', False) or getattr(self, '_terminal_stopping', False):
+                return
+            reason = run_policy.begin_submission(self, reason)
         else:
+            if self.finished:
+                return
+            self.finished = True
             self.cancel()
             self.stop.publish(Bool(data=True))
             self.velocity.publish(Twist())
-        self.event('finished', reason=reason)
+            self.event('finished', reason=reason)
         (self.out/'planner_metrics.json').write_text(json.dumps(dict(
             mission_mode='adaptive' if self.adaptive else 'baseline',
             surface_memory_cells=len(self.visibility.seen),
@@ -2707,6 +2712,7 @@ class Autopilot(Node):
                            observations=t['observations'], quality_observations=t['quality_observations'])
         if getattr(self, 'run_meta_diagnostics_enabled', False) is True:
             from autopilot_package import run_policy
+            self._submission_done = True
             run_policy.finished(self, reason)
 
     def _structure_tier_clear(self, robot, pts):

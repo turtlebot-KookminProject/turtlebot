@@ -85,12 +85,16 @@ class PolicyOff(ast.NodeTransformer):
         if ast.unparse(test.values[0] if conjunction else test) == (
                 "getattr(self, 'run_meta_diagnostics_enabled', False) is True"):
             if node.orelse:
-                # Only the terminal stop has an OFF branch. Compare its actual
-                # three statements with each baseline, never synthesize a stop.
+                # Compare the entire original OFF path, including its one-shot
+                # guard, stop sequence and finished event, against each baseline.
                 assert not conjunction and [ast.unparse(s) for s in node.body] == [
-                    "from autopilot_package import run_policy", "run_policy.stop_once(self)"]
+                    "from autopilot_package import run_policy",
+                    "if getattr(self, '_submission_done', False) or getattr(self, '_terminal_stopping', False):\n    return",
+                    "reason = run_policy.begin_submission(self, reason)"]
                 assert [ast.unparse(s) for s in node.orelse] == [
-                    "self.cancel()", "self.stop.publish(Bool(data=True))", "self.velocity.publish(Twist())"]
+                    "if self.finished:\n    return", "self.finished = True", "self.cancel()",
+                    "self.stop.publish(Bool(data=True))", "self.velocity.publish(Twist())",
+                    "self.event('finished', reason=reason)"]
                 return node.orelse
             return None
         if conjunction and ast.unparse(test.values[-1]) == (

@@ -14,25 +14,66 @@ MAX_WARNING_BYTES = 16 * 1024
 
 
 def stop_once(node):
-    """Stop before demo telemetry. The base writer can also be used on its own."""
-    if getattr(node, "_terminal_log", False):
-        return
+    """Attempt all three stages, retrying only commands that did not complete."""
     from geometry_msgs.msg import Twist
     from std_msgs.msg import Bool
 
+    if not hasattr(node, "_stop_cancelled"):
+        node._stop_cancelled = node._stop_pub_sent = node._stop_vel_sent = False
+        node._submission_done = False
+    node._terminal_log = True
     # A synchronous cancellation callback can report events or request another abort.
     node._terminal_stopping = True
     try:
         try:
-            node.cancel()
+            if not node._stop_cancelled:
+                node.cancel()
+                node._stop_cancelled = True
         finally:
             try:
-                node.stop.publish(Bool(data=True))
+                if not node._stop_pub_sent:
+                    node.stop.publish(Bool(data=True))
+                    node._stop_pub_sent = True
             finally:
-                node.velocity.publish(Twist())
-        node._terminal_log = True
+                if not node._stop_vel_sent:
+                    node.velocity.publish(Twist())
+                    node._stop_vel_sent = True
     finally:
         node._terminal_stopping = False
+
+
+def abort(node, response):
+    """Return success only after the parent has completed the submission."""
+    response.success = False
+    response.message = "Stop in progress. Results not saved yet"
+    if getattr(node, "_abort_active", False) or getattr(node, "_terminal_stopping", False):
+        return response
+    node._abort_active = True
+    try:
+        node._finish_from_callback("aborted")
+    except Exception as exc:
+        logger.exception("Abort failed during stop or submission")
+        response.message = f"Stop or submission failed ({type(exc).__name__}). Results not saved"
+        return response
+    finally:
+        node._abort_active = False
+    if getattr(node, "_submission_done", False):
+        response.success, response.message = True, "Stopped and saved current results"
+    else:
+        failed = getattr(node, "_failed_submission_image", None) or "current results"
+        response.message = f"Stopped but failed to save {failed}"
+    return response
+
+
+def begin_submission(node, reason):
+    """Keep the mission terminal and its reason stable across interrupted file writes."""
+    stop_once(node)
+    node._failed_submission_image = None
+    if not hasattr(node, "_submission_reason"):
+        node.finished = True
+        node.event("finished", reason=reason)
+        node._submission_reason = reason
+    return node._submission_reason
 
 
 def _unique_fields(pairs):
@@ -220,7 +261,11 @@ def log_terminal_event(node, data):
         node._lease_warning_due = None
     if getattr(node, "_terminal_stopping", False):
         return
-    node.get_logger().info(line[:-1].decode("ascii"))
+    try:
+        node.get_logger().info(line[:-1].decode("ascii"))
+    except Exception:
+        # ROS console output is optional. The queued file append below is not.
+        logger.exception("Terminal console diagnostic unavailable")
     if getattr(node, "_lease_warning_busy", False):
         return
     released = getattr(node, "_lease_warning_released", False)
